@@ -59,9 +59,11 @@ func test_ammo_label_follows_firing_and_warns_when_low() -> void:
 	var setup := await _spawn()
 	var hud := setup["hud"] as GameplayHud
 	var weapon := (setup["player"] as Player).get_weapon()
-	weapon.set_trigger(true)
+	# O jogador relê a ação a cada tick: dispara pela entrada, como no jogo.
+	Input.action_press(InputActions.FIRE)
 	await wait_physics_frames(15)
-	weapon.set_trigger(false)
+	release_all_input()
+	await wait_physics_frames(2)
 	check(weapon.magazine < 30, "a arma disparou")
 	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.magazine, weapon.reserve], "texto acompanha a munição")
 	weapon.magazine = 5
