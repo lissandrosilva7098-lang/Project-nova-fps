@@ -25,6 +25,7 @@ func _ready() -> void:
 	_save_button.pressed.connect(_on_save_pressed)
 	_main_menu_button.pressed.connect(_on_main_menu_pressed)
 	EventBus.game_state_changed.connect(_on_game_state_changed)
+	GameManager.options_requested.connect(_on_options_requested)
 
 
 func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
@@ -39,6 +40,11 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 	elif is_instance_valid(_settings_screen):
 		_settings_screen.queue_free()
 		_settings_screen = null
+
+
+func _on_options_requested() -> void:
+	if visible:
+		_on_settings_pressed()
 
 
 func _on_resume_pressed() -> void:

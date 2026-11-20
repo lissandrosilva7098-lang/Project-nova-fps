@@ -63,6 +63,9 @@ func _definition(overrides: Dictionary = {}) -> WeaponDefinition:
 	var base := DataRegistry.get_definition(WeaponDefinition.CATEGORY, &"zephyr_pulse") as WeaponDefinition
 	var copy := base.duplicate() as WeaponDefinition
 	copy.spread_degrees = 0.0
+	# A arma real é semiautomática; estes testes exercitam o controlador também no
+	# modo automático, então partem de FULL_AUTO (e cada teste pode sobrescrever).
+	copy.fire_mode = WeaponDefinition.FireMode.FULL_AUTO
 	for property: String in overrides:
 		copy.set(property, overrides[property])
 	return copy
@@ -130,7 +133,7 @@ func test_automatic_fire_matches_fire_rate() -> void:
 	weapon.set_trigger(true)
 	_run_seconds(weapon, 1.0)
 	var expected := weapon.definition.fire_rate_rpm / 60.0
-	check(absi(counter[0] - int(expected)) <= 1, "600 rpm = cerca de 10 tiros em 1 s (obtido %d)" % counter[0])
+	check(absi(counter[0] - int(expected)) <= 1, "%d rpm = cerca de %d tiros em 1 s (obtido %d)" % [int(weapon.definition.fire_rate_rpm), int(expected), counter[0]])
 	check_eq(weapon.magazine, 30 - counter[0], "cada tiro gasta uma munição")
 
 
@@ -138,9 +141,11 @@ func test_fire_rate_is_independent_of_frame_rate() -> void:
 	var at_30 := await _shots_fired_in(2.0, 1.0 / 30.0)
 	var at_60 := await _shots_fired_in(2.0, 1.0 / 60.0)
 	var at_144 := await _shots_fired_in(2.0, 1.0 / 144.0)
+	var rpm := _definition().fire_rate_rpm
+	var expected := int(2.0 * rpm / 60.0)
 	check(absi(at_30 - at_60) <= 1 and absi(at_144 - at_60) <= 1,
 		"mesmo número de tiros em 30/60/144 quadros por segundo (%d, %d, %d)" % [at_30, at_60, at_144])
-	check(absi(at_60 - 20) <= 1, "2 s a 600 rpm = 20 tiros (obtido %d)" % at_60)
+	check(absi(at_60 - expected) <= 1, "2 s a %d rpm = %d tiros (obtido %d)" % [int(rpm), expected, at_60])
 
 
 func test_hit_applies_damage_and_reports_kill() -> void:
@@ -212,7 +217,7 @@ func test_spread_stays_inside_cone_and_varies() -> void:
 	weapon.shot_fired.connect(_record_angle.bind(camera, angles))
 	weapon.set_trigger(true)
 	_run_seconds(weapon, 2.0)
-	check(angles.size() >= 15, "tiros suficientes para medir (%d)" % angles.size())
+	check(angles.size() >= 12, "tiros suficientes para medir (%d)" % angles.size())
 	var widest := 0.0
 	for angle in angles:
 		widest = maxf(widest, angle)

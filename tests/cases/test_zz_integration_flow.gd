@@ -55,8 +55,16 @@ func test_full_flow_enter_arena_fight_pause_and_return_to_menu() -> void:
 	var kills: Array[StringName] = []
 	EventBus.enemy_killed.connect(func(enemy_id: StringName) -> void: kills.append(enemy_id))
 	var ammo_before := player.get_weapon().magazine
-	Input.action_press(InputActions.FIRE)
-	var killed := await wait_until(func() -> bool: return enemy.is_dead(), KILL_TIMEOUT_FRAMES)
+	# A Pulso Zéfiro é semiautomática: cada disparo exige um toque novo.
+	var killed := false
+	for _tap in 40:
+		Input.action_press(InputActions.FIRE)
+		await wait_physics_frames(3)
+		Input.action_release(InputActions.FIRE)
+		await wait_physics_frames(10)
+		if enemy.is_dead():
+			killed = true
+			break
 	release_all_input()
 	check(killed, "a entrada de disparo derruba o inimigo (distância %.1f m)" % distance)
 	check(player.get_weapon().magazine < ammo_before or player.get_weapon().is_reloading(), "o disparo gastou munição")

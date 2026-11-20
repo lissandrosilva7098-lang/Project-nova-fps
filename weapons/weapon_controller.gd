@@ -22,6 +22,9 @@ signal dry_fired
 signal reload_started(duration: float)
 signal reload_finished
 signal weapon_equipped(definition: WeaponDefinition)
+## Emitido a cada projétil que atinge algo: ponto, normal da superfície e se
+## o alvo tem vida (inimigo) ou é cenário.
+signal impact(point: Vector3, normal: Vector3, hit_a_target: bool)
 
 enum State { READY, RELOADING }
 
@@ -113,7 +116,9 @@ func refill_ammo() -> void:
 	ammo_changed.emit(magazine, reserve)
 
 
-## Informa se o gatilho está pressionado. A borda de subida é lembrada.
+## Informa se o gatilho está pressionado. A borda de subida é lembrada por
+## `SEMI_AUTO_BUFFER_SECONDS`, então um toque mais curto que um tick de física
+## ainda vale exatamente um disparo (em arma semiautomática ou automática).
 func set_trigger(is_pressed: bool) -> void:
 	if is_pressed and not _trigger_down:
 		_buffered_press_seconds = SEMI_AUTO_BUFFER_SECONDS
@@ -154,6 +159,11 @@ func get_muzzle() -> Node3D:
 	return _muzzle
 
 
+## Modelo da arma equipada (encaixado no socket da câmera), se houver.
+func get_model() -> Node3D:
+	return _model
+
+
 func get_effects() -> ShotEffects:
 	return _effects
 
@@ -169,9 +179,11 @@ func advance(delta: float) -> void:
 		if _reload_remaining <= 0.0:
 			_finish_reload()
 		return
-	var wants_to_fire := _trigger_down
-	if definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO:
-		wants_to_fire = _buffered_press_seconds > 0.0
+	# Semiautomática: um disparo por toque. Automática: enquanto segurar (e um
+	# toque curto ainda vale um disparo).
+	var wants_to_fire := _buffered_press_seconds > 0.0
+	if definition.fire_mode == WeaponDefinition.FireMode.FULL_AUTO:
+		wants_to_fire = wants_to_fire or _trigger_down
 	if not wants_to_fire:
 		return
 	var interval := definition.get_fire_interval()
@@ -183,8 +195,8 @@ func advance(delta: float) -> void:
 		_fire_once()
 		_cooldown += interval
 		shots += 1
-		if definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO:
-			_buffered_press_seconds = 0.0
+		_buffered_press_seconds = 0.0
+		if definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO or not _trigger_down:
 			break
 
 
@@ -232,6 +244,7 @@ func _fire_pellet(aim_origin: Vector3, direction: Vector3, muzzle_origin: Vector
 	var collider := hit["collider"] as Node
 	var health := HealthComponent.find_on(collider)
 	_effects.show_impact(end_point, hit["normal"], health != null, definition.tracer_color)
+	impact.emit(end_point, hit["normal"], health != null)
 	if health == null:
 		return
 	var info := DamageInfo.create(definition.damage, _shooter, end_point)

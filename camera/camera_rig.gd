@@ -23,7 +23,11 @@ const _PERSPECTIVE_KEYS := {
 	Perspective.THIRD_PERSON: &"third_person",
 }
 
+## Fração do campo de visão usada ao mirar (zoom).
+const AIM_FOV_FACTOR := 0.75
+
 var perspective: Perspective = Perspective.THIRD_PERSON
+var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
 var _pitch_degrees: float = 0.0
@@ -55,7 +59,8 @@ func _process(delta: float) -> void:
 	_pivot.position = _pivot.position.lerp(profile.pivot_offset, weight)
 	_view_socket.position = _view_socket.position.lerp(profile.view_socket_offset, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
-	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV), weight)
+	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
+	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor, weight)
 
 
 func get_active_profile() -> CameraProfile:
@@ -64,6 +69,15 @@ func get_active_profile() -> CameraProfile:
 
 func get_camera() -> Camera3D:
 	return _camera
+
+
+## Liga ou desliga o zoom de mira (suave, junto com o resto da câmera).
+func set_aiming(is_aiming: bool) -> void:
+	_is_aiming = is_aiming
+
+
+func is_aiming() -> bool:
+	return _is_aiming
 
 
 ## Ponto que segue a inclinação da câmera, onde armas e itens são encaixados.

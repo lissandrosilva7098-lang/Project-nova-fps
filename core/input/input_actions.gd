@@ -10,6 +10,13 @@ extends RefCounted
 ## eventos mapeados: os controles na tela (`res://ui/hud/touch/`) acionam
 ## estas mesmas ações.
 ##
+## IMPORTANTE (mouse): no Godot 4.7 o toque na tela vira um clique de mouse
+## emulado com `device = DEVICE_ID_EMULATION` (-1), o mesmo valor de
+## `InputMap.ALL_DEVICES`. Um mapeamento de mouse com "todos os dispositivos"
+## casaria com QUALQUER dedo na tela (o primeiro dedo apoiado viraria
+## "botão esquerdo pressionado" e faria a arma atirar sem parar). Por isso os
+## botões do mouse são mapeados só para o mouse físico (`DEVICE_ID_MOUSE`).
+##
 ## Para criar uma ação nova: declare a constante e acrescente uma linha em
 ## `register_defaults()`.
 
@@ -28,9 +35,23 @@ const CAMERA_ZOOM_IN := &"camera_zoom_in"
 const CAMERA_ZOOM_OUT := &"camera_zoom_out"
 const FIRE := &"fire"
 const RELOAD := &"reload"
+const AIM := &"aim"
+const INTERACT := &"interact"
+## Menu de opções (Select no controle, F1 no teclado).
+const OPTIONS := &"options"
 const PAUSE := &"pause"
 
 const ANALOG_DEADZONE := 0.2
+## Ações de gameplay: soltas por inteiro quando o dispositivo some ou a janela
+## perde o foco, para nenhuma ficar "presa".
+const GAMEPLAY_ACTIONS: Array[StringName] = [
+	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT,
+	JUMP, SPRINT, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA,
+]
+## Ações analógicas que respeitam a zona morta configurável do controle.
+const ANALOG_ACTIONS: Array[StringName] = [
+	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT, FIRE, AIM,
+]
 ## Evento de mapeamento válido para qualquer dispositivo.
 const _ALL_DEVICES := -1
 
@@ -52,7 +73,10 @@ static func register_defaults() -> void:
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
 	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT), _joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_bind(AIM, [_mouse_button(MOUSE_BUTTON_RIGHT), _joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
 	_bind(RELOAD, [_key(KEY_R), _joy_button(JOY_BUTTON_X)])
+	_bind(INTERACT, [_key(KEY_E), _joy_button(JOY_BUTTON_Y)])
+	_bind(OPTIONS, [_key(KEY_F1), _joy_button(JOY_BUTTON_BACK)])
 	_bind(PAUSE, [_key(KEY_P), _joy_button(JOY_BUTTON_START)])
 
 
@@ -74,7 +98,8 @@ static func _key(physical_keycode: Key) -> InputEventKey:
 static func _mouse_button(button_index: MouseButton) -> InputEventMouseButton:
 	var event := InputEventMouseButton.new()
 	event.button_index = button_index
-	event.device = _ALL_DEVICES
+	# Só o mouse físico: o toque emulado (`DEVICE_ID_EMULATION`) não pode acionar a ação.
+	event.device = InputEvent.DEVICE_ID_MOUSE
 	return event
 
 
@@ -91,3 +116,11 @@ static func _joy_axis(axis: JoyAxis, axis_value: float) -> InputEventJoypadMotio
 	event.axis_value = axis_value
 	event.device = _ALL_DEVICES
 	return event
+
+
+## Aplica a zona morta (0 a 1) às ações analógicas (movimento, olhar, gatilhos).
+static func apply_deadzone(deadzone: float) -> void:
+	var clamped := clampf(deadzone, 0.0, 0.9)
+	for action: StringName in ANALOG_ACTIONS:
+		if InputMap.has_action(action):
+			InputMap.action_set_deadzone(action, clamped)

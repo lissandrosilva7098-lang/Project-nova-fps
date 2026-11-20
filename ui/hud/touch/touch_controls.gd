@@ -45,6 +45,16 @@ func _ready() -> void:
 	_refresh()
 
 
+func _notification(what: int) -> void:
+	# Perder o foco ou ir para segundo plano pode "engolir" o fim do toque:
+	# solta tudo para nenhuma ação ficar presa.
+	if not is_node_ready():
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT \
+			or what == NOTIFICATION_APPLICATION_PAUSED:
+		release_all()
+
+
 ## Solta o analógico, a área de olhar e todos os botões.
 func release_all() -> void:
 	_stick.release()

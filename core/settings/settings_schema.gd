@@ -92,6 +92,10 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Sensibilidade (controle)", 1.0, 0.2, 3.0, 0.1))
 	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_INVERT_Y,
 		"Inverter eixo vertical", false))
+	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_GAMEPAD_DEADZONE,
+		"Zona morta dos analógicos (controle)", 0.2, 0.05, 0.5, 0.05, true))
+	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_VIBRATION,
+		"Vibração do controle", true))
 	specs.append(SettingSpec.create_option(SettingKeys.CONTROLS_TOUCH_MODE,
 		"Controles na tela", "auto", [
 			{"value": "auto", "label": "Automático"},

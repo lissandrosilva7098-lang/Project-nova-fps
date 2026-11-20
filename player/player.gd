@@ -28,6 +28,8 @@ const MAX_HEALTH := 100.0
 ## Abaixo desta distância pivô-câmera o corpo é escondido (evita ver o
 ## interior da cápsula durante a transição para a primeira pessoa).
 const BODY_HIDE_DISTANCE := 0.8
+## Fração da sensibilidade usada enquanto se mira.
+const AIM_SENSITIVITY_FACTOR := 0.6
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 ## Arma equipada ao surgir (id de uma `WeaponDefinition`).
@@ -35,6 +37,7 @@ var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_grav
 
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_dead: bool = false
+var _is_aiming: bool = false
 var _respawn_timer: float = 0.0
 
 @onready var _rig: CameraRig = %CameraRig
@@ -58,6 +61,17 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_update_body_visibility()
+
+
+## O gatilho é lido por evento (e não só a cada tick de física), então um
+## toque mais curto que um tick ainda registra o disparo.
+func _input(event: InputEvent) -> void:
+	if _is_dead:
+		return
+	if event.is_action_pressed(InputActions.FIRE):
+		_weapon.set_trigger(true)
+	elif event.is_action_released(InputActions.FIRE):
+		_weapon.set_trigger(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -106,6 +120,10 @@ func is_dead() -> bool:
 	return _is_dead
 
 
+func is_aiming() -> bool:
+	return _is_aiming
+
+
 func is_body_visible() -> bool:
 	return _body_mesh.visible
 
@@ -114,6 +132,8 @@ func _apply_look(delta: float) -> void:
 	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
 	if look.is_zero_approx():
 		return
+	if _is_aiming:
+		look *= AIM_SENSITIVITY_FACTOR
 	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
 	rotate_y(deg_to_rad(-look.x))
 	_rig.add_pitch(look.y * vertical_sign)
@@ -149,10 +169,14 @@ func _apply_weapon_input() -> void:
 	_weapon.set_trigger(Input.is_action_pressed(InputActions.FIRE))
 	if Input.is_action_just_pressed(InputActions.RELOAD):
 		_weapon.request_reload()
+	_is_aiming = Input.is_action_pressed(InputActions.AIM)
+	_rig.set_aiming(_is_aiming)
 
 
 func _on_health_died(_info: DamageInfo) -> void:
 	_is_dead = true
+	_is_aiming = false
+	_rig.set_aiming(false)
 	_weapon.set_trigger(false)
 	_weapon.cancel_reload()
 	_respawn_timer = RESPAWN_DELAY_SECONDS

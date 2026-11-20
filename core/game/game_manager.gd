@@ -13,6 +13,10 @@ extends Node
 
 ## Slot usado pelo jogo. A Fase 01 trabalha com um perfil; o `SaveManager` já
 ## suporta vários slots para uma futura tela de seleção.
+## Emitido quando o jogador pede o menu de opções (Select no controle, F1).
+## O menu de pausa abre as configurações em resposta.
+signal options_requested
+
 const ACTIVE_SLOT := 1
 const _BACK_DEBOUNCE_MSEC := 250
 const _TAG := "GameManager"
@@ -48,6 +52,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(InputActions.PAUSE):
 		get_viewport().set_input_as_handled()
 		toggle_pause()
+	elif event.is_action_pressed(InputActions.OPTIONS):
+		get_viewport().set_input_as_handled()
+		request_options()
 
 
 func _notification(what: int) -> void:
@@ -117,6 +124,14 @@ func quit_game() -> void:
 
 func is_in_gameplay() -> bool:
 	return state == GameState.Id.GAMEPLAY or state == GameState.Id.PAUSED
+
+
+## Pausa (se estiver jogando) e pede ao menu de pausa que abra as opções.
+func request_options() -> void:
+	if state == GameState.Id.GAMEPLAY:
+		set_paused(true)
+	if state == GameState.Id.PAUSED:
+		options_requested.emit()
 
 
 func toggle_pause() -> void:
