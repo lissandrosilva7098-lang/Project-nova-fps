@@ -22,6 +22,7 @@ func apply_all() -> void:
 	_apply_shadows()
 	_apply_frame_pacing()
 	_apply_mesh_lod()
+	_apply_ui_scale()
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
@@ -36,6 +37,8 @@ func _on_setting_changed(key: StringName, _value: Variant) -> void:
 			_apply_frame_pacing()
 		SettingKeys.GRAPHICS_LOD_THRESHOLD:
 			_apply_mesh_lod()
+		SettingKeys.GRAPHICS_UI_SCALE:
+			_apply_ui_scale()
 
 
 func _get_root_viewport() -> Viewport:
@@ -102,3 +105,9 @@ func _apply_frame_pacing() -> void:
 ## Quanto maior o limiar, mais cedo as malhas trocam para LODs simples.
 func _apply_mesh_lod() -> void:
 	_get_root_viewport().mesh_lod_threshold = GameSettings.get_float(SettingKeys.GRAPHICS_LOD_THRESHOLD)
+
+
+## Tamanho da interface (monitor grande ou texto pequeno). Multiplica a escala
+## automática do viewport lógico (1280x720).
+func _apply_ui_scale() -> void:
+	get_tree().root.content_scale_factor = GameSettings.get_float(SettingKeys.GRAPHICS_UI_SCALE)

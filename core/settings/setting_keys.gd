@@ -18,6 +18,8 @@ const GRAPHICS_FPS_LIMIT := &"graphics/fps_limit"
 const GRAPHICS_VSYNC := &"graphics/vsync"
 const GRAPHICS_LOD_THRESHOLD := &"graphics/mesh_lod_threshold"
 const GRAPHICS_DRAW_DISTANCE := &"graphics/draw_distance"
+const GRAPHICS_UI_SCALE := &"graphics/ui_scale"
+const GRAPHICS_HUD_MARGIN := &"graphics/hud_margin"
 
 # --- Áudio ---
 const AUDIO_MASTER_VOLUME := &"audio/master_volume"

@@ -57,12 +57,12 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Brilho (glow)", true))
 	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_FPS_LIMIT,
 		"Limite de FPS", 60, [
-			{"value": 30, "label": "30"},
+			{"value": 30, "label": "30 (economiza bateria)"},
 			{"value": 45, "label": "45"},
-			{"value": 60, "label": "60"},
-			{"value": 90, "label": "90"},
-			{"value": 120, "label": "120"},
-			{"value": 0, "label": "Sem limite"},
+			{"value": 60, "label": "60 (padrão)"},
+			{"value": 90, "label": "90 (precisa de tela de 90 Hz ou mais)"},
+			{"value": 120, "label": "120 (precisa de tela de 120 Hz ou mais)"},
+			{"value": 0, "label": "Sem limite (a tela e a sincronização vertical ainda mandam)"},
 		]))
 	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_VSYNC,
 		"Sincronização vertical", true))
@@ -70,6 +70,10 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Redução de detalhe à distância", 1.0, 0.5, 4.0, 0.5))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_DRAW_DISTANCE,
 		"Distância de visão (m)", 300.0, 100.0, 600.0, 50.0))
+	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_UI_SCALE,
+		"Tamanho da interface", 1.0, 0.75, 1.5, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_HUD_MARGIN,
+		"Margem da interface (monitor/TV)", 0.0, 0.0, 96.0, 4.0))
 
 	# --- Áudio ---
 	specs.append(SettingSpec.create_float(SettingKeys.AUDIO_MASTER_VOLUME,

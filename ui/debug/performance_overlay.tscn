@@ -8,14 +8,10 @@ layer = 90
 script = ExtResource("1_perf")
 
 [node name="Panel" type="PanelContainer" parent="."]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -176.0
-offset_right = 356.0
-offset_bottom = -16.0
-grow_vertical = 0
+offset_left = 24.0
+offset_top = 110.0
+offset_right = 470.0
+offset_bottom = 330.0
 mouse_filter = 2
 
 [node name="Stats" type="Label" parent="Panel"]
