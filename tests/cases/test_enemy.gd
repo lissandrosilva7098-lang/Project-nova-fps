@@ -93,9 +93,12 @@ func test_ignores_player_out_of_detection_range() -> void:
 
 func test_wall_blocks_detection_until_removed() -> void:
 	_make_dummy_player(Vector3(0.0, 0.0, -8.0))
-	var enemy := await _spawn_enemy({"patrol_radius": 0.0})
+	# A parede precisa existir (e estar no espaço físico) antes de o inimigo
+	# fazer a primeira checagem de visão.
 	var wall := make_block(Vector3(0.0, 1.5, -4.0), Vector3(8.0, 4.0, 0.5))
 	add_node(wall)
+	await wait_physics_frames(3)
+	var enemy := await _spawn_enemy({"patrol_radius": 0.0})
 	await wait_physics_frames(75)
 	check_eq(enemy.state, Enemy.State.IDLE, "parede entre os dois: não vê o jogador")
 	wall.queue_free()
