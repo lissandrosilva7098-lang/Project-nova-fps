@@ -234,3 +234,20 @@ func test_apply_layout_moves_and_scales_elements() -> void:
 	check_near(fire.position.x, before.x, 0.5, "layout vazio volta ao padrão")
 	check_near(fire.scale.x, before_scale, 0.001, "escala volta ao padrão")
 	_restore_settings()
+
+
+func test_button_labels_fit_inside_their_circles() -> void:
+	var host := Control.new()
+	host.size = Vector2(1280.0, 720.0)
+	add_node(host)
+	var controls := TOUCH_SCENE.instantiate() as TouchControls
+	host.add_child(controls)
+	await wait_frames(3)
+	for id: StringName in controls.get_elements():
+		var button := controls.get_elements()[id] as TouchButton
+		if button == null or button.label_text.is_empty():
+			continue
+		var font_size := button.get_label_font_size()
+		var width := button.get_theme_default_font().get_string_size(button.label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		check(font_size >= TouchButton.LABEL_MIN_FONT_SIZE, "rótulo de '%s' legível (%d)" % [id, font_size])
+		check(width <= button.button_radius * 2.0, "rótulo de '%s' cabe no círculo (%.0f <= %.0f)" % [id, width, button.button_radius * 2.0])

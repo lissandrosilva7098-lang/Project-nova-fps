@@ -61,6 +61,10 @@ func _ready() -> void:
 	combat_audio.name = "CombatAudio"
 	add_child(combat_audio)
 	combat_audio.bind(_weapon, _health)
+	var viewmodel := ViewmodelFeedback.new()
+	viewmodel.name = "ViewmodelFeedback"
+	add_child(viewmodel)
+	viewmodel.bind(_weapon)
 
 
 func _process(_delta: float) -> void:

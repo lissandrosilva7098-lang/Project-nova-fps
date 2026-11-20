@@ -9,6 +9,11 @@ extends Control
 @export var label_text: String = ""
 @export var button_radius: float = 44.0
 
+## O texto ocupa no máximo esta fração do diâmetro do botão.
+const LABEL_MAX_WIDTH_FRACTION := 0.84
+const LABEL_MIN_FONT_SIZE := 12
+const LABEL_MAX_FONT_SIZE := 22
+
 var _touch_index: int = -1
 
 
@@ -60,7 +65,18 @@ func _draw() -> void:
 	if label_text.is_empty():
 		return
 	var font := get_theme_default_font()
-	var font_size := get_theme_default_font_size()
+	var font_size := get_label_font_size()
 	var text_size := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var baseline := center + Vector2(-text_size.x * 0.5, text_size.y * 0.3)
 	draw_string(font, baseline, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+
+
+## Maior tamanho de fonte (entre o mínimo e o máximo) em que o rótulo cabe no círculo.
+func get_label_font_size() -> int:
+	var font := get_theme_default_font()
+	var max_width := button_radius * 2.0 * LABEL_MAX_WIDTH_FRACTION
+	var font_size := mini(get_theme_default_font_size(), LABEL_MAX_FONT_SIZE)
+	while font_size > LABEL_MIN_FONT_SIZE \
+			and font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
+		font_size -= 1
+	return font_size
