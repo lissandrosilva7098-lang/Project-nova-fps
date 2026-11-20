@@ -199,7 +199,11 @@ jobs:
           say "Tipo: $(file -b "$apk")"
 
           "$bt/aapt2" dump badging "$apk" > "$RUNNER_TEMP/logs/06-badging.txt"
-          grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|compileSdkVersion|application-label|launchable-activity|native-code|supports-screens|uses-feature)" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report" || true
+          grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|application-label:|launchable-activity|native-code|supports-screens|uses-feature|uses-implied-feature)" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report" || true
+          if grep -q "^warn:" "$RUNNER_TEMP/logs/06-badging.txt"; then
+            say "Avisos do aapt2 (ver o relatório do projeto sobre o ícone temático):"
+            grep "^warn:" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report"
+          fi
 
           pkg=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
           [ "$pkg" = "$EXPECTED_PACKAGE" ] || { say "ERRO: pacote '$pkg' diferente de '$EXPECTED_PACKAGE'."; exit 1; }
@@ -208,6 +212,20 @@ jobs:
           native=$(sed -n "s/^native-code: //p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
           [ "$native" = "'arm64-v8a'" ] || { say "ERRO: arquiteturas no APK: $native (esperado apenas 'arm64-v8a')."; exit 1; }
           say "Arquitetura OK: $native"
+
+          say "Manifesto (orientação da tela e atividade principal):"
+          "$bt/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$RUNNER_TEMP/logs/06-manifesto.txt"
+          grep -E "screenOrientation|configChanges|resizeableActivity|hardwareAccelerated|glEsVersion|android.hardware|E: (uses-feature|uses-sdk|activity)" "$RUNNER_TEMP/logs/06-manifesto.txt" | sed 's/^ *//' | tee -a "$report" || true
+          # SCREEN_ORIENTATION_SENSOR_LANDSCAPE = 6 (project.godot: display/window/handheld/orientation = 4).
+          if grep -Eq "screenOrientation\(0x0101001e\)=(0x)?0*6($|[^0-9a-fA-F])" "$RUNNER_TEMP/logs/06-manifesto.txt"; then
+            say "Orientação OK: paisagem por sensor (sensorLandscape)"
+          else
+            say "ERRO: o manifesto não declara a orientação paisagem por sensor."
+            exit 1
+          fi
+
+          say "Maiores itens dentro do APK (dados do jogo, bibliotecas e classes):"
+          unzip -l "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print}' | sort -rn | head -n 6 | tee -a "$report" || true
 
           say "Bibliotecas nativas dentro do APK:"
           unzip -l "$apk" | grep -E "lib/.+\.so" | tee -a "$report"
