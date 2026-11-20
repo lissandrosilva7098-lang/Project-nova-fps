@@ -13,11 +13,13 @@ Workflow: `.github/workflows/godot-validate.yml`.
 | Validador estático | `python3 -I tools/validate_project.py` | Caminhos, ids, autoloads, constantes e definições. Não usa o motor. |
 | Importação | `godot --headless --path . --import` | O motor importa o projeto sem linhas `ERROR`/`SCRIPT ERROR`/`Parse Error`. |
 | Editor headless | `godot --headless --editor --path . --quit` | O editor abre o projeto e termina sem esses erros. |
-| Sintaxe por script | `godot --headless --path . --check-only --script res://<arquivo>.gd` | Cada `.gd` passa pelo parser/analisador do GDScript. |
+| Sintaxe por script | `godot --headless --path . --check-only --script res://<arquivo>.gd` | Cada `.gd` passa pelo parser/analisador do GDScript. **Cobertura parcial:** ver a limitação abaixo. |
 | Carregamento | `ResourceLoader.load` em todo `.gd`, `.tscn` e `.tres`; cena principal e autoloads | O motor reconhece e carrega os arquivos. Não instancia cenas. |
 | Smoke test | `godot --headless --path . --quit-after 120` | A cena inicial roda 120 quadros em modo headless sem erros no log. |
 
-O verificador de carregamento é um GDScript embutido no workflow e gravado em pasta temporária do runner. Fica fora do repositório para não alterar as contagens do validador estático.
+**Limitação do `--check-only`:** o Godot encerra esse modo antes de registrar os autoloads. Um script que usa um autoload pelo nome (por exemplo `GameSettings`) recebe `Identifier not found` mesmo estando correto. O workflow separa esses casos: erro cujo identificador é um autoload do `project.godot` conta como "limitação"; qualquer outro erro conta como falha real. Os scripts na categoria "limitação" são compilados de verdade, com autoloads presentes, na etapa de carregamento e no smoke test. Por isso o resultado dessa etapa aparece como `OK (parcial)`, com a contagem de cada categoria.
+
+O verificador de carregamento é um GDScript embutido no workflow e gravado em pasta temporária do runner. Fica fora do repositório para não alterar as contagens do validador estático. Ele roda em `_initialize()` (e não `_init()`) para que os autoloads já existam.
 
 Os logs de cada etapa ficam no artefato `logs-validacao-godot` da execução, e a tabela de resultados aparece no resumo do job.
 

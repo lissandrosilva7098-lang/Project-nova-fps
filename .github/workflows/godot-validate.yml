@@ -125,23 +125,34 @@ jobs:
           set +e
           log="$RUNNER_TEMP/logs/05-check-only.log"
           : > "$log"
-          total=0; bad=0
+          # Limitação conhecida do --check-only: ele encerra antes de registrar os autoloads,
+          # então um script que usa um autoload pelo nome recebe "Identifier not found: <Autoload>".
+          # Esses casos são separados dos erros reais; os mesmos scripts são compilados com os
+          # autoloads presentes na etapa seguinte (carregamento pelo motor) e no smoke test.
+          autoloads="$(awk '/^\[autoload\]/{f=1;next} /^\[/{f=0} f && /^[A-Za-z_][A-Za-z0-9_]*=/{sub(/=.*/,""); print}' project.godot | paste -sd'|')"
+          echo "Autoloads do project.godot: ${autoloads//|/, }" | tee -a "$log"
+          total=0; clean=0; limited=0; bad=0
           while IFS= read -r f; do
             total=$((total + 1))
             out="$(timeout 120 "$GODOT" --headless --path . --check-only --script "res://$f" 2>&1)"
             rc=$?
-            if [ "$rc" -ne 0 ] || echo "$out" | grep -qE '(SCRIPT ERROR|Parse Error|ERROR):'; then
-              bad=$((bad + 1))
-              { echo "=== FALHA: $f (código $rc)"; echo "$out"; } >> "$log"
+            errs=$(printf '%s\n' "$out" | grep -cE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):')
+            known=$(printf '%s\n' "$out" | grep -cE "SCRIPT ERROR: Compile Error: Identifier not found: ($autoloads)\$")
+            loadfail=$(printf '%s\n' "$out" | grep -cE '^ERROR: Failed to load script ".*" with error "Compilation failed"\.?$')
+            if [ "$rc" -eq 0 ] && [ "$errs" -eq 0 ]; then
+              clean=$((clean + 1)); echo "ok: $f" >> "$log"
+            elif [ "$known" -gt 0 ] && [ "$errs" -eq $((known + loadfail)) ]; then
+              limited=$((limited + 1)); echo "LIMITACAO-AUTOLOAD: $f" >> "$log"
             else
-              echo "ok: $f" >> "$log"
+              bad=$((bad + 1)); { echo "=== FALHA: $f (código $rc)"; echo "$out"; } >> "$log"
             fi
           done < <(find . -name '*.gd' -not -path './.godot/*' -not -path './.git/*' | sed 's|^\./||' | sort)
           cat "$log"
+          detail="$total scripts: $clean sem erro, $limited só com a limitação de autoload (cobertos pelo carregamento), $bad com erro real"
           if [ "$bad" -eq 0 ] && [ "$total" -gt 0 ]; then
-            printf '%s\t%s\t%s\n' "Sintaxe dos scripts (--check-only)" "OK" "$total scripts, 0 falhas" >> "$RUNNER_TEMP/results.tsv"
+            printf '%s\t%s\t%s\n' "Sintaxe dos scripts (--check-only)" "OK (parcial)" "$detail" >> "$RUNNER_TEMP/results.tsv"
           else
-            printf '%s\t%s\t%s\n' "Sintaxe dos scripts (--check-only)" "FALHA" "$bad falhas em $total scripts (ver log)" >> "$RUNNER_TEMP/results.tsv"
+            printf '%s\t%s\t%s\n' "Sintaxe dos scripts (--check-only)" "FALHA" "$detail" >> "$RUNNER_TEMP/results.tsv"
             exit 1
           fi
 
