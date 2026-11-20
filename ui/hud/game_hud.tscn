@@ -1,10 +1,13 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://ui/hud/touch/touch_controls.tscn" id="1_touch"]
 [ext_resource type="PackedScene" path="res://ui/pause/pause_menu.tscn" id="2_pause"]
+[ext_resource type="PackedScene" path="res://ui/hud/gameplay_hud.tscn" id="3_gameplay"]
 
 [node name="GameHud" type="CanvasLayer"]
 layer = 10
+
+[node name="GameplayHud" parent="." instance=ExtResource("3_gameplay")]
 
 [node name="TouchControls" parent="." instance=ExtResource("1_touch")]
 

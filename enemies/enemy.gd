@@ -22,7 +22,7 @@ const SIGHT_CHECK_INTERVAL_SECONDS := 0.2
 const ARRIVE_DISTANCE := 0.4
 const DEATH_FADE_SECONDS := 0.5
 const HIT_FLASH_SECONDS := 0.12
-const EYE_HEIGHT := 0.9
+const EYE_HEIGHT := 1.4
 ## Altura do alvo (peito) usada na checagem de linha de visão.
 const TARGET_CHEST_HEIGHT := 1.2
 ## O golpe ainda acerta se o alvo recuou até esta fração a mais do alcance.

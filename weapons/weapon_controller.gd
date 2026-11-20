@@ -143,6 +143,13 @@ func is_reloading() -> bool:
 	return state == State.RELOADING
 
 
+## Progresso da recarga atual, de 0 a 1 (0 quando não está recarregando).
+func get_reload_progress() -> float:
+	if state != State.RELOADING or definition == null or definition.reload_seconds <= 0.0:
+		return 0.0
+	return clampf(1.0 - _reload_remaining / definition.reload_seconds, 0.0, 1.0)
+
+
 func get_muzzle() -> Node3D:
 	return _muzzle
 
