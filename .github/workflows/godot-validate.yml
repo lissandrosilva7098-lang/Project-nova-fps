@@ -127,7 +127,8 @@ jobs:
           : > "$log"
           # Limitação conhecida do --check-only: ele encerra antes de registrar os autoloads,
           # então um script que usa um autoload pelo nome recebe "Identifier not found: <Autoload>".
-          # Esses casos são separados dos erros reais; os mesmos scripts são compilados com os
+          # Isso vale também para scripts que dependem de um script que usa autoload ("Failed to compile
+          # depended scripts"). Esses casos são separados dos erros reais; os mesmos scripts são compilados com os
           # autoloads presentes na etapa seguinte (carregamento pelo motor) e no smoke test.
           autoloads="$(awk '/^\[autoload\]/{f=1;next} /^\[/{f=0} f && /^[A-Za-z_][A-Za-z0-9_]*=/{sub(/=.*/,""); print}' project.godot | paste -sd'|')"
           echo "Autoloads do project.godot: ${autoloads//|/, }" | tee -a "$log"
@@ -139,9 +140,11 @@ jobs:
             errs=$(printf '%s\n' "$out" | grep -cE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):')
             known=$(printf '%s\n' "$out" | grep -cE "SCRIPT ERROR: Compile Error: Identifier not found: ($autoloads)\$")
             loadfail=$(printf '%s\n' "$out" | grep -cE '^ERROR: Failed to load script ".*" with error "Compilation failed"\.?$')
+            # Um script que depende de outro que usa autoload herda a mesma limitação.
+            dependent=$(printf '%s\n' "$out" | grep -cE '^SCRIPT ERROR: Compile Error: Failed to compile depended scripts\.?$')
             if [ "$rc" -eq 0 ] && [ "$errs" -eq 0 ]; then
               clean=$((clean + 1)); echo "ok: $f" >> "$log"
-            elif [ "$known" -gt 0 ] && [ "$errs" -eq $((known + loadfail)) ]; then
+            elif [ "$known" -gt 0 ] && [ "$errs" -eq $((known + loadfail + dependent)) ]; then
               limited=$((limited + 1)); echo "LIMITACAO-AUTOLOAD: $f" >> "$log"
             else
               bad=$((bad + 1)); { echo "=== FALHA: $f (código $rc)"; echo "$out"; } >> "$log"
