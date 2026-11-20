@@ -19,6 +19,10 @@ const BUS_UI := &"UI"
 
 const _SFX_POOL_SIZE := 8
 const _UI_POOL_SIZE := 4
+const _CUE_POOL_SIZE := 12
+const _CUE_POOL_3D_SIZE := 12
+## Tamanho de referência da atenuação 3D dos cues posicionais.
+const _UNIT_SIZE_3D := 8.0
 const _SILENCE_THRESHOLD := 0.001
 const _SILENT_DB := -60.0
 const _MIN_FADE_SECONDS := 0.01
@@ -34,6 +38,20 @@ var _ui_players: Array[AudioStreamPlayer] = []
 var _next_sfx_index: int = 0
 var _next_ui_index: int = 0
 var _music_tween: Tween = null
+## id do cue (StringName) -> AudioCue
+var _cues: Dictionary = {}
+var _cue_players: Array[AudioStreamPlayer] = []
+var _cue_players_3d: Array[AudioStreamPlayer3D] = []
+var _next_cue_index: int = 0
+var _next_cue_3d_index: int = 0
+## id do cue -> instante (ms) da última execução
+var _cue_last_ms: Dictionary = {}
+## id do cue -> última variação usada (para não repetir seguida)
+var _cue_last_variation: Dictionary = {}
+## Quantas vezes cada cue foi realmente tocado (diagnóstico e testes).
+var _cue_play_counts: Dictionary = {}
+## Player -> id do cue que ele está tocando (para contar vozes).
+var _player_cue: Dictionary = {}
 
 
 func _ready() -> void:
@@ -48,6 +66,7 @@ func _ready() -> void:
 	_ensure_buses()
 	_create_players()
 	_ui_sounds = UiToneFactory.create_default_set()
+	_cues = AudioCueLibrary.build()
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	apply_all_volumes()
 
@@ -84,6 +103,65 @@ func play_ui(sound_id: StringName) -> void:
 	_next_ui_index = (_next_ui_index + 1) % _ui_players.size()
 	player.stream = stream
 	player.play()
+
+
+## Toca um cue do `AudioCueLibrary`. `position` (Vector3) só vale para cues
+## posicionais. Devolve verdadeiro se o som foi realmente iniciado; falso se
+## o cue não existe, foi limitado pelo intervalo mínimo ou pelas vozes.
+func play_cue(cue_id: StringName, position: Variant = null) -> bool:
+	var cue := _cues.get(cue_id) as AudioCue
+	if cue == null or not cue.is_valid():
+		Log.warn(_TAG, "Cue de áudio desconhecido ou inválido: %s" % cue_id)
+		return false
+	var now_ms := Time.get_ticks_msec()
+	var interval_ms := cue.min_interval_seconds * 1000.0
+	if _cue_last_ms.has(cue_id) and float(now_ms - int(_cue_last_ms[cue_id])) < interval_ms:
+		return false
+	if _count_voices(cue_id) >= cue.max_voices:
+		return false
+	var stream := _pick_variation(cue)
+	var pitch := randf_range(cue.pitch_min, cue.pitch_max)
+	var started := false
+	if cue.positional and position is Vector3:
+		started = _play_cue_3d(cue, stream, pitch, position as Vector3)
+	else:
+		started = _play_cue_2d(cue, stream, pitch)
+	if started:
+		_cue_last_ms[cue_id] = now_ms
+		_cue_play_counts[cue_id] = int(_cue_play_counts.get(cue_id, 0)) + 1
+	return started
+
+
+func has_cue(cue_id: StringName) -> bool:
+	return _cues.has(cue_id)
+
+
+func get_cue(cue_id: StringName) -> AudioCue:
+	return _cues.get(cue_id) as AudioCue
+
+
+func get_cue_ids() -> Array:
+	return _cues.keys()
+
+
+## Quantas vezes o cue foi tocado desde o início (ou desde `reset_cue_stats`).
+func get_cue_play_count(cue_id: StringName) -> int:
+	return int(_cue_play_counts.get(cue_id, 0))
+
+
+func reset_cue_stats() -> void:
+	_cue_play_counts.clear()
+	_cue_last_ms.clear()
+	_cue_last_variation.clear()
+
+
+## Vozes de cues tocando agora (todos os cues).
+func get_active_cue_voices() -> int:
+	var total := 0
+	for player: Node in _player_cue:
+		if is_instance_valid(player) and _is_player_busy(player):
+			total += 1
+	return total
 
 
 ## Toca um efeito não posicional no barramento SFX.
@@ -144,6 +222,17 @@ func _ensure_buses() -> void:
 
 func _create_players() -> void:
 	_music_player = _create_player("MusicPlayer", BUS_MUSIC)
+	for index in _CUE_POOL_SIZE:
+		var cue_player := _create_player("CuePlayer%d" % index, BUS_SFX)
+		_cue_players.append(cue_player)
+	for index in _CUE_POOL_3D_SIZE:
+		var player_3d := AudioStreamPlayer3D.new()
+		player_3d.name = "CuePlayer3D%d" % index
+		player_3d.bus = BUS_SFX
+		player_3d.unit_size = _UNIT_SIZE_3D
+		player_3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		add_child(player_3d)
+		_cue_players_3d.append(player_3d)
 	for index in _SFX_POOL_SIZE:
 		_sfx_players.append(_create_player("SfxPlayer%d" % index, BUS_SFX))
 	for index in _UI_POOL_SIZE:
@@ -156,6 +245,67 @@ func _create_player(player_name: String, bus_name: StringName) -> AudioStreamPla
 	player.bus = bus_name
 	add_child(player)
 	return player
+
+
+func _is_player_busy(player: Node) -> bool:
+	if player is AudioStreamPlayer:
+		return (player as AudioStreamPlayer).playing
+	if player is AudioStreamPlayer3D:
+		return (player as AudioStreamPlayer3D).playing
+	return false
+
+
+func _count_voices(cue_id: StringName) -> int:
+	var count := 0
+	for player: Node in _player_cue:
+		if _player_cue[player] == cue_id and is_instance_valid(player) and _is_player_busy(player):
+			count += 1
+	return count
+
+
+func _pick_variation(cue: AudioCue) -> AudioStream:
+	if cue.streams.size() == 1:
+		return cue.streams[0]
+	var last := int(_cue_last_variation.get(cue.id, -1))
+	var index := randi() % cue.streams.size()
+	if index == last:
+		index = (index + 1) % cue.streams.size()
+	_cue_last_variation[cue.id] = index
+	return cue.streams[index]
+
+
+func _play_cue_2d(cue: AudioCue, stream: AudioStream, pitch: float) -> bool:
+	var player := _find_free_player(_cue_players, _next_cue_index) as AudioStreamPlayer
+	_next_cue_index = (_cue_players.find(player) + 1) % _cue_players.size()
+	player.stream = stream
+	player.volume_db = cue.volume_db
+	player.pitch_scale = pitch
+	player.play()
+	_player_cue[player] = cue.id
+	return true
+
+
+func _play_cue_3d(cue: AudioCue, stream: AudioStream, pitch: float, position: Vector3) -> bool:
+	var player := _find_free_player(_cue_players_3d, _next_cue_3d_index) as AudioStreamPlayer3D
+	_next_cue_3d_index = (_cue_players_3d.find(player) + 1) % _cue_players_3d.size()
+	player.stream = stream
+	player.volume_db = cue.volume_db
+	player.pitch_scale = pitch
+	player.max_distance = cue.max_distance
+	player.global_position = position
+	player.play()
+	_player_cue[player] = cue.id
+	return true
+
+
+## Primeiro player livre a partir de `start`; se todos estiverem tocando,
+## reaproveita o que está em `start` (o mais antigo no revezamento).
+func _find_free_player(pool: Array, start: int) -> Node:
+	for offset in pool.size():
+		var candidate := pool[(start + offset) % pool.size()] as Node
+		if not _is_player_busy(candidate):
+			return candidate
+	return pool[start % pool.size()] as Node
 
 
 func _stop_music_tween() -> void:

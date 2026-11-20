@@ -57,6 +57,10 @@ func _ready() -> void:
 	_weapon.equip_by_id(starting_weapon_id)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
+	var combat_audio := CombatAudio.new()
+	combat_audio.name = "CombatAudio"
+	add_child(combat_audio)
+	combat_audio.bind(_weapon, _health)
 
 
 func _process(_delta: float) -> void:

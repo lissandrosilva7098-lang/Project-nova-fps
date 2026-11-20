@@ -288,6 +288,17 @@ func rumble(weak_magnitude: float, strong_magnitude: float, duration_seconds: fl
 	Input.start_joy_vibration(_active_gamepad, weak_magnitude, strong_magnitude, duration_seconds)
 
 
+## Vibração curta de retorno ao jogador: no controle (se em uso) ou no celular
+## (se o toque está em uso). Respeita a opção "Vibração" e nunca falha.
+func haptic(weak_magnitude: float, strong_magnitude: float, duration_seconds: float) -> void:
+	if not GameSettings.get_bool(SettingKeys.CONTROLS_VIBRATION):
+		return
+	if can_rumble():
+		Input.start_joy_vibration(_active_gamepad, weak_magnitude, strong_magnitude, duration_seconds)
+	elif current_scheme == Scheme.TOUCH and PlatformInfo.is_mobile():
+		Input.vibrate_handheld(int(duration_seconds * 1000.0), clampf(maxf(weak_magnitude, strong_magnitude), 0.0, 1.0))
+
+
 func _note_active_gamepad(device: int) -> void:
 	if device < 0:
 		return

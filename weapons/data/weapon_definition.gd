@@ -35,6 +35,8 @@ enum FireMode {
 @export_range(5.0, 500.0, 1.0) var range_meters: float = 80.0
 ## Cor do rastro do disparo.
 @export var tracer_color: Color = Color(0.208, 0.839, 1.0, 1.0)
+## Som do disparo (id de um cue em `AudioCueLibrary`).
+@export var fire_cue: StringName = &"weapon_pulse_fire"
 ## Cena do modelo da arma (precisa ter um nó `Muzzle`).
 @export_file("*.tscn") var model_scene_path: String = ""
 
