@@ -1,0 +1,302 @@
+name: APK Android (debug)
+
+# Exporta um APK de DEPURAÇÃO do Projeto NOVA com o Godot 4.7, para instalar e
+# testar no celular. Não gera versão de produção nem usa credenciais de loja.
+#
+# Fontes das versões (código do Godot, tag 4.7-stable):
+#   platform/android/java/app/config.gradle -> javaVersion 17, buildTools 36.1.0,
+#                                              targetSdk 36 (minSdk 24)
+#   platform/android/export/export_plugin.cpp -> sem Gradle bastam: JDK, SDK com
+#       platform-tools e build-tools (apksigner), templates e um keystore de debug.
+#   NDK e CMake só são necessários para builds com Gradle (o projeto não usa).
+
+on:
+  push:
+    branches:
+      - ccr-8c2eba1e-5sc3c5
+    paths-ignore:
+      - "docs/**"
+      - "tests/**"
+      - "tools/**"
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7-stable"
+  GODOT_RELEASE_BASE: "https://github.com/godotengine/godot-builds/releases/download"
+  ANDROID_BUILD_TOOLS: "36.1.0"
+  JAVA_VERSION: "17"
+  EXPORT_PRESET: "Android Debug"
+  EXPECTED_PACKAGE: "com.projetonova.game"
+  APK_NAME: "projeto-nova-debug.apk"
+  MIN_APK_BYTES: "10000000"
+
+jobs:
+  apk:
+    name: Exportar APK debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar pastas de trabalho
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/apk"
+          # O Godot lê configurações e templates daqui (XDG), isolados do runner.
+          {
+            echo "XDG_CONFIG_HOME=$RUNNER_TEMP/xdg-config"
+            echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg-data"
+            echo "ANDROID_SDK_DIR=$RUNNER_TEMP/android-sdk"
+          } >> "$GITHUB_ENV"
+
+      - name: Validador estático do projeto (tools/validate_project.py)
+        run: |
+          set -o pipefail
+          python3 -I tools/validate_project.py 2>&1 | tee "$RUNNER_TEMP/logs/01-validador-estatico.log"
+
+      - name: Instalar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Instalar Godot (download oficial + checksum SHA-512)
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          dest="$RUNNER_TEMP/godot"
+          mkdir -p "$dest"
+          cd "$dest"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$zip"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT=$dest/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+          "$dest/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --version | tail -n 1 | tee "$RUNNER_TEMP/logs/02-versao-godot.log"
+
+      - name: Instalar os templates de exportação do Godot (mesma versão, checksum SHA-512)
+        run: |
+          set -euo pipefail
+          tpz="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          work="$RUNNER_TEMP/templates"
+          mkdir -p "$work"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$tpz"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $tpz\$" SHA512-SUMS.txt | sha512sum -c -
+          echo "Arquivos Android dentro do pacote de templates:"
+          unzip -l "$tpz" | grep -i "android" || true
+          # Só o que a exportação sem Gradle usa (o pacote inteiro tem 1,3 GB).
+          unzip -o -j "$tpz" "templates/android_debug.apk" "templates/android_release.apk" "templates/version.txt" -d extracted
+          template_version="$(tr -d '[:space:]' < extracted/version.txt)"
+          echo "Versão dos templates: $template_version"
+          target="$XDG_DATA_HOME/godot/export_templates/$template_version"
+          mkdir -p "$target"
+          cp extracted/android_debug.apk extracted/android_release.apk extracted/version.txt "$target/"
+          ls -la "$target"
+          rm -f "$tpz"
+
+      - name: Preparar o Android SDK (platform-tools e build-tools ${{ env.ANDROID_BUILD_TOOLS }})
+        run: |
+          set -euo pipefail
+          runner_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$runner_sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager" || { echo "sdkmanager não encontrado em $sdkmanager"; exit 1; }
+          mkdir -p "$ANDROID_SDK_DIR"
+          # `yes` termina com SIGPIPE quando o sdkmanager fecha a entrada: não é erro.
+          set +o pipefail
+          yes | "$sdkmanager" --sdk_root="$ANDROID_SDK_DIR" --licenses > "$RUNNER_TEMP/logs/03-sdk-licencas.log" 2>&1
+          set -o pipefail
+          "$sdkmanager" --sdk_root="$ANDROID_SDK_DIR" "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS}" 2>&1 | tee "$RUNNER_TEMP/logs/03-sdk-instalacao.log"
+          for tool in "platform-tools/adb" "build-tools/${ANDROID_BUILD_TOOLS}/apksigner" "build-tools/${ANDROID_BUILD_TOOLS}/aapt2" "build-tools/${ANDROID_BUILD_TOOLS}/zipalign"; do
+            test -x "$ANDROID_SDK_DIR/$tool" || { echo "Ferramenta ausente: $tool"; exit 1; }
+          done
+          echo "SDK pronto em $ANDROID_SDK_DIR"
+
+      - name: Restaurar o keystore de debug (cache privado do repositório)
+        id: keystore_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/android-keystore
+          key: nova-android-debug-keystore-v1
+
+      - name: Preparar o keystore de debug (gerado aqui; nunca vai para o repositório)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/android-keystore"
+          mkdir -p "$dir"
+          if [ ! -s "$dir/debug.keystore" ] || [ ! -s "$dir/senha.txt" ]; then
+            echo "Gerando um keystore de debug novo (a assinatura do APK muda; desinstale a versão anterior do jogo antes de instalar)."
+            openssl rand -hex 16 | tr -d '\n' > "$dir/senha.txt"
+            keytool -genkeypair -keystore "$dir/debug.keystore" -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$(cat "$dir/senha.txt")" -keypass "$(cat "$dir/senha.txt")" \
+              -dname "CN=Projeto NOVA Debug,O=Projeto NOVA,C=BR" > /dev/null
+          else
+            echo "Keystore de debug restaurado do cache (mesma assinatura dos APKs anteriores)."
+          fi
+          pass="$(cat "$dir/senha.txt")"
+          echo "::add-mask::$pass"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$dir/debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+          echo "Impressão digital do certificado (SHA-256):"
+          keytool -list -keystore "$dir/debug.keystore" -storepass "$pass" -alias androiddebugkey | tail -n 2
+
+      - name: Configurar o editor do Godot (caminhos do JDK e do SDK)
+        run: |
+          set -euo pipefail
+          dir="$XDG_CONFIG_HOME/godot"
+          mkdir -p "$dir"
+          cat > "$dir/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_SDK_DIR"
+          EOF
+          cat "$dir/editor_settings-4.7.tres"
+
+      - name: Importar o projeto
+        run: |
+          set -o pipefail
+          timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao.log"
+
+      - name: Exportar o APK de debug (godot --export-debug)
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/apk/$APK_NAME"
+          timeout 1200 "$GODOT" --headless --path . --export-debug "$EXPORT_PRESET" "$out" 2>&1 | tee "$RUNNER_TEMP/logs/05-exportacao.log"
+          echo "--- resultado da exportação ---"
+          ls -la "$RUNNER_TEMP/apk"
+          test -s "$out" || { echo "O APK não foi gerado."; exit 1; }
+
+      - name: Verificar o APK (arquivo, pacote, arquitetura, permissões e assinatura)
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/apk/$APK_NAME"
+          bt="$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS"
+          report="$RUNNER_TEMP/apk/verificacao-apk.txt"
+          : > "$report"
+          say() { echo "$*" | tee -a "$report"; }
+
+          size=$(stat -c %s "$apk")
+          say "Arquivo: $APK_NAME  tamanho: $size bytes ($((size / 1048576)) MiB)"
+          [ "$size" -ge "$MIN_APK_BYTES" ] || { say "ERRO: APK menor que o mínimo esperado ($MIN_APK_BYTES bytes)."; exit 1; }
+
+          unzip -tq "$apk" | tee -a "$report"
+          say "Tipo: $(file -b "$apk")"
+
+          "$bt/aapt2" dump badging "$apk" > "$RUNNER_TEMP/logs/06-badging.txt"
+          grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|compileSdkVersion|application-label|launchable-activity|native-code|supports-screens|uses-feature)" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report" || true
+
+          pkg=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
+          [ "$pkg" = "$EXPECTED_PACKAGE" ] || { say "ERRO: pacote '$pkg' diferente de '$EXPECTED_PACKAGE'."; exit 1; }
+          say "Pacote OK: $pkg"
+
+          native=$(sed -n "s/^native-code: //p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
+          [ "$native" = "'arm64-v8a'" ] || { say "ERRO: arquiteturas no APK: $native (esperado apenas 'arm64-v8a')."; exit 1; }
+          say "Arquitetura OK: $native"
+
+          say "Bibliotecas nativas dentro do APK:"
+          unzip -l "$apk" | grep -E "lib/.+\.so" | tee -a "$report"
+
+          say "Permissões declaradas:"
+          if grep -E "^uses-permission" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report"; then :; else say "(nenhuma)"; fi
+          if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/logs/06-badging.txt"; then
+            say "AVISO: o APK declara INTERNET (o jogo é offline)."
+          fi
+
+          say "Assinatura:"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" 2>&1 | tee -a "$report"
+
+          say "Alinhamento (zipalign, páginas de 16 KB):"
+          if "$bt/zipalign" -c -P 16 -v 4 "$apk" > "$RUNNER_TEMP/logs/06-zipalign.txt" 2>&1; then
+            say "alinhamento OK"
+          else
+            say "AVISO: zipalign -P 16 acusou desalinhamento (ver 06-zipalign.txt)."
+          fi
+          sha256sum "$apk" | tee -a "$report"
+
+      - name: Escrever as instruções de instalação
+        run: |
+          set -euo pipefail
+          code=$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
+          name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
+          engine="$(tr -d '\n' < "$RUNNER_TEMP/logs/02-versao-godot.log")"
+          cat > "$RUNNER_TEMP/apk/INSTALAR.txt" <<EOF
+          PROJETO NOVA - APK de teste (debug)
+
+          Pacote ........ $EXPECTED_PACKAGE
+          Versao ........ $name (codigo $code)
+          Arquitetura ... arm64-v8a (somente 64 bits)
+          Godot ......... $engine
+          Commit ........ ${GITHUB_SHA}
+          Assinatura .... certificado de DEBUG (so para testes; nao serve para a Play Store)
+
+          COMO INSTALAR (somente no celular)
+          1. Baixe o artefato "nova-android-debug" pela pagina da execucao no GitHub (Actions).
+             Ele vem em um .zip: abra o zip no app Arquivos e extraia o projeto-nova-debug.apk.
+          2. Toque no projeto-nova-debug.apk. Se o Android pedir, permita "Instalar apps desta fonte"
+             para o app que voce usou (Arquivos ou Chrome) e volte.
+          3. Toque em Instalar e depois em Abrir. Se o Play Protect avisar sobre um app nao
+             verificado, escolha "Instalar mesmo assim" (e um build de teste proprio).
+          4. O jogo abre na horizontal. Novo jogo -> Arena Zenite.
+
+          ATUALIZAR PARA UM BUILD NOVO
+          - Normalmente basta instalar o novo APK por cima (mesma assinatura de debug).
+          - Se o Android recusar com "app nao instalado" ou conflito de assinatura, desinstale o
+            Projeto NOVA e instale de novo (o progresso salvo do teste sera perdido).
+
+          O QUE FOI VERIFICADO AUTOMATICAMENTE
+          Integridade do arquivo, pacote, arquitetura, assinatura e permissoes. Isso NAO prova que
+          o jogo roda bem no aparelho: so o teste no celular confirma desempenho, controles e visual.
+          EOF
+          cat "$RUNNER_TEMP/apk/INSTALAR.txt"
+
+      - name: Publicar o APK debug (artefato nova-android-debug)
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-android-debug
+          path: |
+            ${{ runner.temp }}/apk/projeto-nova-debug.apk
+            ${{ runner.temp }}/apk/INSTALAR.txt
+            ${{ runner.temp }}/apk/verificacao-apk.txt
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publicar os logs da exportação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-exportacao-android
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: warn
+
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "## APK Android (debug) — Projeto NOVA"
+            echo
+            if [ -s "$RUNNER_TEMP/apk/verificacao-apk.txt" ]; then
+              echo '```'
+              head -n 40 "$RUNNER_TEMP/apk/verificacao-apk.txt"
+              echo '```'
+            else
+              echo "Nenhum APK verificado nesta execução (veja os passos que falharam)."
+            fi
+            echo
+            echo "Este resultado confirma que o APK foi gerado e é instalável. Não confirma desempenho nem jogabilidade no aparelho."
+          } >> "$GITHUB_STEP_SUMMARY"
