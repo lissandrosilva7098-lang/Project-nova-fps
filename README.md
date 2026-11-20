@@ -2,14 +2,14 @@
 
 Looter-shooter offline com progressão de RPG para Android, feito em **Godot 4.7** (GDScript). Universo, personagens e mecânicas são originais.
 
-**Estado:** Fase 02 (primeira versão jogável) implementada e validada em modo headless com o Godot 4.7 no GitHub Actions. **Ainda não foi jogada em um aparelho Android.** Há um personagem, câmera em 1ª e 3ª pessoa, controles de toque, a Arena Zênite, uma arma e um inimigo provisórios e a interface de jogo. Não há campanha, loot, inventário nem habilidades. Veja `docs/FASE02.md` (o que existe, limitações) e `docs/RELATORIO_VALIDACAO.md`.
+**Estado:** Fase 02.1 (correções do teste físico: tiro, teclado/mouse, controle, monitor externo, FPS, áudio e otimização) implementada e validada em modo headless com o Godot 4.7 no GitHub Actions. A Fase 02 foi testada no RedMagic 11 Pro Plus; **a Fase 02.1 ainda aguarda o novo teste físico** (controle real, captura do cursor, FPS e som). Veja `docs/FASE02_1.md`, `docs/ENTRADA.md` e `docs/DESEMPENHO_E_FPS.md`. Há um personagem, câmera em 1ª e 3ª pessoa, controles de toque, a Arena Zênite, uma arma e um inimigo provisórios e a interface de jogo. Não há campanha, loot, inventário nem habilidades. Veja `docs/FASE02.md` (o que existe, limitações) e `docs/RELATORIO_VALIDACAO.md`.
 
 ## Como abrir
 1. Instale o Godot **4.7** (a mesma versão em editor e templates de exportação).
 2. Importe a pasta (`project.godot`) e rode. A cena inicial é `core/boot/boot.tscn`.
 3. Fluxo esperado: boot → menu principal → Novo jogo → Arena Zênite (andar, correr, pular, atirar, alternar 1ª/3ª pessoa, pausar, voltar ao menu).
 
-Em desktop: WASD, Espaço, Shift, mouse (olhar e atirar), R (recarregar), V (câmera), P (pausa), Esc (voltar). Controles de toque aparecem automaticamente em aparelhos touch (ou em Configurações > Controles).
+Em desktop (e no modo desktop do celular): WASD, Espaço, Shift (correr), mouse (olhar; esquerdo atira, direito mira), R (recarregar), E (interagir), V (câmera), Esc/P (pausa), F1 (opções). Com controle: analógicos, RT atira, LT mira, A pula, X recarrega, Y interage, L3 corre, R3 câmera, Start pausa. Mapeamento completo em `docs/ENTRADA.md`. Controles de toque aparecem automaticamente em aparelhos touch (ou em Configurações > Controles).
 
 ## Onde está cada coisa
 Veja `docs/ARQUITETURA.md`. Resumo das pastas: `core/` (serviços globais), `save_system/`, `audio/`, `ui/`, `player/`, `camera/`, `world/`, `resources/definitions/` (dados), e as pastas de módulos futuros (`combat/`, `weapons/`, `abilities/`, `enemies/`, `missions/`, `inventory/`, `equipment/`, `progression/`).

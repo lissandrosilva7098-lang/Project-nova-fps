@@ -48,3 +48,15 @@ Que o jogo roda bem no aparelho. Desempenho, temperatura, conforto dos controles
 ## Pontos de atenção
 - `min_sdk` e `target_sdk` estão no padrão do motor; revisar antes de publicar.
 - O APK de debug serve para testes; Google Play exige AAB assinado.
+
+## Artefatos publicados (Fase 02.1)
+
+O workflow "APK Android (debug)" publica **arquivos diretos** (sem zip extra) com `actions/upload-artifact@v7` (`archive: false`):
+
+| Arquivo | Conteúdo |
+|---|---|
+| `projeto-nova-debug.apk` | O APK de teste (assinatura de debug) |
+| `projeto-nova-fase02-1-apk.zip` | O APK + `INSTALAR.txt` (instruções) + `verificacao-apk.txt` |
+| `projeto-nova-fase02-1-projeto-completo.zip` | Todo o projeto versionado (sem `.git`, caches nem credenciais) |
+
+A verificação do APK agora também exige os sons de combate e a permissão `VIBRATE` (vibração de tiro/dano) dentro do pacote.

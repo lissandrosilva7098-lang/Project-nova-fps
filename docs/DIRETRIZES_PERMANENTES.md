@@ -60,3 +60,35 @@ Objetivo: todo o desenvolvimento e gerenciamento do projeto deve poder ser feito
 | Recursos externos baixados | Nenhum |
 | Arquivos existentes alterados por causa da diretriz | Nenhum |
 | `ASSET_CREDITS.md` | Criado vazio, como modelo para uso futuro |
+
+## 4. Direção visual e autorização permanente para recursos gratuitos (registrada na Fase 02.1)
+
+Esta seção foi acrescentada sem alterar o texto das seções anteriores.
+
+### Direção visual
+
+- O visual do jogo deve evoluir para uma qualidade **inspirada na estética sci-fi de Destiny 2**: atmosfera, escala, iluminação, materiais, interface, armas e efeitos de nível alto, sempre adequados ao celular.
+- Inspiração **não é cópia**: nenhum elemento protegido (nomes, logotipos, personagens, armas, texturas, modelos, sons ou músicas) pode ser reproduzido. A identidade do Projeto NOVA deve ser própria e coerente.
+
+### Autorização permanente
+
+- O desenvolvimento está **autorizado, de forma permanente, a procurar, selecionar, baixar e integrar recursos gratuitos** (modelos 3D, armas, ambientes, texturas PBR, animações, VFX, partículas, sons, ambientes sonoros, músicas e ícones de interface) **sem pedir aprovação a cada item**.
+- Preferir **CC0 / domínio público** e licenças que permitam **uso comercial**. **Verificar a licença antes de baixar.**
+- **Proibido** usar recursos extraídos de jogos comerciais, conteúdo pirateado ou material cuja licença não permita o uso pretendido.
+- Todo recurso externo entra em `ASSET_CREDITS.md` com **nome, autor, URL da página de origem, licença e data**. Recursos originais do projeto (sintetizados ou gerados por script) também são listados, com a ferramenta que os produziu.
+- Otimizar para o Godot 4.7 e para o Android, usando o **RedMagic 11 Pro Plus** como aparelho de referência (formatos compactos, texturas com compressão, malhas e materiais enxutos, orçamento de draw calls).
+- A coerência de identidade vale mais que a quantidade: preferir poucos recursos bem integrados.
+
+### Alcance
+
+- Vale para a Fase 02.1 e para **todas as fases futuras**.
+- Na Fase 02.1 **não** há reformulação gráfica completa: só substituições seguras de recursos provisórios e acabamento pontual.
+- Quando o ambiente de desenvolvimento não alcança o site de um recurso, usar fontes acessíveis (por exemplo, repositórios públicos) ou gerar o recurso por script, e registrar o que foi feito.
+
+### Estado nesta fase
+
+| Item | Estado |
+|---|---|
+| Recursos de terceiros incorporados | Nenhum |
+| Sons de combate | Originais, gerados por `tools/generate_audio.py` (registrados em `ASSET_CREDITS.md`) |
+| Motivo | Os sites de recursos não estavam acessíveis ao ambiente remoto; a síntese própria garante origem e licença inequívocas |

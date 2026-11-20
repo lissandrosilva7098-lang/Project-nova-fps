@@ -70,3 +70,9 @@ Física 3D: world, player, enemies, projectiles, interactables, triggers, pickup
 Eventos novos no `EventBus`: `player_died`, `player_respawned`, `enemy_killed(enemy_id)`, `target_hit(target, damage, killed)`. Ações novas: `fire` e `reload`. Categorias de dados novas: `weapon` e `enemy`.
 
 Camadas físicas usadas pelo combate: o raio de disparo enxerga `world` e `enemies`; o inimigo colide com `world` e `player`; o jogador colide só com `world`.
+
+## Fase 02.1 — entrada, áudio e desempenho
+
+- **Entrada unificada**: `InputActions` registra as ações e seus eventos por dispositivo (mouse físico, teclado, controle); `InputService` detecta o esquema em uso (`TOUCH`, `KEYBOARD_MOUSE`, `GAMEPAD`), captura o cursor, trata foco da janela e conexão de controles. Detalhes e mapeamento em `docs/ENTRADA.md`.
+- **Áudio**: `AudioCueLibrary` (catálogo) → `AudioManager.play_cue(id, posição?)` (variações, intervalo mínimo, limite de vozes, pool 2D e 3D no barramento SFX). `CombatAudio` (filho do `Player`) liga arma e vida aos cues; `ViewmodelFeedback` anima o modelo da arma. Sons originais em `assets/audio/sfx/`, gerados por `tools/generate_audio.py`.
+- **Desempenho**: `FramePacing` (cálculo do teto de FPS), painel de desempenho com diagnóstico, `StaticMeshBatcher` (une malhas estáticas da arena em tempo de execução), margem/tamanho da interface (`SafeAreaContainer`, `GraphicsSettingsApplier`). Ver `docs/DESEMPENHO_E_FPS.md`.

@@ -43,3 +43,7 @@ Pendências imediatas (nenhuma exige um computador):
 9. Remapeamento de controles; vibração.
 
 Fases seguintes (campanha, loot, inventário, habilidades) continuam sem planejamento próprio.
+
+## Depois da Fase 02.1
+
+Aguardando o novo teste físico (controle real, captura do cursor, FPS no RedMagic e no monitor, som). Pendências conhecidas para as próximas fases: tela de remapeamento de controles, botão de mira no toque, ícones de botões por família de controle, música e ambiência, recursos visuais gratuitos de maior qualidade (seguindo a seção 4 de `docs/DIRETRIZES_PERMANENTES.md`), medir e ajustar presets com os dados do aparelho.
