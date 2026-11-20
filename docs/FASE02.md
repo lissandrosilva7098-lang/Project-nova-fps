@@ -68,7 +68,7 @@ Os testes verificam comportamento, e não só carregamento: movimento e frenagem
 - **Câmera em 1ª pessoa:** a arma é um modelo simples na camada comum; pode atravessar paredes muito próximas.
 - **Inimigos:** andam em linha reta e deslizam nas paredes, sem navegação por malha; obstáculos complexos podem prendê-los.
 - **Renderizador:** shaders e materiais só foram carregados pelo motor em modo headless. Erros de renderização visíveis só aparecem em tela real.
-- **Exportação Android (APK/AAB):** não foi gerada nem testada; segue o `EXPORTACAO_ANDROID.md`.
+- **Exportação Android:** o APK de debug passou a ser gerado pelo CI (`android-debug.yml`, ver `EXPORTACAO_ANDROID.md`); ele foi verificado no runner, mas **não foi instalado nem executado em um aparelho**. AAB de produção não existe.
 - **Salvamento:** o jogo continua salvando o perfil da Fase 01; vida, munição e inimigos não são salvos.
 
 ## Fora de escopo (não iniciado)

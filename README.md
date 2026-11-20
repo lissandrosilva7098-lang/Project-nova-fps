@@ -23,6 +23,7 @@ Veja `docs/ARQUITETURA.md`. Resumo das pastas: `core/` (serviços globais), `sav
 - `docs/DIRETRIZES_PERMANENTES.md` — regras sobre recursos externos e ambiente de trabalho
 - `docs/FASE02.md` — primeira versão jogável: o que existe, como estender, limitações
 - `docs/VALIDACAO_AUTOMATICA.md` — workflow do GitHub Actions e testes
+- `docs/EXPORTACAO_ANDROID.md` — APK de debug pelo GitHub Actions e como instalar
 - `docs/ROADMAP.md` — pendências para as próximas fases
 - `docs/RELATORIO_VALIDACAO.md` — o que foi e o que não foi verificado
 - `ASSET_CREDITS.md` — créditos de recursos de terceiros (vazio por enquanto)

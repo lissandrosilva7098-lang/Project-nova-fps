@@ -31,7 +31,7 @@ A execução também publica o artefato **`projeto-nova-fase02`**: todos os arqu
 - Jogabilidade percebida (sensação de controle, conforto, equilíbrio). Os testes automatizados verificam regras e comportamentos, não diversão.
 - Execução em dispositivo Android, toque, desempenho e consumo de bateria.
 - Renderização real: o modo headless usa driver de vídeo e áudio fictícios.
-- Exportação Android (APK/AAB): exige templates de exportação, JDK, Android SDK e chaves.
+- Exportação Android de **produção** (AAB assinado): exige uma chave própria. O APK de **debug** é gerado por outro workflow, `android-debug.yml` (ver `EXPORTACAO_ANDROID.md`), e verificado no próprio runner; isso também não prova o funcionamento no aparelho.
 - Interação real com a tela: os testes entregam eventos de toque direto aos controles; o roteamento de dedos reais só pode ser confirmado em um aparelho.
 
 Um workflow verde significa que o motor importou e carregou os arquivos. Não significa que o jogo está funcional.

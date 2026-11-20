@@ -33,7 +33,7 @@ Feito: personagem, câmera 1ª/3ª pessoa, controles de toque, Arena Zênite, um
 
 Pendências imediatas (nenhuma exige um computador):
 1. **Jogar no aparelho Android** e registrar: conforto dos controles, sensibilidade, FPS, calor e memória por preset gráfico.
-2. Gerar um APK pelo CI (exportação Android automatizada) para instalar no celular sem computador.
+2. ~~Gerar um APK pelo CI~~ — feito: workflow `android-debug.yml` (ver `EXPORTACAO_ANDROID.md`). Falta instalar e testar no aparelho.
 3. Áudio do combate (disparo, acerto, passos, dano) e música.
 4. Modelos e animações reais do personagem, da arma e do inimigo (seguindo `DIRETRIZES_PERMANENTES.md`).
 5. Navegação por malha para os inimigos e mais comportamentos/classes.
