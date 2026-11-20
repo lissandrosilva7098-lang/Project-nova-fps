@@ -7,5 +7,6 @@ extends RefCounted
 ## basta alterar `DEFAULT_WORLD` (e garantir que a definição exista).
 
 const MAIN_MENU := &"main_menu"
-## Mundo carregado em "Novo jogo". Na Fase 01 é o sandbox de validação.
-const DEFAULT_WORLD := &"foundation_sandbox"
+## Mundo carregado em "Novo jogo". Na Fase 02 é a Arena Zênite; o sandbox
+## técnico da Fase 01 (`foundation_sandbox`) continua disponível como cena.
+const DEFAULT_WORLD := &"nova_arena"

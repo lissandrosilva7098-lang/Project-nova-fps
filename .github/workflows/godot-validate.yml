@@ -282,6 +282,14 @@ jobs:
             exit 1
           fi
 
+      - name: Publicar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-validacao-godot
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: warn
+
       - name: Resumo e conclusão
         if: always()
         run: |
@@ -296,14 +304,13 @@ jobs:
             echo "Um resultado verde indica que o motor importou e carregou os arquivos, **não** que o jogo está funcional."
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/results.tsv"
+          # Diagnóstico compacto: falhas de teste e linhas de erro do motor (se houver).
+          echo "--- falhas de teste ---"
+          grep -h '^TEST_FALHA' "$RUNNER_TEMP"/logs/*.log | head -n 40
+          echo "--- linhas de erro do motor ---"
+          grep -hE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$RUNNER_TEMP"/logs/0[34678]*.log | head -n 40
+          echo "--- fim do diagnóstico ---"
           # Falha o job se alguma verificação falhou ou se alguma etapa não chegou a registrar resultado.
           if grep -q $'\tFALHA\t' "$RUNNER_TEMP/results.tsv"; then exit 1; fi
           [ "$(wc -l < "$RUNNER_TEMP/results.tsv")" -ge 8 ] || { echo "Etapas sem resultado registrado."; exit 1; }
 
-      - name: Publicar logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-validacao-godot
-          path: ${{ runner.temp }}/logs
-          if-no-files-found: warn
