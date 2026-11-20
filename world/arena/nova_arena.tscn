@@ -1,4 +1,4 @@
-[gd_scene load_steps=68 format=3]
+[gd_scene load_steps=69 format=3]
 
 [ext_resource type="Script" path="res://world/world_root.gd" id="1_world"]
 [ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="2_adapter"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/nova_floor_grid.png" id="6_floor"]
 [ext_resource type="Texture2D" path="res://assets/textures/nova_floor_grid_emit.png" id="7_floor_emit"]
 [ext_resource type="Texture2D" path="res://assets/textures/nova_panel.png" id="8_panel"]
+[ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="10_batcher"]
 [ext_resource type="Script" path="res://enemies/enemy_spawner.gd" id="9_spawner"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
@@ -725,5 +726,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -12)
 script = ExtResource("9_spawner")
 enemy_id = &"crawler"
 respawn_delay_seconds = 10.0
+
+[node name="StaticMeshBatcher" type="Node" parent="."]
+script = ExtResource("10_batcher")
+source_roots = Array[NodePath]([NodePath("../Props"), NodePath("../Decor")])
 
 [node name="Hud" parent="." instance=ExtResource("5_hud")]

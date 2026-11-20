@@ -191,6 +191,7 @@ def build_scene() -> str:
     b.add_ext("6_floor", "Texture2D", "res://assets/textures/nova_floor_grid.png")
     b.add_ext("7_floor_emit", "Texture2D", "res://assets/textures/nova_floor_grid_emit.png")
     b.add_ext("8_panel", "Texture2D", "res://assets/textures/nova_panel.png")
+    b.add_ext("10_batcher", "Script", "res://world/static_mesh_batcher.gd")
     with_enemies = "--no-enemies" not in sys.argv
     if with_enemies:
         b.add_ext("9_spawner", "Script", "res://enemies/enemy_spawner.gd")
@@ -321,6 +322,11 @@ def build_scene() -> str:
                 f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {ex}, 0.1, {ez})\n'
                 'script = ExtResource("9_spawner")\nenemy_id = &"crawler"\nrespawn_delay_seconds = 10.0\n')
 
+    # Une, em tempo de execução, as malhas estáticas que dividem o mesmo material.
+    b.nodes.append(
+        '[node name="StaticMeshBatcher" type="Node" parent="."]\n'
+        'script = ExtResource("10_batcher")\n'
+        'source_roots = Array[NodePath]([NodePath("../Props"), NodePath("../Decor")])\n')
     b.nodes.append('[node name="Hud" parent="." instance=ExtResource("5_hud")]\n')
     return b.render("NovaArena")
 

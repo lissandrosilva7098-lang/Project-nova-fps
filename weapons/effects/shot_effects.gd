@@ -28,6 +28,8 @@ var _flash_time_left: float = 0.0
 
 func _ready() -> void:
 	top_level = true
+	# Parado enquanto não há efeito na tela: nada é processado fora do combate.
+	set_process(false)
 	for _i in TRACER_POOL_SIZE:
 		var tracer := _make_unshaded_mesh(_make_tracer_mesh())
 		_tracers.append(tracer)
@@ -55,6 +57,8 @@ func _process(delta: float) -> void:
 		_flash_time_left -= delta
 		if _flash_time_left <= 0.0 and is_instance_valid(_flash):
 			_flash.visible = false
+	if _flash_time_left <= 0.0 and get_active_counts() == Vector2i.ZERO:
+		set_process(false)
 
 
 ## Mostra um rastro luminoso entre dois pontos.
@@ -69,6 +73,7 @@ func show_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	tracer.transform = Transform3D(Basis.looking_at(direction, up).scaled(Vector3(1.0, 1.0, length)), from + offset * 0.5)
 	(tracer.material_override as StandardMaterial3D).albedo_color = color
 	tracer.visible = true
+	set_process(true)
 	_tracer_time_left[_next_tracer] = TRACER_LIFETIME_SECONDS
 	_next_tracer = (_next_tracer + 1) % _tracers.size()
 
@@ -82,6 +87,7 @@ func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_colo
 	impact.scale = Vector3.ONE
 	(impact.material_override as StandardMaterial3D).albedo_color = TARGET_IMPACT_COLOR if hit_a_target else world_color
 	impact.visible = true
+	set_process(true)
 	_impact_time_left[_next_impact] = IMPACT_LIFETIME_SECONDS
 	_next_impact = (_next_impact + 1) % _impacts.size()
 
@@ -92,6 +98,7 @@ func flash_muzzle(flash: Node3D) -> void:
 		return
 	_flash = flash
 	_flash.visible = true
+	set_process(true)
 	_flash_time_left = MUZZLE_FLASH_SECONDS
 
 

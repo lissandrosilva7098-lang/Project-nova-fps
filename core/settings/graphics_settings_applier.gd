@@ -9,6 +9,11 @@ extends Node
 ## `GameSettings.setting_changed` (ex.: `EnvironmentQualityAdapter`, `CameraRig`).
 
 const _FSR_SHARPNESS := 0.2
+## Atlas de sombras de luzes pontuais. A Arena Zênite não usa sombra em luzes
+## pontuais (só no sol), então o atlas grande (até 4096x4096) só ocupava VRAM
+## sem melhorar a imagem. Se um mundo futuro ligar sombras em luzes pontuais,
+## aumente este valor ou torne-o parte do preset.
+const POSITIONAL_ATLAS_SIZE := 1024
 
 
 func _ready() -> void:
@@ -91,7 +96,7 @@ func _apply_shadows() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(atlas_size, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(filter_quality)
 	RenderingServer.positional_soft_shadow_filter_set_quality(filter_quality)
-	_get_root_viewport().positional_shadow_atlas_size = atlas_size
+	_get_root_viewport().positional_shadow_atlas_size = POSITIONAL_ATLAS_SIZE
 
 
 func _apply_frame_pacing() -> void:
