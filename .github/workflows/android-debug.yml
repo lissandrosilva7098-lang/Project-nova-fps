@@ -216,11 +216,13 @@ jobs:
           say "Manifesto (orientação da tela e atividade principal):"
           "$bt/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$RUNNER_TEMP/logs/06-manifesto.txt"
           grep -E "screenOrientation|configChanges|resizeableActivity|hardwareAccelerated|glEsVersion|android.hardware|E: (uses-feature|uses-sdk|activity)" "$RUNNER_TEMP/logs/06-manifesto.txt" | sed 's/^ *//' | tee -a "$report" || true
-          # SCREEN_ORIENTATION_SENSOR_LANDSCAPE = 6 (project.godot: display/window/handheld/orientation = 4).
-          if grep -Eq "screenOrientation\(0x0101001e\)=(0x)?0*6($|[^0-9a-fA-F])" "$RUNNER_TEMP/logs/06-manifesto.txt"; then
-            say "Orientação OK: paisagem por sensor (sensorLandscape)"
+          # O Godot 4.7 grava a orientação 4 do projeto (SCREEN_SENSOR_LANDSCAPE) como 11 no manifesto:
+          # ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE (paisagem nos dois sentidos, respeitando o
+          # bloqueio de rotação do usuário). Fonte: platform/android/export/gradle_export_util.cpp.
+          if grep -Eq "screenOrientation\(0x0101001e\)=(0x)?0*(11|b|B)($|[^0-9a-fA-F])" "$RUNNER_TEMP/logs/06-manifesto.txt"; then
+            say "Orientação OK: paisagem (userLandscape, valor 11), igual ao pedido por display/window/handheld/orientation=4"
           else
-            say "ERRO: o manifesto não declara a orientação paisagem por sensor."
+            say "ERRO: o manifesto não declara a orientação paisagem esperada (userLandscape = 11)."
             exit 1
           fi
 

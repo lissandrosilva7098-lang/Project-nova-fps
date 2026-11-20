@@ -19,7 +19,7 @@ O projeto traz dois presets em `export_presets.cfg`: **Android Debug** (usado pe
 ## Gerar o APK de debug pelo GitHub (sem computador)
 O workflow `.github/workflows/android-debug.yml` ("APK Android (debug)") roda a cada push na branch do projeto (exceto mudanças só em documentação, testes ou ferramentas) e também manualmente: **Actions > APK Android (debug) > Run workflow**.
 
-Ele instala o JDK 17, o Godot 4.7 e os templates (com checksum SHA-512 do release oficial), prepara um SDK mínimo em pasta isolada, gera o keystore de debug, importa o projeto, executa `godot --headless --export-debug "Android Debug"` e **verifica o APK**: integridade do zip, tamanho, pacote, versão, SDK mínimo/alvo, arquitetura (apenas `arm64-v8a`), orientação paisagem no manifesto, permissões, assinatura (`apksigner verify`) e alinhamento de 16 KB. Se qualquer item falhar, o job falha e nada é publicado.
+Ele instala o JDK 17, o Godot 4.7 e os templates (com checksum SHA-512 do release oficial), prepara um SDK mínimo em pasta isolada, gera o keystore de debug, importa o projeto, executa `godot --headless --export-debug "Android Debug"` e **verifica o APK**: integridade do zip, tamanho, pacote, versão, SDK mínimo/alvo, arquitetura (apenas `arm64-v8a`), orientação paisagem no manifesto (`userLandscape`), permissões, assinatura (`apksigner verify`) e alinhamento de 16 KB. Se qualquer item falhar, o job falha e nada é publicado.
 
 O resultado é o artefato **`nova-android-debug`** (APK + `INSTALAR.txt` + `verificacao-apk.txt`), mantido por 30 dias. Os logs ficam em `logs-exportacao-android`.
 
