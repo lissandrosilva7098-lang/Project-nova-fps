@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1_scene"]
+
+[resource]
+script = ExtResource("1_scene")
+scene_path = "res://world/sandbox/foundation_sandbox.tscn"
+kind = 1
+loading_hint = "Carregando o sandbox técnico..."
+id = &"foundation_sandbox"
+display_name = "Sandbox de fundação"

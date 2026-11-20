@@ -1,0 +1,171 @@
+extends Node
+## Autoload `SceneManager` — troca de cenas com carregamento em segundo plano.
+##
+## Fluxo de `change_scene()`:
+##   1. cobre a tela (TransitionPresenter);
+##   2. descarrega a cena atual e espera a liberação efetiva;
+##   3. carrega a próxima em threads (ResourceLoader), reportando progresso;
+##   4. instancia, torna-a a cena atual e revela a tela.
+##
+## A cena antiga é liberada ANTES de a nova ser carregada. Isso mantém baixo o
+## pico de memória, o que importa em celulares; a tela de carregamento esconde
+## o intervalo.
+##
+## As cenas são identificadas pelo `id` de uma `SceneDefinition` registrada no
+## `DataRegistry`.
+
+## Progresso do carregamento em andamento (0.0 a 1.0).
+signal load_progress_changed(progress: float)
+## A troca falhou; `reason` descreve o motivo.
+signal scene_change_failed(scene_id: StringName, reason: String)
+
+const _TAG := "SceneManager"
+
+var _presenter: TransitionPresenter = null
+var _current_scene_id: StringName = &""
+var _current_params: Dictionary = {}
+var _is_changing: bool = false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+## Registra quem desenha a transição (tela de carregamento). Opcional.
+func set_transition_presenter(presenter: TransitionPresenter) -> void:
+	_presenter = presenter
+
+
+func is_changing_scene() -> bool:
+	return _is_changing
+
+
+## Id da cena ativa (vazio durante o boot e durante uma troca).
+func get_current_scene_id() -> StringName:
+	return _current_scene_id
+
+
+## Parâmetro passado em `change_scene()` para a cena ativa.
+func get_scene_param(key: StringName, default_value: Variant = null) -> Variant:
+	return _current_params.get(key, default_value)
+
+
+## Troca para a cena identificada por `scene_id`.
+## `params` fica disponível para a nova cena via `get_scene_param()`.
+func change_scene(scene_id: StringName, params: Dictionary = {}) -> void:
+	if _is_changing:
+		Log.warn(_TAG, "Troca para '%s' ignorada: já existe uma troca em andamento." % scene_id)
+		return
+	var definition := DataRegistry.get_definition(SceneDefinition.CATEGORY, scene_id) as SceneDefinition
+	if definition == null:
+		_fail(scene_id, "cena não registrada no DataRegistry")
+		return
+	_is_changing = true
+	await _run_change(definition, params)
+	_is_changing = false
+
+
+## Recarrega a cena ativa com os mesmos parâmetros.
+func reload_current_scene() -> void:
+	if _current_scene_id == &"":
+		Log.warn(_TAG, "Nenhuma cena ativa para recarregar.")
+		return
+	change_scene(_current_scene_id, _current_params)
+
+
+func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
+	var scene_id := definition.id
+	Log.info(_TAG, "Trocando para '%s' (%s)." % [scene_id, definition.scene_path])
+	EventBus.scene_change_started.emit(scene_id)
+	# Sai da pilha de chamadas de quem pediu a troca (ex.: sinal de um botão
+	# que pertence à cena que será removida).
+	await get_tree().process_frame
+	if is_instance_valid(_presenter):
+		await _presenter.cover(definition)
+
+	await _unload_current_scene()
+
+	var packed: PackedScene = await _load_packed_scene(definition.scene_path)
+	if packed == null:
+		_fail(scene_id, "falha ao carregar %s" % definition.scene_path)
+		await _recover_after_failure(scene_id)
+		return
+
+	_activate_scene(packed, scene_id, params)
+	# Dois quadros: `_ready` da cena e o primeiro quadro renderizado, que é
+	# quando shaders e materiais novos costumam ser preparados.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_presenter):
+		await _presenter.reveal()
+	Log.info(_TAG, "Cena '%s' ativa." % scene_id)
+	EventBus.scene_change_finished.emit(scene_id)
+
+
+func _unload_current_scene() -> void:
+	var tree := get_tree()
+	var current := tree.current_scene
+	if current != null:
+		tree.root.remove_child(current)
+		current.queue_free()
+	_current_scene_id = &""
+	_current_params = {}
+	# Espera a liberação efetiva antes de carregar a próxima cena.
+	await tree.process_frame
+	await tree.process_frame
+
+
+func _load_packed_scene(path: String) -> PackedScene:
+	var request_error := ResourceLoader.load_threaded_request(path, "PackedScene", true)
+	if request_error != OK:
+		Log.error(_TAG, "load_threaded_request falhou (%s): %s" % [error_string(request_error), path])
+		return null
+	var progress: Array = []
+	var status := ResourceLoader.load_threaded_get_status(path, progress)
+	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if not progress.is_empty():
+			_report_progress(float(progress[0]))
+		await get_tree().process_frame
+		status = ResourceLoader.load_threaded_get_status(path, progress)
+	if status != ResourceLoader.THREAD_LOAD_LOADED:
+		Log.error(_TAG, "Carregamento em segundo plano falhou: %s" % path)
+		return null
+	_report_progress(1.0)
+	return ResourceLoader.load_threaded_get(path) as PackedScene
+
+
+func _activate_scene(packed: PackedScene, scene_id: StringName, params: Dictionary) -> void:
+	var instance := packed.instantiate()
+	# Definidos antes de a cena entrar na árvore: o `_ready` dela já pode
+	# consultar `get_scene_param()`.
+	_current_scene_id = scene_id
+	_current_params = params.duplicate()
+	var tree := get_tree()
+	tree.root.add_child(instance)
+	tree.current_scene = instance
+
+
+## Evita deixar o jogador em uma tela preta: se a cena que falhou não era o
+## menu principal, volta para ele de forma síncrona.
+func _recover_after_failure(failed_scene_id: StringName) -> void:
+	if failed_scene_id != SceneIds.MAIN_MENU:
+		var fallback := DataRegistry.get_definition(SceneDefinition.CATEGORY, SceneIds.MAIN_MENU) as SceneDefinition
+		if fallback != null:
+			var packed := ResourceLoader.load(fallback.scene_path) as PackedScene
+			if packed != null:
+				_activate_scene(packed, fallback.id, {})
+				await get_tree().process_frame
+				EventBus.scene_change_finished.emit(fallback.id)
+	if is_instance_valid(_presenter):
+		await _presenter.reveal()
+
+
+func _report_progress(progress: float) -> void:
+	load_progress_changed.emit(progress)
+	if is_instance_valid(_presenter):
+		_presenter.update_progress(progress)
+
+
+func _fail(scene_id: StringName, reason: String) -> void:
+	Log.error(_TAG, "Troca para '%s' falhou: %s." % [scene_id, reason])
+	scene_change_failed.emit(scene_id, reason)

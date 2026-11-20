@@ -1,0 +1,14 @@
+# Fim de linha LF em todos os arquivos de texto (o Godot grava LF).
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.webp binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.glb binary
+*.ttf binary
+*.otf binary
+*.res binary

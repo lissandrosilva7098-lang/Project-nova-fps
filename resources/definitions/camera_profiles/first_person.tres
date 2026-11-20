@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CameraProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://camera/data/camera_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+perspective_key = &"first_person"
+pivot_offset = Vector3(0, 1.65, 0)
+arm_length = 0.0
+pitch_min_degrees = -85.0
+pitch_max_degrees = 85.0
+transition_speed = 12.0
+shows_body = false
+id = &"first_person"
+display_name = "Primeira pessoa"
+description = "Câmera na altura dos olhos."

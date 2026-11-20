@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/settings/graphics_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+sort_order = 2
+render_scale = 1.0
+upscaler = "bilinear"
+msaa = 2
+fxaa = false
+shadow_quality = "high"
+glow = true
+fps_limit = 60
+mesh_lod_threshold = 1.0
+draw_distance = 400.0
+id = &"high"
+display_name = "Alto"
+description = "Para aparelhos topo de linha: resolução nativa, sombras e suavização."

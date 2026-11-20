@@ -1,0 +1,104 @@
+class_name GraphicsSettingsApplier
+extends Node
+## Aplica as configurações gráficas globais ao motor.
+##
+## Criado por `GameSettings` como nó filho. Cuida do que é global: viewport
+## raiz (escala 3D, anti-aliasing, LOD), atlas de sombras e ritmo de quadros.
+## O que pertence a uma cena (glow do ambiente, sombra do sol, distância da
+## câmera) é ajustado por componentes da própria cena, que escutam
+## `GameSettings.setting_changed` (ex.: `EnvironmentQualityAdapter`, `CameraRig`).
+
+const _FSR_SHARPNESS := 0.2
+
+
+func _ready() -> void:
+	GameSettings.setting_changed.connect(_on_setting_changed)
+	apply_all()
+
+
+func apply_all() -> void:
+	_apply_scaling()
+	_apply_anti_aliasing()
+	_apply_shadows()
+	_apply_frame_pacing()
+	_apply_mesh_lod()
+
+
+func _on_setting_changed(key: StringName, _value: Variant) -> void:
+	match key:
+		SettingKeys.GRAPHICS_RENDER_SCALE, SettingKeys.GRAPHICS_UPSCALER:
+			_apply_scaling()
+		SettingKeys.GRAPHICS_MSAA, SettingKeys.GRAPHICS_FXAA:
+			_apply_anti_aliasing()
+		SettingKeys.GRAPHICS_SHADOW_QUALITY:
+			_apply_shadows()
+		SettingKeys.GRAPHICS_FPS_LIMIT, SettingKeys.GRAPHICS_VSYNC:
+			_apply_frame_pacing()
+		SettingKeys.GRAPHICS_LOD_THRESHOLD:
+			_apply_mesh_lod()
+
+
+func _get_root_viewport() -> Viewport:
+	return get_tree().root
+
+
+## Resolução interna do 3D. A interface continua na resolução nativa.
+func _apply_scaling() -> void:
+	var viewport := _get_root_viewport()
+	var render_scale := GameSettings.get_float(SettingKeys.GRAPHICS_RENDER_SCALE)
+	var wants_fsr := GameSettings.get_string(SettingKeys.GRAPHICS_UPSCALER) == "fsr1"
+	if wants_fsr and render_scale < 1.0 and RenderCapabilities.supports_fsr1():
+		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		viewport.fsr_sharpness = _FSR_SHARPNESS
+	else:
+		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = render_scale
+
+
+func _apply_anti_aliasing() -> void:
+	var viewport := _get_root_viewport()
+	var msaa_level := GameSettings.get_int(SettingKeys.GRAPHICS_MSAA)
+	if not RenderCapabilities.supports_msaa_3d():
+		msaa_level = 0
+	match msaa_level:
+		2:
+			viewport.msaa_3d = Viewport.MSAA_2X
+		4:
+			viewport.msaa_3d = Viewport.MSAA_4X
+		_:
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+	if GameSettings.get_bool(SettingKeys.GRAPHICS_FXAA):
+		viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	else:
+		viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+## Tamanho dos atlas e filtro das sombras. Ligar/desligar a sombra de cada luz
+## é responsabilidade da cena.
+func _apply_shadows() -> void:
+	var atlas_size := 2048
+	var filter_quality := RenderingServer.SHADOW_QUALITY_SOFT_LOW
+	match GameSettings.get_string(SettingKeys.GRAPHICS_SHADOW_QUALITY):
+		"off", "low":
+			atlas_size = 1024
+			filter_quality = RenderingServer.SHADOW_QUALITY_HARD
+		"high":
+			atlas_size = 4096
+			filter_quality = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	RenderingServer.directional_shadow_atlas_set_size(atlas_size, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(filter_quality)
+	RenderingServer.positional_soft_shadow_filter_set_quality(filter_quality)
+	_get_root_viewport().positional_shadow_atlas_size = atlas_size
+
+
+func _apply_frame_pacing() -> void:
+	Engine.max_fps = GameSettings.get_int(SettingKeys.GRAPHICS_FPS_LIMIT)
+	if GameSettings.get_bool(SettingKeys.GRAPHICS_VSYNC):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	else:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+
+
+## Quanto maior o limiar, mais cedo as malhas trocam para LODs simples.
+func _apply_mesh_lod() -> void:
+	_get_root_viewport().mesh_lod_threshold = GameSettings.get_float(SettingKeys.GRAPHICS_LOD_THRESHOLD)

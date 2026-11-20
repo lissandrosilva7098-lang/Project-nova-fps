@@ -1,0 +1,56 @@
+# Arquitetura — Projeto Nova (Fase 01)
+
+## Princípios
+- **Modular:** cada módulo tem a sua pasta e não conhece os detalhes dos outros.
+- **Orientado a dados:** armas, poderes, inimigos, cenas, presets e perfis de câmera são arquivos `.tres` (`GameDefinition`). Conteúdo novo = arquivo novo.
+- **Desacoplado:** módulos conversam por sinais no `EventBus` e por serviços (autoloads), nunca por caminhos de nó.
+- **Android primeiro:** controles de toque, interface adaptável, presets gráficos, renderizador Mobile (Vulkan) com alternativa OpenGL.
+- **Sem scripts gigantes:** cada script tem uma responsabilidade.
+
+## Mapa de pastas
+| Pasta | Conteúdo | Estado na Fase 01 |
+|---|---|---|
+| `core/` | logging, eventos, dados, plataforma, física, fluxo do jogo, entrada, cenas, configurações, boot | implementado |
+| `save_system/` | gerenciador de saves, E/S de arquivo, migrações, seções | implementado |
+| `audio/` | barramentos, `AudioManager`, sons de UI sintetizados | implementado |
+| `ui/` | tema, componentes, menu principal, pausa, configurações, carregamento, HUD de toque, painel de diagnóstico no menu | implementado |
+| `player/` | personagem de validação (cápsula) | base mínima |
+| `camera/` | `CameraRig` (1ª/3ª pessoa) e `CameraProfile` (dados) | base mínima |
+| `world/` | `WorldRoot`, `SpawnPoint`, adaptador de qualidade, sandbox | base mínima |
+| `resources/definitions/` | definições `.tres` por categoria | cenas, presets, perfis de câmera |
+| `combat/ weapons/ abilities/ enemies/ missions/ inventory/ equipment/ progression/` | módulos futuros | pastas reservadas (`.gitkeep`) |
+| `assets/` | modelos, texturas, materiais, shaders, áudio, fontes, UI, VFX | pastas reservadas |
+| `tools/` | validador estático | implementado |
+| `docs/` | documentação | implementado |
+
+## Serviços globais (autoloads, em ordem)
+1. `EventBus` — sinais globais: estado do jogo, troca de cena, jogador criado/removido, perspectiva da câmera.
+2. `DataRegistry` — indexa todas as `GameDefinition` de `res://resources/definitions/` por categoria e `id`.
+3. `GameSettings` — configurações persistidas em `user://settings.cfg`; presets gráficos.
+4. `SaveManager` — 3 slots em `user://saves/`, seções de save, checksum, escrita atômica com backup.
+5. `InputService` — esquema ativo (toque, teclado e mouse, controle), olhar acumulado, visibilidade dos controles de toque, captura do mouse.
+6. `AudioManager` — barramentos Music/SFX/Voice/UI, volumes das configurações, players em pool.
+7. `SceneManager` — troca de cena por `id` com carregamento em segundo plano.
+8. `GameManager` — estados (BOOT, MAIN_MENU, LOADING, GAMEPLAY, PAUSED), novo jogo/continuar, pausa, botão voltar, ciclo de vida do app.
+9. `LoadingScreen` — transição e progresso.
+10. `PerformanceOverlay` — FPS, draw calls, memória (ligado por Configurações > Depuração).
+
+## Fluxos principais
+**Inicialização:** `boot.tscn` confere o mínimo (cena do menu, mundo padrão, presets) → `GameManager.enter_main_menu()`.
+
+**Trocar de cena:** `SceneManager.change_scene(id, params)` → `LoadingScreen` cobre a tela → carrega em thread → instancia → `scene_change_finished` → `GameManager` define o estado e salva.
+
+**Mundo jogável:** `WorldRoot` cria o jogador no `SpawnPoint` (parâmetro `spawn_id` ou ponto padrão) e emite `player_spawned`. O HUD (`ui/hud/game_hud.tscn`) traz controles de toque e menu de pausa.
+
+**Configurações:** declaradas uma vez em `SettingsSchema`; a tela gera as abas sozinha. Mudou o preset → preenche as chaves; mexeu em uma chave → vira "Personalizado". `GraphicsSettingsApplier` aplica o que é global; `EnvironmentQualityAdapter` aplica o que é da cena.
+
+**Save:** `SaveSection` é o contrato; cada módulo futuro cria a sua seção. Saves guardam ids, nunca caminhos.
+
+## Câmera (primeira e terceira pessoa)
+`CameraRig` = `Pivot` > `SpringArm3D` > `Camera3D`. Dois `CameraProfile` (`first_person`, `third_person`) definem deslocamento, distância e limites. Alternar perspectiva (tecla V, botão de toque ou configuração) interpola entre os perfis sem reiniciar a cena e emite `camera_perspective_changed`. A distância e o campo de visão vêm das configurações. Mira, ombro e recuo entram como novos perfis/componentes.
+
+## Entrada
+Ações registradas em código (`InputActions`). Teclado, mouse e controle usam o `InputMap`; o toque (`ui/hud/touch/`) emite as mesmas ações via `InputEventAction`. O restante do jogo nunca pergunta "qual dispositivo".
+
+## Camadas
+Física 3D: world, player, enemies, projectiles, interactables, triggers, pickups, camera_blockers (constantes em `PhysicsLayers`). Render 3D: world, characters, first_person_viewmodel, vfx.

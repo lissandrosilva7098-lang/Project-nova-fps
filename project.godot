@@ -1,0 +1,85 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Nova"
+config/description="Looter shooter com progressão RPG, offline, para Android. Projeto Nova — fundação."
+config/version="0.1.0"
+run/main_scene="res://core/boot/boot.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.02, 0.027, 0.047, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
+
+[autoload]
+
+EventBus="*res://core/events/event_bus.gd"
+DataRegistry="*res://core/data/data_registry.gd"
+GameSettings="*res://core/settings/game_settings.gd"
+SaveManager="*res://save_system/save_manager.gd"
+InputService="*res://core/input/input_service.gd"
+AudioManager="*res://audio/audio_manager.gd"
+SceneManager="*res://core/scenes/scene_manager.gd"
+GameManager="*res://core/game/game_manager.gd"
+LoadingScreen="*res://ui/loading/loading_screen.tscn"
+PerformanceOverlay="*res://ui/debug/performance_overlay.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[gui]
+
+theme/custom="res://ui/theme/nova_theme.tres"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[layer_names]
+
+3d_render/layer_1="world"
+3d_render/layer_2="characters"
+3d_render/layer_3="first_person_viewmodel"
+3d_render/layer_4="vfx"
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+3d_physics/layer_3="enemies"
+3d_physics/layer_4="projectiles"
+3d_physics/layer_5="interactables"
+3d_physics/layer_6="triggers"
+3d_physics/layer_7="pickups"
+3d_physics/layer_8="camera_blockers"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/physics_jitter_fix=0.0
+common/physics_interpolation=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+rendering_device/fallback_to_opengl3=true
+environment/defaults/default_clear_color=Color(0.02, 0.027, 0.047, 1)
+occlusion_culling/use_occlusion_culling=true

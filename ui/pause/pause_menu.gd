@@ -1,0 +1,70 @@
+extends Control
+## Menu de pausa.
+##
+## Aparece quando o `GameManager` entra no estado PAUSED e some ao sair dele.
+## Inclua esta cena no HUD de toda cena jogável.
+
+const _SETTINGS_SCENE := preload("res://ui/settings/settings_screen.tscn")
+const _SAVED_TEXT := "Progresso salvo."
+const _SAVE_FAILED_TEXT := "Não foi possível salvar."
+
+var _settings_screen: Control = null
+
+@onready var _resume_button: Button = %ResumeButton
+@onready var _settings_button: Button = %SettingsButton
+@onready var _save_button: Button = %SaveButton
+@onready var _main_menu_button: Button = %MainMenuButton
+@onready var _status_label: Label = %Status
+@onready var _overlay_host: Control = %OverlayHost
+
+
+func _ready() -> void:
+	visible = false
+	_resume_button.pressed.connect(_on_resume_pressed)
+	_settings_button.pressed.connect(_on_settings_pressed)
+	_save_button.pressed.connect(_on_save_pressed)
+	_main_menu_button.pressed.connect(_on_main_menu_pressed)
+	EventBus.game_state_changed.connect(_on_game_state_changed)
+
+
+func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
+	var should_show := new_state == GameState.Id.PAUSED
+	if should_show == visible:
+		return
+	visible = should_show
+	if should_show:
+		_status_label.text = ""
+		if InputService.current_scheme != InputService.Scheme.TOUCH:
+			_resume_button.grab_focus()
+	elif is_instance_valid(_settings_screen):
+		_settings_screen.queue_free()
+		_settings_screen = null
+
+
+func _on_resume_pressed() -> void:
+	GameManager.set_paused(false)
+
+
+func _on_settings_pressed() -> void:
+	if is_instance_valid(_settings_screen):
+		return
+	_settings_screen = _SETTINGS_SCENE.instantiate() as Control
+	_settings_screen.connect(&"closed", _on_settings_closed)
+	_overlay_host.add_child(_settings_screen)
+
+
+func _on_settings_closed() -> void:
+	_settings_screen = null
+	if visible and InputService.current_scheme != InputService.Scheme.TOUCH:
+		_settings_button.grab_focus()
+
+
+func _on_save_pressed() -> void:
+	if GameManager.save_progress():
+		_status_label.text = _SAVED_TEXT
+	else:
+		_status_label.text = _SAVE_FAILED_TEXT
+
+
+func _on_main_menu_pressed() -> void:
+	GameManager.return_to_main_menu()

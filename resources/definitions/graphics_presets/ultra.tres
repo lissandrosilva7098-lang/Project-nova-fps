@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/settings/graphics_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+sort_order = 3
+render_scale = 1.0
+upscaler = "bilinear"
+msaa = 4
+fxaa = false
+shadow_quality = "high"
+glow = true
+fps_limit = 120
+mesh_lod_threshold = 0.5
+draw_distance = 500.0
+id = &"ultra"
+display_name = "Ultra"
+description = "Máxima qualidade e 120 FPS. Consome mais bateria e esquenta mais."

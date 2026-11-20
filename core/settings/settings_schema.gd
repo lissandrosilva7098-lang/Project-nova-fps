@@ -1,0 +1,130 @@
+class_name SettingsSchema
+extends RefCounted
+## Declaração central de todas as configurações do jogo.
+##
+## Para criar uma configuração nova:
+##   1. acrescente a chave em `SettingKeys`;
+##   2. acrescente uma linha em `build()`.
+## Ela passa a ser validada, salva em `user://settings.cfg` e exibida no menu
+## de configurações automaticamente. Quem reage à mudança escuta
+## `GameSettings.setting_changed`.
+
+## Valor de `SettingKeys.GRAPHICS_PRESET` quando o jogador ajustou algo à mão.
+const CUSTOM_PRESET := "custom"
+
+## Ordem das abas no menu de configurações.
+const SECTION_ORDER := [&"graphics", &"audio", &"controls", &"camera", &"debug"]
+
+const SECTION_TITLES := {
+	&"graphics": "Gráficos",
+	&"audio": "Áudio",
+	&"controls": "Controles",
+	&"camera": "Câmera",
+	&"debug": "Depuração",
+}
+
+
+## Monta a lista de especificações. `graphics_presets` vem do `DataRegistry`.
+static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]:
+	var specs: Array[SettingSpec] = []
+
+	# --- Gráficos ---
+	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_PRESET,
+		"Qualidade gráfica", "medium", _build_preset_options(graphics_presets)))
+	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_RENDER_SCALE,
+		"Escala de resolução 3D", 0.85, 0.5, 1.0, 0.05, true))
+	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_UPSCALER,
+		"Upscaling", "bilinear", [
+			{"value": "bilinear", "label": "Bilinear"},
+			{"value": "fsr1", "label": "FSR 1.0"},
+		]))
+	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_MSAA,
+		"Anti-aliasing MSAA", 0, [
+			{"value": 0, "label": "Desligado"},
+			{"value": 2, "label": "2x"},
+			{"value": 4, "label": "4x"},
+		]))
+	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_FXAA,
+		"Anti-aliasing FXAA", true))
+	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_SHADOW_QUALITY,
+		"Sombras", "medium", [
+			{"value": "off", "label": "Desligadas"},
+			{"value": "low", "label": "Baixas"},
+			{"value": "medium", "label": "Médias"},
+			{"value": "high", "label": "Altas"},
+		]))
+	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_GLOW,
+		"Brilho (glow)", true))
+	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_FPS_LIMIT,
+		"Limite de FPS", 60, [
+			{"value": 30, "label": "30"},
+			{"value": 45, "label": "45"},
+			{"value": 60, "label": "60"},
+			{"value": 90, "label": "90"},
+			{"value": 120, "label": "120"},
+			{"value": 0, "label": "Sem limite"},
+		]))
+	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_VSYNC,
+		"Sincronização vertical", true))
+	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_LOD_THRESHOLD,
+		"Redução de detalhe à distância", 1.0, 0.5, 4.0, 0.5))
+	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_DRAW_DISTANCE,
+		"Distância de visão (m)", 300.0, 100.0, 600.0, 50.0))
+
+	# --- Áudio ---
+	specs.append(SettingSpec.create_float(SettingKeys.AUDIO_MASTER_VOLUME,
+		"Volume geral", 1.0, 0.0, 1.0, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.AUDIO_MUSIC_VOLUME,
+		"Música", 0.8, 0.0, 1.0, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.AUDIO_SFX_VOLUME,
+		"Efeitos", 1.0, 0.0, 1.0, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.AUDIO_VOICE_VOLUME,
+		"Vozes", 1.0, 0.0, 1.0, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.AUDIO_UI_VOLUME,
+		"Interface", 0.8, 0.0, 1.0, 0.05, true))
+
+	# --- Controles ---
+	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_TOUCH_SENSITIVITY,
+		"Sensibilidade (toque)", 1.0, 0.2, 3.0, 0.1))
+	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY,
+		"Sensibilidade (mouse)", 1.0, 0.2, 3.0, 0.1))
+	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_GAMEPAD_SENSITIVITY,
+		"Sensibilidade (controle)", 1.0, 0.2, 3.0, 0.1))
+	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_INVERT_Y,
+		"Inverter eixo vertical", false))
+	specs.append(SettingSpec.create_option(SettingKeys.CONTROLS_TOUCH_MODE,
+		"Controles na tela", "auto", [
+			{"value": "auto", "label": "Automático"},
+			{"value": "always", "label": "Sempre visíveis"},
+			{"value": "never", "label": "Ocultos"},
+		]))
+
+	# --- Câmera ---
+	specs.append(SettingSpec.create_option(SettingKeys.CAMERA_PERSPECTIVE,
+		"Perspectiva", "third_person", [
+			{"value": "third_person", "label": "Terceira pessoa"},
+			{"value": "first_person", "label": "Primeira pessoa"},
+		]))
+	specs.append(SettingSpec.create_float(SettingKeys.CAMERA_FOV,
+		"Campo de visão (vertical)", 65.0, 50.0, 90.0, 1.0))
+	specs.append(SettingSpec.create_float(SettingKeys.CAMERA_TP_DISTANCE,
+		"Distância da câmera (3ª pessoa)", 3.2, 2.0, 5.0, 0.1))
+
+	# --- Depuração ---
+	specs.append(SettingSpec.create_bool(SettingKeys.DEBUG_PERFORMANCE_OVERLAY,
+		"Painel de desempenho", OS.is_debug_build()))
+
+	return specs
+
+
+static func _build_preset_options(graphics_presets: Array[GameDefinition]) -> Array:
+	var presets: Array[GraphicsPreset] = []
+	for definition: GameDefinition in graphics_presets:
+		if definition is GraphicsPreset:
+			presets.append(definition as GraphicsPreset)
+	presets.sort_custom(func(a: GraphicsPreset, b: GraphicsPreset) -> bool: return a.sort_order < b.sort_order)
+	var options: Array = []
+	for preset: GraphicsPreset in presets:
+		options.append({"value": String(preset.id), "label": preset.display_name})
+	options.append({"value": CUSTOM_PRESET, "label": "Personalizado"})
+	return options

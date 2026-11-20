@@ -1,0 +1,42 @@
+class_name SettingKeys
+extends RefCounted
+## Chaves das configurações do jogo, no formato "seção/nome".
+##
+## Use sempre estas constantes ao ler ou gravar em `GameSettings`. As
+## configurações em si (tipo, padrão, limites, rótulo) são declaradas em
+## `SettingsSchema`.
+
+# --- Gráficos ---
+const GRAPHICS_PRESET := &"graphics/quality_preset"
+const GRAPHICS_RENDER_SCALE := &"graphics/render_scale"
+const GRAPHICS_UPSCALER := &"graphics/upscaler"
+const GRAPHICS_MSAA := &"graphics/msaa"
+const GRAPHICS_FXAA := &"graphics/fxaa"
+const GRAPHICS_SHADOW_QUALITY := &"graphics/shadow_quality"
+const GRAPHICS_GLOW := &"graphics/glow"
+const GRAPHICS_FPS_LIMIT := &"graphics/fps_limit"
+const GRAPHICS_VSYNC := &"graphics/vsync"
+const GRAPHICS_LOD_THRESHOLD := &"graphics/mesh_lod_threshold"
+const GRAPHICS_DRAW_DISTANCE := &"graphics/draw_distance"
+
+# --- Áudio ---
+const AUDIO_MASTER_VOLUME := &"audio/master_volume"
+const AUDIO_MUSIC_VOLUME := &"audio/music_volume"
+const AUDIO_SFX_VOLUME := &"audio/sfx_volume"
+const AUDIO_VOICE_VOLUME := &"audio/voice_volume"
+const AUDIO_UI_VOLUME := &"audio/ui_volume"
+
+# --- Controles ---
+const CONTROLS_TOUCH_SENSITIVITY := &"controls/touch_look_sensitivity"
+const CONTROLS_MOUSE_SENSITIVITY := &"controls/mouse_look_sensitivity"
+const CONTROLS_GAMEPAD_SENSITIVITY := &"controls/gamepad_look_sensitivity"
+const CONTROLS_INVERT_Y := &"controls/invert_y"
+const CONTROLS_TOUCH_MODE := &"controls/touch_controls_mode"
+
+# --- Câmera ---
+const CAMERA_PERSPECTIVE := &"camera/perspective"
+const CAMERA_FOV := &"camera/field_of_view"
+const CAMERA_TP_DISTANCE := &"camera/third_person_distance"
+
+# --- Depuração ---
+const DEBUG_PERFORMANCE_OVERLAY := &"debug/performance_overlay"

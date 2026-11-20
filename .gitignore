@@ -1,0 +1,26 @@
+# Godot 4 — cache e arquivos gerados
+.godot/
+*.translation
+
+# Exportação Android (template Gradle instalado pelo editor e artefatos)
+/android/build/
+/android/.build_version
+/build/
+*.apk
+*.aab
+*.idsig
+
+# Chaves de assinatura — nunca versionar
+*.keystore
+*.jks
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Python (ferramentas em tools/)
+__pycache__/
+*.pyc

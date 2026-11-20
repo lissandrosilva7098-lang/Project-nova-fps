@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CameraProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://camera/data/camera_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+perspective_key = &"third_person"
+pivot_offset = Vector3(0.45, 1.6, 0)
+arm_length = 3.2
+pitch_min_degrees = -60.0
+pitch_max_degrees = 70.0
+transition_speed = 10.0
+shows_body = true
+uses_distance_setting = true
+id = &"third_person"
+display_name = "Terceira pessoa"
+description = "Câmera atrás do ombro, com colisão contra paredes."

@@ -1,0 +1,152 @@
+class_name CameraRig
+extends Node3D
+## Conjunto de câmera que alterna entre primeira e terceira pessoa sem
+## reiniciar a cena.
+##
+## Estrutura: `CameraRig` > `Pivot` (inclinação) > `Arm` (SpringArm3D, evita
+## atravessar paredes) > `Camera`. A rotação horizontal fica com o dono do rig
+## (o personagem); este nó cuida só da inclinação, da distância e do campo de
+## visão.
+##
+## Fase 01: apenas a arquitetura e a troca de perspectiva. Mira, ombro,
+## recuo e efeitos de câmera entram nas próximas fases como novos perfis ou
+## novos componentes.
+
+## Emitido quando a perspectiva muda.
+signal perspective_changed(perspective: Perspective)
+
+enum Perspective { FIRST_PERSON, THIRD_PERSON }
+
+const _TAG := "CameraRig"
+const _PERSPECTIVE_KEYS := {
+	Perspective.FIRST_PERSON: &"first_person",
+	Perspective.THIRD_PERSON: &"third_person",
+}
+
+var perspective: Perspective = Perspective.THIRD_PERSON
+
+var _profiles: Dictionary = {}
+var _pitch_degrees: float = 0.0
+
+@onready var _pivot: Node3D = %Pivot
+@onready var _arm: SpringArm3D = %Arm
+@onready var _camera: Camera3D = %Camera
+
+
+func _ready() -> void:
+	_arm.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.CAMERA_BLOCKERS
+	_load_profiles()
+	perspective = _perspective_from_key(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE))
+	GameSettings.setting_changed.connect(_on_setting_changed)
+	_snap_to_profile()
+	_camera.current = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(InputActions.TOGGLE_CAMERA):
+		toggle_perspective()
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	var profile := get_active_profile()
+	var weight := 1.0 - exp(-profile.transition_speed * delta)
+	_pivot.position = _pivot.position.lerp(profile.pivot_offset, weight)
+	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
+	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV), weight)
+
+
+func get_active_profile() -> CameraProfile:
+	return _profiles[perspective] as CameraProfile
+
+
+func get_camera() -> Camera3D:
+	return _camera
+
+
+func toggle_perspective() -> void:
+	if perspective == Perspective.FIRST_PERSON:
+		set_perspective(Perspective.THIRD_PERSON)
+	else:
+		set_perspective(Perspective.FIRST_PERSON)
+
+
+## Muda a perspectiva e a grava nas configurações.
+func set_perspective(new_perspective: Perspective) -> void:
+	if new_perspective == perspective:
+		return
+	_apply_perspective(new_perspective)
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _PERSPECTIVE_KEYS[new_perspective])
+
+
+## Soma graus à inclinação vertical (positivo = olhar para cima).
+func add_pitch(degrees: float) -> void:
+	var profile := get_active_profile()
+	_pitch_degrees = clampf(_pitch_degrees + degrees, profile.pitch_min_degrees, profile.pitch_max_degrees)
+	_pivot.rotation_degrees.x = _pitch_degrees
+
+
+func _apply_perspective(new_perspective: Perspective) -> void:
+	perspective = new_perspective
+	add_pitch(0.0)
+	perspective_changed.emit(perspective)
+	EventBus.camera_perspective_changed.emit(int(perspective))
+	Log.debug(_TAG, "Perspectiva: %s" % _PERSPECTIVE_KEYS[perspective])
+
+
+func _snap_to_profile() -> void:
+	var profile := get_active_profile()
+	_pivot.position = profile.pivot_offset
+	_arm.spring_length = _get_target_arm_length(profile)
+	_camera.fov = GameSettings.get_float(SettingKeys.CAMERA_FOV)
+	add_pitch(0.0)
+	perspective_changed.emit(perspective)
+
+
+func _get_target_arm_length(profile: CameraProfile) -> float:
+	if profile.uses_distance_setting:
+		return GameSettings.get_float(SettingKeys.CAMERA_TP_DISTANCE)
+	return profile.arm_length
+
+
+func _load_profiles() -> void:
+	_profiles.clear()
+	for definition: GameDefinition in DataRegistry.get_all(CameraProfile.CATEGORY):
+		var profile := definition as CameraProfile
+		var key := _perspective_from_key(String(profile.perspective_key))
+		if _PERSPECTIVE_KEYS[key] == profile.perspective_key:
+			_profiles[key] = profile
+	# Alternativas internas: o jogo continua funcionando se um perfil sumir.
+	for key: Perspective in _PERSPECTIVE_KEYS:
+		if not _profiles.has(key):
+			Log.warn(_TAG, "Perfil de câmera ausente para '%s'; usando o padrão." % _PERSPECTIVE_KEYS[key])
+			_profiles[key] = _create_fallback_profile(key)
+
+
+func _create_fallback_profile(key: Perspective) -> CameraProfile:
+	var profile := CameraProfile.new()
+	profile.id = StringName("fallback_%s" % _PERSPECTIVE_KEYS[key])
+	profile.perspective_key = _PERSPECTIVE_KEYS[key]
+	if key == Perspective.FIRST_PERSON:
+		profile.pivot_offset = Vector3(0.0, 1.65, 0.0)
+		profile.arm_length = 0.0
+		profile.shows_body = false
+	else:
+		profile.pivot_offset = Vector3(0.45, 1.6, 0.0)
+		profile.arm_length = 3.2
+		profile.uses_distance_setting = true
+	return profile
+
+
+func _perspective_from_key(key: String) -> Perspective:
+	if key == "first_person":
+		return Perspective.FIRST_PERSON
+	return Perspective.THIRD_PERSON
+
+
+func _on_setting_changed(key: StringName, value: Variant) -> void:
+	if key != SettingKeys.CAMERA_PERSPECTIVE:
+		return
+	var requested := _perspective_from_key(str(value))
+	if requested != perspective:
+		_apply_perspective(requested)
