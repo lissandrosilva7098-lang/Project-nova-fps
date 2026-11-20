@@ -36,3 +36,20 @@ signal player_despawned
 ## O parâmetro é um valor de `CameraRig.Perspective`.
 @warning_ignore("unused_signal")
 signal camera_perspective_changed(perspective: int)
+
+## Emitido por `Player` quando a vida chega a zero.
+@warning_ignore("unused_signal")
+signal player_died
+
+## Emitido por `Player` ao reaparecer depois de morrer.
+@warning_ignore("unused_signal")
+signal player_respawned
+
+## Emitido por `Enemy` ao morrer. `enemy_id` é o id da `EnemyDefinition`.
+@warning_ignore("unused_signal")
+signal enemy_killed(enemy_id: StringName)
+
+## Emitido por `WeaponController` quando um disparo acerta um alvo com vida.
+## `killed` é verdadeiro quando o disparo derrubou o alvo.
+@warning_ignore("unused_signal")
+signal target_hit(target: Node, damage: float, killed: bool)

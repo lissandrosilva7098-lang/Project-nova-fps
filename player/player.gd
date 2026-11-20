@@ -1,12 +1,17 @@
 class_name Player
 extends CharacterBody3D
-## Personagem jogável da Fase 01 (cápsula de validação).
+## Personagem jogável (corpo provisório em cápsula).
 ##
-## Existe para provar a fundação: leitura de entrada (teclado, controle e
-## toque pelas mesmas ações), câmera com troca de perspectiva e camadas de
-## física. Combate, habilidades, equipamento e animações entram nas próximas
-## fases como componentes em `res://player/components/`, sem reescrever este
+## Lê a entrada (teclado, controle e toque pelas mesmas ações), move o corpo
+## relativo à câmera e delega o resto a componentes filhos: `HealthComponent`
+## (vida) e `PlayerLocomotion` (estado de movimento). Armas, habilidades,
+## equipamento e animações entram como novos componentes, sem reescrever este
 ## script.
+
+## Emitido quando a vida chega a zero.
+signal died
+## Emitido ao reaparecer depois de morrer.
+signal respawned
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -15,24 +20,40 @@ const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
 ## Altura abaixo da qual o personagem é devolvido ao ponto de surgimento.
 const FALL_LIMIT_Y := -30.0
+## Tempo entre morrer e reaparecer.
+const RESPAWN_DELAY_SECONDS := 2.5
+## Vida máxima do jogador.
+const MAX_HEALTH := 100.0
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
+var _is_dead: bool = false
+var _respawn_timer: float = 0.0
 
 @onready var _rig: CameraRig = %CameraRig
 @onready var _body_mesh: MeshInstance3D = %BodyMesh
+@onready var _health: HealthComponent = %Health
+@onready var _locomotion: PlayerLocomotion = %Locomotion
 
 
 func _ready() -> void:
 	collision_layer = PhysicsLayers.PLAYER
 	collision_mask = PhysicsLayers.WORLD
+	add_to_group(&"player")
+	_health.setup(MAX_HEALTH)
+	_health.died.connect(_on_health_died)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
 
 
 func _physics_process(delta: float) -> void:
+	if _is_dead:
+		_process_death(delta)
+		return
 	_apply_look(delta)
 	_apply_movement(delta)
+	_locomotion.update(self, delta)
+	_body_mesh.rotation_degrees = Vector3(_locomotion.lean_degrees.x, 0.0, _locomotion.lean_degrees.y)
 	if global_position.y < FALL_LIMIT_Y:
 		respawn()
 
@@ -52,6 +73,18 @@ func respawn() -> void:
 
 func get_camera_rig() -> CameraRig:
 	return _rig
+
+
+func get_health() -> HealthComponent:
+	return _health
+
+
+func get_locomotion() -> PlayerLocomotion:
+	return _locomotion
+
+
+func is_dead() -> bool:
+	return _is_dead
 
 
 func _apply_look(delta: float) -> void:
@@ -83,3 +116,22 @@ func _apply_movement(delta: float) -> void:
 
 func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
 	_body_mesh.visible = _rig.get_active_profile().shows_body
+
+
+func _on_health_died(_info: DamageInfo) -> void:
+	_is_dead = true
+	_respawn_timer = RESPAWN_DELAY_SECONDS
+	velocity = Vector3.ZERO
+	died.emit()
+	EventBus.player_died.emit()
+
+
+func _process_death(delta: float) -> void:
+	_respawn_timer -= delta
+	if _respawn_timer > 0.0:
+		return
+	_is_dead = false
+	_health.revive()
+	respawn()
+	respawned.emit()
+	EventBus.player_respawned.emit()

@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="2_rig"]
+[ext_resource type="Script" path="res://combat/health_component.gd" id="3_health"]
+[ext_resource type="Script" path="res://player/components/player_locomotion.gd" id="4_locomotion"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -27,3 +29,11 @@ mesh = SubResource("CapsuleMesh_body")
 
 [node name="CameraRig" parent="." instance=ExtResource("2_rig")]
 unique_name_in_owner = true
+
+[node name="Health" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_health")
+
+[node name="Locomotion" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_locomotion")

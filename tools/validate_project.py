@@ -137,7 +137,10 @@ KNOWN_ENGINE = {"Node", "Node2D", "Node3D", "Control", "RefCounted", "Resource",
                 "CharacterBody3D", "Button", "MarginContainer", "Label", "HBoxContainer", "VBoxContainer",
                 "PanelContainer", "Container", "ColorRect", "TextureRect", "ProgressBar", "CenterContainer",
                 "SpringArm3D", "Camera3D", "AudioStreamPlayer", "Timer", "Window", "SubViewport", "RichTextLabel",
-                "HSlider", "CheckButton", "OptionButton", "TabContainer", "ScrollContainer", "StaticBody3D"}
+                "HSlider", "CheckButton", "OptionButton", "TabContainer", "ScrollContainer", "StaticBody3D",
+                # Fase 02
+                "SceneTree", "Area3D", "MeshInstance3D", "OmniLight3D", "Label3D", "RayCast3D", "Panel",
+                "GridContainer", "TextureProgressBar", "AnimationPlayer", "Sprite3D", "Tween"}
 
 
 def scene_script(scene: Path) -> Path | None:

@@ -26,6 +26,8 @@ const SPRINT := &"sprint"
 const TOGGLE_CAMERA := &"toggle_camera"
 const CAMERA_ZOOM_IN := &"camera_zoom_in"
 const CAMERA_ZOOM_OUT := &"camera_zoom_out"
+const FIRE := &"fire"
+const RELOAD := &"reload"
 const PAUSE := &"pause"
 
 const ANALOG_DEADZONE := 0.2
@@ -49,6 +51,8 @@ static func register_defaults() -> void:
 	_bind(TOGGLE_CAMERA, [_key(KEY_V), _joy_button(JOY_BUTTON_RIGHT_STICK)])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
+	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT), _joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_bind(RELOAD, [_key(KEY_R), _joy_button(JOY_BUTTON_X)])
 	_bind(PAUSE, [_key(KEY_P), _joy_button(JOY_BUTTON_START)])
 
 
