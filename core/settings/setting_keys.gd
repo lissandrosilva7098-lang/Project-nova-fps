@@ -32,6 +32,8 @@ const CONTROLS_MOUSE_SENSITIVITY := &"controls/mouse_look_sensitivity"
 const CONTROLS_GAMEPAD_SENSITIVITY := &"controls/gamepad_look_sensitivity"
 const CONTROLS_INVERT_Y := &"controls/invert_y"
 const CONTROLS_TOUCH_MODE := &"controls/touch_controls_mode"
+const CONTROLS_TOUCH_OPACITY := &"controls/touch_controls_opacity"
+const CONTROLS_TOUCH_SCALE := &"controls/touch_controls_scale"
 
 # --- Câmera ---
 const CAMERA_PERSPECTIVE := &"camera/perspective"

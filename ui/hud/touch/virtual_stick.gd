@@ -10,10 +10,16 @@ extends Control
 ## Raio do movimento do botão central, em pixels do viewport lógico.
 @export var radius: float = 90.0
 @export_range(0.0, 0.5, 0.01) var dead_zone: float = 0.12
+## Empurrar o analógico para frente até esta fração do raio aciona a corrida
+## (0 desliga). Evita precisar de um terceiro dedo para correr.
+@export_range(0.0, 1.0, 0.01) var sprint_threshold: float = 0.0
+## Quanto do eixo "frente" é exigido para a corrida automática.
+const _SPRINT_FORWARD_MINIMUM := 0.4
 
 var _touch_index: int = -1
 var _origin: Vector2 = Vector2.ZERO
 var _value: Vector2 = Vector2.ZERO
+var _is_auto_sprinting: bool = false
 
 
 func _ready() -> void:
@@ -44,6 +50,7 @@ func release() -> void:
 	_touch_index = -1
 	_value = Vector2.ZERO
 	_send_actions()
+	_update_auto_sprint(false)
 	queue_redraw()
 
 
@@ -60,6 +67,7 @@ func _update_value(local_position: Vector2) -> void:
 		offset = Vector2.ZERO
 	_value = offset
 	_send_actions()
+	_update_auto_sprint(sprint_threshold > 0.0 and offset.length() >= sprint_threshold and -offset.y >= _SPRINT_FORWARD_MINIMUM)
 	queue_redraw()
 
 
@@ -68,6 +76,18 @@ func _send_actions() -> void:
 	_send_action(InputActions.MOVE_RIGHT, maxf(_value.x, 0.0))
 	_send_action(InputActions.MOVE_FORWARD, maxf(-_value.y, 0.0))
 	_send_action(InputActions.MOVE_BACK, maxf(_value.y, 0.0))
+
+
+func _update_auto_sprint(should_sprint: bool) -> void:
+	if should_sprint == _is_auto_sprinting:
+		return
+	_is_auto_sprinting = should_sprint
+	_send_action(InputActions.SPRINT, 1.0 if should_sprint else 0.0)
+
+
+## Posição e valor atuais, para testes e para a personalização futura.
+func get_value() -> Vector2:
+	return _value
 
 
 static func _send_action(action: StringName, strength: float) -> void:

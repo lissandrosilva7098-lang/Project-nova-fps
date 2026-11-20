@@ -36,6 +36,7 @@ mouse_filter = 2
 script = ExtResource("5_safe")
 
 [node name="Layout" type="Control" parent="Safe"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
@@ -51,6 +52,26 @@ offset_right = 236.0
 offset_bottom = -44.0
 grow_vertical = 0
 script = ExtResource("2_stick")
+sprint_threshold = 0.92
+
+[node name="FireButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -170
+offset_top = -200
+offset_right = -62
+offset_bottom = -92
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"fire"
+label_text = "Fogo"
+button_radius = 54
 
 [node name="JumpButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
@@ -60,15 +81,35 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -140.0
-offset_top = -180.0
-offset_right = -52.0
-offset_bottom = -92.0
+offset_left = -282
+offset_top = -128
+offset_right = -194
+offset_bottom = -40
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"jump"
 label_text = "Pular"
+button_radius = 44
+
+[node name="ReloadButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -262
+offset_top = -232
+offset_right = -198
+offset_bottom = -168
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"reload"
+label_text = "Rec."
+button_radius = 32
 
 [node name="SprintButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
@@ -78,16 +119,16 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -112.0
-offset_right = -190.0
-offset_bottom = -42.0
+offset_left = -372
+offset_top = -148
+offset_right = -302
+offset_bottom = -78
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"sprint"
 label_text = "Correr"
-button_radius = 35.0
+button_radius = 35
 
 [node name="CameraButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
@@ -95,15 +136,15 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -200.0
-offset_top = 70.0
-offset_right = -140.0
-offset_bottom = 130.0
+offset_left = -200
+offset_top = 70
+offset_right = -140
+offset_bottom = 130
 grow_horizontal = 0
 script = ExtResource("4_button")
 action = &"toggle_camera"
 label_text = "1ª/3ª"
-button_radius = 30.0
+button_radius = 30
 
 [node name="PauseButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
@@ -111,12 +152,12 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -100.0
-offset_top = 70.0
-offset_right = -40.0
-offset_bottom = 130.0
+offset_left = -100
+offset_top = 70
+offset_right = -40
+offset_bottom = 130
 grow_horizontal = 0
 script = ExtResource("4_button")
 action = &"pause"
 label_text = "II"
-button_radius = 30.0
+button_radius = 30
