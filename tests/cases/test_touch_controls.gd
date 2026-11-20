@@ -17,8 +17,13 @@ var _saved_scale: float = 1.0
 func _make_controls() -> TouchControls:
 	_saved_opacity = GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_OPACITY)
 	_saved_scale = GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_SCALE)
+	# A janela raiz do modo headless tem tamanho zero: hospeda os controles
+	# em um Control com o tamanho lógico da tela do jogo.
+	var host := Control.new()
+	host.size = SCREEN_SIZE
+	add_node(host)
 	var controls := TOUCH_SCENE.instantiate() as TouchControls
-	add_node(controls)
+	host.add_child(controls)
 	await wait_frames(3)
 	return controls
 
@@ -62,8 +67,10 @@ func test_fire_button_presses_and_releases_action() -> void:
 	var controls := await _make_controls()
 	var fire := controls.get_elements()[TouchControls.ELEMENT_FIRE] as TouchButton
 	fire._gui_input(_touch(0, true))
+	await wait_frames(2)
 	check(Input.is_action_pressed(InputActions.FIRE), "tocar no botão pressiona 'fire'")
 	fire._gui_input(_touch(0, false))
+	await wait_frames(2)
 	check(not Input.is_action_pressed(InputActions.FIRE), "soltar o dedo solta 'fire'")
 
 
@@ -72,8 +79,10 @@ func test_button_ignores_other_fingers_while_held() -> void:
 	var fire := controls.get_elements()[TouchControls.ELEMENT_FIRE] as TouchButton
 	fire._gui_input(_touch(3, true))
 	fire._gui_input(_touch(7, false))
+	await wait_frames(2)
 	check(Input.is_action_pressed(InputActions.FIRE), "soltar outro dedo não solta o botão")
 	fire._gui_input(_touch(3, false))
+	await wait_frames(2)
 	check(not Input.is_action_pressed(InputActions.FIRE), "o dedo original solta o botão")
 
 
@@ -84,10 +93,14 @@ func test_multitouch_stick_and_fire_together() -> void:
 	stick._gui_input(_touch(0, true, Vector2(100.0, 100.0)))
 	stick._gui_input(_drag(0, Vector2(100.0 + stick.radius, 100.0)))
 	fire._gui_input(_touch(1, true))
+	await wait_frames(2)
 	check(Input.get_action_strength(InputActions.MOVE_RIGHT) > 0.95, "analógico para a direita com o dedo 0")
+	await wait_frames(2)
 	check(Input.is_action_pressed(InputActions.FIRE), "disparo simultâneo com o dedo 1")
 	stick._gui_input(_touch(0, false))
+	await wait_frames(2)
 	check_eq(Input.get_action_strength(InputActions.MOVE_RIGHT), 0.0, "soltar o analógico zera o movimento")
+	await wait_frames(2)
 	check(Input.is_action_pressed(InputActions.FIRE), "o disparo continua pressionado")
 	fire._gui_input(_touch(1, false))
 
@@ -100,12 +113,16 @@ func test_stick_maps_directions_and_dead_zone() -> void:
 	stick._gui_input(_drag(0, origin + Vector2(stick.radius * 0.05, 0.0)))
 	check_eq(stick.get_value(), Vector2.ZERO, "movimento dentro da zona morta é ignorado")
 	stick._gui_input(_drag(0, origin + Vector2(0.0, -stick.radius * 0.5)))
+	await wait_frames(2)
 	check(Input.get_action_strength(InputActions.MOVE_FORWARD) > 0.4, "arrastar para cima = frente")
 	stick._gui_input(_drag(0, origin + Vector2(0.0, stick.radius * 0.5)))
+	await wait_frames(2)
 	check(Input.get_action_strength(InputActions.MOVE_BACK) > 0.4, "arrastar para baixo = trás")
+	await wait_frames(2)
 	check_eq(Input.get_action_strength(InputActions.MOVE_FORWARD), 0.0, "frente zerada ao inverter")
 	stick._gui_input(_drag(0, origin + Vector2(-stick.radius * 3.0, 0.0)))
 	check_near(stick.get_value().length(), 1.0, 0.01, "o valor é limitado ao raio do analógico")
+	await wait_frames(2)
 	check(Input.get_action_strength(InputActions.MOVE_LEFT) > 0.95, "arrastar para a esquerda")
 	stick._gui_input(_touch(0, false))
 
@@ -116,15 +133,20 @@ func test_stick_auto_sprint_only_when_pushed_forward_to_the_edge() -> void:
 	var origin := Vector2(100.0, 100.0)
 	stick._gui_input(_touch(0, true, origin))
 	stick._gui_input(_drag(0, origin + Vector2(0.0, -stick.radius * 0.6)))
+	await wait_frames(2)
 	check(not Input.is_action_pressed(InputActions.SPRINT), "inclinação parcial anda sem correr")
 	stick._gui_input(_drag(0, origin + Vector2(0.0, -stick.radius)))
+	await wait_frames(2)
 	check(Input.is_action_pressed(InputActions.SPRINT), "empurrar até o fim corre")
 	stick._gui_input(_drag(0, origin + Vector2(0.0, -stick.radius * 0.6)))
+	await wait_frames(2)
 	check(not Input.is_action_pressed(InputActions.SPRINT), "voltar para o meio para de correr")
 	stick._gui_input(_drag(0, origin + Vector2(0.0, stick.radius)))
+	await wait_frames(2)
 	check(not Input.is_action_pressed(InputActions.SPRINT), "empurrar para trás não corre")
 	stick._gui_input(_drag(0, origin + Vector2(0.0, -stick.radius)))
 	stick._gui_input(_touch(0, false))
+	await wait_frames(2)
 	check(not Input.is_action_pressed(InputActions.SPRINT), "soltar o analógico solta a corrida")
 
 
@@ -152,7 +174,9 @@ func test_release_all_clears_every_held_action() -> void:
 	stick._gui_input(_touch(3, true, Vector2(100.0, 100.0)))
 	stick._gui_input(_drag(3, Vector2(100.0, 100.0 - stick.radius)))
 	controls.release_all()
+	await wait_frames(2)
 	for action: StringName in [InputActions.FIRE, InputActions.JUMP, InputActions.MOVE_FORWARD, InputActions.SPRINT]:
+		await wait_frames(2)
 		check(not Input.is_action_pressed(action), "'%s' solta após release_all" % action)
 
 
