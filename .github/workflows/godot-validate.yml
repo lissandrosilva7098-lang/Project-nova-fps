@@ -43,6 +43,7 @@ jobs:
         id: static
         continue-on-error: true
         run: |
+          set +e
           set -o pipefail
           python3 -I tools/validate_project.py 2>&1 | tee "$RUNNER_TEMP/logs/01-validador-estatico.log"
           rc=${PIPESTATUS[0]}
@@ -71,6 +72,7 @@ jobs:
       - name: Confirmar a versão do Godot instalada
         id: version
         run: |
+          set +e
           set -o pipefail
           ver="$("$GODOT" --headless --version 2>&1 | tail -n 1)"
           echo "Versão reportada pelo binário: $ver"
@@ -86,6 +88,7 @@ jobs:
         id: import
         continue-on-error: true
         run: |
+          set +e
           set -o pipefail
           log="$RUNNER_TEMP/logs/03-importacao.log"
           timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee "$log"
@@ -102,6 +105,7 @@ jobs:
         id: editor
         continue-on-error: true
         run: |
+          set +e
           set -o pipefail
           log="$RUNNER_TEMP/logs/04-editor-headless.log"
           timeout 600 "$GODOT" --headless --editor --path . --quit 2>&1 | tee "$log"
@@ -118,6 +122,7 @@ jobs:
         id: checkonly
         continue-on-error: true
         run: |
+          set +e
           log="$RUNNER_TEMP/logs/05-check-only.log"
           : > "$log"
           total=0; bad=0
@@ -144,6 +149,7 @@ jobs:
         id: resources
         continue-on-error: true
         run: |
+          set +e
           set -o pipefail
           # O verificador fica fora do repositório para não alterar a contagem de scripts do projeto.
           cat > "$RUNNER_TEMP/check_resources.gd" <<'GDEOF'
@@ -156,10 +162,12 @@ jobs:
           var counts := {"gd": 0, "tscn": 0, "tres": 0}
 
 
-          func _init() -> void:
+          # O trabalho é feito em _initialize() e não em _init(): os autoloads só são
+          # registrados depois de _init(), e os scripts do projeto os referenciam por nome.
+          func _initialize() -> void:
               print("CHECK versão do motor: ", Engine.get_version_info().get("string", "?"))
               print("CHECK projeto: ", ProjectSettings.get_setting("application/config/name", "?"))
-              print("CHECK features: ", ProjectSettings.get_setting("config/features", []))
+              print("CHECK features: ", ProjectSettings.get_setting("application/config/features", []))
 
               var files: Array[String] = []
               _collect("res://", files)
@@ -232,6 +240,7 @@ jobs:
         id: smoke
         continue-on-error: true
         run: |
+          set +e
           set -o pipefail
           log="$RUNNER_TEMP/logs/07-smoke-cena-inicial.log"
           timeout 180 "$GODOT" --headless --path . --quit-after 120 2>&1 | tee "$log"
