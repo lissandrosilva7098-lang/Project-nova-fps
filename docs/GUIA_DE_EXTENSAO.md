@@ -30,3 +30,12 @@ Sinal em `EventBus` com comentário. Use só para o que mais de um módulo preci
 
 ## Recursos externos
 Siga `DIRETRIZES_PERMANENTES.md` e registre em `ASSET_CREDITS.md`.
+
+## Nova arma (Fase 02)
+Crie `resources/definitions/weapons/<id>.tres` com `script_class="WeaponDefinition"`. Tudo (categoria, modo de disparo, dano, cadência, dispersão, projéteis, pente, reserva, recarga, alcance, rastro e modelo) é dado. O modelo é uma cena com um nó `Muzzle` (e, opcionalmente, `MuzzleFlash`). Equipe com `WeaponController.equip_by_id(id)`.
+
+## Novo inimigo (Fase 02)
+Crie `resources/definitions/enemies/<id>.tres` com `script_class="EnemyDefinition"` e coloque um `EnemySpawner` (`enemy_id`, `respawn_delay_seconds`) em um nó `Enemies` do mundo.
+
+## Novo teste
+Crie `tests/cases/test_<assunto>.gd` com `extends TestCase` e métodos `test_*` (podem usar `await`). Use `add_node()` para criar nós (são removidos ao fim do teste), `make_floor()`/`make_block()` para geometria e `wait_physics_frames()` para avançar o tempo. Eventos de entrada só valem no quadro seguinte: aguarde um quadro antes de consultar `Input`.

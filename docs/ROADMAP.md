@@ -1,6 +1,8 @@
 # Roadmap — pendências para a Fase 02
 
-A Fase 02 **não foi iniciada**. A lista abaixo é apenas o que a Fase 01 deixa pronto para receber e o que ficou em aberto.
+> **Atualização:** a Fase 02 foi implementada; veja a seção "Estado depois da Fase 02" no fim deste arquivo. O texto abaixo é o registro da Fase 01.
+
+A lista abaixo é o que a Fase 01 deixou pronto para receber e o que ficou em aberto (histórico).
 
 ## Primeiro passo obrigatório
 - Abrir o projeto no Godot 4.7 e corrigir o que o editor apontar. Nada foi executado no motor até agora.
@@ -23,3 +25,21 @@ A Fase 02 **não foi iniciada**. A lista abaixo é apenas o que a Fase 01 deixa 
 10. Exportação automatizada por CI no GitHub (ver `EXPORTACAO_ANDROID.md`), necessária porque o trabalho é feito pelo celular.
 11. Testes automatizados em GDScript (ex.: GUT) e validação no CI.
 12. Revisar `min_sdk`/`target_sdk` e as regras da loja antes de publicar.
+
+---
+
+## Estado depois da Fase 02
+Feito: personagem, câmera 1ª/3ª pessoa, controles de toque, Arena Zênite, uma arma, um inimigo, HUD, testes automatizados e pacote do projeto no CI (ver `FASE02.md`).
+
+Pendências imediatas (nenhuma exige um computador):
+1. **Jogar no aparelho Android** e registrar: conforto dos controles, sensibilidade, FPS, calor e memória por preset gráfico.
+2. Gerar um APK pelo CI (exportação Android automatizada) para instalar no celular sem computador.
+3. Áudio do combate (disparo, acerto, passos, dano) e música.
+4. Modelos e animações reais do personagem, da arma e do inimigo (seguindo `DIRETRIZES_PERMANENTES.md`).
+5. Navegação por malha para os inimigos e mais comportamentos/classes.
+6. Mais armas e categorias (os dados e o controlador já comportam), mira por zoom e recuo.
+7. Salvar vida, munição e progresso de combate.
+8. Tela para personalizar posição, tamanho e opacidade dos controles de toque (o `apply_layout()` e as configurações já existem).
+9. Remapeamento de controles; vibração.
+
+Fases seguintes (campanha, loot, inventário, habilidades) continuam sem planejamento próprio.

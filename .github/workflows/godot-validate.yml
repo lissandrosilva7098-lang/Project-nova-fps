@@ -282,6 +282,29 @@ jobs:
             exit 1
           fi
 
+      - name: Montar o ZIP do projeto (arquivos versionados, sem .git nem caches)
+        id: package
+        if: always()
+        run: |
+          set -e
+          stage="$RUNNER_TEMP/pacote"
+          mkdir -p "$stage"
+          # git archive só inclui arquivos versionados: sem .git, .godot, caches ou temporários.
+          git archive --format=tar HEAD | tar -x -C "$stage"
+          test -f "$stage/project.godot"
+          echo "Arquivos no pacote: $(find "$stage" -type f | wc -l)"
+          echo "PACKAGE_DIR=$stage" >> "$GITHUB_ENV"
+
+      - name: Publicar o projeto completo (artefato projeto-nova-fase02)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: projeto-nova-fase02
+          path: ${{ env.PACKAGE_DIR }}
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Publicar logs
         if: always()
         uses: actions/upload-artifact@v4

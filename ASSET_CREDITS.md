@@ -2,7 +2,7 @@
 
 Registro obrigatório de todo recurso de terceiros usado no projeto (ver `docs/DIRETRIZES_PERMANENTES.md`).
 
-**Estado atual:** nenhum recurso externo foi incorporado. O projeto contém apenas arquivos originais e sons sintetizados por código.
+**Estado atual:** nenhum recurso externo foi incorporado. O projeto contém apenas arquivos originais, sons sintetizados por código e, desde a Fase 02, texturas originais da Arena Zênite geradas por script (`tools/generate_arena.py`, em `assets/textures/`). Nenhum asset de terceiros foi baixado.
 
 ## Modelo de entrada
 

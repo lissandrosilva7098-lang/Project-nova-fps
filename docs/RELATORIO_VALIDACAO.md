@@ -42,3 +42,8 @@ O próprio validador foi testado: em uma cópia com 4 defeitos injetados (caminh
 - O jogador é uma cápsula de validação, sem modelo nem animações.
 - Não há esquemas de dados específicos de armas, inimigos, habilidades etc.: só a base (`GameDefinition`) e as pastas dos módulos. Ficam para a Fase 02.
 - O áudio de interface é sintetizado; não há música nem efeitos reais.
+
+---
+
+## Atualização (Fase 02)
+O projeto **foi aberto, importado e executado no Godot 4.7** em modo headless pelo GitHub Actions (`docs/VALIDACAO_AUTOMATICA.md`), com testes de comportamento. Isso não substitui jogar em um aparelho Android; ver as limitações em `docs/FASE02.md`. O texto acima descreve a verificação da Fase 01 e foi mantido como registro histórico.

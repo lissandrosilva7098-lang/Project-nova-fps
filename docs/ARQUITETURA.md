@@ -54,3 +54,19 @@ Ações registradas em código (`InputActions`). Teclado, mouse e controle usam 
 
 ## Camadas
 Física 3D: world, player, enemies, projectiles, interactables, triggers, pickups, camera_blockers (constantes em `PhysicsLayers`). Render 3D: world, characters, first_person_viewmodel, vfx.
+
+## Fase 02 — módulos de gameplay
+| Módulo | Classes | Papel |
+|---|---|---|
+| `combat/` | `HealthComponent`, `DamageInfo` | Vida e dano genéricos. Quem causa dano procura o alvo com `HealthComponent.find_on(no)`, sem conhecer o tipo dele |
+| `player/` | `Player`, `PlayerLocomotion` | Movimento, vida, morte, reaparecimento; estado de locomoção emitido por sinal (ponto de ligação para animações futuras) |
+| `camera/` | `CameraRig`, `CameraProfile` | Agora também oferece o `ViewSocket` (encaixe de armas que acompanha a inclinação) e `get_pivot_distance()` |
+| `weapons/` | `WeaponDefinition`, `WeaponController`, `ShotEffects` | Dados da arma, gatilho/cadência/munição/recarga/hitscan, efeitos com pool |
+| `enemies/` | `EnemyDefinition`, `Enemy`, `EnemySpawner` | Dados do inimigo, estados e percepção, ponto de surgimento com reaparecimento |
+| `ui/hud/` | `GameplayHud`, `Crosshair` | Interface de jogo; não conhece o mundo, escuta o `EventBus` e os componentes do jogador |
+| `world/arena/` | `nova_arena.tscn` | Arena Zênite, gerada por `tools/generate_arena.py` |
+| `tests/` | `TestCase`, `test_runner.gd` | Executor e casos de teste de comportamento |
+
+Eventos novos no `EventBus`: `player_died`, `player_respawned`, `enemy_killed(enemy_id)`, `target_hit(target, damage, killed)`. Ações novas: `fire` e `reload`. Categorias de dados novas: `weapon` e `enemy`.
+
+Camadas físicas usadas pelo combate: o raio de disparo enxerga `world` e `enemies`; o inimigo colide com `world` e `player`; o jogador colide só com `world`.

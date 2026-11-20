@@ -16,19 +16,22 @@ Workflow: `.github/workflows/godot-validate.yml`.
 | Sintaxe por script | `godot --headless --path . --check-only --script res://<arquivo>.gd` | Cada `.gd` passa pelo parser/analisador do GDScript. **Cobertura parcial:** ver a limitação abaixo. |
 | Carregamento | `ResourceLoader.load` em todo `.gd`, `.tscn` e `.tres`; cena principal e autoloads | O motor reconhece e carrega os arquivos. Não instancia cenas. |
 | Smoke test | `godot --headless --path . --quit-after 120` | A cena inicial roda 120 quadros em modo headless sem erros no log. |
+| Testes de comportamento | `godot --headless --path . --script res://tests/test_runner.gd` | Movimento, câmera, arena, controles de toque, arma, inimigo, HUD e um fluxo completo pelo jogo real. Falha se algum teste falhar ou se houver linha de erro do motor. |
 
 **Limitação do `--check-only`:** o Godot encerra esse modo antes de registrar os autoloads. Um script que usa um autoload pelo nome (por exemplo `GameSettings`) recebe `Identifier not found` mesmo estando correto. O workflow separa esses casos: erro cujo identificador é um autoload do `project.godot` conta como "limitação"; qualquer outro erro conta como falha real. Os scripts na categoria "limitação" são compilados de verdade, com autoloads presentes, na etapa de carregamento e no smoke test. Por isso o resultado dessa etapa aparece como `OK (parcial)`, com a contagem de cada categoria.
 
 O verificador de carregamento é um GDScript embutido no workflow e gravado em pasta temporária do runner. Fica fora do repositório para não alterar as contagens do validador estático. Ele roda em `_initialize()` (e não `_init()`) para que os autoloads já existam.
 
-Os logs de cada etapa ficam no artefato `logs-validacao-godot` da execução, e a tabela de resultados aparece no resumo do job.
+Os logs de cada etapa ficam no artefato `logs-validacao-godot` da execução, e a tabela de resultados aparece no resumo do job. O passo final imprime as falhas de teste e as linhas de erro do motor.
+
+A execução também publica o artefato **`projeto-nova-fase02`**: todos os arquivos versionados do projeto (sem `.git`, caches nem temporários), prontos para abrir no Godot 4.7. Baixe pela página da execução em *Actions*.
 
 ## O que NÃO é coberto
 
-- Testes de gameplay ou de jogabilidade (não existem testes automatizados no projeto).
+- Jogabilidade percebida (sensação de controle, conforto, equilíbrio). Os testes automatizados verificam regras e comportamentos, não diversão.
 - Execução em dispositivo Android, toque, desempenho e consumo de bateria.
 - Renderização real: o modo headless usa driver de vídeo e áudio fictícios.
 - Exportação Android (APK/AAB): exige templates de exportação, JDK, Android SDK e chaves.
-- Fluxos além do boot (menu, novo jogo, sandbox, pausa).
+- Interação real com a tela: os testes entregam eventos de toque direto aos controles; o roteamento de dedos reais só pode ser confirmado em um aparelho.
 
 Um workflow verde significa que o motor importou e carregou os arquivos. Não significa que o jogo está funcional.
