@@ -53,13 +53,14 @@ func _end() -> void:
 	for device: int in InputService.get_connected_gamepads().duplicate():
 		_disconnect_pad(device)
 	EventBus.game_state_changed.emit(GameState.Id.GAMEPLAY, GameState.Id.MAIN_MENU)
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_W
-	key.keycode = KEY_W
-	key.pressed = true
-	Input.parse_input_event(key)
-	key.pressed = false
-	Input.parse_input_event(key)
+	var key_down := InputEventKey.new()
+	key_down.physical_keycode = KEY_W
+	key_down.keycode = KEY_W
+	key_down.pressed = true
+	Input.parse_input_event(key_down)
+	var key_up := key_down.duplicate() as InputEventKey
+	key_up.pressed = false
+	Input.parse_input_event(key_up)
 
 
 func _spawn_player() -> Player:
@@ -339,8 +340,9 @@ func test_stick_drift_below_threshold_does_not_switch_the_scheme() -> void:
 	key.keycode = KEY_W
 	key.pressed = true
 	Input.parse_input_event(key)
-	key.pressed = false
-	Input.parse_input_event(key)
+	var key_release := key.duplicate() as InputEventKey
+	key_release.pressed = false
+	Input.parse_input_event(key_release)
 	await wait_frames(2)
 	check_eq(InputService.current_scheme, InputService.Scheme.KEYBOARD_MOUSE, "usando o teclado")
 	_axis(JOY_AXIS_RIGHT_X, 0.1)
@@ -462,13 +464,21 @@ func test_menu_navigation_with_the_dpad_and_a_button() -> void:
 	Input.parse_input_event(_button(JOY_BUTTON_DPAD_UP, false))
 	await wait_frames(2)
 	check(resume.has_focus(), "D-pad para cima volta o foco")
+	# O botão A está mapeado para "ui_accept" (confirmar) e o botão focado reage a essa ação.
+	check(InputMap.event_is_action(_button(JOY_BUTTON_A), &"ui_accept"), "o botão A confirma nos menus (ui_accept)")
 	var activated := [false]
 	resume.pressed.connect(func() -> void: activated[0] = true)
-	Input.parse_input_event(_button(JOY_BUTTON_A))
-	await wait_frames(2)
-	Input.parse_input_event(_button(JOY_BUTTON_A, false))
-	await wait_frames(2)
-	check(activated[0], "A aciona o botão focado")
+	var accept := InputEventAction.new()
+	accept.action = &"ui_accept"
+	accept.pressed = true
+	Input.parse_input_event(accept)
+	await wait_frames(3)
+	var release := InputEventAction.new()
+	release.action = &"ui_accept"
+	release.pressed = false
+	Input.parse_input_event(release)
+	await wait_frames(3)
+	check(activated[0], "a confirmação aciona o botão focado")
 	EventBus.game_state_changed.emit(GameState.Id.PAUSED, GameState.Id.GAMEPLAY)
 	_end()
 
