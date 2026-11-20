@@ -243,6 +243,9 @@ jobs:
             fi
           done
           [ "$assets_count" -ge 50 ] || { say "ERRO: poucas entradas em assets/ ($assets_count)."; exit 1; }
+          audio_count=$(grep -c 'assets/audio/sfx/\|weapon_pulse_fire' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "arquivos de áudio de combate (sfx) dentro do APK: $audio_count"
+          [ "$audio_count" -ge 14 ] || { say "ERRO: os efeitos sonoros não estão dentro do APK ($audio_count)."; exit 1; }
 
           say "Bibliotecas nativas dentro do APK:"
           unzip -l "$apk" | grep -E "lib/.+\.so" | tee -a "$report"
@@ -251,6 +254,12 @@ jobs:
           if grep -E "^uses-permission" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report"; then :; else say "(nenhuma)"; fi
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/logs/06-badging.txt"; then
             say "AVISO: o APK declara INTERNET (o jogo é offline)."
+          fi
+          if grep -q "android.permission.VIBRATE" "$RUNNER_TEMP/logs/06-badging.txt"; then
+            say "Vibração OK: permissão VIBRATE declarada (vibração de tiro e dano no toque)."
+          else
+            say "ERRO: a permissão VIBRATE não está no APK."
+            exit 1
           fi
 
           say "Assinatura:"
@@ -271,7 +280,7 @@ jobs:
           name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
           engine="$(tr -d '\n' < "$RUNNER_TEMP/logs/02-versao-godot.log")"
           cat > "$RUNNER_TEMP/apk/INSTALAR.txt" <<EOF
-          PROJETO NOVA - APK de teste (debug)
+          PROJETO NOVA - Fase 02.1 - APK de teste (debug)
 
           Pacote ........ $EXPECTED_PACKAGE
           Versao ........ $name (codigo $code)
@@ -281,8 +290,7 @@ jobs:
           Assinatura .... certificado de DEBUG (so para testes; nao serve para a Play Store)
 
           COMO INSTALAR (somente no celular)
-          1. Baixe o artefato "nova-android-debug" pela pagina da execucao no GitHub (Actions).
-             Ele vem em um .zip: abra o zip no app Arquivos e extraia o projeto-nova-debug.apk.
+          1. Baixe o arquivo projeto-nova-debug.apk (ou este zip e extraia o APK no app Arquivos).
           2. Toque no projeto-nova-debug.apk. Se o Android pedir, permita "Instalar apps desta fonte"
              para o app que voce usou (Arquivos ou Chrome) e volte.
           3. Toque em Instalar e depois em Abrir. Se o Play Protect avisar sobre um app nao
@@ -294,20 +302,59 @@ jobs:
           - Se o Android recusar com "app nao instalado" ou conflito de assinatura, desinstale o
             Projeto NOVA e instale de novo (o progresso salvo do teste sera perdido).
 
+          CONTROLES (resumo)
+          - Toque: analogico a esquerda, arraste a direita para olhar, botoes na tela.
+          - Teclado e mouse (modo desktop do celular ou monitor externo): WASD, Shift correr,
+            Espaco pular, botao esquerdo atirar, direito mirar, R recarregar, E interagir,
+            V alterna 1a/3a pessoa, Esc ou P pausa, F1 opcoes.
+          - Controle (Bluetooth/USB): analogicos mover/olhar, RT atirar, LT mirar, A pular,
+            X recarregar, Y interagir, L3 correr, R3 alterna camera, Start pausa, Select opcoes.
+          - Painel de desempenho: Opcoes -> Depuracao -> Painel de desempenho.
+
           O QUE FOI VERIFICADO AUTOMATICAMENTE
-          Integridade do arquivo, pacote, arquitetura, assinatura e permissoes. Isso NAO prova que
-          o jogo roda bem no aparelho: so o teste no celular confirma desempenho, controles e visual.
+          Integridade do arquivo, pacote, arquitetura, assinatura, permissoes e presenca dos dados e
+          dos sons do jogo no APK. Isso NAO prova que o jogo roda bem no aparelho: so o teste no
+          celular confirma desempenho (FPS), controles fisicos, audio e visual.
           EOF
           cat "$RUNNER_TEMP/apk/INSTALAR.txt"
 
-      - name: Publicar o APK debug (artefato nova-android-debug)
-        uses: actions/upload-artifact@v4
+      - name: Montar os pacotes (ZIP do APK e ZIP do projeto completo)
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/apk"
+          (cd "$out" && zip -q -j "projeto-nova-fase02-1-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt)
+          # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-1-projeto-completo.zip" HEAD
+          unzip -tq "$out/projeto-nova-fase02-1-apk.zip"
+          unzip -tq "$out/projeto-nova-fase02-1-projeto-completo.zip"
+          unzip -Z1 "$out/projeto-nova-fase02-1-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
+          if unzip -Z1 "$out/projeto-nova-fase02-1-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
+            echo "ERRO: o ZIP do projeto contém algo parecido com credencial."; exit 1
+          fi
+          ls -la "$out"
+          sha256sum "$out"/*.apk "$out"/*.zip | tee "$out/SHA256SUMS.txt"
+
+      - name: Publicar o APK debug (arquivo direto)
+        uses: actions/upload-artifact@v7
         with:
-          name: nova-android-debug
-          path: |
-            ${{ runner.temp }}/apk/projeto-nova-debug.apk
-            ${{ runner.temp }}/apk/INSTALAR.txt
-            ${{ runner.temp }}/apk/verificacao-apk.txt
+          path: ${{ runner.temp }}/apk/projeto-nova-debug.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publicar o ZIP do APK com instruções (arquivo direto)
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-1-apk.zip
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publicar o ZIP do projeto completo (arquivo direto)
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-1-projeto-completo.zip
+          archive: false
           retention-days: 30
           if-no-files-found: error
 
