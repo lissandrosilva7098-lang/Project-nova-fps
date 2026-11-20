@@ -182,6 +182,9 @@ func test_release_all_clears_every_held_action() -> void:
 
 func test_layout_is_compact_and_reachable() -> void:
 	var controls := await _make_controls()
+	# Containers ocultos não distribuem os filhos: o conjunto só é medido visível.
+	controls.visible = true
+	await wait_frames(3)
 	var elements := controls.get_elements()
 	var covered_area := 0.0
 	var rects: Dictionary = {}
