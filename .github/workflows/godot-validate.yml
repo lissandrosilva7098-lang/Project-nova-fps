@@ -328,6 +328,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/results.tsv"
           # Diagnóstico compacto: falhas de teste e linhas de erro do motor (se houver).
+          echo "--- scripts com erro real no --check-only ---"
+          grep -h -A8 '^=== FALHA' "$RUNNER_TEMP"/logs/05-check-only.log | head -n 60 || true
           echo "--- falhas de teste ---"
           grep -h '^TEST_FALHA' "$RUNNER_TEMP"/logs/*.log | head -n 40
           echo "--- linhas de erro do motor ---"
