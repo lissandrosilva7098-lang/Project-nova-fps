@@ -72,7 +72,7 @@ func test_library_has_every_expected_cue_and_all_are_valid() -> void:
 		check(cue.max_voices >= 1 and cue.pitch_min <= cue.pitch_max, "'%s' tem regras coerentes" % id)
 
 
-func test_every_sfx_file_loads_as_a_short_16_bit_mono_wav() -> void:
+func test_every_sfx_file_loads_as_a_short_mono_wav() -> void:
 	var count := 0
 	for file_name in DirAccess.get_files_at(SFX_DIR):
 		if not file_name.ends_with(".wav"):
@@ -82,7 +82,9 @@ func test_every_sfx_file_loads_as_a_short_16_bit_mono_wav() -> void:
 		check(stream != null, "%s carrega como AudioStreamWAV" % file_name)
 		if stream == null:
 			continue
-		check_eq(stream.format, AudioStreamWAV.FORMAT_16_BITS, "%s tem 16 bits" % file_name)
+		# O importador do Godot comprime os WAV curtos (QOA) para ocupar menos; todos são aceitos.
+		check([AudioStreamWAV.FORMAT_16_BITS, AudioStreamWAV.FORMAT_IMA_ADPCM, AudioStreamWAV.FORMAT_QOA].has(stream.format),
+			"%s usa um formato de alta qualidade (%d)" % [file_name, stream.format])
 		check(not stream.stereo, "%s é mono" % file_name)
 		check(stream.get_length() <= MAX_CUE_SECONDS, "%s é curto (%.2f s)" % [file_name, stream.get_length()])
 	check(count >= 14, "há ao menos 14 efeitos (%d)" % count)

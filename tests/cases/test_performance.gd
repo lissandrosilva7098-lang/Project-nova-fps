@@ -62,9 +62,11 @@ func _world_bounds(root: Node) -> AABB:
 ## Malhas da geometria da arena (lotes na raiz + Props + Decor), sem as do jogador e dos efeitos.
 func _arena_meshes(arena: Node) -> Array:
 	var result: Array = []
-	for child: Node in arena.get_children():
-		if child is MeshInstance3D and not child.is_queued_for_deletion():
-			result.append(child)
+	var batcher := arena.get_node_or_null("StaticMeshBatcher")
+	if batcher != null:
+		for child: Node in batcher.get_children():
+			if child is MeshInstance3D and not child.is_queued_for_deletion():
+				result.append(child)
 	for root_name in ["Props", "Decor"]:
 		result.append_array(_live_meshes(arena.get_node(root_name)))
 	return result
@@ -166,7 +168,8 @@ func test_batcher_respects_opt_out_hidden_and_disabled() -> void:
 	check_eq(batcher.get_meshes_merged(), 2, "só as duas malhas elegíveis foram unidas")
 	check(is_instance_valid(excluded) and not excluded.is_queued_for_deletion(), "o grupo no_batch é respeitado")
 	check(is_instance_valid(hidden) and not hidden.is_queued_for_deletion(), "malha invisível não é tocada")
-	check(a.is_queued_for_deletion() and b.is_queued_for_deletion(), "as originais unidas foram removidas")
+	check(not is_instance_valid(a) or a.is_queued_for_deletion(), "a original unida foi removida")
+	check(not is_instance_valid(b) or b.is_queued_for_deletion(), "a outra original unida também")
 	var disabled_world := Node3D.new()
 	var disabled_props := Node3D.new()
 	disabled_props.name = "Props"

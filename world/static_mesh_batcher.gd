@@ -41,7 +41,7 @@ func batch_now() -> int:
 		var batch := _build_batch(group)
 		if batch == null:
 			continue
-		_get_host().add_child(batch)
+		add_child(batch)
 		for source: MeshInstance3D in sources:
 			source.queue_free()
 		_batches_created += 1
@@ -95,11 +95,10 @@ func _build_batch(group: Dictionary) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(group["material"] as Material)
-	var host := _get_host() as Node3D
-	var to_local := host.global_transform.affine_inverse() if host != null else Transform3D.IDENTITY
+	# Os lotes ficam sob este nó (que não é Node3D, então o transform deles vale no
+	# mundo): os vértices são gravados já em coordenadas de mundo.
 	for source: MeshInstance3D in group["sources"]:
-		var relative: Transform3D = to_local * source.global_transform
-		surface.append_from(source.mesh, 0, relative)
+		surface.append_from(source.mesh, 0, source.global_transform)
 	var merged := surface.commit()
 	if merged == null or merged.get_surface_count() == 0:
 		return null
@@ -109,9 +108,3 @@ func _build_batch(group: Dictionary) -> MeshInstance3D:
 	batch.cast_shadow = group["cast_shadow"]
 	batch.layers = group["layers"]
 	return batch
-
-
-## Onde os lotes entram: o pai, se for um `Node3D` (posição identidade); senão, este nó.
-func _get_host() -> Node:
-	var parent := get_parent()
-	return parent if parent is Node3D else self

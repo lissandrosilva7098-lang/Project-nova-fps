@@ -78,6 +78,10 @@ static func register_defaults() -> void:
 	_bind(INTERACT, [_key(KEY_E), _joy_button(JOY_BUTTON_Y)])
 	_bind(OPTIONS, [_key(KEY_F1), _joy_button(JOY_BUTTON_BACK)])
 	_bind(PAUSE, [_key(KEY_P), _joy_button(JOY_BUTTON_START)])
+	# Menus: o botão A confirma e o B volta em qualquer plataforma (o padrão do motor
+	# varia com o sistema, por exemplo nos layouts que trocam confirmar e cancelar).
+	_ensure_event(&"ui_accept", _joy_button(JOY_BUTTON_A))
+	_ensure_event(&"ui_cancel", _joy_button(JOY_BUTTON_B))
 
 
 static func _bind(action: StringName, events: Array) -> void:
@@ -85,6 +89,14 @@ static func _bind(action: StringName, events: Array) -> void:
 		return
 	InputMap.add_action(action, ANALOG_DEADZONE)
 	for event: InputEvent in events:
+		InputMap.action_add_event(action, event)
+
+
+## Garante que uma ação (inclusive as `ui_*` do motor) tenha o evento dado.
+static func _ensure_event(action: StringName, event: InputEvent) -> void:
+	if not InputMap.has_action(action):
+		return
+	if not InputMap.action_has_event(action, event):
 		InputMap.action_add_event(action, event)
 
 
