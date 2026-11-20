@@ -8,8 +8,12 @@ const MAX_MESH_INSTANCES := 120
 const MAX_OMNI_LIGHTS := 6
 
 
-func _load_arena() -> WorldRoot:
+## `with_enemies = false` remove os inimigos para os testes de geometria não
+## sofrerem interferência deles.
+func _load_arena(with_enemies: bool = false) -> WorldRoot:
 	var arena := ARENA_SCENE.instantiate() as WorldRoot
+	if not with_enemies:
+		arena.get_node("Enemies").free()
 	add_node(arena)
 	await wait_physics_frames(30)
 	return arena
@@ -110,3 +114,18 @@ func test_performance_budget() -> void:
 		check(not (light as OmniLight3D).shadow_enabled, "%s sem sombras (custo no celular)" % light.name)
 	check_eq(arena.find_children("*", "DirectionalLight3D", true, false).size(), 1, "uma única luz direcional")
 	check(arena.find_children("*", "WorldEnvironment", true, false).size() == 1, "um único WorldEnvironment")
+
+
+func test_enemy_spawners_populate_the_arena() -> void:
+	var arena := await _load_arena(true)
+	await wait_physics_frames(10)
+	var spawners := arena.find_children("*", "Marker3D", true, false).filter(
+		func(node: Node) -> bool: return node.is_in_group(&"enemy_spawners"))
+	check_eq(spawners.size(), 5, "cinco pontos de surgimento de inimigos")
+	var enemies := arena.find_children("*", "CharacterBody3D", true, false).filter(
+		func(node: Node) -> bool: return node is Enemy)
+	check_eq(enemies.size(), 5, "cada ponto criou um inimigo")
+	for node: Node in enemies:
+		var enemy := node as Enemy
+		check(enemy.global_position.y > -0.5 and absf(enemy.global_position.x) < ARENA_LIMIT and absf(enemy.global_position.z) < ARENA_LIMIT,
+			"%s nasce dentro da arena" % enemy.name)
