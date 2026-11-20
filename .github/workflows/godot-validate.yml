@@ -1,0 +1,271 @@
+name: Validação Godot 4.7
+
+# Validação automatizada do Projeto NOVA com o motor Godot (headless, Linux).
+# Cobre: validador estático, importação, carregamento de scripts/cenas/recursos
+# e um smoke test curto da cena inicial. NÃO cobre gameplay, testes de
+# jogabilidade nem exportação Android (ver docs/VALIDACAO_AUTOMATICA.md).
+
+on:
+  push:
+    branches:
+      - ccr-8c2eba1e-5sc3c5
+  pull_request:
+    branches:
+      - ccr-8c2eba1e-5sc3c5
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7-stable"
+  GODOT_RELEASE_BASE: "https://github.com/godotengine/godot-builds/releases/download"
+
+jobs:
+  validate:
+    name: Validar projeto com Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar pastas de trabalho
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          : > "$RUNNER_TEMP/results.tsv"
+
+      - name: Validador estático do projeto (tools/validate_project.py)
+        id: static
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 -I tools/validate_project.py 2>&1 | tee "$RUNNER_TEMP/logs/01-validador-estatico.log"
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -eq 0 ]; then
+            printf '%s\t%s\t%s\n' "Validador estático" "OK" "tools/validate_project.py saiu com código 0" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Validador estático" "FALHA" "código de saída $rc" >> "$RUNNER_TEMP/results.tsv"
+          fi
+          exit "$rc"
+
+      - name: Instalar Godot (download oficial + checksum SHA-512)
+        id: install
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          dest="$RUNNER_TEMP/godot"
+          mkdir -p "$dest"
+          cd "$dest"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$zip"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT=$dest/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Confirmar a versão do Godot instalada
+        id: version
+        run: |
+          set -o pipefail
+          ver="$("$GODOT" --headless --version 2>&1 | tail -n 1)"
+          echo "Versão reportada pelo binário: $ver"
+          echo "$ver" > "$RUNNER_TEMP/logs/02-versao-godot.log"
+          if [[ "$ver" == 4.7.* ]]; then
+            printf '%s\t%s\t%s\n' "Versão do Godot" "OK" "$ver" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Versão do Godot" "FALHA" "esperado 4.7.x, obtido: $ver" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+
+      - name: Importar o projeto (godot --headless --import)
+        id: import
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/logs/03-importacao.log"
+          timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          errs=$(grep -cE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$log" || true)
+          if [ "$rc" -eq 0 ] && [ "$errs" -eq 0 ]; then
+            printf '%s\t%s\t%s\n' "Importação headless" "OK" "código 0, 0 linhas de erro" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Importação headless" "FALHA" "código $rc, $errs linhas de erro (ver log)" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+
+      - name: Carregar projeto no editor headless (godot --headless --editor --quit)
+        id: editor
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/logs/04-editor-headless.log"
+          timeout 600 "$GODOT" --headless --editor --path . --quit 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          errs=$(grep -cE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$log" || true)
+          if [ "$rc" -eq 0 ] && [ "$errs" -eq 0 ]; then
+            printf '%s\t%s\t%s\n' "Editor headless" "OK" "código 0, 0 linhas de erro" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Editor headless" "FALHA" "código $rc, $errs linhas de erro (ver log)" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+
+      - name: Checar sintaxe de cada script (godot --check-only)
+        id: checkonly
+        continue-on-error: true
+        run: |
+          log="$RUNNER_TEMP/logs/05-check-only.log"
+          : > "$log"
+          total=0; bad=0
+          while IFS= read -r f; do
+            total=$((total + 1))
+            out="$(timeout 120 "$GODOT" --headless --path . --check-only --script "res://$f" 2>&1)"
+            rc=$?
+            if [ "$rc" -ne 0 ] || echo "$out" | grep -qE '(SCRIPT ERROR|Parse Error|ERROR):'; then
+              bad=$((bad + 1))
+              { echo "=== FALHA: $f (código $rc)"; echo "$out"; } >> "$log"
+            else
+              echo "ok: $f" >> "$log"
+            fi
+          done < <(find . -name '*.gd' -not -path './.godot/*' -not -path './.git/*' | sed 's|^\./||' | sort)
+          cat "$log"
+          if [ "$bad" -eq 0 ] && [ "$total" -gt 0 ]; then
+            printf '%s\t%s\t%s\n' "Sintaxe dos scripts (--check-only)" "OK" "$total scripts, 0 falhas" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Sintaxe dos scripts (--check-only)" "FALHA" "$bad falhas em $total scripts (ver log)" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+
+      - name: Carregar todos os scripts, cenas e recursos pelo motor
+        id: resources
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          # O verificador fica fora do repositório para não alterar a contagem de scripts do projeto.
+          cat > "$RUNNER_TEMP/check_resources.gd" <<'GDEOF'
+          extends SceneTree
+
+          # Carrega todo .gd/.tscn/.tres do projeto com o ResourceLoader do Godot.
+          # Não instancia cenas nem executa gameplay.
+
+          var errors: Array[String] = []
+          var counts := {"gd": 0, "tscn": 0, "tres": 0}
+
+
+          func _init() -> void:
+              print("CHECK versão do motor: ", Engine.get_version_info().get("string", "?"))
+              print("CHECK projeto: ", ProjectSettings.get_setting("application/config/name", "?"))
+              print("CHECK features: ", ProjectSettings.get_setting("config/features", []))
+
+              var files: Array[String] = []
+              _collect("res://", files)
+              files.sort()
+              for path in files:
+                  var ext := path.get_extension()
+                  counts[ext] += 1
+                  var res := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+                  if res == null:
+                      errors.append("falha ao carregar: " + path)
+                      continue
+                  if res is GDScript and not (res as GDScript).can_instantiate():
+                      errors.append("script não compilou: " + path)
+                  elif res is PackedScene and not (res as PackedScene).can_instantiate():
+                      errors.append("cena não instanciável: " + path)
+
+              var main_scene := str(ProjectSettings.get_setting("application/run/main_scene", ""))
+              if main_scene == "" or not ResourceLoader.exists(main_scene):
+                  errors.append("cena principal inválida: '" + main_scene + "'")
+              else:
+                  print("CHECK cena principal reconhecida: ", main_scene)
+
+              var autoloads := 0
+              for prop in ProjectSettings.get_property_list():
+                  var pname := str(prop["name"])
+                  if pname.begins_with("autoload/"):
+                      autoloads += 1
+                      var target := str(ProjectSettings.get_setting(pname)).trim_prefix("*")
+                      if not ResourceLoader.exists(target):
+                          errors.append("autoload inexistente: " + pname + " -> " + target)
+              print("CHECK autoloads: ", autoloads)
+
+              print("CHECK carregados: gd=%d tscn=%d tres=%d" % [counts["gd"], counts["tscn"], counts["tres"]])
+              for e in errors:
+                  printerr("CHECK_FALHA ", e)
+              print("CHECK_RESULTADO erros=", errors.size())
+              quit(1 if errors.size() > 0 else 0)
+
+
+          func _collect(dir_path: String, out: Array[String]) -> void:
+              var dir := DirAccess.open(dir_path)
+              if dir == null:
+                  errors.append("não foi possível abrir: " + dir_path)
+                  return
+              if dir_path != "res://" and dir.file_exists(".gdignore"):
+                  return
+              dir.list_dir_begin()
+              var entry := dir.get_next()
+              while entry != "":
+                  var full := dir_path.path_join(entry)
+                  if dir.current_is_dir():
+                      _collect(full, out)
+                  elif entry.get_extension() in ["gd", "tscn", "tres"]:
+                      out.append(full)
+                  entry = dir.get_next()
+              dir.list_dir_end()
+          GDEOF
+          log="$RUNNER_TEMP/logs/06-carregamento-recursos.log"
+          timeout 600 "$GODOT" --headless --path . --script "$RUNNER_TEMP/check_resources.gd" 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -eq 0 ] && grep -q '^CHECK_RESULTADO erros=0' "$log"; then
+            detail="$(grep '^CHECK carregados' "$log" | sed 's/^CHECK carregados: //')"
+            printf '%s\t%s\t%s\n' "Carregamento de scripts/cenas/recursos" "OK" "$detail" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Carregamento de scripts/cenas/recursos" "FALHA" "código $rc (ver log)" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+
+      - name: Smoke test - executar a cena inicial por alguns quadros (headless)
+        id: smoke
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/logs/07-smoke-cena-inicial.log"
+          timeout 180 "$GODOT" --headless --path . --quit-after 120 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          errs=$(grep -cE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$log" || true)
+          if [ "$rc" -eq 0 ] && [ "$errs" -eq 0 ]; then
+            printf '%s\t%s\t%s\n' "Smoke test da cena inicial (120 quadros)" "OK" "código 0, 0 linhas de erro" >> "$RUNNER_TEMP/results.tsv"
+          else
+            printf '%s\t%s\t%s\n' "Smoke test da cena inicial (120 quadros)" "FALHA" "código $rc, $errs linhas de erro (ver log)" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+
+      - name: Resumo e conclusão
+        if: always()
+        run: |
+          {
+            echo "## Validação do Projeto NOVA com Godot ${GODOT_VERSION}"
+            echo
+            echo "| Verificação | Resultado | Detalhe |"
+            echo "|---|---|---|"
+            awk -F'\t' '{ printf "| %s | %s | %s |\n", $1, $2, $3 }' "$RUNNER_TEMP/results.tsv"
+            echo
+            echo "**Não coberto por este workflow:** testes de gameplay, jogabilidade em dispositivo, desempenho em Android e exportação Android (APK/AAB)."
+            echo "Um resultado verde indica que o motor importou e carregou os arquivos, **não** que o jogo está funcional."
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/results.tsv"
+          # Falha o job se alguma verificação falhou ou se alguma etapa não chegou a registrar resultado.
+          if grep -q $'\tFALHA\t' "$RUNNER_TEMP/results.tsv"; then exit 1; fi
+          [ "$(wc -l < "$RUNNER_TEMP/results.tsv")" -ge 7 ] || { echo "Etapas sem resultado registrado."; exit 1; }
+
+      - name: Publicar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-validacao-godot
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: warn

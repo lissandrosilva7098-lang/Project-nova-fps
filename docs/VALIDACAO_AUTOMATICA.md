@@ -1,0 +1,32 @@
+# Validação automática (GitHub Actions + Godot 4.7)
+
+Workflow: `.github/workflows/godot-validate.yml`.
+
+**Quando roda:** push e pull request na branch `ccr-8c2eba1e-5sc3c5`, e manualmente em *Actions > Validação Godot 4.7 > Run workflow*. Se a branch de trabalho mudar de nome, atualize as duas listas `branches` do workflow.
+
+**Motor:** Godot `4.7-stable` Linux x86_64, baixado de `godotengine/godot-builds` e conferido contra o `SHA512-SUMS.txt` publicado no mesmo release. O checksum protege contra download corrompido; não é uma assinatura independente. A versão realmente instalada é lida de `godot --version` e o job falha se não for `4.7.x`.
+
+## O que cada etapa verifica
+
+| Etapa | Comando | O que prova |
+|---|---|---|
+| Validador estático | `python3 -I tools/validate_project.py` | Caminhos, ids, autoloads, constantes e definições. Não usa o motor. |
+| Importação | `godot --headless --path . --import` | O motor importa o projeto sem linhas `ERROR`/`SCRIPT ERROR`/`Parse Error`. |
+| Editor headless | `godot --headless --editor --path . --quit` | O editor abre o projeto e termina sem esses erros. |
+| Sintaxe por script | `godot --headless --path . --check-only --script res://<arquivo>.gd` | Cada `.gd` passa pelo parser/analisador do GDScript. |
+| Carregamento | `ResourceLoader.load` em todo `.gd`, `.tscn` e `.tres`; cena principal e autoloads | O motor reconhece e carrega os arquivos. Não instancia cenas. |
+| Smoke test | `godot --headless --path . --quit-after 120` | A cena inicial roda 120 quadros em modo headless sem erros no log. |
+
+O verificador de carregamento é um GDScript embutido no workflow e gravado em pasta temporária do runner. Fica fora do repositório para não alterar as contagens do validador estático.
+
+Os logs de cada etapa ficam no artefato `logs-validacao-godot` da execução, e a tabela de resultados aparece no resumo do job.
+
+## O que NÃO é coberto
+
+- Testes de gameplay ou de jogabilidade (não existem testes automatizados no projeto).
+- Execução em dispositivo Android, toque, desempenho e consumo de bateria.
+- Renderização real: o modo headless usa driver de vídeo e áudio fictícios.
+- Exportação Android (APK/AAB): exige templates de exportação, JDK, Android SDK e chaves.
+- Fluxos além do boot (menu, novo jogo, sandbox, pausa).
+
+Um workflow verde significa que o motor importou e carregou os arquivos. Não significa que o jogo está funcional.
