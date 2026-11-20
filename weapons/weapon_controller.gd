@@ -1,0 +1,276 @@
+class_name WeaponController
+extends Node
+## Controla a arma equipada: gatilho, cadência, munição, recarga e disparo.
+##
+## O disparo é instantâneo (hitscan) e funciona igual em primeira e terceira
+## pessoa: primeiro um raio sai do centro da câmera (o que o jogador vê sob a
+## mira) e define o ponto visado; depois um segundo raio sai do cano até esse
+## ponto, para que cantos e coberturas entre a arma e o alvo contem de fato.
+## O dano é entregue ao `HealthComponent` do que for atingido.
+##
+## Tudo depende só da `WeaponDefinition` (dados). O tempo avança em
+## `advance(delta)`, chamado automaticamente a cada tick de física (ou à mão
+## nos testes, com `auto_advance = false`).
+
+signal ammo_changed(magazine: int, reserve: int)
+## Emitido a cada projétil. `did_hit` é verdadeiro quando algo foi atingido.
+signal shot_fired(origin: Vector3, end_point: Vector3, did_hit: bool)
+## Emitido quando um projétil acerta algo que tem vida.
+signal target_hit(target: Node, damage: float, killed: bool)
+## Gatilho puxado com o pente vazio.
+signal dry_fired
+signal reload_started(duration: float)
+signal reload_finished
+signal weapon_equipped(definition: WeaponDefinition)
+
+enum State { READY, RELOADING }
+
+const DEFAULT_WEAPON_ID := &"zephyr_pulse"
+## Um toque no gatilho dado até este tempo antes de poder disparar ainda vale.
+const SEMI_AUTO_BUFFER_SECONDS := 0.12
+const MAX_SHOTS_PER_ADVANCE := 4
+## O raio de mira vai um pouco além do ponto visado para atingi-lo.
+const AIM_OVERSHOOT := 0.1
+const _TAG := "WeaponController"
+
+## Quando verdadeiro, o tempo avança sozinho em `_physics_process`.
+@export var auto_advance: bool = true
+
+var definition: WeaponDefinition = null
+var state: State = State.READY
+var magazine: int = 0
+var reserve: int = 0
+## Gerador de dispersão; os testes podem fixar a semente.
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+var _shooter: CollisionObject3D = null
+var _camera: Camera3D = null
+var _socket: Node3D = null
+var _model: Node3D = null
+var _muzzle: Node3D = null
+var _muzzle_flash: Node3D = null
+var _effects: ShotEffects = null
+var _trigger_down: bool = false
+var _buffered_press_seconds: float = 0.0
+var _cooldown: float = 0.0
+var _reload_remaining: float = 0.0
+var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+
+
+func _ready() -> void:
+	_effects = ShotEffects.new()
+	add_child(_effects)
+	rng.randomize()
+	_ray_query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.ENEMIES
+	_ray_query.collide_with_areas = false
+	_ray_query.collide_with_bodies = true
+
+
+func _physics_process(delta: float) -> void:
+	if auto_advance:
+		advance(delta)
+
+
+## Liga a arma ao corpo de quem atira, à câmera de mira e ao ponto de encaixe
+## do modelo.
+func setup(shooter: CollisionObject3D, camera: Camera3D, socket: Node3D) -> void:
+	_shooter = shooter
+	_camera = camera
+	_socket = socket
+	_ray_query.exclude = [shooter.get_rid()]
+
+
+## Equipa a arma pelo id da definição. Devolve `false` se ela não existir.
+func equip_by_id(weapon_id: StringName) -> bool:
+	var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+	if weapon == null:
+		Log.warn(_TAG, "Arma inexistente: %s" % weapon_id)
+		return false
+	equip(weapon)
+	return true
+
+
+func equip(new_definition: WeaponDefinition) -> void:
+	_clear_model()
+	definition = new_definition
+	state = State.READY
+	_cooldown = 0.0
+	_reload_remaining = 0.0
+	magazine = definition.magazine_size
+	reserve = definition.reserve_ammo
+	_spawn_model()
+	weapon_equipped.emit(definition)
+	ammo_changed.emit(magazine, reserve)
+
+
+## Enche pente e reserva (usado ao reaparecer).
+func refill_ammo() -> void:
+	if definition == null:
+		return
+	cancel_reload()
+	magazine = definition.magazine_size
+	reserve = definition.reserve_ammo
+	ammo_changed.emit(magazine, reserve)
+
+
+## Informa se o gatilho está pressionado. A borda de subida é lembrada.
+func set_trigger(is_pressed: bool) -> void:
+	if is_pressed and not _trigger_down:
+		_buffered_press_seconds = SEMI_AUTO_BUFFER_SECONDS
+	_trigger_down = is_pressed
+
+
+## Inicia a recarga. Devolve `false` se não for possível (pente cheio, sem
+## reserva ou já recarregando).
+func request_reload() -> bool:
+	if definition == null or state != State.READY:
+		return false
+	if magazine >= definition.magazine_size or reserve <= 0:
+		return false
+	state = State.RELOADING
+	_reload_remaining = definition.reload_seconds
+	reload_started.emit(definition.reload_seconds)
+	return true
+
+
+func cancel_reload() -> void:
+	if state == State.RELOADING:
+		state = State.READY
+		_reload_remaining = 0.0
+
+
+func is_reloading() -> bool:
+	return state == State.RELOADING
+
+
+func get_muzzle() -> Node3D:
+	return _muzzle
+
+
+func get_effects() -> ShotEffects:
+	return _effects
+
+
+## Avança o tempo da arma: cadência, recarga e disparos pedidos pelo gatilho.
+func advance(delta: float) -> void:
+	_cooldown = maxf(_cooldown - delta, -delta)
+	_buffered_press_seconds = maxf(_buffered_press_seconds - delta, 0.0)
+	if definition == null:
+		return
+	if state == State.RELOADING:
+		_reload_remaining -= delta
+		if _reload_remaining <= 0.0:
+			_finish_reload()
+		return
+	var wants_to_fire := _trigger_down
+	if definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO:
+		wants_to_fire = _buffered_press_seconds > 0.0
+	if not wants_to_fire:
+		return
+	var interval := definition.get_fire_interval()
+	var shots := 0
+	while _cooldown <= 0.0 and shots < MAX_SHOTS_PER_ADVANCE:
+		if magazine <= 0:
+			_handle_empty_magazine()
+			return
+		_fire_once()
+		_cooldown += interval
+		shots += 1
+		if definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO:
+			_buffered_press_seconds = 0.0
+			break
+
+
+func _handle_empty_magazine() -> void:
+	if _buffered_press_seconds > 0.0:
+		_buffered_press_seconds = 0.0
+		dry_fired.emit()
+	request_reload()
+
+
+func _finish_reload() -> void:
+	var needed := definition.magazine_size - magazine
+	var taken := mini(needed, reserve)
+	magazine += taken
+	reserve -= taken
+	state = State.READY
+	ammo_changed.emit(magazine, reserve)
+	reload_finished.emit()
+
+
+func _fire_once() -> void:
+	magazine -= 1
+	var aim_origin := _camera.global_position
+	var aim_direction := -_camera.global_basis.z
+	var muzzle_origin := _muzzle.global_position if _muzzle != null else aim_origin
+	for _pellet in definition.pellets:
+		_fire_pellet(aim_origin, _apply_spread(aim_direction), muzzle_origin)
+	_effects.flash_muzzle(_muzzle_flash)
+	ammo_changed.emit(magazine, reserve)
+
+
+func _fire_pellet(aim_origin: Vector3, direction: Vector3, muzzle_origin: Vector3) -> void:
+	var max_end := aim_origin + direction * definition.range_meters
+	var aim_hit := _cast(aim_origin, max_end)
+	var aim_point: Vector3 = aim_hit["position"] if not aim_hit.is_empty() else max_end
+	var to_aim := aim_point - muzzle_origin
+	var shot_direction := to_aim.normalized() if to_aim.length() > 0.001 else direction
+	var shot_end := aim_point + shot_direction * AIM_OVERSHOOT
+	var hit := _cast(muzzle_origin, shot_end)
+	var end_point: Vector3 = hit["position"] if not hit.is_empty() else shot_end
+	_effects.show_tracer(muzzle_origin, end_point, definition.tracer_color)
+	shot_fired.emit(muzzle_origin, end_point, not hit.is_empty())
+	if hit.is_empty():
+		return
+	var collider := hit["collider"] as Node
+	var health := HealthComponent.find_on(collider)
+	_effects.show_impact(end_point, hit["normal"], health != null, definition.tracer_color)
+	if health == null:
+		return
+	var info := DamageInfo.create(definition.damage, _shooter, end_point)
+	info.hit_normal = hit["normal"]
+	var applied := health.apply_damage(info)
+	if applied > 0.0:
+		target_hit.emit(collider, applied, health.is_dead)
+		EventBus.target_hit.emit(collider, applied, health.is_dead)
+
+
+func _cast(from: Vector3, to: Vector3) -> Dictionary:
+	_ray_query.from = from
+	_ray_query.to = to
+	return _shooter.get_world_3d().direct_space_state.intersect_ray(_ray_query)
+
+
+## Desvia a direção dentro de um cone de `spread_degrees`.
+func _apply_spread(direction: Vector3) -> Vector3:
+	if definition.spread_degrees <= 0.0:
+		return direction
+	var radius := tan(deg_to_rad(definition.spread_degrees)) * sqrt(rng.randf())
+	var angle := rng.randf() * TAU
+	var right := direction.cross(Vector3.UP)
+	if right.length_squared() < 0.0001:
+		right = Vector3.RIGHT
+	right = right.normalized()
+	var up := right.cross(direction).normalized()
+	return (direction + right * cos(angle) * radius + up * sin(angle) * radius).normalized()
+
+
+func _spawn_model() -> void:
+	if _socket == null or definition.model_scene_path.is_empty():
+		return
+	var scene := load(definition.model_scene_path) as PackedScene
+	if scene == null:
+		Log.warn(_TAG, "Modelo da arma não carregou: %s" % definition.model_scene_path)
+		return
+	_model = scene.instantiate() as Node3D
+	_socket.add_child(_model)
+	_muzzle = _model.get_node_or_null("Muzzle") as Node3D
+	_muzzle_flash = _model.get_node_or_null("MuzzleFlash") as Node3D
+
+
+func _clear_model() -> void:
+	if _model != null:
+		_model.queue_free()
+	_model = null
+	_muzzle = null
+	_muzzle_flash = null

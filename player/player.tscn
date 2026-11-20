@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="2_rig"]
 [ext_resource type="Script" path="res://combat/health_component.gd" id="3_health"]
 [ext_resource type="Script" path="res://player/components/player_locomotion.gd" id="4_locomotion"]
+[ext_resource type="Script" path="res://weapons/weapon_controller.gd" id="5_weapon"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -37,3 +38,7 @@ script = ExtResource("3_health")
 [node name="Locomotion" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("4_locomotion")
+
+[node name="Weapon" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_weapon")

@@ -4,7 +4,8 @@ extends CharacterBody3D
 ##
 ## Lê a entrada (teclado, controle e toque pelas mesmas ações), move o corpo
 ## relativo à câmera e delega o resto a componentes filhos: `HealthComponent`
-## (vida) e `PlayerLocomotion` (estado de movimento). Armas, habilidades,
+## (vida), `PlayerLocomotion` (estado de movimento) e `WeaponController`
+## (arma). Armas, habilidades,
 ## equipamento e animações entram como novos componentes, sem reescrever este
 ## script.
 
@@ -29,6 +30,9 @@ const MAX_HEALTH := 100.0
 const BODY_HIDE_DISTANCE := 0.8
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+## Arma equipada ao surgir (id de uma `WeaponDefinition`).
+@export var starting_weapon_id: StringName = WeaponController.DEFAULT_WEAPON_ID
+
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_dead: bool = false
 var _respawn_timer: float = 0.0
@@ -37,6 +41,7 @@ var _respawn_timer: float = 0.0
 @onready var _body_mesh: MeshInstance3D = %BodyMesh
 @onready var _health: HealthComponent = %Health
 @onready var _locomotion: PlayerLocomotion = %Locomotion
+@onready var _weapon: WeaponController = %Weapon
 
 
 func _ready() -> void:
@@ -45,6 +50,8 @@ func _ready() -> void:
 	add_to_group(&"player")
 	_health.setup(MAX_HEALTH)
 	_health.died.connect(_on_health_died)
+	_weapon.setup(self, _rig.get_camera(), _rig.get_view_socket())
+	_weapon.equip_by_id(starting_weapon_id)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
 
@@ -59,6 +66,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_look(delta)
 	_apply_movement(delta)
+	_apply_weapon_input()
 	_locomotion.update(self, delta)
 	_body_mesh.rotation_degrees = Vector3(_locomotion.lean_degrees.x, 0.0, _locomotion.lean_degrees.y)
 	if global_position.y < FALL_LIMIT_Y:
@@ -88,6 +96,10 @@ func get_health() -> HealthComponent:
 
 func get_locomotion() -> PlayerLocomotion:
 	return _locomotion
+
+
+func get_weapon() -> WeaponController:
+	return _weapon
 
 
 func is_dead() -> bool:
@@ -133,8 +145,16 @@ func _update_body_visibility() -> void:
 	_body_mesh.visible = _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
 
 
+func _apply_weapon_input() -> void:
+	_weapon.set_trigger(Input.is_action_pressed(InputActions.FIRE))
+	if Input.is_action_just_pressed(InputActions.RELOAD):
+		_weapon.request_reload()
+
+
 func _on_health_died(_info: DamageInfo) -> void:
 	_is_dead = true
+	_weapon.set_trigger(false)
+	_weapon.cancel_reload()
 	_respawn_timer = RESPAWN_DELAY_SECONDS
 	velocity = Vector3.ZERO
 	died.emit()
@@ -147,6 +167,7 @@ func _process_death(delta: float) -> void:
 		return
 	_is_dead = false
 	_health.revive()
+	_weapon.refill_ammo()
 	respawn()
 	respawned.emit()
 	EventBus.player_respawned.emit()
