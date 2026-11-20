@@ -227,7 +227,22 @@ jobs:
           fi
 
           say "Maiores itens dentro do APK (dados do jogo, bibliotecas e classes):"
-          unzip -l "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print}' | sort -rn | head -n 6 | tee -a "$report" || true
+          unzip -l "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print}' | sort -rn 2>/dev/null | head -n 6 | tee -a "$report" || true
+
+          say "Dados do jogo dentro do APK (o Godot grava os arquivos do projeto em assets/):"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+          assets_count=$(grep -c '^assets/' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "entradas em assets/: $assets_count"
+          grep -E '^assets/(project\.binary|_cl_|assets\.sparsepck)$' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" | tee -a "$report" || true
+          for marker_name in "core/boot/boot" "world/arena/nova_arena" "player/player" "weapons/weapon_controller" "enemies/enemy" "ui/hud/gameplay_hud"; do
+            if grep -q "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt"; then
+              say "presente: $(grep -m1 "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt")"
+            else
+              say "ERRO: não há '${marker_name}' dentro do APK (dados do jogo ausentes)."
+              exit 1
+            fi
+          done
+          [ "$assets_count" -ge 50 ] || { say "ERRO: poucas entradas em assets/ ($assets_count)."; exit 1; }
 
           say "Bibliotecas nativas dentro do APK:"
           unzip -l "$apk" | grep -E "lib/.+\.so" | tee -a "$report"
