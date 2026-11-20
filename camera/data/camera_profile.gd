@@ -24,6 +24,10 @@ const CATEGORY := &"camera_profile"
 @export var shows_body: bool = true
 ## Verdadeiro quando `SettingKeys.CAMERA_TP_DISTANCE` substitui `arm_length`.
 @export var uses_distance_setting: bool = false
+## Posição do ponto de encaixe de armas/itens, relativa ao pivô da câmera
+## (-Z = para onde o jogador olha). Muda por perspectiva para que a arma
+## apareça bem tanto em primeira quanto em terceira pessoa.
+@export var view_socket_offset: Vector3 = Vector3(0.2, -0.2, -0.5)
 
 
 func get_category() -> StringName:

@@ -24,6 +24,9 @@ const FALL_LIMIT_Y := -30.0
 const RESPAWN_DELAY_SECONDS := 2.5
 ## Vida máxima do jogador.
 const MAX_HEALTH := 100.0
+## Abaixo desta distância pivô-câmera o corpo é escondido (evita ver o
+## interior da cápsula durante a transição para a primeira pessoa).
+const BODY_HIDE_DISTANCE := 0.8
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
@@ -44,6 +47,10 @@ func _ready() -> void:
 	_health.died.connect(_on_health_died)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
+
+
+func _process(_delta: float) -> void:
+	_update_body_visibility()
 
 
 func _physics_process(delta: float) -> void:
@@ -87,6 +94,10 @@ func is_dead() -> bool:
 	return _is_dead
 
 
+func is_body_visible() -> bool:
+	return _body_mesh.visible
+
+
 func _apply_look(delta: float) -> void:
 	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
 	if look.is_zero_approx():
@@ -115,7 +126,11 @@ func _apply_movement(delta: float) -> void:
 
 
 func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
-	_body_mesh.visible = _rig.get_active_profile().shows_body
+	_update_body_visibility()
+
+
+func _update_body_visibility() -> void:
+	_body_mesh.visible = _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
 
 
 func _on_health_died(_info: DamageInfo) -> void:

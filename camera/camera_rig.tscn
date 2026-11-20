@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://camera/camera_rig.gd" id="1_rig"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_arm"]
+radius = 0.25
 
 [node name="CameraRig" type="Node3D"]
 script = ExtResource("1_rig")
@@ -8,8 +11,12 @@ script = ExtResource("1_rig")
 [node name="Pivot" type="Node3D" parent="."]
 unique_name_in_owner = true
 
+[node name="ViewSocket" type="Node3D" parent="Pivot"]
+unique_name_in_owner = true
+
 [node name="Arm" type="SpringArm3D" parent="Pivot"]
 unique_name_in_owner = true
+shape = SubResource("SphereShape3D_arm")
 spring_length = 3.2
 margin = 0.15
 

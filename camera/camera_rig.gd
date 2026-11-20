@@ -29,6 +29,7 @@ var _profiles: Dictionary = {}
 var _pitch_degrees: float = 0.0
 
 @onready var _pivot: Node3D = %Pivot
+@onready var _view_socket: Node3D = %ViewSocket
 @onready var _arm: SpringArm3D = %Arm
 @onready var _camera: Camera3D = %Camera
 
@@ -52,6 +53,7 @@ func _process(delta: float) -> void:
 	var profile := get_active_profile()
 	var weight := 1.0 - exp(-profile.transition_speed * delta)
 	_pivot.position = _pivot.position.lerp(profile.pivot_offset, weight)
+	_view_socket.position = _view_socket.position.lerp(profile.view_socket_offset, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV), weight)
 
@@ -62,6 +64,17 @@ func get_active_profile() -> CameraProfile:
 
 func get_camera() -> Camera3D:
 	return _camera
+
+
+## Ponto que segue a inclinação da câmera, onde armas e itens são encaixados.
+func get_view_socket() -> Node3D:
+	return _view_socket
+
+
+## Distância real entre o pivô e a câmera (menor que a do perfil quando uma
+## parede encurta o braço).
+func get_pivot_distance() -> float:
+	return _camera.global_position.distance_to(_pivot.global_position)
 
 
 func toggle_perspective() -> void:
@@ -97,6 +110,7 @@ func _apply_perspective(new_perspective: Perspective) -> void:
 func _snap_to_profile() -> void:
 	var profile := get_active_profile()
 	_pivot.position = profile.pivot_offset
+	_view_socket.position = profile.view_socket_offset
 	_arm.spring_length = _get_target_arm_length(profile)
 	_camera.fov = GameSettings.get_float(SettingKeys.CAMERA_FOV)
 	add_pitch(0.0)

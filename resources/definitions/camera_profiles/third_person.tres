@@ -12,6 +12,7 @@ pitch_max_degrees = 70.0
 transition_speed = 10.0
 shows_body = true
 uses_distance_setting = true
+view_socket_offset = Vector3(-0.16, -0.22, -0.45)
 id = &"third_person"
 display_name = "Terceira pessoa"
 description = "Câmera atrás do ombro, com colisão contra paredes."
