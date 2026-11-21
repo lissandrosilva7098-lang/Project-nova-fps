@@ -248,7 +248,7 @@ func test_aim_with_the_mouse_survives_continuous_camera_movement_and_every_andro
 	var always_aiming := true
 	for index in 40:
 		# Máscaras do Android: 0 vira "esquerdo" no motor, ou o direito, ou os dois.
-		var mask := [0, MOUSE_BUTTON_MASK_LEFT, MOUSE_BUTTON_MASK_RIGHT, MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT][index % 4]
+		var mask: int = [0, MOUSE_BUTTON_MASK_LEFT, MOUSE_BUTTON_MASK_RIGHT, MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT][index % 4]
 		Input.parse_input_event(_mouse_motion(Vector2(6.0, -2.0), Vector2(300.0 + index, 300.0), mask))
 		# Ruído de toque emulado que o motor produz a partir do mouse (dispositivo -1).
 		var fake_touch := InputEventScreenDrag.new()
