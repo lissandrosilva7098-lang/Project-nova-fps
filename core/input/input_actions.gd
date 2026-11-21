@@ -40,13 +40,16 @@ const INTERACT := &"interact"
 ## Menu de opções (Select no controle, F1 no teclado).
 const OPTIONS := &"options"
 const PAUSE := &"pause"
+## Habilidades/ações configuráveis (LB/RB; Q/F no teclado). Ainda sem poderes ligados.
+const ABILITY_1 := &"ability_1"
+const ABILITY_2 := &"ability_2"
 
 const ANALOG_DEADZONE := 0.2
 ## Ações de gameplay: soltas por inteiro quando o dispositivo some ou a janela
 ## perde o foco, para nenhuma ficar "presa".
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT,
-	JUMP, SPRINT, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA,
+	JUMP, SPRINT, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2,
 ]
 ## Ações analógicas que respeitam a zona morta configurável do controle.
 const ANALOG_ACTIONS: Array[StringName] = [
@@ -59,30 +62,43 @@ const _ALL_DEVICES := -1
 ## Registra as ações e os mapeamentos padrão. Ações que já existirem no
 ## InputMap são preservadas.
 static func register_defaults() -> void:
-	_bind(MOVE_FORWARD, [_key(KEY_W), _key(KEY_UP), _joy_axis(JOY_AXIS_LEFT_Y, -1.0)])
-	_bind(MOVE_BACK, [_key(KEY_S), _key(KEY_DOWN), _joy_axis(JOY_AXIS_LEFT_Y, 1.0)])
-	_bind(MOVE_LEFT, [_key(KEY_A), _key(KEY_LEFT), _joy_axis(JOY_AXIS_LEFT_X, -1.0)])
-	_bind(MOVE_RIGHT, [_key(KEY_D), _key(KEY_RIGHT), _joy_axis(JOY_AXIS_LEFT_X, 1.0)])
-	_bind(LOOK_UP, [_joy_axis(JOY_AXIS_RIGHT_Y, -1.0)])
-	_bind(LOOK_DOWN, [_joy_axis(JOY_AXIS_RIGHT_Y, 1.0)])
-	_bind(LOOK_LEFT, [_joy_axis(JOY_AXIS_RIGHT_X, -1.0)])
-	_bind(LOOK_RIGHT, [_joy_axis(JOY_AXIS_RIGHT_X, 1.0)])
-	_bind(JUMP, [_key(KEY_SPACE), _joy_button(JOY_BUTTON_A)])
-	_bind(SPRINT, [_key(KEY_SHIFT), _joy_button(JOY_BUTTON_LEFT_STICK)])
-	_bind(TOGGLE_CAMERA, [_key(KEY_V), _joy_button(JOY_BUTTON_RIGHT_STICK)])
+	# Teclado e mouse aqui; o controle vem da tabela única `GamepadMapping`.
+	_bind(MOVE_FORWARD, [_key(KEY_W), _key(KEY_UP)])
+	_bind(MOVE_BACK, [_key(KEY_S), _key(KEY_DOWN)])
+	_bind(MOVE_LEFT, [_key(KEY_A), _key(KEY_LEFT)])
+	_bind(MOVE_RIGHT, [_key(KEY_D), _key(KEY_RIGHT)])
+	_bind(LOOK_UP, [])
+	_bind(LOOK_DOWN, [])
+	_bind(LOOK_LEFT, [])
+	_bind(LOOK_RIGHT, [])
+	_bind(JUMP, [_key(KEY_SPACE)])
+	_bind(SPRINT, [_key(KEY_SHIFT)])
+	_bind(TOGGLE_CAMERA, [_key(KEY_V)])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
-	# RB e LB são reservas: se o gatilho analógico do controle não chegar, ainda dá para jogar.
-	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT), _joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)])
-	_bind(AIM, [_mouse_button(MOUSE_BUTTON_RIGHT), _joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), _joy_button(JOY_BUTTON_LEFT_SHOULDER)])
-	_bind(RELOAD, [_key(KEY_R), _joy_button(JOY_BUTTON_X)])
-	_bind(INTERACT, [_key(KEY_E), _joy_button(JOY_BUTTON_Y)])
-	_bind(OPTIONS, [_key(KEY_F1), _joy_button(JOY_BUTTON_BACK)])
-	_bind(PAUSE, [_key(KEY_P), _joy_button(JOY_BUTTON_START)])
+	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT)])
+	_bind(AIM, [_mouse_button(MOUSE_BUTTON_RIGHT)])
+	_bind(RELOAD, [_key(KEY_R)])
+	_bind(INTERACT, [_key(KEY_E)])
+	_bind(OPTIONS, [_key(KEY_F1)])
+	_bind(PAUSE, [_key(KEY_P)])
+	_bind(ABILITY_1, [_key(KEY_Q)])
+	_bind(ABILITY_2, [_key(KEY_F)])
 	# Menus: o botão A confirma e o B volta em qualquer plataforma (o padrão do motor
 	# varia com o sistema, por exemplo nos layouts que trocam confirmar e cancelar).
-	_ensure_event(&"ui_accept", _joy_button(JOY_BUTTON_A))
-	_ensure_event(&"ui_cancel", _joy_button(JOY_BUTTON_B))
+	for ui_action: StringName in GamepadMapping.UI_BUTTONS:
+		for button: JoyButton in GamepadMapping.UI_BUTTONS[ui_action]:
+			_ensure_event(ui_action, _joy_button(button))
+
+
+## Eventos do controle de uma ação, lidos da tabela `GamepadMapping`.
+static func gamepad_events_for(action: StringName) -> Array:
+	var events: Array = []
+	for axis_entry: Array in GamepadMapping.axes_for(action):
+		events.append(_joy_axis(axis_entry[0], axis_entry[1]))
+	for button: JoyButton in GamepadMapping.buttons_for(action):
+		events.append(_joy_button(button))
+	return events
 
 
 static func _bind(action: StringName, events: Array) -> void:
@@ -90,6 +106,8 @@ static func _bind(action: StringName, events: Array) -> void:
 		return
 	InputMap.add_action(action, ANALOG_DEADZONE)
 	for event: InputEvent in events:
+		InputMap.action_add_event(action, event)
+	for event: InputEvent in gamepad_events_for(action):
 		InputMap.action_add_event(action, event)
 
 
