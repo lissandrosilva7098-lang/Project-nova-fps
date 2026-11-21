@@ -36,6 +36,7 @@ CORE_CENTER = (0.0, 0.205, BORE_Z)
 MAG_PIVOT = (0.0, 0.078, -0.078)   # topo do cartucho, dentro do poço
 GRIP_RIGHT = (0.0, -0.066, -0.105)  # palma da mão direita na empunhadura
 GRIP_LEFT = (0.0, 0.335, -0.022)    # mão esquerda sob o guarda-mão
+STOCK_SHORTEN = 0.045  # quanto a coronha foi encurtada na 1C-b (m)
 
 
 # ---------------------------------------------------------------- geometria (bpy)
@@ -138,13 +139,18 @@ def barrel(nb):
 
 
 def stock(nb):
-    """Coronha esqueletada: duas vigas, chapa de soleira angulada e apoio de face."""
+    """Coronha esqueletada: duas vigas, chapa de soleira angulada e apoio de face.
+
+    Fase 02.4 (1C-b): encurtada em 4,5 cm (soleira de y = -0,363 para -0,318) —
+    em 1ª pessoa a soleira ficava a ~14 cm da câmera e ocupava o canto da tela.
+    """
+    back = STOCK_SHORTEN
     parts = [
-        nb.box("beam_top", (0.022, 0.16, 0.020), (0, -0.245, 0.040), (-4, 0, 0), bevel=0.004),
-        nb.box("beam_low", (0.020, 0.19, 0.018), (0, -0.25, -0.030), (14, 0, 0), bevel=0.004),
-        nb.wedge("butt", (0.046, 0.034, 0.135), (0, -0.338, 0.002), (0, 0, 180), taper=0.3, bevel=0.008),
-        nb.box("pad", (0.042, 0.010, 0.115), (0, -0.358, 0.0), bevel=0.003),
-        nb.wedge("cheek", (0.038, 0.10, 0.020), (0, -0.255, 0.060), (0, 0, 180), taper=0.45, bevel=0.005),
+        nb.box("beam_top", (0.022, 0.16 - back, 0.020), (0, -0.245 + back / 2, 0.040), (-4, 0, 0), bevel=0.004),
+        nb.box("beam_low", (0.020, 0.19 - back, 0.018), (0, -0.25 + back / 2, -0.030), (14, 0, 0), bevel=0.004),
+        nb.wedge("butt", (0.046, 0.034, 0.135), (0, -0.338 + back, 0.002), (0, 0, 180), taper=0.3, bevel=0.008),
+        nb.box("pad", (0.042, 0.010, 0.115), (0, -0.358 + back, 0.0), bevel=0.003),
+        nb.wedge("cheek", (0.038, 0.085, 0.020), (0, -0.255 + back / 2, 0.060), (0, 0, 180), taper=0.45, bevel=0.005),
     ]
     obj = nb.join("nemesis_stock", parts)
     return nb.finish(obj)
@@ -201,7 +207,8 @@ def accent(nb):
     for side in (-1, 1):
         parts.append(nb.box(f"strip_side{side}", (0.002, 0.20, 0.004), (side * 0.0356, -0.02, 0.040)))
         parts.append(nb.box(f"strip_guard{side}", (0.002, 0.11, 0.003), (side * 0.0405, 0.335, 0.040), (0, side * -14, 0)))
-        parts.append(nb.box(f"strip_stock{side}", (0.002, 0.10, 0.003), (side * 0.0115, -0.25, 0.040), (-4, 0, 0)))
+        parts.append(nb.box(f"strip_stock{side}", (0.002, 0.10 - STOCK_SHORTEN, 0.003),
+                            (side * 0.0115, -0.25 + STOCK_SHORTEN / 2, 0.040), (-4, 0, 0)))
     for k, (y, r) in enumerate(((0.346, 0.026), (0.430, 0.023))):
         parts.append(nb.cylinder(f"accel_glow{k}", r, 0.006, (0, y, BORE_Z), (90, 0, 0), sides=14))
     parts.append(nb.box("sight_reticle", (0.004, 0.0015, 0.004), (0, -0.012, 0.109)))
@@ -234,8 +241,13 @@ def build() -> dict:
 
 # ---------------------------------------------------------------- materiais (sem Blender)
 
-def _pbr(name, base, tint, metallic, roughness, scale=3.0, normal_scale=1.0):
-    ext = [("albedo", f"{SURF}/{base}_albedo.png"), ("normal", f"{SURF}/{base}_normal.png"),
+def _pbr(name, base, tint, metallic, roughness, scale=3.0, normal_scale=1.0, albedo=None):
+    """Material PBR. `tint` multiplica a textura de albedo e fica sempre em [0, 1]
+    (valor físico: nada reflete mais luz do que recebe). `metallic` e `roughness`
+    multiplicam os canais B e G do ORM: o valor efetivo é o produto."""
+    assert all(0.0 <= c <= 1.0 for c in tint), f"{name}: albedo acima de 1 não é físico ({tint})"
+    assert 0.0 <= metallic <= 1.0 and 0.0 <= roughness <= 1.0, name
+    ext = [("albedo", albedo or f"{SURF}/{base}_albedo.png"), ("normal", f"{SURF}/{base}_normal.png"),
            ("orm", f"{SURF}/{base}_orm.png")]
     lines = [f'[gd_resource type="StandardMaterial3D" load_steps={len(ext) + 1} format=3]', ""]
     for i, (key, path) in enumerate(ext, 1):
@@ -262,14 +274,75 @@ def _glow(name, color, energy, albedo_factor=0.25, rim=False):
     (MAT / f"{name}.tres").write_text("\n".join(lines) + "\n")
 
 
+PEARL_TEXTURE = MAT / "weapon_nemesis_shell_albedo.png"
+PEARL_SIZE = 512
+
+
+def _png_rgb(path, rgb) -> None:
+    """PNG RGB 8 bit só com a biblioteca padrão (o venv do Blender não tem PIL)."""
+    import struct
+    import zlib
+    h, w, _ = rgb.shape
+    raw = b"".join(b"\x00" + rgb[y].tobytes() for y in range(h))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    png += chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
+def write_pearl_texture() -> None:
+    """Albedo perolado ORIGINAL (procedural, semente fixa, ladrilhável).
+
+    O `tile_steel` da TPS Demo tem albedo médio 0,54 (sRGB): para parecer cerâmica
+    clara a versão antiga multiplicava por 2,3 (não físico, estourava em branco
+    chapado). Aqui o próprio albedo já é claro (~0,80 sRGB, ~0,60 linear), com
+    deriva lenta quente/fria de ±2,5 % (o "perolado") e grão fino de ±0,8 %.
+    """
+    import numpy as np
+    n = PEARL_SIZE
+    u = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    uu, vv = np.meshgrid(u, u)
+    rng = np.random.default_rng(2402)
+    # Campos de baixa frequência com frequências inteiras: ladrilham sem emenda.
+    drift = np.zeros((n, n))
+    for _ in range(6):
+        fx, fy = rng.integers(1, 4, size=2)
+        drift += np.sin(fx * uu + fy * vv + rng.uniform(0, 2 * np.pi))
+    drift /= np.abs(drift).max()
+    shade = np.zeros((n, n))
+    for _ in range(5):
+        fx, fy = rng.integers(2, 7, size=2)
+        shade += np.sin(fx * uu - fy * vv + rng.uniform(0, 2 * np.pi))
+    shade /= np.abs(shade).max()
+    grain = rng.normal(0.0, 1.0, (n, n))
+    grain = (grain + np.roll(grain, 1, 0) + np.roll(grain, 1, 1) + np.roll(grain, (1, 1), (0, 1))) / 4.0
+    base = np.array([0.80, 0.805, 0.83])
+    warm = np.array([0.025, 0.006, -0.012])   # puxa para rosado
+    cool = np.array([-0.015, 0.008, 0.025])   # puxa para ciano-lavanda
+    rgb = (base + np.where(drift[..., None] > 0, warm, -cool) * np.abs(drift[..., None])
+           + 0.012 * shade[..., None] + 0.008 * grain[..., None])
+    _png_rgb(PEARL_TEXTURE, np.clip(np.round(rgb * 255.0), 0, 255).astype(np.uint8))
+
+
 def write_materials() -> None:
     MAT.mkdir(parents=True, exist_ok=True)
-    # Cerâmica perolada (placas): textura de aço clareada, pouco metálica.
-    _pbr("weapon_nemesis_shell", "tile_steel", (2.3, 2.34, 2.5), metallic=0.08, roughness=0.6, normal_scale=0.5)
-    # Estrutura grafite (receptor, berço, giroscópio).
-    _pbr("weapon_nemesis_frame", "tile_painted_gun_metal", (0.62, 0.62, 0.70), metallic=1.0, roughness=0.9)
-    # Aço escovado (cano, anéis, coroa).
-    _pbr("weapon_nemesis_steel", "tile_steel", (0.78, 0.80, 0.88), metallic=1.0, roughness=0.75)
+    write_pearl_texture()
+    # Cerâmica perolada (placas): albedo perolado próprio (~0,80 sRGB) × tom
+    # levemente frio (0,90/0,91/0,96); dielétrica (metal 0); acetinada — o G do ORM da tinta da
+    # TPS Demo (~0,52) × 0,7 dá rugosidade efetiva ~0,36.
+    _pbr("weapon_nemesis_shell", "tile_painted_gun_metal", (0.90, 0.91, 0.96), metallic=0.0, roughness=0.7,
+         normal_scale=0.5, albedo=f"res://{PEARL_TEXTURE.relative_to(ROOT).as_posix()}")
+    # Estrutura grafite (receptor, berço, coronha, empunhadura, mira, cartucho):
+    # tinta escura dielétrica e fria (albedo efetivo ~0,16 sRGB), rugosidade ~0,47.
+    # Antes era metal 1,0 com albedo ~0,02 linear: mais escuro que qualquer metal
+    # real, lia como preto chapado.
+    _pbr("weapon_nemesis_frame", "tile_painted_gun_metal", (0.62, 0.64, 0.72), metallic=0.0, roughness=0.9)
+    # Aço (cano, anéis, coroa): metal 1,0, albedo ~0,52 sRGB, rugosidade
+    # efetiva ~0,19 (G do ORM do tile_steel ~0,21 × 0,9).
+    _pbr("weapon_nemesis_steel", "tile_steel", (0.94, 0.95, 1.0), metallic=1.0, roughness=0.9)
     # Emissivos: violeta (filetes), núcleo magenta-violeta, ciano (cartucho).
     _glow("weapon_nemesis_glow", (0.70, 0.30, 1.0), 2.4)
     _glow("weapon_nemesis_core", (0.52, 0.26, 1.0), 3.4, albedo_factor=0.4, rim=True)
