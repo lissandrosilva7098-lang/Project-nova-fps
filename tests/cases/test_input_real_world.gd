@@ -357,9 +357,9 @@ func test_android_mapping_strings_are_complete_and_distinct_per_layout() -> void
 				"lefttrigger:b15", "righttrigger:b16", "leftx:a0", "lefty:a1"]:
 			check(parts.has(token), "%s: tem '%s'" % [layout, token])
 		for output in ["rightx", "righty", "lefttrigger", "righttrigger"]:
-			var axis_bindings := parts.filter(func(part: String) -> bool: return part.begins_with(output + ":a"))
+			var axis_bindings: Array = parts.filter(func(part: String) -> bool: return part.begins_with(output + ":a"))
 			check_eq(axis_bindings.size(), 1, "%s: '%s' tem exatamente um eixo" % [layout, output])
-		var axes := parts.filter(func(part: String) -> bool: return part.contains(":a"))
+		var axes: Array = parts.filter(func(part: String) -> bool: return part.contains(":a"))
 		var used := {}
 		for binding: String in axes:
 			var axis_index := binding.split(":")[1]
@@ -452,7 +452,7 @@ func test_diagnostics_throttle_analog_noise_but_keep_real_movement() -> void:
 	for value in [0.0, 0.02, 0.04, 0.03, 0.9, 0.92, 0.0]:
 		_axis(JOY_AXIS_RIGHT_X, value)
 	await wait_frames(2)
-	var axis_lines := InputDiagnostics.get_events().filter(func(line: String) -> bool: return line.contains("eixo 2"))
+	var axis_lines: Array = InputDiagnostics.get_events().filter(func(line: String) -> bool: return line.contains("eixo 2"))
 	check(axis_lines.size() <= 3, "ruído do analógico não enche o registro (%d linhas)" % axis_lines.size())
 	check(axis_lines.size() >= 2, "mas o movimento real e o retorno a zero aparecem")
 	GameSettings.set_value(SettingKeys.DEBUG_INPUT_DIAGNOSTICS, false)
