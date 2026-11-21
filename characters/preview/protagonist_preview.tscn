@@ -1,0 +1,66 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://characters/character_visual.gd" id="1_visual"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/nova_protagonist.glb" id="2_model"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
+sky_top_color = Color(0.09, 0.12, 0.2, 1)
+sky_horizon_color = Color(0.42, 0.46, 0.55, 1)
+ground_bottom_color = Color(0.05, 0.05, 0.06, 1)
+ground_horizon_color = Color(0.3, 0.31, 0.35, 1)
+sun_angle_max = 20.0
+
+[sub_resource type="Sky" id="Sky_res"]
+sky_material = SubResource("Sky_mat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky_res")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+
+[sub_resource type="PlaneMesh" id="Floor_mesh"]
+size = Vector2(12, 12)
+
+[sub_resource type="StandardMaterial3D" id="Floor_mat"]
+albedo_color = Color(0.16, 0.17, 0.19, 1)
+metallic = 0.3
+roughness = 0.6
+
+[node name="ProtagonistPreview" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.832, 0.387, -0.398, 0, 0.718, 0.697, 0.555, 0.58, -0.597, 0, 4, 0)
+light_energy = 1.6
+shadow_enabled = true
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.832, -0.387, 0.398, 0, 0.718, 0.697, -0.555, -0.58, 0.597, 0, 4, 0)
+light_color = Color(0.75, 0.8, 1, 1)
+light_energy = 0.55
+
+[node name="Rim" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.2, 1.8)
+light_color = Color(0.8, 0.9, 1, 1)
+light_energy = 1.2
+omni_range = 5.0
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("Floor_mesh")
+surface_material_override/0 = SubResource("Floor_mat")
+
+[node name="Protagonist" type="Node3D" parent="."]
+script = ExtResource("1_visual")
+model_scene = ExtResource("2_model")
+flash_color = Color(1, 0.3, 0.3, 1)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.0, -3.4)
+fov = 40.0
