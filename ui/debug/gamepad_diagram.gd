@@ -21,7 +21,7 @@ const COLOR_ON := Color(0.25, 0.95, 0.75)
 const COLOR_TEXT := Color(0.92, 0.95, 1.0)
 const COLOR_DIM := Color(0.6, 0.66, 0.76)
 
-## Mapeamento esperado do Projeto NOVA (ver `InputActions.register_defaults`).
+## Mapeamento esperado do Projeto NOVA (tabela única em `GamepadMapping`).
 const BUTTON_LABELS := {
 	JOY_BUTTON_A: ["A", "pular / confirmar"],
 	JOY_BUTTON_B: ["B", "voltar (menus)"],
@@ -32,8 +32,8 @@ const BUTTON_LABELS := {
 	JOY_BUTTON_START: ["Start", "pausa"],
 	JOY_BUTTON_LEFT_STICK: ["L3", "correr"],
 	JOY_BUTTON_RIGHT_STICK: ["R3", "FPS/TPS"],
-	JOY_BUTTON_LEFT_SHOULDER: ["LB", "mirar"],
-	JOY_BUTTON_RIGHT_SHOULDER: ["RB", "atirar"],
+	JOY_BUTTON_LEFT_SHOULDER: ["LB", "hab. 1 (+mirar)"],
+	JOY_BUTTON_RIGHT_SHOULDER: ["RB", "hab. 2 (+atirar)"],
 	JOY_BUTTON_DPAD_UP: ["↑", "menus"],
 	JOY_BUTTON_DPAD_DOWN: ["↓", "menus"],
 	JOY_BUTTON_DPAD_LEFT: ["←", "menus"],
@@ -44,7 +44,8 @@ const ACTION_ROWS := [
 	[&"look_up", "RS câmera ↑"], [&"look_down", "RS ↓"], [&"look_left", "RS ←"], [&"look_right", "RS →"],
 	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "Y interagir"], [&"fire", "RT atirar"],
 	[&"aim", "LT mirar"], [&"sprint", "L3 correr"], [&"toggle_camera", "R3 FPS/TPS"], [&"pause", "Start pausa"],
-	[&"options", "Select opções"], [&"ui_accept", "A confirmar"], [&"ui_cancel", "B voltar"],
+	[&"options", "Select opções"], [&"ability_1", "LB habilidade 1"], [&"ability_2", "RB habilidade 2"],
+	[&"ui_accept", "A confirmar"], [&"ui_cancel", "B voltar"],
 	[&"ui_up", "D-pad ↑"], [&"ui_down", "D-pad ↓"], [&"ui_left", "D-pad ←"], [&"ui_right", "D-pad →"],
 ]
 
@@ -156,7 +157,7 @@ func _draw() -> void:
 		var position := Vector2(14 + column * 182, top + 20 + row_index * 18)
 		_text(position, ("● " if active else "○ ") + String(row[1]), 12, COLOR_ON if active else COLOR_DIM)
 		row_index += 1
-		if row_index >= 8:
+		if row_index >= 9:
 			row_index = 0
 			column += 1
 
