@@ -308,7 +308,8 @@ light_energy = 2.1
 shadow_enabled = true
 shadow_bias = 0.04
 shadow_normal_bias = 1.2
-directional_shadow_max_distance = 60.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 50.0
 
 [node name="EnvironmentQualityAdapter" type="Node" parent="."]
 script = ExtResource("2_adapter")

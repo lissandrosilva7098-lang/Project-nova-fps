@@ -59,3 +59,11 @@ Detalhes e provas em `docs/FASE02_2.md`. Resumo operacional:
 - **Clique direito = "voltar" no Android**: o pedido é ignorado em gameplay com teclado e mouse (Esc/P pausam).
 - **Mira**: modo "Segurar" (padrão) ou "Alternar" (Opções → Controles).
 - **Controle**: mapeamento Android reforçado, layouts alternativos, RB/LB como reserva de atirar/mirar e **diagnóstico de entrada** (Opções → Depuração, ou F9).
+
+## Fase 02.3 — cursor invisível e teste do controle por camadas
+
+Detalhes em `docs/FASE02_3.md`.
+
+- **Cursor**: no Android o modo CAPTURADO não troca o ícone do ponteiro. Em gameplay com mouse o ícone é uma imagem transparente (`MouseModeBackend.set_cursor_hidden`), então nada aparece mesmo se a captura não for concedida; menus e pausa devolvem o cursor.
+- **Teste do controle** (F9 / Opções → Depuração): desenho do controle em tempo real (`ui/debug/gamepad_diagram.gd`), dispositivos vistos pelo próprio Android (`core/input/android_input_devices.gd`, via `JavaClassWrapper`) e veredito por camada: Android → Godot → foco/sistema → jogo.
+- **Painel de desempenho**: F10 (desligado por padrão).

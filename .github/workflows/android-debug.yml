@@ -233,15 +233,33 @@ jobs:
             echo "PROJETO NOVA - dados para launchers (DeskPad / modo desktop)"
             echo "Gerado do APK pelo aapt2 (dump badging e xmltree do AndroidManifest.xml)."
             echo
-            grep -E "^(package:|application-label|application-icon|launchable-activity|leanback-launchable-activity|application:|sdkVersion|targetSdkVersion)" "$RUNNER_TEMP/logs/06-badging.txt" || true
+            grep -E "^(package:|application-label:|application-icon-160|launchable-activity|leanback-launchable-activity|application:|sdkVersion|targetSdkVersion)" "$RUNNER_TEMP/logs/06-badging.txt" || true
             echo
             echo "Atividades, filtros de intent, categorias e metadados do manifesto:"
             grep -E "E: (application|activity|activity-alias|intent-filter|action|category|meta-data)|android:name\(|appCategory|isGame|resizeableActivity|exported|launchMode|supportsPictureInPicture|screenOrientation|taskAffinity" "$RUNNER_TEMP/logs/06-manifesto.txt" | sed 's/^ *//' || true
           } > "$launcher"
-          cat "$launcher"
           grep -q "android.intent.category.LAUNCHER" "$RUNNER_TEMP/logs/06-manifesto.txt" || { say "ERRO: o manifesto não tem a categoria LAUNCHER."; exit 1; }
-          grep -q "^launchable-activity" "$RUNNER_TEMP/logs/06-badging.txt" || { say "ERRO: o APK não tem atividade iniciável."; exit 1; }
-          say "Launcher OK: $(grep -m1 '^launchable-activity' "$RUNNER_TEMP/logs/06-badging.txt")"
+          grep -q 'GodotAppLauncher' "$RUNNER_TEMP/logs/06-manifesto.txt" || { say "ERRO: o manifesto não tem a entrada de launcher do Godot (GodotAppLauncher)."; exit 1; }
+          {
+            echo
+            echo "LEITURA (Fase 02.3):"
+            echo "- O Godot 4.7 declara a entrada do launcher num activity-alias:"
+            echo "  com.godot.game.GodotAppLauncher (exported=true, MAIN + LAUNCHER + DEFAULT),"
+            echo "  que aponta para a atividade real com.godot.game.GodotApp (exported=false)."
+            if grep -q "^launchable-activity" "$RUNNER_TEMP/logs/06-badging.txt"; then
+              echo "- aapt2 badging informa: $(grep -m1 '^launchable-activity' "$RUNNER_TEMP/logs/06-badging.txt")"
+            else
+              echo "- O aapt2 badging NAO informa 'launchable-activity' (ele nao conta activity-alias)."
+              echo "  Um launcher que liste so <activity> com LAUNCHER, ou que abra a atividade real"
+              echo "  (nao exportada), nao encontra/nao abre o jogo. O launcher padrao do Android"
+              echo "  resolve o alias normalmente."
+            fi
+            echo "- android:isGame=true e appCategory=0 (CATEGORY_GAME): alguns sistemas mandam apps"
+            echo "  marcados como jogo para uma area propria (ex.: Game Space) em vez da lista comum."
+            echo "- Para abrir pelo adb:  am start -n com.projetonova.game/com.godot.game.GodotAppLauncher"
+          } >> "$launcher"
+          say "Launcher: activity-alias com.godot.game.GodotAppLauncher (MAIN/LAUNCHER) -> com.godot.game.GodotApp"
+          cat "$launcher"
 
           say "Maiores itens dentro do APK (dados do jogo, bibliotecas e classes):"
           unzip -l "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print}' | sort -rn 2>/dev/null | head -n 6 | tee -a "$report" || true

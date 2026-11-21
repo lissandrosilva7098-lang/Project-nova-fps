@@ -203,7 +203,7 @@ def build_scene() -> str:
     b.nodes.append(
         f'[node name="Sun" type="DirectionalLight3D" parent="."]\ntransform = {sun}\n'
         'light_color = Color(1, 0.92, 0.82, 1)\nlight_energy = 2.1\nshadow_enabled = true\n'
-        'shadow_bias = 0.04\nshadow_normal_bias = 1.2\ndirectional_shadow_max_distance = 60.0\n')
+        'shadow_bias = 0.04\nshadow_normal_bias = 1.2\ndirectional_shadow_mode = 1\ndirectional_shadow_max_distance = 50.0\n')
     b.nodes.append(
         '[node name="EnvironmentQualityAdapter" type="Node" parent="."]\nscript = ExtResource("2_adapter")\n'
         'sun = NodePath("../Sun")\nworld_environment = NodePath("../WorldEnvironment")\n')
