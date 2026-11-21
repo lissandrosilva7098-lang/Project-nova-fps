@@ -177,9 +177,11 @@ func test_capture_is_reasserted_when_the_engine_says_captured_but_the_position_k
 	await wait_physics_frames(70)
 	check_eq(_backend.actual_mode, Input.MOUSE_MODE_CAPTURED, "o motor diz capturado")
 	var before: int = InputService.get_capture_info()["attempts"]
-	for index in 8:
+	# Um evento por quadro: o motor junta os movimentos de mouse recebidos no mesmo quadro.
+	for index in 9:
 		Input.parse_input_event(_mouse_motion(Vector2(5.0, 0.0), Vector2(300.0 + 8.0 * index, 300.0)))
-	await wait_frames(2)
+		await wait_frames(1)
+	await wait_frames(1)
 	check(int(InputService.get_capture_info()["attempts"]) > before, "posição andando com a captura 'ativa' = captura falsa; pede de novo")
 	check(int(InputService.get_capture_info()["reasserts"]) >= 1, "contado como reafirmação")
 	# Com captura de verdade (posição parada) nada é refeito.
@@ -187,7 +189,8 @@ func test_capture_is_reasserted_when_the_engine_says_captured_but_the_position_k
 	await wait_physics_frames(70)
 	for _index in 10:
 		Input.parse_input_event(_mouse_motion(Vector2(5.0, 0.0), Vector2(300.0, 300.0)))
-	await wait_frames(2)
+		await wait_frames(1)
+	await wait_frames(1)
 	check_eq(int(InputService.get_capture_info()["attempts"]), steady, "posição parada (captura real) não dispara reafirmação")
 	_end_capture_test()
 
