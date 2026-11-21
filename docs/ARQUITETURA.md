@@ -76,3 +76,8 @@ Camadas físicas usadas pelo combate: o raio de disparo enxerga `world` e `enemi
 - **Entrada unificada**: `InputActions` registra as ações e seus eventos por dispositivo (mouse físico, teclado, controle); `InputService` detecta o esquema em uso (`TOUCH`, `KEYBOARD_MOUSE`, `GAMEPAD`), captura o cursor, trata foco da janela e conexão de controles. Detalhes e mapeamento em `docs/ENTRADA.md`.
 - **Áudio**: `AudioCueLibrary` (catálogo) → `AudioManager.play_cue(id, posição?)` (variações, intervalo mínimo, limite de vozes, pool 2D e 3D no barramento SFX). `CombatAudio` (filho do `Player`) liga arma e vida aos cues; `ViewmodelFeedback` anima o modelo da arma. Sons originais em `assets/audio/sfx/`, gerados por `tools/generate_audio.py`.
 - **Desempenho**: `FramePacing` (cálculo do teto de FPS), painel de desempenho com diagnóstico, `StaticMeshBatcher` (une malhas estáticas da arena em tempo de execução), margem/tamanho da interface (`SafeAreaContainer`, `GraphicsSettingsApplier`). Ver `docs/DESEMPENHO_E_FPS.md`.
+
+## Fase 02.2 — entrada física e visual
+
+- **Entrada**: `MouseModeBackend` (ponte do modo do mouse, testável), `GamepadMapping` (mapeamento Android e layouts), `InputDiagnostics` (autoload opcional com eventos brutos e relatório), captura com nova tentativa no `InputService`.
+- **Visual**: `tools/generate_visuals.py` gera texturas PBR (`assets/textures/pbr`), materiais (`assets/materials`) e malhas `.obj` (`assets/models`); `tools/generate_arena.py` monta a arena com eles; `ViewmodelFeedback`, `ShotEffects` (faíscas) e o `StaticMeshBatcher` (agrupa pelo material efetivo) completam o conjunto.

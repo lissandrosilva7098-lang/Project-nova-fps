@@ -245,6 +245,9 @@ jobs:
           [ "$assets_count" -ge 50 ] || { say "ERRO: poucas entradas em assets/ ($assets_count)."; exit 1; }
           audio_count=$(grep -c 'assets/audio/sfx/\|weapon_pulse_fire' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
           say "arquivos de áudio de combate (sfx) dentro do APK: $audio_count"
+          visual_count=$(grep -c 'nova_floor_albedo\|nova_wall_normal\|stalker_body\|zephyr_body' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "texturas PBR e modelos novos dentro do APK: $visual_count"
+          [ "$visual_count" -ge 4 ] || { say "ERRO: texturas ou modelos novos não estão no APK ($visual_count)."; exit 1; }
           [ "$audio_count" -ge 14 ] || { say "ERRO: os efeitos sonoros não estão dentro do APK ($audio_count)."; exit 1; }
 
           say "Bibliotecas nativas dentro do APK:"
@@ -280,7 +283,7 @@ jobs:
           name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
           engine="$(tr -d '\n' < "$RUNNER_TEMP/logs/02-versao-godot.log")"
           cat > "$RUNNER_TEMP/apk/INSTALAR.txt" <<EOF
-          PROJETO NOVA - Fase 02.1 - APK de teste (debug)
+          PROJETO NOVA - Fase 02.2 - APK de teste (debug)
 
           Pacote ........ $EXPECTED_PACKAGE
           Versao ........ $name (codigo $code)
@@ -311,6 +314,15 @@ jobs:
             X recarregar, Y interagir, L3 correr, R3 alterna camera, Start pausa, Select opcoes.
           - Painel de desempenho: Opcoes -> Depuracao -> Painel de desempenho.
 
+          DIAGNOSTICO DE ENTRADA (para descobrir por que um controle ou o mouse nao responde)
+          - Opcoes -> Depuracao -> "Diagnostico de entrada" (ou a tecla F9 com teclado).
+          - Mostra o nome, o id e o guid do controle, se o Android o entregou ao jogo, os eixos e botoes
+            ja mapeados, o estado da captura do cursor e os ultimos eventos brutos (controle, teclado,
+            mouse e toque). O botao "Copiar relatorio" copia tudo e grava em user://input_diagnostics.txt.
+          - Se o controle estiver com analogicos ou gatilhos trocados: Opcoes -> Controles ->
+            "Layout do controle" (tente os outros layouts e confira no diagnostico).
+          - Se mirar com o botao direito falhar: Opcoes -> Controles -> "Mira" -> "Alternar".
+
           O QUE FOI VERIFICADO AUTOMATICAMENTE
           Integridade do arquivo, pacote, arquitetura, assinatura, permissoes e presenca dos dados e
           dos sons do jogo no APK. Isso NAO prova que o jogo roda bem no aparelho: so o teste no
@@ -322,13 +334,13 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/apk"
-          (cd "$out" && zip -q -j "projeto-nova-fase02-1-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt)
+          (cd "$out" && zip -q -j "projeto-nova-fase02-2-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt)
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
-          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-1-projeto-completo.zip" HEAD
-          unzip -tq "$out/projeto-nova-fase02-1-apk.zip"
-          unzip -tq "$out/projeto-nova-fase02-1-projeto-completo.zip"
-          unzip -Z1 "$out/projeto-nova-fase02-1-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
-          if unzip -Z1 "$out/projeto-nova-fase02-1-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-2-projeto-completo.zip" HEAD
+          unzip -tq "$out/projeto-nova-fase02-2-apk.zip"
+          unzip -tq "$out/projeto-nova-fase02-2-projeto-completo.zip"
+          unzip -Z1 "$out/projeto-nova-fase02-2-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
+          if unzip -Z1 "$out/projeto-nova-fase02-2-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
             echo "ERRO: o ZIP do projeto contém algo parecido com credencial."; exit 1
           fi
           ls -la "$out"
@@ -345,7 +357,7 @@ jobs:
       - name: Publicar o ZIP do APK com instruções (arquivo direto)
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-1-apk.zip
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-2-apk.zip
           archive: false
           retention-days: 30
           if-no-files-found: error
@@ -353,7 +365,7 @@ jobs:
       - name: Publicar o ZIP do projeto completo (arquivo direto)
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-1-projeto-completo.zip
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-2-projeto-completo.zip
           archive: false
           retention-days: 30
           if-no-files-found: error

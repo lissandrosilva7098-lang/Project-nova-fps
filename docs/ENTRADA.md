@@ -50,3 +50,12 @@ O `InputService.current_scheme` segue o **último dispositivo usado** (`TOUCH`, 
 ## Testes
 
 `tests/cases/test_input_fire.gd`, `test_input_keyboard_mouse.gd`, `test_input_gamepad.gd`. Todos usam **eventos simulados**: provam a lógica, **não** que um controle ou mouse físico específico funciona. Isso exige teste no aparelho.
+
+## Fase 02.2 — o que o Android faz antes do jogo
+
+Detalhes e provas em `docs/FASE02_2.md`. Resumo operacional:
+
+- **Captura do cursor**: o Godot/Android pode descartar o pedido de captura sem avisar; o `InputService` repete o pedido, nunca alterna a captura com botão do mouse pressionado e confere se a posição dos eventos realmente parou.
+- **Clique direito = "voltar" no Android**: o pedido é ignorado em gameplay com teclado e mouse (Esc/P pausam).
+- **Mira**: modo "Segurar" (padrão) ou "Alternar" (Opções → Controles).
+- **Controle**: mapeamento Android reforçado, layouts alternativos, RB/LB como reserva de atirar/mirar e **diagnóstico de entrada** (Opções → Depuração, ou F9).
