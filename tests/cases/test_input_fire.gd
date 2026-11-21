@@ -78,8 +78,8 @@ func _automatic_definition(weapon: WeaponController) -> WeaponDefinition:
 func test_the_real_weapon_is_semi_automatic() -> void:
 	var setup := await _spawn()
 	var weapon := setup["weapon"] as WeaponController
-	check_eq(weapon.definition.id, &"zephyr_pulse", "arma inicial")
-	check_eq(weapon.definition.fire_mode, WeaponDefinition.FireMode.SEMI_AUTO, "a Pulso Zéfiro é semiautomática")
+	check_eq(weapon.definition.id, &"nemesis_vortex", "arma inicial (desde a Fase 02.4)")
+	check_eq(weapon.definition.fire_mode, WeaponDefinition.FireMode.SEMI_AUTO, "a Vórtice Nêmesis é semiautomática")
 	check(weapon.definition.fire_rate_rpm > 0.0, "cadência definida na arma")
 
 

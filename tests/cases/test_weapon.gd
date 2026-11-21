@@ -362,7 +362,7 @@ func test_player_reload_input_and_respawn_refill() -> void:
 	await wait_physics_frames(20)
 	release_all_input()
 	var spent := weapon.magazine
-	check(spent < 30, "gastou munição")
+	check(spent < weapon.definition.magazine_size, "gastou munição")
 	Input.action_press(InputActions.RELOAD)
 	await wait_physics_frames(3)
 	release_all_input()
@@ -371,8 +371,9 @@ func test_player_reload_input_and_respawn_refill() -> void:
 	check(not weapon.is_reloading(), "morrer cancela a recarga")
 	var back := await wait_until(func() -> bool: return not player.is_dead(), 240)
 	check(back, "o jogador reaparece")
-	check_eq(weapon.magazine, 30, "reaparece com o pente cheio")
-	check_eq(weapon.reserve, 180, "reaparece com a reserva cheia")
+	# Números da arma inicial (a definição), não da Pulso Zéfiro.
+	check_eq(weapon.magazine, weapon.definition.magazine_size, "reaparece com o pente cheio")
+	check_eq(weapon.reserve, weapon.definition.reserve_ammo, "reaparece com a reserva cheia")
 	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _saved_perspective)
 
 
