@@ -2,7 +2,7 @@
 
 Registro obrigatório de todo recurso de terceiros usado no projeto (ver `docs/DIRETRIZES_PERMANENTES.md`).
 
-**Estado atual:** nenhum recurso de terceiros foi incorporado. O projeto contém apenas arquivos originais: sons sintetizados por código, texturas originais da Arena Zênite geradas por script (`tools/generate_arena.py`, em `assets/textures/`) os efeitos sonoros de combate gerados por `tools/generate_audio.py` e, desde a Fase 02.2, as texturas PBR, os materiais e os modelos 3D (arma, inimigo e coberturas) gerados por `tools/generate_visuals.py` (tabelas abaixo). Nenhum asset de jogo comercial, pirateado ou de licença incerta foi usado.
+**Estado atual (Fase 02.3):** recursos de terceiros da Godot TPS Demo (CC-BY 3.0) foram incorporados — ver tabela abaixo. Antes disso, o projeto contém apenas arquivos originais: sons sintetizados por código, texturas originais da Arena Zênite geradas por script (`tools/generate_arena.py`, em `assets/textures/`) os efeitos sonoros de combate gerados por `tools/generate_audio.py` e, desde a Fase 02.2, as texturas PBR, os materiais e os modelos 3D (arma, inimigo e coberturas) gerados por `tools/generate_visuals.py` (tabelas abaixo). Nenhum asset de jogo comercial, pirateado ou de licença incerta foi usado.
 
 ## Modelo de entrada
 
@@ -12,9 +12,16 @@ Registro obrigatório de todo recurso de terceiros usado no projeto (ver `docs/D
 
 ## Recursos de terceiros registrados
 
-_(vazio — nenhum recurso de terceiros até agora)_
+| Recurso | Autor | Origem (URL) | Licença | Data | Usado em |
+|---|---|---|---|---|---|
+| Texturas de superfície `tile_simple_floor`, `tile_scifi_floor_panel`, `floor_grate_wholes`, `tile_tech_panels`, `tile_rivet_panels`, `tile_painted_gun_metal`, `tile_steel`, `tile_metal_pillars`, `trim_misc_1`, `trim_misc_2` (albedo, normal, ORM; reduzidas para 1024 px) | Juan Linietsky, Fernando Miguel Calabró (Godot Third Person Shooter Demo) | https://github.com/godotengine/tps-demo (`level/textures/structure/`) | CC-BY 3.0 — https://creativecommons.org/licenses/by/3.0/ | 2026-11-21 | `res://assets/thirdparty/tps_demo/surfaces/`, materiais `arena_*`, `arch_*`, `weapon_*` |
+| Robô inimigo "red robot" (malha, esqueleto, animações idle/walk/attack/hurt; texturas reduzidas para 1024 px; malha reduzida de 12,9 mil para 6,5 mil triângulos no Blender) | Juan Linietsky, Fernando Miguel Calabró (Godot TPS Demo) | https://github.com/godotengine/tps-demo (`enemies/red_robot/`) | CC-BY 3.0 | 2026-11-21 | `res://assets/models/characters/red_robot.glb`, `res://enemies/enemy.tscn` (Rastreador) |
+| Robô do jogador (malha, esqueleto, animações idle/run/jump/air/fall; texturas 1024 px; malha de 19,6 mil para 10,8 mil triângulos) | Juan Linietsky, Fernando Miguel Calabró (Godot TPS Demo) | https://github.com/godotengine/tps-demo (`player/`) | CC-BY 3.0 | 2026-11-21 | `res://assets/models/characters/player_robot.glb`, `res://player/player.tscn` |
 
-Quando houver, registrar nome, autor, URL da página, licença e data (modelo acima). Prioridade: CC0/domínio público e licenças que permitam uso comercial; verificar a licença antes de baixar.
+Observações de licença:
+- O texto completo da licença dos assets da TPS Demo está em `assets/thirdparty/tps_demo/LICENSE_tps-demo.md` (copiado do repositório de origem).
+- A própria TPS Demo informa que parte dos materiais de origem foi criada a partir de materiais do Substance Painter cedidos por GameTextures.com, e distribui o resultado sob CC-BY 3.0. O NOVA usa as texturas finais distribuídas pela TPS Demo, com atribuição.
+- CC-BY 3.0 permite uso comercial e modificação, exigindo atribuição (esta tabela e a tela de créditos futura).
 
 ## Recursos originais do projeto
 
@@ -48,3 +55,8 @@ Para regenerar os sons: `python3 tools/generate_audio.py`. Para regenerar textur
 | Poly Haven, ambientCG, Kenney.nl, Quaternius, OpenGameArt | sites oficiais | CC0 (em geral) | **Inacessíveis a partir do ambiente de desenvolvimento** (bloqueados pela rede); nada foi baixado |
 
 Quando um recurso de terceiros for adequado e acessível, ele entra na tabela "Recursos de terceiros registrados" com nome, autor, URL, licença e data.
+
+
+## Modelos feitos no Blender (Fase 02.3)
+
+Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/blender/build_weapon.py` (Pulso Zéfiro, 7 peças, ~6,7 mil triângulos) e `tools/blender/build_architecture.py` (pilar, contraforte, portal, poste, barreiras, caixas e blocos, ~12 mil triângulos ao todo). Originais do projeto; texturizados com os materiais acima.

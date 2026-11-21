@@ -285,7 +285,7 @@ func _spawn_model() -> void:
 	_model = scene.instantiate() as Node3D
 	_socket.add_child(_model)
 	_muzzle = _model.get_node_or_null("Muzzle") as Node3D
-	_muzzle_flash = _model.get_node_or_null("MuzzleFlash") as Node3D
+	_muzzle_flash = _model.find_child("MuzzleFlash", true, false) as Node3D
 
 
 func _clear_model() -> void:

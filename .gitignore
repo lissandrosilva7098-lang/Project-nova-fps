@@ -24,3 +24,8 @@ Thumbs.db
 # Python (ferramentas em tools/)
 __pycache__/
 *.pyc
+
+# Importações geradas pelo Godot (refeitas em toda importação). As das texturas de
+# terceiros ficam versionadas porque definem a compressão VRAM para o Android.
+*.import
+!assets/thirdparty/**/*.png.import

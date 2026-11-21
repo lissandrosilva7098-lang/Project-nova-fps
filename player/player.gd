@@ -43,7 +43,7 @@ var _aim_toggled: bool = false
 var _respawn_timer: float = 0.0
 
 @onready var _rig: CameraRig = %CameraRig
-@onready var _body_mesh: MeshInstance3D = %BodyMesh
+@onready var _body_mesh: CharacterVisual = %BodyMesh
 @onready var _health: HealthComponent = %Health
 @onready var _locomotion: PlayerLocomotion = %Locomotion
 @onready var _weapon: WeaponController = %Weapon
@@ -55,6 +55,7 @@ func _ready() -> void:
 	add_to_group(&"player")
 	_health.setup(MAX_HEALTH)
 	_health.died.connect(_on_health_died)
+	_health.damaged.connect(func(_info: DamageInfo, _applied: float) -> void: _body_mesh.flash(0.55, 0.15))
 	_weapon.setup(self, _rig.get_camera(), _rig.get_view_socket())
 	_weapon.equip_by_id(starting_weapon_id)
 	_rig.perspective_changed.connect(_on_perspective_changed)
@@ -94,7 +95,8 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 	_apply_weapon_input()
 	_locomotion.update(self, delta)
-	_body_mesh.rotation_degrees = Vector3(_locomotion.lean_degrees.x, 0.0, _locomotion.lean_degrees.y)
+	_body_mesh.rotation_degrees = Vector3(_locomotion.lean_degrees.x, 180.0, _locomotion.lean_degrees.y)
+	_update_body_animation()
 	if global_position.y < FALL_LIMIT_Y:
 		respawn()
 
@@ -153,6 +155,23 @@ func _apply_look(delta: float) -> void:
 	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
 	rotate_y(deg_to_rad(-look.x))
 	_rig.add_pitch(look.y * vertical_sign)
+
+
+## Animação do corpo em terceira pessoa, a partir do estado de locomoção.
+func _update_body_animation() -> void:
+	if not _body_mesh.visible:
+		return
+	match _locomotion.state:
+		PlayerLocomotion.State.WALK:
+			_body_mesh.play(&"run", 0.2, 0.75)
+		PlayerLocomotion.State.SPRINT:
+			_body_mesh.play(&"run", 0.2, 1.15)
+		PlayerLocomotion.State.JUMP:
+			_body_mesh.play(&"jump", 0.1)
+		PlayerLocomotion.State.FALL:
+			_body_mesh.play(&"fall", 0.2)
+		_:
+			_body_mesh.play(&"idle_combat" if _is_aiming else &"idle", 0.25)
 
 
 func _apply_movement(delta: float) -> void:

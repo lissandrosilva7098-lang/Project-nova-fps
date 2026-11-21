@@ -48,14 +48,14 @@ var _has_line_of_sight: bool = false
 var _attack_elapsed: float = 0.0
 var _attack_struck: bool = false
 ## Peso da cor da definição sobre o branco ao tingir a textura do corpo.
-const BODY_TINT_WEIGHT := 0.4
+const BODY_TINT_WEIGHT := 0.12
 
 var _body_material: StandardMaterial3D = null
 var _eye_material: StandardMaterial3D = null
 var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 @onready var _health: HealthComponent = %Health
-@onready var _body_mesh: MeshInstance3D = %BodyMesh
+@onready var _visual: CharacterVisual = %Model
 @onready var _eye_mesh: MeshInstance3D = %EyeMesh
 
 
@@ -73,6 +73,7 @@ func _ready() -> void:
 		loaded = EnemyDefinition.new()
 	apply_definition(loaded)
 	_idle_timer = definition.patrol_wait_seconds * rng.randf()
+	_update_animation()
 
 
 func _physics_process(delta: float) -> void:
@@ -102,7 +103,6 @@ func apply_definition(new_definition: EnemyDefinition) -> void:
 		_build_materials()
 	# O modelo é texturizado: a cor da definição vira um tom que multiplica a textura.
 	_body_material.albedo_color = Color.WHITE.lerp(definition.body_color, BODY_TINT_WEIGHT)
-	_body_material.emission = definition.body_color.lightened(0.6)
 	_eye_material.albedo_color = definition.eye_color
 	_eye_material.emission = definition.eye_color
 	_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
@@ -237,7 +237,25 @@ func _set_state(new_state: State) -> void:
 		return
 	var previous_state := state
 	state = new_state
+	_update_animation()
 	state_changed.emit(state, previous_state)
+
+
+## Animação de acordo com o estado (o visual não interfere na IA).
+func _update_animation() -> void:
+	if _visual == null:
+		return
+	match state:
+		State.IDLE:
+			_visual.play(&"idle")
+		State.PATROL:
+			_visual.play(&"walk", 0.25, 0.8)
+		State.CHASE:
+			_visual.play(&"walk", 0.2, 1.25)
+		State.ATTACK:
+			_visual.play(&"attack", 0.1, 1.6)
+		State.DEAD:
+			_visual.play(&"hurt_heavy", 0.1)
 
 
 # --- Movimento -------------------------------------------------------------------
@@ -296,17 +314,12 @@ func _on_died(_info: DamageInfo) -> void:
 
 
 func _flash_hit() -> void:
-	_body_material.emission_energy_multiplier = 1.4
-	var tween := create_tween()
-	tween.tween_property(_body_material, "emission_energy_multiplier", 0.0, HIT_FLASH_SECONDS)
+	_visual.flash(0.8, HIT_FLASH_SECONDS)
 
 
 func _build_materials() -> void:
-	# Cada inimigo tem a própria cópia, para brilhar ao ser atingido sem afetar os outros.
-	_body_material = _duplicate_material(_body_mesh)
-	_body_material.emission_enabled = true
-	_body_material.emission_energy_multiplier = 0.0
-	_body_mesh.material_override = _body_material
+	# O visual já tem a própria cópia do material (tingir e piscar sem afetar os outros).
+	_body_material = _visual.get_material()
 	_eye_material = _duplicate_material(_eye_mesh)
 	_eye_material.emission_enabled = true
 	_eye_mesh.material_override = _eye_material

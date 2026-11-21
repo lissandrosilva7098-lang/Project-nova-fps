@@ -9,7 +9,7 @@ extends TestCase
 
 const ARENA_SCENE := preload("res://world/arena/nova_arena.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
-const MAX_ARENA_MESH_OBJECTS := 14
+const MAX_ARENA_MESH_OBJECTS := 24
 
 
 func _material(color: Color) -> StandardMaterial3D:

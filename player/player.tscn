@@ -1,16 +1,15 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="2_rig"]
 [ext_resource type="Script" path="res://combat/health_component.gd" id="3_health"]
 [ext_resource type="Script" path="res://player/components/player_locomotion.gd" id="4_locomotion"]
 [ext_resource type="Script" path="res://weapons/weapon_controller.gd" id="5_weapon"]
+[ext_resource type="Script" path="res://characters/character_visual.gd" id="6_visual"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/player_robot.glb" id="7_model"]
+[ext_resource type="Material" path="res://assets/materials/player_robot.tres" id="8_material"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.35
-height = 1.8
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
 radius = 0.35
 height = 1.8
 
@@ -23,10 +22,13 @@ script = ExtResource("1_player")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_body")
 
-[node name="BodyMesh" type="MeshInstance3D" parent="."]
+[node name="BodyMesh" type="Node3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_body")
+transform = Transform3D(-0.92, 0, 0, 0, 0.92, 0, 0, 0, -0.92, 0, 0, 0)
+script = ExtResource("6_visual")
+model_scene = ExtResource("7_model")
+material = ExtResource("8_material")
+flash_color = Color(1, 0.3, 0.3, 1)
 
 [node name="CameraRig" parent="." instance=ExtResource("2_rig")]
 unique_name_in_owner = true
