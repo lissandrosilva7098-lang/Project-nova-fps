@@ -13,6 +13,15 @@ extends Node
 signal setting_changed(key: StringName, value: Variant)
 
 const SETTINGS_PATH := "user://settings.cfg"
+## Versão do formato salvo. 3 (Fase 02.3): o painel de desempenho passou a vir
+## desligado; valores gravados por versões anteriores para ele são descartados.
+const SCHEMA_VERSION := 3
+const _META_SECTION := "meta"
+const _META_VERSION_KEY := "schema_version"
+## Configurações cujo valor salvo antes de uma versão é descartado (volta ao padrão).
+const _RESET_BEFORE_VERSION := {
+	&"debug/performance_overlay": 3,
+}
 const _SAVE_DELAY_SECONDS := 0.75
 const _GRAPHICS_SECTION := &"graphics"
 const _TAG := "GameSettings"
@@ -135,6 +144,7 @@ func save_now() -> bool:
 	if _save_timer != null:
 		_save_timer.stop()
 	var config := ConfigFile.new()
+	config.set_value(_META_SECTION, _META_VERSION_KEY, SCHEMA_VERSION)
 	for spec: SettingSpec in _ordered_specs:
 		config.set_value(String(spec.get_section()), spec.get_config_key(), _values[spec.key])
 	var save_error := config.save(SETTINGS_PATH)
@@ -156,17 +166,20 @@ func _register_specs(specs: Array[SettingSpec]) -> void:
 		_values[spec.key] = spec.default_value
 
 
-func _load_from_disk() -> void:
+func _load_from_disk(path: String = SETTINGS_PATH) -> void:
 	var config := ConfigFile.new()
-	var load_error := config.load(SETTINGS_PATH)
+	var load_error := config.load(path)
 	if load_error != OK:
 		_is_first_run = true
-		if FileAccess.file_exists(SETTINGS_PATH):
+		if FileAccess.file_exists(path):
 			Log.warn(_TAG, "settings.cfg ilegível (%s); usando padrões." % error_string(load_error))
 		return
+	var saved_version := int(config.get_value(_META_SECTION, _META_VERSION_KEY, 0))
 	for spec: SettingSpec in _ordered_specs:
 		var section := String(spec.get_section())
 		var config_key := spec.get_config_key()
+		if saved_version < int(_RESET_BEFORE_VERSION.get(spec.key, 0)):
+			continue
 		if config.has_section_key(section, config_key):
 			_values[spec.key] = spec.sanitize(config.get_value(section, config_key))
 

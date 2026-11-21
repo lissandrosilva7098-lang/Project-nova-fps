@@ -226,6 +226,23 @@ jobs:
             exit 1
           fi
 
+          # Dados exatos para launchers de área de trabalho (DeskPad, modo desktop):
+          # o que um launcher usa para listar o app.
+          launcher="$RUNNER_TEMP/apk/launcher-deskpad.txt"
+          {
+            echo "PROJETO NOVA - dados para launchers (DeskPad / modo desktop)"
+            echo "Gerado do APK pelo aapt2 (dump badging e xmltree do AndroidManifest.xml)."
+            echo
+            grep -E "^(package:|application-label|application-icon|launchable-activity|leanback-launchable-activity|application:|sdkVersion|targetSdkVersion)" "$RUNNER_TEMP/logs/06-badging.txt" || true
+            echo
+            echo "Atividades, filtros de intent, categorias e metadados do manifesto:"
+            grep -E "E: (application|activity|activity-alias|intent-filter|action|category|meta-data)|android:name\(|appCategory|isGame|resizeableActivity|exported|launchMode|supportsPictureInPicture|screenOrientation|taskAffinity" "$RUNNER_TEMP/logs/06-manifesto.txt" | sed 's/^ *//' || true
+          } > "$launcher"
+          cat "$launcher"
+          grep -q "android.intent.category.LAUNCHER" "$RUNNER_TEMP/logs/06-manifesto.txt" || { say "ERRO: o manifesto não tem a categoria LAUNCHER."; exit 1; }
+          grep -q "^launchable-activity" "$RUNNER_TEMP/logs/06-badging.txt" || { say "ERRO: o APK não tem atividade iniciável."; exit 1; }
+          say "Launcher OK: $(grep -m1 '^launchable-activity' "$RUNNER_TEMP/logs/06-badging.txt")"
+
           say "Maiores itens dentro do APK (dados do jogo, bibliotecas e classes):"
           unzip -l "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print}' | sort -rn 2>/dev/null | head -n 6 | tee -a "$report" || true
 
@@ -245,9 +262,9 @@ jobs:
           [ "$assets_count" -ge 50 ] || { say "ERRO: poucas entradas em assets/ ($assets_count)."; exit 1; }
           audio_count=$(grep -c 'assets/audio/sfx/\|weapon_pulse_fire' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
           say "arquivos de áudio de combate (sfx) dentro do APK: $audio_count"
-          visual_count=$(grep -c 'nova_floor_albedo\|nova_wall_normal\|stalker_body\|zephyr_body' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
-          say "texturas PBR e modelos novos dentro do APK: $visual_count"
-          [ "$visual_count" -ge 4 ] || { say "ERRO: texturas ou modelos novos não estão no APK ($visual_count)."; exit 1; }
+          visual_count=$(grep -c 'tile_simple_floor\|tile_tech_panels\|tile_rivet_panels\|trim_misc\|red_robot\|player_robot\|zephyr_body\|arch_pillar' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "texturas PBR e modelos (Blender + TPS Demo) dentro do APK: $visual_count"
+          [ "$visual_count" -ge 20 ] || { say "ERRO: texturas ou modelos da Fase 02.3 não estão no APK ($visual_count)."; exit 1; }
           [ "$audio_count" -ge 14 ] || { say "ERRO: os efeitos sonoros não estão dentro do APK ($audio_count)."; exit 1; }
 
           say "Bibliotecas nativas dentro do APK:"
@@ -283,7 +300,7 @@ jobs:
           name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
           engine="$(tr -d '\n' < "$RUNNER_TEMP/logs/02-versao-godot.log")"
           cat > "$RUNNER_TEMP/apk/INSTALAR.txt" <<EOF
-          PROJETO NOVA - Fase 02.2 - APK de teste (debug)
+          PROJETO NOVA - Fase 02.3 - APK de teste (debug)
 
           Pacote ........ $EXPECTED_PACKAGE
           Versao ........ $name (codigo $code)
@@ -312,10 +329,15 @@ jobs:
             V alterna 1a/3a pessoa, Esc ou P pausa, F1 opcoes.
           - Controle (Bluetooth/USB): analogicos mover/olhar, RT atirar, LT mirar, A pular,
             X recarregar, Y interagir, L3 correr, R3 alterna camera, Start pausa, Select opcoes.
-          - Painel de desempenho: Opcoes -> Depuracao -> Painel de desempenho.
+          - Painel de desempenho: DESLIGADO por padrao. Opcoes -> Depuracao -> Painel de desempenho,
+            ou a tecla F10 com teclado.
 
           DIAGNOSTICO DE ENTRADA (para descobrir por que um controle ou o mouse nao responde)
-          - Opcoes -> Depuracao -> "Diagnostico de entrada" (ou a tecla F9 com teclado).
+          - Opcoes -> Depuracao -> "Diagnostico de entrada e teste do controle" (ou F9 com teclado).
+          - A esquerda aparece o DESENHO DO CONTROLE em tempo real: cada botao/eixo acende quando o
+            jogo recebe o evento, com a acao esperada ao lado, e a lista de acoes marca as ativas.
+          - O texto traz o VEREDITO POR CAMADA (Android -> Godot -> foco/sistema -> jogo) e a lista
+            de dispositivos que o proprio Android enxerga (nome, fontes, vendor/product id).
           - Mostra o nome, o id e o guid do controle, se o Android o entregou ao jogo, os eixos e botoes
             ja mapeados, o estado da captura do cursor e os ultimos eventos brutos (controle, teclado,
             mouse e toque). O botao "Copiar relatorio" copia tudo e grava em user://input_diagnostics.txt.
@@ -334,13 +356,13 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/apk"
-          (cd "$out" && zip -q -j "projeto-nova-fase02-2-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt)
+          (cd "$out" && zip -q -j "projeto-nova-fase02-3-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt launcher-deskpad.txt)
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
-          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-2-projeto-completo.zip" HEAD
-          unzip -tq "$out/projeto-nova-fase02-2-apk.zip"
-          unzip -tq "$out/projeto-nova-fase02-2-projeto-completo.zip"
-          unzip -Z1 "$out/projeto-nova-fase02-2-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
-          if unzip -Z1 "$out/projeto-nova-fase02-2-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-3-projeto-completo.zip" HEAD
+          unzip -tq "$out/projeto-nova-fase02-3-apk.zip"
+          unzip -tq "$out/projeto-nova-fase02-3-projeto-completo.zip"
+          unzip -Z1 "$out/projeto-nova-fase02-3-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
+          if unzip -Z1 "$out/projeto-nova-fase02-3-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
             echo "ERRO: o ZIP do projeto contém algo parecido com credencial."; exit 1
           fi
           ls -la "$out"
@@ -357,7 +379,7 @@ jobs:
       - name: Publicar o ZIP do APK com instruções (arquivo direto)
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-2-apk.zip
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-3-apk.zip
           archive: false
           retention-days: 30
           if-no-files-found: error
@@ -365,7 +387,7 @@ jobs:
       - name: Publicar o ZIP do projeto completo (arquivo direto)
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-2-projeto-completo.zip
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-3-projeto-completo.zip
           archive: false
           retention-days: 30
           if-no-files-found: error

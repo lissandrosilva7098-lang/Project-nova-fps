@@ -29,3 +29,4 @@ __pycache__/
 # terceiros ficam versionadas porque definem a compressão VRAM para o Android.
 *.import
 !assets/thirdparty/**/*.png.import
+tools/blender/__pycache__/

@@ -71,6 +71,8 @@ var _ignored_back_requests: int = 0
 const _REASSERT_STREAK := 6
 const _REASSERT_MIN_MSEC := 1000
 const _REASSERT_MAX_PER_EPISODE := 5
+## Esgotadas as reafirmações rápidas, continua tentando, mais devagar.
+const _REASSERT_SLOW_MSEC := 3000
 var _last_motion_position: Vector2 = Vector2(-1.0, -1.0)
 var _absolute_motion_streak: int = 0
 var _reasserts: int = 0
@@ -98,7 +100,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# O cursor nunca pode ficar preso depois que o jogo sai.
+	# O cursor nunca pode ficar preso (nem invisível) depois que o jogo sai.
+	_mouse_backend.set_cursor_hidden(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -262,6 +265,8 @@ func _refresh_mouse_capture() -> void:
 	if _capture_wanted and not was_wanted:
 		_reasserts = 0
 		_absolute_motion_streak = 0
+	# Ícone transparente durante o gameplay com mouse, mesmo se a captura falhar.
+	_mouse_backend.set_cursor_hidden(_capture_wanted)
 	if not _capture_wanted:
 		_capture_timer = 0.0
 		if _mouse_backend.get_mode() != Input.MOUSE_MODE_VISIBLE:
@@ -286,6 +291,8 @@ func _attempt_capture() -> void:
 
 ## Troca a ponte do modo do mouse (testes).
 func set_mouse_backend(backend: MouseModeBackend) -> void:
+	if _mouse_backend != null:
+		_mouse_backend.set_cursor_hidden(false)
 	_mouse_backend = backend if backend != null else MouseModeBackend.new()
 	_refresh_mouse_capture()
 
@@ -298,6 +305,7 @@ func get_capture_info() -> Dictionary:
 		"mode": int(_mouse_backend.get_mode()),
 		"attempts": _capture_attempts,
 		"reasserts": _reasserts,
+		"cursor_hidden": _mouse_backend.is_cursor_hidden(),
 	}
 
 
@@ -322,8 +330,9 @@ func _verify_capture(event: InputEvent) -> void:
 	else:
 		_absolute_motion_streak = 0
 	_last_motion_position = motion.position
-	if _absolute_motion_streak >= _REASSERT_STREAK and _reasserts < _REASSERT_MAX_PER_EPISODE \
-			and Time.get_ticks_msec() - _capture_last_attempt_msec > _REASSERT_MIN_MSEC:
+	var wait_msec := _REASSERT_MIN_MSEC if _reasserts < _REASSERT_MAX_PER_EPISODE else _REASSERT_SLOW_MSEC
+	if _absolute_motion_streak >= _REASSERT_STREAK \
+			and Time.get_ticks_msec() - _capture_last_attempt_msec > wait_msec:
 		_absolute_motion_streak = 0
 		_reasserts += 1
 		_attempt_capture()

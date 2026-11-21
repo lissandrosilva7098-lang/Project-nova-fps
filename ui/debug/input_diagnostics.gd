@@ -8,6 +8,10 @@ extends CanvasLayer
 ## captura do mouse, pedidos de "voltar" do Android e os últimos eventos brutos
 ## (controle, teclado, mouse e toque).
 ##
+## Fase 02.3: à esquerda, o desenho do controle em tempo real (`GamepadDiagram`)
+## e, no texto, o veredito por CAMADA (Android → Godot → mapeamento → ação), com
+## a lista de dispositivos que o próprio Android enxerga (`AndroidInputDevices`).
+##
 ## Opcional e desligado por padrão: Opções → Depuração → "Diagnóstico de entrada"
 ## (ou F9). Desligado, não processa nada. "Copiar relatório" põe o texto na área
 ## de transferência e grava `user://input_diagnostics.txt`.
@@ -18,6 +22,7 @@ const SHOWN_EVENTS := 12
 const MOTION_LOG_SECONDS := 0.25
 const AXIS_LOG_STEP := 0.15
 const REPORT_PATH := "user://input_diagnostics.txt"
+const ANDROID_REFRESH_SECONDS := 2.0
 const AXIS_NAMES: Array[String] = ["LX", "LY", "RX", "RY", "LT", "RT"]
 const BUTTON_NAMES: Array[String] = [
 	"A", "B", "X", "Y", "Back", "Guide", "Start", "L3", "R3", "LB", "RB",
@@ -38,6 +43,11 @@ var _back_requests: int = 0
 var _panel: PanelContainer = null
 var _label: Label = null
 var _status: Label = null
+var _diagram: GamepadDiagram = null
+var _android_devices: Array[Dictionary] = []
+var _android_refresh: float = ANDROID_REFRESH_SECONDS
+var _unknown_keys: int = 0
+var _touches: int = 0
 
 
 func _ready() -> void:
@@ -49,6 +59,10 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
+	_diagram = GamepadDiagram.new()
+	_diagram.position = Vector2(16.0, 16.0)
+	_diagram.size = Vector2(560.0, 500.0)
+	add_child(_diagram)
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
@@ -62,7 +76,9 @@ func _build_ui() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(box)
 	_label = Label.new()
-	_label.add_theme_font_size_override(&"font_size", 15)
+	_label.add_theme_font_size_override(&"font_size", 14)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.custom_minimum_size = Vector2(600.0, 0.0)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_label)
 	var buttons := HBoxContainer.new()
@@ -94,6 +110,12 @@ func _apply_enabled() -> void:
 	if not enabled:
 		_events.clear()
 		_axis_last.clear()
+		_android_devices.clear()
+		_android_refresh = ANDROID_REFRESH_SECONDS
+		_unknown_keys = 0
+		_touches = 0
+		if _diagram != null:
+			_diagram.reset()
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
@@ -110,6 +132,10 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	_elapsed += delta
 	_refresh_accumulator += delta
+	_android_refresh += delta
+	if _android_refresh >= ANDROID_REFRESH_SECONDS and AndroidInputDevices.is_available():
+		_android_refresh = 0.0
+		_android_devices = AndroidInputDevices.list_devices()
 	if _refresh_accumulator >= REFRESH_SECONDS:
 		_refresh_accumulator = 0.0
 		_label.text = build_text()
@@ -150,6 +176,11 @@ static func describe_event(event: InputEvent) -> String:
 
 
 func _record(event: InputEvent) -> void:
+	_diagram.feed_event(event)
+	if event is InputEventKey and (event as InputEventKey).keycode == KEY_UNKNOWN and (event as InputEventKey).physical_keycode == KEY_UNKNOWN:
+		_unknown_keys += 1
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		_touches += 1
 	if event is InputEventMouseMotion:
 		if _elapsed - _last_motion_log >= MOTION_LOG_SECONDS:
 			_last_motion_log = _elapsed
@@ -200,6 +231,17 @@ func build_text(include_all_events: bool = false) -> String:
 		lines.append(_describe_pad(device))
 	if pads.is_empty():
 		lines.append("  (nenhum: o Android não entregou o controle ao Godot, ou ele está em modo teclado/outro)")
+	lines.append("Dispositivos que o ANDROID enxerga:")
+	if not AndroidInputDevices.is_available():
+		lines.append("  (só no Android)")
+	elif _android_devices.is_empty():
+		lines.append("  (lista vazia: a API do Android não respondeu)")
+	for info: Dictionary in _android_devices:
+		if bool(info.get("external", false)) or AndroidInputDevices.looks_like_gamepad(info):
+			lines.append("  " + AndroidInputDevices.describe_device(info))
+	lines.append("VEREDITO POR CAMADA: " + layer_verdict(
+		AndroidInputDevices.is_available(), count_android_gamepads(_android_devices), pads.size(),
+		_diagram.get_joypad_event_count(), _unknown_keys, _touches, DisplayServer.window_is_focused()))
 	lines.append("Ações: " + _describe_actions())
 	lines.append("Movimento (%.2f, %.2f)  Olhar (%.2f, %.2f)" % [
 		Input.get_axis(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT), Input.get_axis(InputActions.MOVE_FORWARD, InputActions.MOVE_BACK),
@@ -237,6 +279,36 @@ func _describe_actions() -> String:
 		if Input.is_action_pressed(action):
 			active.append(ACTION_LABELS[action])
 	return ", ".join(active) if not active.is_empty() else "(nenhuma)"
+
+
+## Controles que o Godot registraria, entre os dispositivos do Android.
+static func count_android_gamepads(devices: Array[Dictionary]) -> int:
+	var count := 0
+	for info: Dictionary in devices:
+		if AndroidInputDevices.godot_would_register(info):
+			count += 1
+	return count
+
+
+## Em que camada a entrada do controle para, a partir do que já foi observado.
+static func layer_verdict(android_available: bool, android_gamepads: int, godot_gamepads: int,
+		joypad_events: int, unknown_keys: int, touches: int, window_focused: bool) -> String:
+	if joypad_events > 0:
+		return "camada 4 (jogo): eventos do controle chegando (%d). Confira no desenho se o botão certo acende e se a ação marca verde; se o botão errado acender, troque o Layout do controle." % joypad_events
+	if android_available and android_gamepads == 0:
+		if unknown_keys > 0:
+			return "camada 1 (Android): nenhum dispositivo se declara controle, mas chegaram teclas desconhecidas — o controle está em modo teclado/mapeamento. Troque o modo do G5 Pro (modo Android/Xbox/PC) e desligue o mapeamento de teclas do app Machenike ou do Game Space."
+		return "camada 1 (Android): o Android não vê nenhum controle. Confira o pareamento/cabo/receptor e o modo do G5 Pro; veja acima como cada dispositivo se apresenta."
+	if android_gamepads > 0 and godot_gamepads == 0:
+		return "camada 2 (Godot): o Android vê um controle mas o Godot não o registrou. Desconecte e reconecte o controle com o jogo aberto."
+	if godot_gamepads == 0:
+		return "camada 2 (Godot): nenhum controle registrado pelo motor."
+	if joypad_events == 0:
+		if not window_focused:
+			return "camada 3 (foco): o controle está registrado, mas a janela do jogo está SEM FOCO — os botões vão para outra janela/tela. Toque ou clique na janela do jogo."
+		if touches > 0:
+			return "camada 3 (sistema): controle registrado, nenhum evento dele chegou, mas chegaram TOQUES. Um app de mapeamento (Game Space/Machenike) pode estar convertendo os botões em toques: desligue o mapeamento para o NOVA."
+	return "camada 3 (eventos): controle registrado, mas nenhum botão/eixo chegou ainda. Aperte botões; se nada acender, o sistema está retendo os eventos (app de mapeamento, modo do controle)."
 
 
 static func _yes_no(value: bool) -> String:

@@ -136,9 +136,9 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 
 	# --- Depuração ---
 	specs.append(SettingSpec.create_bool(SettingKeys.DEBUG_PERFORMANCE_OVERLAY,
-		"Painel de desempenho", OS.is_debug_build()))
+		"Painel de desempenho (F10)", false))
 	specs.append(SettingSpec.create_bool(SettingKeys.DEBUG_INPUT_DIAGNOSTICS,
-		"Diagnóstico de entrada (controle, mouse, toque)", false))
+		"Diagnóstico de entrada e teste do controle (F9)", false))
 
 	return specs
 

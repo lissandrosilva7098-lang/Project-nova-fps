@@ -5,7 +5,8 @@ extends CanvasLayer
 ## intervalo), o que está limitando os quadros (limite das opções, taxa da
 ## tela, sincronização vertical), tempos de CPU/GPU de renderização, draw
 ## calls, memória e resolução. É ligado e desligado pela configuração
-## `debug/performance_overlay` e serve para medir o jogo no próprio aparelho.
+## `debug/performance_overlay` (Opções → Depuração, ou F10) e serve para medir
+## o jogo no próprio aparelho. Vem DESLIGADO: não aparece no gameplay normal.
 ##
 ## Observação: "Tempo de quadro" inclui a espera pela sincronização vertical;
 ## por isso um jogo travado em 60 Hz mostra ~16,7 ms mesmo sobrando folga.
@@ -76,6 +77,13 @@ func _build_text() -> String:
 		roundi(GameSettings.get_float(SettingKeys.GRAPHICS_UI_SCALE) * 100.0)])
 	lines.append("%s   Entrada: %s" % [RenderCapabilities.get_rendering_method(), InputService.get_scheme_label()])
 	return "\n".join(lines)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F10:
+		GameSettings.set_value(SettingKeys.DEBUG_PERFORMANCE_OVERLAY, not GameSettings.get_bool(SettingKeys.DEBUG_PERFORMANCE_OVERLAY))
+		get_viewport().set_input_as_handled()
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
