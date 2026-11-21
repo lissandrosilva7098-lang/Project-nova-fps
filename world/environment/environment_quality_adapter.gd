@@ -5,19 +5,44 @@ extends Node
 ## Os ajustes globais (escala, MSAA, atlas de sombras, LOD, FPS) ficam em
 ## `GraphicsSettingsApplier`. Este nó cuida do que pertence à cena: ligar e
 ## desligar a sombra da luz direcional, a distância das sombras, o brilho
-## (glow) do ambiente e a distância de desenho da câmera ativa.
+## (glow) do ambiente, a distância de desenho da câmera ativa e as luzes extras
+## que só os presets altos pagam (`high_quality_lights`).
 ## Adicione-o a qualquer mundo, apontando para a luz e o ambiente dele.
 
+## Fase 02.4: até aqui este adaptador não agia na arena (a cena não declarava `node_paths`,
+## então `sun`/`world_environment` ficavam nulos) e valia o que a cena fixava: 2 divisões
+## até 50 m. Com ele ativo, "high" com 4 divisões/110 m custaria ~30% mais primitivas no
+## preset que o RedMagic usa; por isso "high" fica em 2 divisões e só ganha alcance.
 const _SHADOW_SETTINGS := {
 	"low": {"mode": DirectionalLight3D.SHADOW_ORTHOGONAL, "distance": 40.0},
-	"medium": {"mode": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "distance": 70.0},
-	"high": {"mode": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "distance": 110.0},
+	"medium": {"mode": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "distance": 50.0},
+	"high": {"mode": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "distance": 60.0},
+}
+
+## Nível de iluminação da cena, derivado do preset gráfico.
+enum LightingTier { LOW, MEDIUM, HIGH }
+
+## Preset -> nível. "custom" (ajuste manual) usa a qualidade de sombra como guia.
+const _TIER_BY_PRESET := {
+	"low": LightingTier.LOW,
+	"medium": LightingTier.MEDIUM,
+	"high": LightingTier.HIGH,
+	"ultra": LightingTier.HIGH,
+}
+const _TIER_BY_SHADOW_QUALITY := {
+	"off": LightingTier.LOW,
+	"low": LightingTier.MEDIUM,
+	"medium": LightingTier.HIGH,
+	"high": LightingTier.HIGH,
 }
 
 @export var sun: DirectionalLight3D
 @export var world_environment: WorldEnvironment
+## Raiz das luzes de preenchimento extras (sem sombra). Ficam visíveis só no nível HIGH.
+@export var high_quality_lights: Node3D
 
 const _WATCHED_KEYS: Array[StringName] = [
+	SettingKeys.GRAPHICS_PRESET,
 	SettingKeys.GRAPHICS_SHADOW_QUALITY,
 	SettingKeys.GRAPHICS_GLOW,
 	SettingKeys.GRAPHICS_DRAW_DISTANCE,
@@ -34,6 +59,25 @@ func apply_all() -> void:
 	_apply_shadows()
 	_apply_glow()
 	_apply_draw_distance()
+	_apply_extra_lights()
+
+
+## Nível de iluminação para um preset (e a qualidade de sombra, usada quando o preset é "custom").
+static func lighting_tier_for(preset_id: String, shadow_quality: String) -> LightingTier:
+	if _TIER_BY_PRESET.has(preset_id):
+		return _TIER_BY_PRESET[preset_id]
+	return _TIER_BY_SHADOW_QUALITY.get(shadow_quality, LightingTier.MEDIUM)
+
+
+func get_lighting_tier() -> LightingTier:
+	return lighting_tier_for(GameSettings.get_string(SettingKeys.GRAPHICS_PRESET),
+		GameSettings.get_string(SettingKeys.GRAPHICS_SHADOW_QUALITY))
+
+
+func _apply_extra_lights() -> void:
+	if high_quality_lights == null:
+		return
+	high_quality_lights.visible = get_lighting_tier() == LightingTier.HIGH
 
 
 func _apply_shadows() -> void:

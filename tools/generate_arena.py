@@ -24,6 +24,27 @@ WORLD_LAYER = 1
 HALF = 32.0  # meia largura útil da arena (m)
 WALL_HEIGHT = 8.0
 
+# --- Zonas de luz (camadas visuais 11..18) -----------------------------------------
+# No renderizador Mobile cada objeto recebe a lista de luzes que tocam a sua caixa, e um
+# objeto com 2 ou mais luzes pontuais (ou 2 ou mais spots) perdeu a luz do sol nas capturas
+# reais (Vulkan Mobile, lavapipe; ver tests/cases/test_fase02_4_lighting.gd). Os lotes do StaticMeshBatcher
+# e o piso cobrem a arena inteira e recebiam todas as luzes. Por isso as luzes decorativas
+# só alcançam superfícies da sua zona (máscara de luz), e cada superfície recebe no máximo
+# UMA luz pontual e UM spot. A camada 1 ("world") continua em tudo (câmera, sonda, sol).
+LAYER_WORLD = 1 << 0
+ZONE_FLOOR = {"NW": 1 << 10, "NE": 1 << 11, "SW": 1 << 12, "SE": 1 << 13}
+ZONE_WALL = {"North": 1 << 14, "South": 1 << 15, "West": 1 << 16, "East": 1 << 17}
+
+# --- Iluminação (valores conferidos com capturas reais; o teste test_fase02_4_lighting os confere)
+AMBIENT_COLOR = (0.42, 0.46, 0.62, 1)
+AMBIENT_ENERGY = 1.1
+AMBIENT_SKY_CONTRIBUTION = 0.5
+TONEMAP_EXPOSURE = 1.1
+SUN_COLOR = (1, 0.86, 0.7, 1)
+SUN_ENERGY = 1.9
+SUN_PITCH_DEG = -52.0
+SUN_YAW_DEG = 40.0
+
 
 # --- Cena -----------------------------------------------------------------------
 class SceneBuilder:
@@ -88,7 +109,7 @@ class SceneBuilder:
         return "Transform3D(" + ", ".join(f"{v:.6g}" for v in values) + ")"
 
     def static_box(self, name: str, parent: str, center, size, material: str,
-                   rot_x_deg: float = 0.0, rot_y_deg: float = 0.0) -> None:
+                   rot_x_deg: float = 0.0, rot_y_deg: float = 0.0, layers: int = 1) -> None:
         shape = self.box_shape(size)
         mesh = self.box_mesh(size, material)
         xf = self.transform(center, rot_x_deg, rot_y_deg)
@@ -96,7 +117,32 @@ class SceneBuilder:
             f'[node name="{name}" type="StaticBody3D" parent="{parent}"]\n'
             f'transform = {xf}\ncollision_layer = {WORLD_LAYER}\ncollision_mask = 0\n')
         self.nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{parent}/{name}"]\nshape = SubResource("{shape}")\n')
-        self.nodes.append(f'[node name="Mesh" type="MeshInstance3D" parent="{parent}/{name}"]\nmesh = SubResource("{mesh}")\n')
+        self.nodes.append(f'[node name="Mesh" type="MeshInstance3D" parent="{parent}/{name}"]\n'
+                          + (f'layers = {layers}\n' if layers != 1 else '') + f'mesh = SubResource("{mesh}")\n')
+
+    def tiled_floor(self, name: str, parent: str, half: float, thickness: float, material: str,
+                    tiles: list[tuple[str, int]]) -> None:
+        """Piso com UMA colisão e malha em 4 placas (quadrantes), cada uma na sua camada de zona de luz.
+
+        No renderizador Mobile, cada objeto recebe as luzes cujo alcance toca a sua caixa; um piso
+        único de 64 m recebia todas as luzes da arena. Em placas, cada uma recebe só a luz do seu canto.
+        A primeira placa se chama "Mesh" (compatível com quem procura Props/Floor/Mesh). O piso não
+        projeta sombra (não há nada abaixo dele): as 4 placas não entram nas passadas de sombra."""
+        size = (half * 2, thickness, half * 2)
+        shape = self.box_shape(size)
+        self.nodes.append(
+            f'[node name="{name}" type="StaticBody3D" parent="{parent}"]\n'
+            f'transform = {self.transform((0, -thickness / 2.0, 0))}\ncollision_layer = {WORLD_LAYER}\ncollision_mask = 0\n')
+        self.nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{parent}/{name}"]\nshape = SubResource("{shape}")\n')
+        tile_mesh = self.box_mesh((half, thickness, half), material)
+        for index, (quadrant, layers) in enumerate(tiles):
+            sx = -1.0 if "W" in quadrant else 1.0
+            sz = -1.0 if "N" in quadrant else 1.0
+            node_name = "Mesh" if index == 0 else f"Mesh{quadrant}"
+            self.nodes.append(
+                f'[node name="{node_name}" type="MeshInstance3D" parent="{parent}/{name}"]\n'
+                f'transform = {self.transform((sx * half / 2.0, 0, sz * half / 2.0))}\n'
+                f'layers = {layers}\ncast_shadow = 0\nmesh = SubResource("{tile_mesh}")\n')
 
     def static_model(self, name: str, parent: str, center, size, model: str, material: str,
                      rot_y_deg: float = 0.0, glow: str = "", show_mesh: bool = True) -> None:
@@ -130,12 +176,25 @@ class SceneBuilder:
                 f'mesh = ExtResource("{self.model_mesh(model + "_glow")}")\nmaterial_override = ExtResource("{glow}")\n'
                 'cast_shadow = 0\n')
 
-    def omni(self, name: str, position, color, energy: float, light_range: float) -> None:
+    def omni(self, name: str, position, color, energy: float, light_range: float, cull_mask: int,
+             parent: str = "Lights", attenuation: float = 1.4) -> None:
         self.nodes.append(
-            f'[node name="{name}" type="OmniLight3D" parent="Lights"]\n'
+            f'[node name="{name}" type="OmniLight3D" parent="{parent}"]\n'
             f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {position[0]}, {position[1]}, {position[2]})\n'
             f'light_color = Color({color[0]}, {color[1]}, {color[2]}, 1)\nlight_energy = {energy}\n'
-            f'omni_range = {light_range}\nomni_attenuation = 1.4\n')
+            f'light_specular = 0.5\nlight_cull_mask = {cull_mask}\n'
+            f'omni_range = {light_range}\nomni_attenuation = {attenuation}\n')
+
+    def spot(self, name: str, position, rot_x_deg: float, rot_y_deg: float, color, energy: float,
+             light_range: float, angle: float, cull_mask: int, parent: str = "Lights",
+             attenuation: float = 1.2) -> None:
+        """Luz de cone sem sombra (o -Z do nó aponta o cone)."""
+        self.nodes.append(
+            f'[node name="{name}" type="SpotLight3D" parent="{parent}"]\n'
+            f'transform = {self.transform(position, rot_x_deg, rot_y_deg)}\n'
+            f'light_color = Color({color[0]}, {color[1]}, {color[2]}, 1)\nlight_energy = {energy}\n'
+            f'light_specular = 0.5\nlight_cull_mask = {cull_mask}\n'
+            f'spot_range = {light_range}\nspot_attenuation = {attenuation}\nspot_angle = {angle}\nspot_angle_attenuation = 1.6\n')
 
     def visual_box(self, name: str, parent: str, center, size, material: str) -> None:
         mesh = self.box_mesh(size, material)
@@ -180,7 +239,10 @@ def build_scene() -> str:
     if with_enemies:
         b.add_ext("9_spawner", "Script", "res://enemies/enemy_spawner.gd")
 
-    # --- Ambiente: crepúsculo frio, sol quente baixo, névoa de profundidade, AgX.
+    # --- Ambiente: crepúsculo frio, sol quente, névoa de profundidade, AgX.
+    # Fase 02.4: a luz ambiente vinha só do céu (topo quase preto em linear: ~0,004-0,024), então
+    # tudo o que o sol não tocava ficava preto. Agora metade vem de uma cor fria (aço/violeta),
+    # que dá leitura às sombras sem achatar a luz do sol; o céu visível não mudou.
     b.subs.append(
         '[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]\n'
         'sky_top_color = Color(0.045, 0.07, 0.17, 1)\nsky_horizon_color = Color(0.46, 0.4, 0.56, 1)\nsky_curve = 0.12\n'
@@ -189,8 +251,10 @@ def build_scene() -> str:
     b.subs.append('[sub_resource type="Sky" id="sky"]\nsky_material = SubResource("sky_mat")\n')
     b.subs.append(
         '[sub_resource type="Environment" id="env"]\nbackground_mode = 2\nsky = SubResource("sky")\n'
-        'ambient_light_source = 3\nambient_light_energy = 1.2\nambient_light_sky_contribution = 0.85\nreflected_light_source = 2\n'
-        'tonemap_mode = 4\ntonemap_exposure = 1.25\n'
+        f'ambient_light_source = 3\nambient_light_color = Color{AMBIENT_COLOR}\n'
+        f'ambient_light_energy = {AMBIENT_ENERGY}\nambient_light_sky_contribution = {AMBIENT_SKY_CONTRIBUTION}\n'
+        'reflected_light_source = 2\n'
+        f'tonemap_mode = 4\ntonemap_exposure = {TONEMAP_EXPOSURE}\n'
         'glow_enabled = true\nglow_intensity = 0.45\nglow_strength = 0.9\nglow_bloom = 0.0\nglow_hdr_threshold = 1.15\n'
         'fog_enabled = true\nfog_light_color = Color(0.24, 0.22, 0.34, 1)\nfog_light_energy = 0.7\n'
         'fog_density = 0.007\nfog_sky_affect = 0.2\nfog_aerial_perspective = 0.35\n'
@@ -199,14 +263,18 @@ def build_scene() -> str:
     # --- Raiz e iluminação
     b.nodes.append('[node name="NovaArena" type="Node3D"]\nscript = ExtResource("1_world")\nplayer_scene = ExtResource("4_player")\n')
     b.nodes.append('[node name="WorldEnvironment" type="WorldEnvironment" parent="."]\nenvironment = SubResource("env")\n')
-    sun = SceneBuilder.transform((0, 20, 0), -58.0, -40.0)
+    # Sol vindo do sudeste (antes, sudoeste): ilumina a parede oeste e o portal; as paredes leste
+    # e sul ficam na sombra e recebem a luz colorida dos postes (contraste de cor quente x frio).
+    sun = SceneBuilder.transform((0, 20, 0), SUN_PITCH_DEG, SUN_YAW_DEG)
     b.nodes.append(
         f'[node name="Sun" type="DirectionalLight3D" parent="."]\ntransform = {sun}\n'
-        'light_color = Color(1, 0.92, 0.82, 1)\nlight_energy = 2.1\nshadow_enabled = true\n'
+        f'light_color = Color{SUN_COLOR}\nlight_energy = {SUN_ENERGY}\nshadow_enabled = true\n'
         'shadow_bias = 0.04\nshadow_normal_bias = 1.2\ndirectional_shadow_mode = 1\ndirectional_shadow_max_distance = 50.0\n')
     b.nodes.append(
-        '[node name="EnvironmentQualityAdapter" type="Node" parent="."]\nscript = ExtResource("2_adapter")\n'
-        'sun = NodePath("../Sun")\nworld_environment = NodePath("../WorldEnvironment")\n')
+        '[node name="EnvironmentQualityAdapter" type="Node" parent="." '
+        'node_paths=PackedStringArray("sun", "world_environment", "high_quality_lights")]\nscript = ExtResource("2_adapter")\n'
+        'sun = NodePath("../Sun")\nworld_environment = NodePath("../WorldEnvironment")\n'
+        'high_quality_lights = NodePath("../Lights/HighQuality")\n')
     # Reflexos para os metais (sem ela, metal no celular reflete só o céu e fica preto).
     b.nodes.append(
         '[node name="ReflectionProbe" type="ReflectionProbe" parent="."]\n'
@@ -220,7 +288,8 @@ def build_scene() -> str:
     b.nodes.append('[node name="Lights" type="Node3D" parent="."]\n')
 
     # --- Piso: placas principais, passarelas com outro material e grades.
-    b.static_box("Floor", "Props", (0, -0.5, 0), (HALF * 2, 1.0, HALF * 2), "arena_floor")
+    b.tiled_floor("Floor", "Props", HALF, 1.0, "arena_floor",
+                  [(q, LAYER_WORLD | ZONE_FLOOR[q]) for q in ("NW", "NE", "SW", "SE")])
     b.visual_box("WalkwayNS", "Decor", (0, 0.012, 16.5), (3.2, 0.024, 19), "arena_floor_panel")
     b.visual_box("WalkwayNorth", "Decor", (0, 0.012, -17.5), (3.2, 0.024, 17), "arena_floor_panel")
     b.visual_box("WalkwayEW", "Decor", (-17.5, 0.012, 0), (17, 0.024, 3.2), "arena_floor_panel")
@@ -232,16 +301,24 @@ def build_scene() -> str:
     # --- Paredes: painéis tecnológicos, friso intermediário e cornija.
     wall_t = 2.0
     wy = WALL_HEIGHT / 2.0
-    b.static_box("WallNorth", "Props", (0, wy, -HALF - wall_t / 2), (HALF * 2 + wall_t * 2, WALL_HEIGHT, wall_t), "arena_wall")
-    b.static_box("WallSouth", "Props", (0, wy, HALF + wall_t / 2), (HALF * 2 + wall_t * 2, WALL_HEIGHT, wall_t), "arena_wall")
-    b.static_box("WallWest", "Props", (-HALF - wall_t / 2, wy, 0), (wall_t, WALL_HEIGHT, HALF * 2), "arena_wall")
-    b.static_box("WallEast", "Props", (HALF + wall_t / 2, wy, 0), (wall_t, WALL_HEIGHT, HALF * 2), "arena_wall")
+    b.static_box("WallNorth", "Props", (0, wy, -HALF - wall_t / 2), (HALF * 2 + wall_t * 2, WALL_HEIGHT, wall_t), "arena_wall",
+                 layers=LAYER_WORLD | ZONE_WALL["North"])
+    b.static_box("WallSouth", "Props", (0, wy, HALF + wall_t / 2), (HALF * 2 + wall_t * 2, WALL_HEIGHT, wall_t), "arena_wall",
+                 layers=LAYER_WORLD | ZONE_WALL["South"])
+    b.static_box("WallWest", "Props", (-HALF - wall_t / 2, wy, 0), (wall_t, WALL_HEIGHT, HALF * 2), "arena_wall",
+                 layers=LAYER_WORLD | ZONE_WALL["West"])
+    b.static_box("WallEast", "Props", (HALF + wall_t / 2, wy, 0), (wall_t, WALL_HEIGHT, HALF * 2), "arena_wall",
+                 layers=LAYER_WORLD | ZONE_WALL["East"])
     for side, (pos, size) in {
         "North": ((0, 0, -HALF + 0.15), (HALF * 2, 1, 0.3)), "South": ((0, 0, HALF - 0.15), (HALF * 2, 1, 0.3)),
         "West": ((-HALF + 0.15, 0, 0), (0.3, 1, HALF * 2)), "East": ((HALF - 0.15, 0, 0), (0.3, 1, HALF * 2)),
     }.items():
         b.visual_box(f"Band{side}", "Decor", (pos[0], 4.2, pos[2]), (size[0], 0.5, size[2]), "arena_wall_rivet")
-        b.visual_box(f"Cornice{side}", "Decor", (pos[0] * 1.0, 8.15, pos[2]), (size[0] + 0.6, 0.3, size[2] * 2.4), "arch_trim")
+        # Cornija: 0,6 m mais comprida que a parede e 2,4x mais funda (antes o fator ia no
+        # comprimento das cornijas leste/oeste, que passavam 45 m para fora da arena).
+        along_x = side in ("North", "South")
+        cornice = (size[0] + 0.6, 0.3, size[2] * 2.4) if along_x else (size[0] * 2.4, 0.3, size[2] + 0.6)
+        b.visual_box(f"Cornice{side}", "Decor", (pos[0], 8.15, pos[2]), cornice, "arch_trim")
         glow = "nova_glow_cyan" if side in ("North", "South") else "nova_glow_violet"
         b.visual_box(f"Baseline{side}", "Decor", (pos[0], 0.32, pos[2]), (size[0], 0.06, size[2] * 0.4), glow)
 
@@ -277,14 +354,29 @@ def build_scene() -> str:
     b.visual_model("Gate", "Decor", (0, 2.75, -27), "arch_gate", "arch_dark_metal", glow="nova_glow_cyan")
 
     # --- Postes de luz nos cantos (luzes sem sombra, baratas no celular).
-    corners = [(-28, -28, "nova_glow_cyan", (0.35, 0.85, 1.0)), (28, -28, "nova_glow_violet", (0.78, 0.4, 1.0)),
-               (-28, 28, "nova_glow_violet", (0.78, 0.4, 1.0)), (28, 28, "nova_glow_cyan", (0.35, 0.85, 1.0))]
-    for index, (cx, cz, glow, color) in enumerate(corners):
+    # Cada poste ilumina a placa de piso do seu canto e UMA parede (cada parede recebe um poste).
+    # As paredes leste e sul (na sombra do sol) recebem os postes dos cantos NE e SE.
+    corners = [(-28, -28, "nova_glow_cyan", (0.35, 0.85, 1.0), "NW", "North"),
+               (28, -28, "nova_glow_violet", (0.78, 0.4, 1.0), "NE", "East"),
+               (-28, 28, "nova_glow_violet", (0.78, 0.4, 1.0), "SW", "West"),
+               (28, 28, "nova_glow_cyan", (0.35, 0.85, 1.0), "SE", "South")]
+    for index, (cx, cz, glow, color, quadrant, wall) in enumerate(corners):
         b.static_model(f"Pylon{index}", "Props", (cx, 2.5, cz), (1.2, 5.0, 1.2), "arch_pylon", "arch_dark_metal", glow=glow)
-        b.omni(f"PylonLight{index}", (cx, 4.4, cz), color, 1.6, 16.0)
-    # Luzes quentes do portal (destacam a entrada e dão contraste de cor).
-    b.omni("GateLightL", (-3.2, 3.8, -25.4), (1.0, 0.7, 0.45), 1.2, 9.0)
-    b.omni("GateLightR", (3.2, 3.8, -25.4), (1.0, 0.7, 0.45), 1.2, 9.0)
+        # Atenuação 0,7 (antes 1,4: a 8 m sobrava ~5% da energia e a poça de cor sumia).
+        b.omni(f"PylonLight{index}", (cx, 4.4, cz), color, 1.4, 16.0, ZONE_FLOOR[quadrant] | ZONE_WALL[wall],
+               attenuation=0.7)
+    # Luz quente do portal: um spot só (antes eram 2 omni lado a lado, que somavam 2 luzes em
+    # tudo por perto). Ele pode tocar a camada 1: é o único spot que alcança os lotes.
+    b.spot("GateLight", (0, 4.8, -25.2), -38.0, 180.0, (1.0, 0.72, 0.48), 2.0, 14.0, 42.0,
+           LAYER_WORLD | ZONE_FLOOR["NW"] | ZONE_FLOOR["NE"] | ZONE_WALL["North"], attenuation=0.8)
+    # Preenchimento das paredes na sombra (só Alto/Ultra, ligado pelo EnvironmentQualityAdapter): spot largo, fraco, sem sombra, que só
+    # toca a parede da sua zona (cada parede: no máximo 1 omni + 1 spot).
+    b.nodes.append('[node name="HighQuality" type="Node3D" parent="Lights"]\n')
+    # Atenuação baixa: a 30-40 m, com o decaimento físico padrão, sobraria ~1% da energia.
+    b.spot("FillEast", (-6, 9, 0), -8.0, -90.0, (0.62, 0.7, 1.0), 1.4, 50.0, 55.0,
+           ZONE_WALL["East"], parent="Lights/HighQuality", attenuation=0.25)
+    b.spot("FillSouth", (0, 9, -6), -8.0, 180.0, (0.62, 0.7, 1.0), 1.4, 50.0, 55.0,
+           ZONE_WALL["South"], parent="Lights/HighQuality", attenuation=0.25)
 
     # --- Contrafortes nas paredes (a parede fica "atrás" da peça: frente para dentro).
     for i, c in enumerate((-16, 0, 16)):
