@@ -42,7 +42,7 @@ O que se observou (em palavras):
 - Script reprodutível: `tools/blender/build_weapon_nemesis.py` (Blender 5.2.4 `bpy` headless). Gera OBJ por peça, materiais e a cena. `--materials-only` refaz só materiais e cena (sem Blender).
 - **Formato: OBJ por peça + `.tscn`**, como a Pulso Zéfiro. Motivo: a cena do contrato (nomes de nós, `material_override` por peça, `Marker3D` de mãos e boca, `MuzzleFlash` sob `Muzzle`) fica escrita explicitamente e revisável em texto; não depende de como o importador de GLB nomeia/aninha nós nem de materiais embutidos; o teste conta triângulos direto do `ArrayMesh`. GLB fica para modelos com esqueleto/animação (protagonista).
 - Peças (triângulos): Body 2.654 · Frame 1.160 · Barrel 1.872 · Stock 540 · Grip 636 · Magazine 332 · MagazineGlow 12 · Sight 440 · Accent 188 · Core 368 — **total 8.196** (limite 9.000).
-- Tamanho (AABB no Godot): 0,10 × 0,29 × 0,93 m (Zéfiro: 0,10 × 0,35 × 0,87 m). Mesma origem e orientação da Zéfiro: encaixa no `ViewSocket` sem mudar código.
+- Tamanho (AABB no Godot): 0,10 × 0,29 × 0,89 m — coronha encurtada 4,5 cm na correção 1C-b (Zéfiro: 0,10 × 0,35 × 0,87 m). Mesma origem e orientação da Zéfiro: encaixa no `ViewSocket` sem mudar código.
 
 | Nó (filho da raiz `NemesisVortexModel`) | Tipo | Posição no Godot (x, y, z) | Função |
 |---|---|---|---|
@@ -54,7 +54,7 @@ O que se observou (em palavras):
 | `Magazine` | MeshInstance3D | (0, −0,078, −0,078) | cartucho; pivô no topo, dentro do poço (desce na recarga); filho `MagazineGlow` acompanha |
 | `Body`, `Frame`, `Barrel`, `Stock`, `Grip`, `Sight`, `Accent` | MeshInstance3D | (0, 0, 0) | peças fixas |
 
-Materiais (`assets/materials/weapon_nemesis_*.tres`): `shell` (PBR, `tile_steel` clareado, pouco metálico), `frame` (PBR grafite), `steel` (PBR aço), `glow` (violeta 0,70/0,30/1,0, energia 2,4), `core` (violeta 0,52/0,26/1,0, energia 3,4, rim), `cell` (ciano 0,20/0,85/1,0, energia 2,2). Emissivos sem textura e com cor saturada — nada de emissão branca (lição da Fase 02.3). Texturas PBR: Godot TPS Demo (CC-BY 3.0), já no projeto.
+Materiais (`assets/materials/weapon_nemesis_*.tres`): `shell` (PBR, albedo perolado próprio de 512 px, normal/ORM `tile_painted_gun_metal`, metal 0, rugosidade 0,7 — a versão anterior multiplicava o albedo por 2,3 e estourava em branco), `frame` (PBR grafite), `steel` (PBR aço), `glow` (violeta 0,70/0,30/1,0, energia 2,4), `core` (violeta 0,52/0,26/1,0, energia 3,4, rim), `cell` (ciano 0,20/0,85/1,0, energia 2,2). Emissivos sem textura e com cor saturada — nada de emissão branca (lição da Fase 02.3). Texturas PBR: Godot TPS Demo (CC-BY 3.0), já no projeto.
 
 ## 4. Validação
 - Teste `tests/cases/test_fase02_4_weapon_assets.gd` (contrato, orçamento, posições, materiais, pivôs, sons).
