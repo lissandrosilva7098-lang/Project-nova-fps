@@ -9,9 +9,11 @@ on:
   push:
     branches:
       - ccr-8c2eba1e-5sc3c5
+      - claude/nova-fase-02-4-540dd9
   pull_request:
     branches:
       - ccr-8c2eba1e-5sc3c5
+      - claude/nova-fase-02-4-540dd9
   workflow_dispatch:
 
 permissions:

@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - ccr-8c2eba1e-5sc3c5
+      - claude/nova-fase-02-4-540dd9
     paths-ignore:
       - "docs/**"
       - "tests/**"
@@ -374,13 +375,13 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/apk"
-          (cd "$out" && zip -q -j "projeto-nova-fase02-3-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt launcher-deskpad.txt)
+          (cd "$out" && zip -q -j "projeto-nova-fase02-4-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt launcher-deskpad.txt)
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
-          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-3-projeto-completo.zip" HEAD
-          unzip -tq "$out/projeto-nova-fase02-3-apk.zip"
-          unzip -tq "$out/projeto-nova-fase02-3-projeto-completo.zip"
-          unzip -Z1 "$out/projeto-nova-fase02-3-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
-          if unzip -Z1 "$out/projeto-nova-fase02-3-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD
+          unzip -tq "$out/projeto-nova-fase02-4-apk.zip"
+          unzip -tq "$out/projeto-nova-fase02-4-projeto-completo.zip"
+          unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
+          if unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
             echo "ERRO: o ZIP do projeto contém algo parecido com credencial."; exit 1
           fi
           ls -la "$out"
@@ -397,7 +398,7 @@ jobs:
       - name: Publicar o ZIP do APK com instruções (arquivo direto)
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-3-apk.zip
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-4-apk.zip
           archive: false
           retention-days: 30
           if-no-files-found: error
@@ -405,7 +406,7 @@ jobs:
       - name: Publicar o ZIP do projeto completo (arquivo direto)
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-3-projeto-completo.zip
+          path: ${{ runner.temp }}/apk/projeto-nova-fase02-4-projeto-completo.zip
           archive: false
           retention-days: 30
           if-no-files-found: error
