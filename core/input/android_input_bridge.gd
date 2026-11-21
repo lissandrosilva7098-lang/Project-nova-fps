@@ -1,0 +1,520 @@
+class_name AndroidInputBridge
+extends RefCounted
+## Ponte com a VIEW do Godot no Android (Fase 02.4), sem plugin nem build Gradle:
+## usa o plugin embutido `AndroidRuntime` e o `JavaClassWrapper` do Godot 4.7.
+##
+## Por que existe (código do Godot 4.7 e do Android, ver `docs/ENTRADA.md`):
+## - `DisplayServerAndroid::mouse_get_mode` devolve só o modo PEDIDO
+##   (`display_server_android.cpp`, `_mouse_update_mode` grava `mouse_mode` logo
+##   depois de chamar `requestPointerCapture`), nunca se o Android concedeu. O
+##   "capturado" do motor não prova nada;
+## - o Android só concede a captura à janela com foco no monitor com foco e a
+##   SOLTA sozinho quando o foco muda (`InputDispatcher::requestPointerCapture` e
+##   `disablePointerCaptureForcedLocked`). Ninguém pede de novo: o motor ignora
+##   um `mouse_set_mode` igual ao anterior;
+## - sem captura, o motor calcula o movimento relativo pela diferença de posições
+##   absolutas (`android_input_handler.cpp`, HOVER_MOVE), que param na borda da tela.
+##
+## Esta ponte lê o estado REAL (`View.hasPointerCapture()`, `hasWindowFocus()`,
+## `isFocused()`), pede foco + captura na thread de interface do Android
+## (`Activity.runOnUiThread`), aplica o ícone nulo do sistema (`PointerIcon.TYPE_NULL`)
+## e, opcionalmente ("escuta bruta", experimental), instala ouvintes na view para
+## ler o eixo `AXIS_RELATIVE_X/Y` do mouse (que NÃO para na borda) e as teclas de
+## controle exatamente como o Android as entrega (código, fonte, dispositivo),
+## inclusive as que o motor descarta.
+##
+## Fora do Android `is_available()` é falso e nada é chamado. Os testes trocam a
+## ponte por uma subclasse que sobrescreve os métodos `_native_*` (simulação: prova
+## a lógica, não o aparelho).
+
+## `android.view.PointerIcon`.
+const POINTER_TYPE_NULL := 0
+const POINTER_TYPE_ARROW := 1000
+## `android.view.MotionEvent`.
+const AXIS_X := 0
+const AXIS_Y := 1
+const AXIS_Z := 11
+const AXIS_RZ := 14
+const AXIS_HAT_X := 15
+const AXIS_HAT_Y := 16
+const AXIS_LTRIGGER := 17
+const AXIS_RTRIGGER := 18
+const AXIS_GAS := 22
+const AXIS_BRAKE := 23
+const AXIS_RELATIVE_X := 27
+const AXIS_RELATIVE_Y := 28
+const MOTION_ACTION_MOVE := 2
+const MOTION_ACTION_HOVER_MOVE := 7
+## `android.view.KeyEvent`.
+const KEY_ACTION_DOWN := 0
+const KEY_ACTION_UP := 1
+
+## Depois de uma falha ao achar a view, espera antes de tentar de novo.
+const LOOKUP_RETRY_MSEC := 5000
+## "Relativo bruto" conta como ativo se chegou algum valor há pouco tempo.
+const RAW_RELATIVE_ACTIVE_MSEC := 1500
+const MAX_RAW_KEYS := 64
+const MAX_RAW_LOG := 24
+const JOYSTICK_LOG_MSEC := 120
+## Eixos do controle registrados no diagnóstico bruto (gatilhos e HAT incluídos).
+const LOGGED_JOYSTICK_AXES: Array[int] = [
+	AXIS_X, AXIS_Y, AXIS_Z, AXIS_RZ, AXIS_LTRIGGER, AXIS_RTRIGGER, AXIS_GAS, AXIS_BRAKE, AXIS_HAT_X, AXIS_HAT_Y,
+]
+const _TAG := "AndroidInputBridge"
+
+var _lookup_done: bool = false
+var _lookup_msec: int = -LOOKUP_RETRY_MSEC
+var _lookup_error: String = ""
+var _runtime: Object = null
+var _activity: Object = null
+var _view: Object = null
+var _view_class: String = ""
+
+# --- Estado lido na thread principal ---
+var _has_capture: bool = false
+var _window_focus: bool = false
+var _view_focused: bool = false
+var _refreshes: int = 0
+var _capture_changes: int = 0
+var _capture_losses: int = 0
+var _last_change_msec: int = -1
+var _capture_requests: int = 0
+var _pointer_hidden: bool = false
+var _pointer_icon_sets: int = 0
+var _ui_runs: int = 0
+
+# --- Escuta bruta (ouvintes chamados na thread de interface do Android) ---
+var _listeners_enabled: bool = false
+var _motion_listener: Object = null
+var _key_listener: Object = null
+var _mutex: Mutex = Mutex.new()
+var _raw_relative: Vector2 = Vector2.ZERO
+var _raw_relative_events: int = 0
+var _raw_relative_last_msec: int = -100000
+var _raw_motion_calls: int = 0
+var _raw_keys: Array = []
+var _raw_key_total: int = 0
+var _raw_log: Array[String] = []
+var _joystick_log_msec: int = -100000
+# Parâmetros entregues às funções que rodam na thread de interface.
+var _pending_pointer_type: int = POINTER_TYPE_ARROW
+var _pending_listeners: bool = false
+
+
+# --- Disponibilidade ------------------------------------------------------------
+
+## Verdadeiro se a view do Godot foi encontrada (só no Android).
+func is_available() -> bool:
+	return _native_available()
+
+
+func get_lookup_error() -> String:
+	return _lookup_error
+
+
+# --- Estado real da captura -------------------------------------------------------
+
+## Relê o estado da view (barato: três chamadas JNI). Detecta perdas de captura,
+## já que o Android não avisa o GDScript de `onPointerCaptureChange(false)`.
+func refresh() -> void:
+	if not is_available():
+		return
+	_refreshes += 1
+	var had_capture := _has_capture
+	_has_capture = _native_has_capture()
+	_window_focus = _native_window_focus()
+	_view_focused = _native_view_focused()
+	if had_capture != _has_capture:
+		_capture_changes += 1
+		_last_change_msec = Time.get_ticks_msec()
+		if had_capture and not _has_capture:
+			_capture_losses += 1
+
+
+func has_pointer_capture() -> bool:
+	return _has_capture
+
+
+func view_has_window_focus() -> bool:
+	return _window_focus
+
+
+func view_is_focused() -> bool:
+	return _view_focused
+
+
+func get_capture_losses() -> int:
+	return _capture_losses
+
+
+func get_capture_requests() -> int:
+	return _capture_requests
+
+
+## Pede foco para a view do jogo e a captura do ponteiro, na thread de interface.
+## Não solta a captura antes (não derruba botões do mouse pressionados).
+func request_capture() -> void:
+	if not is_available():
+		return
+	_capture_requests += 1
+	_native_request_capture()
+	if _pointer_hidden:
+		_native_set_pointer_icon(POINTER_TYPE_NULL)
+		_pointer_icon_sets += 1
+
+
+## Ícone nulo do sistema no gameplay (o cursor some mesmo sem captura); seta normal nos menus.
+func set_pointer_hidden(hidden: bool) -> void:
+	if not is_available() or hidden == _pointer_hidden:
+		return
+	_pointer_hidden = hidden
+	_native_set_pointer_icon(POINTER_TYPE_NULL if hidden else POINTER_TYPE_ARROW)
+	_pointer_icon_sets += 1
+
+
+func is_pointer_hidden() -> bool:
+	return _pointer_hidden
+
+
+# --- Escuta bruta -------------------------------------------------------------------
+
+## Liga/desliga os ouvintes na view (experimental: só o aparelho confirma).
+func set_raw_listeners_enabled(enabled: bool) -> bool:
+	if enabled == _listeners_enabled:
+		return true
+	if enabled and not is_available():
+		return false
+	if not _native_set_listeners(enabled):
+		return false
+	_listeners_enabled = enabled
+	if not enabled:
+		_mutex.lock()
+		_raw_relative = Vector2.ZERO
+		_raw_keys.clear()
+		_mutex.unlock()
+	return true
+
+
+func are_raw_listeners_enabled() -> bool:
+	return _listeners_enabled
+
+
+## Movimento relativo bruto do mouse (AXIS_RELATIVE_X/Y, pixels) desde a última leitura.
+func consume_raw_relative() -> Vector2:
+	_mutex.lock()
+	var result := _raw_relative
+	_raw_relative = Vector2.ZERO
+	_mutex.unlock()
+	return result
+
+
+## Verdadeiro se o Android está entregando o relativo bruto do mouse agora.
+func is_raw_relative_active() -> bool:
+	if not _listeners_enabled:
+		return false
+	_mutex.lock()
+	var last := _raw_relative_last_msec
+	_mutex.unlock()
+	return Time.get_ticks_msec() - last <= RAW_RELATIVE_ACTIVE_MSEC
+
+
+## Teclas recebidas pela view desde a última leitura: `[código, fonte, dispositivo, ação, repetição]`.
+func drain_raw_keys() -> Array:
+	_mutex.lock()
+	var result := _raw_keys.duplicate()
+	_raw_keys.clear()
+	_mutex.unlock()
+	return result
+
+
+## Últimas linhas do registro bruto do Android (mais nova primeiro).
+func get_raw_log() -> Array[String]:
+	_mutex.lock()
+	var result := _raw_log.duplicate()
+	_mutex.unlock()
+	return result
+
+
+## Entrada dos ouvintes (também usada pelos testes). Thread-safe.
+func push_raw_relative(delta: Vector2) -> void:
+	_mutex.lock()
+	_raw_relative += delta
+	_raw_relative_events += 1
+	_raw_relative_last_msec = Time.get_ticks_msec()
+	_mutex.unlock()
+
+
+## Entrada dos ouvintes (também usada pelos testes). Thread-safe.
+func push_raw_key(key_code: int, source: int, device_id: int, action: int, repeat: int) -> void:
+	_mutex.lock()
+	_raw_key_total += 1
+	if _raw_keys.size() < MAX_RAW_KEYS:
+		_raw_keys.append([key_code, source, device_id, action, repeat])
+	_append_log_locked("Android tecla %d (%s) fonte=%s disp=%d %s" % [
+		key_code, android_key_name(key_code), AndroidInputDevices.describe_sources(source), device_id,
+		"DESCE" if action == KEY_ACTION_DOWN else "sobe"])
+	_mutex.unlock()
+
+
+func push_raw_log(text: String) -> void:
+	_mutex.lock()
+	_append_log_locked(text)
+	_mutex.unlock()
+
+
+func _append_log_locked(text: String) -> void:
+	_raw_log.push_front("%6.1fs %s" % [Time.get_ticks_msec() / 1000.0, text])
+	if _raw_log.size() > MAX_RAW_LOG:
+		_raw_log.resize(MAX_RAW_LOG)
+
+
+## Estado para o diagnóstico (F9).
+func get_info() -> Dictionary:
+	_mutex.lock()
+	var raw_events := _raw_relative_events
+	var raw_keys := _raw_key_total
+	var motion_calls := _raw_motion_calls
+	_mutex.unlock()
+	return {
+		"available": is_available(),
+		"view_class": _view_class,
+		"lookup_error": _lookup_error,
+		"has_capture": _has_capture,
+		"window_focus": _window_focus,
+		"view_focused": _view_focused,
+		"refreshes": _refreshes,
+		"capture_changes": _capture_changes,
+		"capture_losses": _capture_losses,
+		"last_change_msec": _last_change_msec,
+		"capture_requests": _capture_requests,
+		"pointer_hidden": _pointer_hidden,
+		"pointer_icon_sets": _pointer_icon_sets,
+		"ui_runs": _ui_runs,
+		"listeners": _listeners_enabled,
+		"raw_relative_events": raw_events,
+		"raw_relative_active": is_raw_relative_active(),
+		"raw_keys": raw_keys,
+		"raw_motion_calls": motion_calls,
+	}
+
+
+## Nome curto de um `KeyEvent.KEYCODE_*` relevante para controles.
+static func android_key_name(key_code: int) -> String:
+	match key_code:
+		4: return "BACK"
+		19: return "DPAD_UP"
+		20: return "DPAD_DOWN"
+		21: return "DPAD_LEFT"
+		22: return "DPAD_RIGHT"
+		23: return "DPAD_CENTER"
+		66: return "ENTER"
+		82: return "MENU"
+		96: return "BUTTON_A"
+		97: return "BUTTON_B"
+		98: return "BUTTON_C"
+		99: return "BUTTON_X"
+		100: return "BUTTON_Y"
+		101: return "BUTTON_Z"
+		102: return "BUTTON_L1"
+		103: return "BUTTON_R1"
+		104: return "BUTTON_L2"
+		105: return "BUTTON_R2"
+		106: return "BUTTON_THUMBL"
+		107: return "BUTTON_THUMBR"
+		108: return "BUTTON_START"
+		109: return "BUTTON_SELECT"
+		110: return "BUTTON_MODE"
+	if key_code >= 188 and key_code <= 203:
+		return "BUTTON_%d" % (key_code - 187)
+	return "?"
+
+
+# --- Implementação real (Android) -------------------------------------------------
+# Os métodos `_native_*` são o único ponto que toca no Java; os testes os sobrescrevem.
+
+func _native_available() -> bool:
+	return _ensure_view() != null
+
+
+func _native_has_capture() -> bool:
+	return _call_bool(_view, "hasPointerCapture")
+
+
+func _native_window_focus() -> bool:
+	return _call_bool(_view, "hasWindowFocus")
+
+
+func _native_view_focused() -> bool:
+	return _call_bool(_view, "isFocused")
+
+
+func _native_request_capture() -> void:
+	if not _run_on_ui_thread(_ui_request_capture):
+		# Sem a thread de interface: o pedido de captura em si não exige a thread de
+		# interface (ViewRootImpl faz uma chamada de binder); o foco exige, então fica de fora.
+		_view.call("requestPointerCapture")
+
+
+func _native_set_pointer_icon(pointer_type: int) -> void:
+	_pending_pointer_type = pointer_type
+	_run_on_ui_thread(_ui_set_pointer_icon)
+
+
+func _native_set_listeners(enabled: bool) -> bool:
+	if _view == null:
+		return false
+	if enabled and (_motion_listener == null or _key_listener == null):
+		# Pré-carrega as classes na thread principal: o cache do JavaClassWrapper não é
+		# protegido contra acesso simultâneo pela thread de interface.
+		JavaClassWrapper.wrap("android.view.MotionEvent")
+		JavaClassWrapper.wrap("android.view.KeyEvent")
+		JavaClassWrapper.wrap("android.view.InputDevice")
+		_motion_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnGenericMotionListener", _on_generic_motion)
+		_key_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnKeyListener", _on_key)
+		if _motion_listener == null or _key_listener == null:
+			_motion_listener = null
+			_key_listener = null
+			Log.warn(_TAG, "Não foi possível criar os ouvintes Java (create_sam_callback).")
+			return false
+	_pending_listeners = enabled
+	return _run_on_ui_thread(_ui_set_listeners)
+
+
+
+func _ensure_view() -> Object:
+	if _view != null:
+		return _view
+	if OS.get_name() != "Android":
+		_lookup_error = "não é Android"
+		return null
+	var now := Time.get_ticks_msec()
+	if _lookup_done and now - _lookup_msec < LOOKUP_RETRY_MSEC:
+		return null
+	_lookup_done = true
+	_lookup_msec = now
+	if not Engine.has_singleton("AndroidRuntime"):
+		_lookup_error = "plugin AndroidRuntime ausente"
+		return null
+	_runtime = Engine.get_singleton("AndroidRuntime")
+	_activity = _as_object(_runtime.call("getActivity"))
+	if _activity == null:
+		_lookup_error = "AndroidRuntime.getActivity() vazio"
+		return null
+	# GodotActivity.getGodot() → Godot.getRenderView() → GodotRenderView.getView().
+	var godot := _as_object(_activity.call("getGodot"))
+	var render_view := _as_object(godot.call("getRenderView")) if godot != null else null
+	var view := _as_object(render_view.call("getView")) if render_view != null else null
+	if view == null:
+		_lookup_error = "view do Godot não encontrada (getGodot/getRenderView)"
+		return null
+	_view = view
+	var java_class := _as_object(_view.call("get_java_class"))
+	_view_class = str(java_class.call("get_java_class_name")) if java_class != null else "?"
+	_lookup_error = ""
+	Log.info(_TAG, "View do Godot encontrada: %s" % _view_class)
+	return _view
+
+
+## Roda na thread de interface do Android (documentação do Godot: AndroidRuntime +
+## `createRunnableFromGodotCallable`). O callable só faz chamadas Java.
+func _run_on_ui_thread(callable: Callable) -> bool:
+	if _activity == null or _runtime == null:
+		return false
+	var runnable := _as_object(_runtime.call("createRunnableFromGodotCallable", callable))
+	if runnable == null:
+		return false
+	_activity.call("runOnUiThread", runnable)
+	return true
+
+
+## (thread de interface) Foco na view do jogo e pedido de captura. A captura só é
+## concedida à janela com foco; os eventos capturados vão para a VIEW com foco.
+func _ui_request_capture() -> void:
+	_ui_runs += 1
+	if _view == null:
+		return
+	_view.call("requestFocus")
+	_view.call("requestPointerCapture")
+
+
+## (thread de interface) `GodotRenderView.setPointerIcon(int)`: sem ícone próprio
+## para o tipo, usa `PointerIcon.getSystemIcon(contexto, tipo)` — TYPE_NULL esconde.
+func _ui_set_pointer_icon() -> void:
+	_ui_runs += 1
+	if _view == null:
+		return
+	_view.call("setPointerIcon", _pending_pointer_type)
+
+
+func _ui_set_listeners() -> void:
+	_ui_runs += 1
+	if _view == null:
+		return
+	if _pending_listeners:
+		_view.call("setOnGenericMotionListener", _motion_listener)
+		_view.call("setOnKeyListener", _key_listener)
+	else:
+		_view.call("setOnGenericMotionListener", null)
+		_view.call("setOnKeyListener", null)
+
+
+## (thread de interface) `View.OnGenericMotionListener.onGenericMotion`. Chamado
+## ANTES de `onGenericMotionEvent` do Godot; devolve sempre `false` para o motor
+## receber o evento normalmente. Precisa devolver um booleano em qualquer caso.
+func _on_generic_motion(_target: Variant, event: Variant) -> bool:
+	if not event is Object:
+		return false
+	var motion := event as Object
+	var source_value: Variant = motion.call("getSource")
+	var action_value: Variant = motion.call("getActionMasked")
+	if not (source_value is int and action_value is int):
+		return false
+	var source := int(source_value)
+	var action := int(action_value)
+	_mutex.lock()
+	_raw_motion_calls += 1
+	_mutex.unlock()
+	if AndroidInputDevices.supports(source, AndroidInputDevices.SOURCE_MOUSE) \
+			and (action == MOTION_ACTION_HOVER_MOVE or action == MOTION_ACTION_MOVE):
+		var dx: Variant = motion.call("getAxisValue", AXIS_RELATIVE_X)
+		var dy: Variant = motion.call("getAxisValue", AXIS_RELATIVE_Y)
+		if (dx is float or dx is int) and (dy is float or dy is int):
+			push_raw_relative(Vector2(float(dx), float(dy)))
+	elif AndroidInputDevices.supports(source, AndroidInputDevices.SOURCE_JOYSTICK):
+		var now := Time.get_ticks_msec()
+		if now - _joystick_log_msec >= JOYSTICK_LOG_MSEC:
+			_joystick_log_msec = now
+			var device_value: Variant = motion.call("getDeviceId")
+			var parts := PackedStringArray()
+			for axis: int in LOGGED_JOYSTICK_AXES:
+				var value: Variant = motion.call("getAxisValue", axis)
+				if (value is float or value is int) and absf(float(value)) >= 0.05:
+					parts.append("%d=%+.2f" % [axis, float(value)])
+			push_raw_log("Android eixos disp=%s %s" % [str(device_value), " ".join(parts) if not parts.is_empty() else "(centro)"])
+	return false
+
+
+## (thread de interface) `View.OnKeyListener.onKey`. Chamado ANTES de `onKeyDown`
+## do Godot; devolve `false` para o motor tratar a tecla como sempre.
+func _on_key(_target: Variant, key_code: Variant, event: Variant) -> bool:
+	if not (key_code is int) or not event is Object:
+		return false
+	var key_event := event as Object
+	var source: Variant = key_event.call("getSource")
+	var device_id: Variant = key_event.call("getDeviceId")
+	var action: Variant = key_event.call("getAction")
+	var repeat: Variant = key_event.call("getRepeatCount")
+	push_raw_key(int(key_code), int(source) if source is int else 0, int(device_id) if device_id is int else -1,
+		int(action) if action is int else -1, int(repeat) if repeat is int else 0)
+	return false
+
+
+static func _as_object(value: Variant) -> Object:
+	return value as Object if value is Object else null
+
+
+static func _call_bool(target: Object, method: String) -> bool:
+	if target == null:
+		return false
+	var value: Variant = target.call(method)
+	return value is bool and bool(value)
