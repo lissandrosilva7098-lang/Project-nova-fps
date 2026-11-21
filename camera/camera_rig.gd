@@ -25,12 +25,15 @@ const _PERSPECTIVE_KEYS := {
 
 ## Fração do campo de visão usada ao mirar (zoom).
 const AIM_FOV_FACTOR := 0.75
+## Folga extra (além do raio da forma do braço) entre o pivô e uma parede ao lado.
+const SIDE_WALL_EXTRA_MARGIN := 0.03
 
 var perspective: Perspective = Perspective.THIRD_PERSON
 var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
 var _pitch_degrees: float = 0.0
+var _side_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 @onready var _pivot: Node3D = %Pivot
 @onready var _view_socket: Node3D = %ViewSocket
@@ -40,6 +43,10 @@ var _pitch_degrees: float = 0.0
 
 func _ready() -> void:
 	_arm.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.CAMERA_BLOCKERS
+	_side_query.collision_mask = _arm.collision_mask
+	var owner_body := get_parent() as CollisionObject3D
+	if owner_body != null:
+		_side_query.exclude = [owner_body.get_rid()]
 	_load_profiles()
 	perspective = _perspective_from_key(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE))
 	GameSettings.setting_changed.connect(_on_setting_changed)
@@ -56,11 +63,42 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var profile := get_active_profile()
 	var weight := 1.0 - exp(-profile.transition_speed * delta)
-	_pivot.position = _pivot.position.lerp(profile.pivot_offset, weight)
+	var target_pivot := profile.pivot_offset
+	target_pivot.x = _limit_side_offset(target_pivot)
+	var wall_limited := not is_equal_approx(target_pivot.x, profile.pivot_offset.x)
+	_pivot.position = _pivot.position.lerp(target_pivot, weight)
+	# Parede chegando: recua na hora (a câmera nunca entra nela); volta suave.
+	if wall_limited and absf(_pivot.position.x) > absf(target_pivot.x):
+		_pivot.position.x = target_pivot.x
 	_view_socket.position = _view_socket.position.lerp(profile.view_socket_offset, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor, weight)
+
+
+## Deslocamento lateral do pivô (ombro) limitado por paredes: um raio do eixo do
+## corpo, na altura do pivô, até o ombro. Com o ombro encostado numa parede o
+## pivô ficaria dentro dela, e o SpringArm (que parte do pivô) começaria preso
+## nela: a câmera iria parar dentro da parede. Folga = raio da forma do braço.
+func _limit_side_offset(offset: Vector3) -> float:
+	if is_zero_approx(offset.x) or not is_inside_tree():
+		return offset.x
+	var side := signf(offset.x)
+	var clearance := _arm_shape_radius() + SIDE_WALL_EXTRA_MARGIN
+	var origin := global_transform * Vector3(0.0, offset.y, 0.0)
+	var reach := global_transform * Vector3(offset.x + side * clearance, offset.y, 0.0)
+	_side_query.from = origin
+	_side_query.to = reach
+	var hit := get_world_3d().direct_space_state.intersect_ray(_side_query)
+	if hit.is_empty():
+		return offset.x
+	var free := maxf(origin.distance_to(hit["position"]) - clearance, 0.0)
+	return side * minf(absf(offset.x), free)
+
+
+func _arm_shape_radius() -> float:
+	var sphere := _arm.shape as SphereShape3D
+	return sphere.radius if sphere != null else 0.0
 
 
 func get_active_profile() -> CameraProfile:
@@ -160,7 +198,7 @@ func _create_fallback_profile(key: Perspective) -> CameraProfile:
 		profile.arm_length = 0.0
 		profile.shows_body = false
 	else:
-		profile.pivot_offset = Vector3(0.45, 1.6, 0.0)
+		profile.pivot_offset = Vector3(0.55, 1.6, 0.0)
 		profile.arm_length = 3.2
 		profile.uses_distance_setting = true
 	return profile

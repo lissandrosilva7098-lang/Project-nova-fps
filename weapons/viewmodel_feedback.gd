@@ -85,7 +85,8 @@ static func reload_weight(progress: float) -> float:
 
 
 func _capture_model() -> void:
-	_model = _weapon.get_model() if _weapon != null else null
+	# Só o modelo da 1ª pessoa: na 3ª pessoa o recuo vem da animação `shoot` do corpo.
+	_model = _weapon.get_view_model() if _weapon != null else null
 	_rest = _model.transform if _model != null else Transform3D.IDENTITY
 
 

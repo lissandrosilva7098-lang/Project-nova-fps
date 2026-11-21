@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_profile")
 perspective_key = &"third_person"
-pivot_offset = Vector3(0.45, 1.6, 0)
+pivot_offset = Vector3(0.55, 1.6, 0)
 arm_length = 3.2
 pitch_min_degrees = -60.0
 pitch_max_degrees = 70.0

@@ -47,6 +47,7 @@ var _respawn_timer: float = 0.0
 @onready var _health: HealthComponent = %Health
 @onready var _locomotion: PlayerLocomotion = %Locomotion
 @onready var _weapon: WeaponController = %Weapon
+var _body_animator: PlayerBodyAnimator = null
 
 
 func _ready() -> void:
@@ -57,6 +58,11 @@ func _ready() -> void:
 	_health.died.connect(_on_health_died)
 	_health.damaged.connect(func(_info: DamageInfo, _applied: float) -> void: _body_mesh.flash(0.55, 0.15))
 	_weapon.setup(self, _rig.get_camera(), _rig.get_view_socket())
+	# Corpo em 3ª pessoa: camadas de animação e a arma presa ao osso `weapon.R`.
+	_body_animator = PlayerBodyAnimator.new()
+	_body_animator.name = "BodyAnimator"
+	add_child(_body_animator)
+	_weapon.set_body_socket(_body_animator.setup(_body_mesh, _weapon, _rig.get_camera()))
 	_weapon.equip_by_id(starting_weapon_id)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
@@ -99,7 +105,7 @@ func _physics_process(delta: float) -> void:
 	# do robô antigo. Sem esse giro, os eixos locais X/Z invertem; os sinais da
 	# inclinação são trocados para o corpo continuar inclinando para o mesmo lado no mundo.
 	_body_mesh.rotation_degrees = Vector3(-_locomotion.lean_degrees.x, 0.0, -_locomotion.lean_degrees.y)
-	_update_body_animation()
+	_update_body_animation(delta)
 	if global_position.y < FALL_LIMIT_Y:
 		respawn()
 
@@ -160,21 +166,16 @@ func _apply_look(delta: float) -> void:
 	_rig.add_pitch(look.y * vertical_sign)
 
 
-## Animação do corpo em terceira pessoa, a partir do estado de locomoção.
-func _update_body_animation() -> void:
-	if not _body_mesh.visible:
-		return
-	match _locomotion.state:
-		PlayerLocomotion.State.WALK:
-			_body_mesh.play(&"run", 0.2, 0.75)
-		PlayerLocomotion.State.SPRINT:
-			_body_mesh.play(&"run", 0.2, 1.15)
-		PlayerLocomotion.State.JUMP:
-			_body_mesh.play(&"jump", 0.1)
-		PlayerLocomotion.State.FALL:
-			_body_mesh.play(&"fall", 0.2)
-		_:
-			_body_mesh.play(&"idle_combat" if _is_aiming else &"idle", 0.25)
+## Animação do corpo em terceira pessoa (locomoção, mira, disparo e recarga):
+## ver `PlayerBodyAnimator`. Roda também em 1ª pessoa (corpo escondido), para a
+## pose já estar certa quando a câmera volta para trás.
+func _update_body_animation(delta: float) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	_body_animator.update(_locomotion, horizontal_speed, _is_aiming, delta)
+
+
+func get_body_animator() -> PlayerBodyAnimator:
+	return _body_animator
 
 
 func _apply_movement(delta: float) -> void:
@@ -199,8 +200,12 @@ func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
 	_update_body_visibility()
 
 
+## O corpo e a arma da mão aparecem juntos; com o corpo escondido, aparece a arma
+## da câmera. A mesma condição decide os dois: nunca as duas armas ao mesmo tempo.
 func _update_body_visibility() -> void:
-	_body_mesh.visible = _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
+	var third_person := _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
+	_body_mesh.visible = third_person
+	_weapon.set_third_person(third_person)
 
 
 func _apply_weapon_input() -> void:

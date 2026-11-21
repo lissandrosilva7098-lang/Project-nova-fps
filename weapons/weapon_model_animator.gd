@@ -53,10 +53,13 @@ var _reloading: bool = false
 var _reload_elapsed: float = 0.0
 var _reload_total: float = 0.0
 var _insert_fraction: float = 0.7
+var _use_body_model: bool = false
 
 
-func bind(weapon: WeaponController) -> void:
+## `body_model` = anima o modelo da mão (3ª pessoa) em vez do da câmera.
+func bind(weapon: WeaponController, body_model: bool = false) -> void:
 	_weapon = weapon
+	_use_body_model = body_model
 	weapon.weapon_equipped.connect(_on_weapon_equipped)
 	weapon.fired.connect(_on_fired)
 	weapon.reload_started.connect(_on_reload_started)
@@ -196,8 +199,18 @@ func _restore_rest() -> void:
 		_core_material.emission_energy_multiplier = _core_rest_energy
 
 
+## Volta a procurar as peças (o modelo foi trocado fora de `weapon_equipped`).
+func refresh_model() -> void:
+	_reloading = false
+	_pulse = 0.0
+	_capture_model()
+	set_process(false)
+
+
 func _capture_model() -> void:
-	_model = _weapon.get_model() if _weapon != null else null
+	_model = null
+	if _weapon != null:
+		_model = _weapon.get_body_model() if _use_body_model else _weapon.get_view_model()
 	_core = null
 	_core_material = null
 	_magazine = null
@@ -228,7 +241,9 @@ func _on_weapon_equipped(definition: WeaponDefinition) -> void:
 
 
 func _on_fired(_definition: WeaponDefinition) -> void:
-	if _core == null:
+	# O modelo escondido (o da outra perspectiva) não pulsa. A recarga anima os
+	# dois, para a troca de câmera no meio dela não mostrar o carregador no lugar errado.
+	if _core == null or not _model.is_visible_in_tree():
 		return
 	_pulse = 1.0
 	_apply_core(1.0)

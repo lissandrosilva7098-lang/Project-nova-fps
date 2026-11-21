@@ -18,6 +18,13 @@ extends Node3D
 ## `SpringBoneSimulator3D` (molas do Godot 4.7) que balança a capa com o
 ## movimento, a gravidade e a inércia, com cápsulas de colisão nas pernas e no
 ## quadril para ela não atravessar o corpo. Custo: 12 juntas e 5 colisões em CPU.
+##
+## Camadas (opcional, `enable_layers()`; o jogador usa, o robô inimigo não): troca o
+## AnimationPlayer por um `AnimationTree` com a locomoção no corpo todo, uma pose de
+## parte superior (ex.: `aim`) misturada por filtro de ossos e as animações de
+## `upper_body_animations` (`shoot`, `reload`) como `AnimationNodeOneShot` filtrados
+## por cima — as pernas continuam com a locomoção. `play()` e
+## `get_current_animation()` continuam valendo para a locomoção.
 
 ## Modelo importado (GLB) com AnimationPlayer.
 @export var model_scene: PackedScene
@@ -65,6 +72,15 @@ var _material_instance: StandardMaterial3D = null
 var _part_materials: Dictionary = {}
 var _flash_material: StandardMaterial3D = null
 var _flash_tween: Tween = null
+## Modo em camadas (`enable_layers`).
+var _tree: AnimationTree = null
+var _base_animation: StringName = &""
+var _upper_pose_weight: float = 0.0
+
+const _LOCOMOTION_NODE := &"locomotion"
+const _LOCOMOTION_SPEED_NODE := &"locomotion_speed"
+const _UPPER_POSE_NODE := &"upper_pose"
+const _UPPER_POSE_ANIMATION_NODE := &"upper_pose_animation"
 
 
 func _ready() -> void:
@@ -232,8 +248,12 @@ func has_animation(animation_name: StringName) -> bool:
 
 
 ## Toca uma animação (com mistura). Não reinicia se ela já estiver tocando.
+## No modo em camadas, troca a animação da locomoção (corpo todo).
 func play(animation_name: StringName, blend_seconds: float = 0.2, speed: float = 1.0) -> void:
 	if not has_animation(animation_name):
+		return
+	if _tree != null:
+		_play_base(animation_name, blend_seconds, speed)
 		return
 	_animation_player.speed_scale = speed
 	if _animation_player.current_animation == String(animation_name) and _animation_player.is_playing():
@@ -241,8 +261,161 @@ func play(animation_name: StringName, blend_seconds: float = 0.2, speed: float =
 	_animation_player.play(animation_name, blend_seconds)
 
 
+## Animação atual (no modo em camadas, a da locomoção).
 func get_current_animation() -> StringName:
+	if _tree != null:
+		return _base_animation
 	return StringName(_animation_player.current_animation) if _animation_player != null else &""
+
+
+# --- Camadas ------------------------------------------------------------------
+
+## Liga o modo em camadas (uma vez; devolve `false` sem modelo/animações).
+##
+## Árvore (`AnimationNodeBlendTree`):
+##   locomoção (`AnimationNodeTransition`, uma entrada por animação que não é de
+##   parte superior) → velocidade (`TimeScale`) → `upper_pose` (`Blend2` filtrado
+##   aos ossos de `UPPER_BODY_BONES`, entrada B = `upper_pose_animation`) → um
+##   `OneShot` filtrado por animação de `upper_body_animations` (na ordem da lista;
+##   a última fica por cima) → saída.
+## Só as entradas com peso entram na mistura: custo de 1–4 animações de 32 ossos
+## por quadro, em CPU.
+func enable_layers(upper_pose_animation: StringName = &"aim") -> bool:
+	if _tree != null:
+		return true
+	if _animation_player == null or not has_animation(upper_pose_animation):
+		return false
+	var blend_tree := AnimationNodeBlendTree.new()
+	var locomotion := AnimationNodeTransition.new()
+	locomotion.xfade_time = 0.2
+	blend_tree.add_node(_LOCOMOTION_NODE, locomotion)
+	var input_index := 0
+	for animation_name: StringName in _animation_player.get_animation_list():
+		if upper_body_animations.has(String(animation_name)):
+			continue
+		var clip := AnimationNodeAnimation.new()
+		clip.animation = animation_name
+		var clip_node := StringName("base_%s" % animation_name)
+		blend_tree.add_node(clip_node, clip)
+		locomotion.add_input(String(animation_name))
+		blend_tree.connect_node(_LOCOMOTION_NODE, input_index, clip_node)
+		input_index += 1
+	blend_tree.add_node(_LOCOMOTION_SPEED_NODE, AnimationNodeTimeScale.new())
+	blend_tree.connect_node(_LOCOMOTION_SPEED_NODE, 0, _LOCOMOTION_NODE)
+	var upper_clip := AnimationNodeAnimation.new()
+	upper_clip.animation = upper_pose_animation
+	blend_tree.add_node(_UPPER_POSE_ANIMATION_NODE, upper_clip)
+	var upper := AnimationNodeBlend2.new()
+	_filter_upper_body(upper, _animation_player.get_animation(upper_pose_animation))
+	blend_tree.add_node(_UPPER_POSE_NODE, upper)
+	blend_tree.connect_node(_UPPER_POSE_NODE, 0, _LOCOMOTION_SPEED_NODE)
+	blend_tree.connect_node(_UPPER_POSE_NODE, 1, _UPPER_POSE_ANIMATION_NODE)
+	var previous := _UPPER_POSE_NODE
+	for upper_name: String in upper_body_animations:
+		if not has_animation(StringName(upper_name)):
+			continue
+		var shot_clip := AnimationNodeAnimation.new()
+		shot_clip.animation = StringName(upper_name)
+		var clip_node := StringName("%s_animation" % upper_name)
+		var speed_node := StringName("%s_speed" % upper_name)
+		blend_tree.add_node(clip_node, shot_clip)
+		blend_tree.add_node(speed_node, AnimationNodeTimeScale.new())
+		blend_tree.connect_node(speed_node, 0, clip_node)
+		var one_shot := AnimationNodeOneShot.new()
+		one_shot.fadein_time = 0.05
+		one_shot.fadeout_time = 0.12
+		_filter_upper_body(one_shot, _animation_player.get_animation(StringName(upper_name)))
+		blend_tree.add_node(StringName(upper_name), one_shot)
+		blend_tree.connect_node(StringName(upper_name), 0, previous)
+		blend_tree.connect_node(StringName(upper_name), 1, speed_node)
+		previous = StringName(upper_name)
+	blend_tree.connect_node(&"output", 0, previous)
+	_animation_player.stop()
+	_animation_player.active = false
+	_tree = AnimationTree.new()
+	_tree.name = "LayeredAnimation"
+	_animation_player.get_parent().add_child(_tree)
+	_tree.root_node = _animation_player.root_node
+	_tree.anim_player = _tree.get_path_to(_animation_player)
+	_tree.tree_root = blend_tree
+	_tree.active = true
+	_base_animation = &""
+	return true
+
+
+func has_layers() -> bool:
+	return _tree != null
+
+
+func get_animation_tree() -> AnimationTree:
+	return _tree
+
+
+## Filtra o nó para só os ossos de parte superior que a animação anima.
+func _filter_upper_body(node: AnimationNode, animation: Animation) -> void:
+	node.filter_enabled = true
+	for track in animation.get_track_count():
+		var path := animation.track_get_path(track)
+		if path.get_subname_count() > 0 and UPPER_BODY_BONES.has(String(path.get_subname(0))):
+			node.set_filter_path(path, true)
+
+
+func _play_base(animation_name: StringName, blend_seconds: float, speed: float) -> void:
+	_tree.set(&"parameters/%s/scale" % _LOCOMOTION_SPEED_NODE, speed)
+	if animation_name == _base_animation:
+		return
+	var locomotion := (_tree.tree_root as AnimationNodeBlendTree).get_node(_LOCOMOTION_NODE) as AnimationNodeTransition
+	locomotion.xfade_time = maxf(blend_seconds, 0.0)
+	_tree.set(&"parameters/%s/transition_request" % _LOCOMOTION_NODE, String(animation_name))
+	_base_animation = animation_name
+
+
+## Peso (0–1) da pose de parte superior (`upper_pose_animation`) por cima da
+## locomoção: só tronco, braços e cabeça; as pernas seguem a locomoção.
+func set_upper_pose_weight(weight: float) -> void:
+	_upper_pose_weight = clampf(weight, 0.0, 1.0)
+	if _tree != null:
+		_tree.set(&"parameters/%s/blend_amount" % _UPPER_POSE_NODE, _upper_pose_weight)
+
+
+func get_upper_pose_weight() -> float:
+	return _upper_pose_weight
+
+
+## Toca uma animação de parte superior (`shoot`, `reload`) uma vez, por cima da
+## locomoção. `duration` > 0 ajusta a velocidade para a animação durar esse
+## tempo. Se já estiver tocando, recomeça. Devolve `false` fora do modo em camadas.
+func play_upper_body(animation_name: StringName, duration: float = 0.0, fade_in: float = 0.05, fade_out: float = 0.12) -> bool:
+	if _tree == null or not upper_body_animations.has(String(animation_name)) or not has_animation(animation_name):
+		return false
+	var length := _animation_player.get_animation(animation_name).length
+	var speed := length / duration if duration > 0.0 else 1.0
+	var one_shot := (_tree.tree_root as AnimationNodeBlendTree).get_node(animation_name) as AnimationNodeOneShot
+	one_shot.fadein_time = fade_in
+	one_shot.fadeout_time = fade_out
+	_tree.set(&"parameters/%s_speed/scale" % animation_name, speed)
+	_tree.set(&"parameters/%s/request" % animation_name, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	return true
+
+
+## Interrompe (com esmaecimento) uma animação de parte superior.
+func stop_upper_body(animation_name: StringName) -> void:
+	if _tree == null or not upper_body_animations.has(String(animation_name)):
+		return
+	_tree.set(&"parameters/%s/request" % animation_name, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+
+func is_upper_body_playing(animation_name: StringName) -> bool:
+	if _tree == null or not upper_body_animations.has(String(animation_name)):
+		return false
+	return bool(_tree.get(&"parameters/%s/active" % animation_name))
+
+
+## Velocidade atual de uma animação de parte superior (1 = normal).
+func get_upper_body_speed(animation_name: StringName) -> float:
+	if _tree == null:
+		return 0.0
+	return float(_tree.get(&"parameters/%s_speed/scale" % animation_name))
 
 
 ## Brilho rápido por cima do material (impacto).
