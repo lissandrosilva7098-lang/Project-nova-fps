@@ -1,0 +1,25 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/protagonist/fabric_normal.png" id="2_fabric_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/protagonist/fabric_orm.png" id="3_fabric_orm"]
+
+[resource]
+resource_name = "protagonist_cape"
+albedo_color = Color(1, 1, 1, 1)
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.0
+roughness = 0.92
+metallic_texture = ExtResource("3_fabric_orm")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("3_fabric_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_fabric_normal")
+normal_scale = 0.6
+ao_enabled = true
+ao_texture = ExtResource("3_fabric_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(4.0, 4.0, 4.0)
+texture_filter = 5
+cull_mode = 2

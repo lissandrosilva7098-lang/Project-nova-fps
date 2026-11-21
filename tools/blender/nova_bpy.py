@@ -270,3 +270,92 @@ def set_pivot(obj, pivot) -> None:
 
 def godot_triangle_count(objs) -> int:
     return sum(triangles(o) for o in objs)
+
+
+# --- Acréscimos da Fase 02.4 (personagem com esqueleto) -----------------------
+# Funções novas, usadas por build_protagonist.py. Nada acima mudou.
+
+def grid_box(name, size, location=(0, 0, 0), rotation=(0, 0, 0), cuts=1):
+    """Caixa subdividida (cortes em todas as arestas), base para placas curvas."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    if cuts > 0:
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+    obj = mesh_object(name, bm)
+    obj.location = location
+    obj.rotation_euler = Euler([math.radians(a) for a in rotation])
+    return obj
+
+
+def deform(obj, fn):
+    """Aplica fn(Vector local) -> Vector a cada vértice (modela curvas, afunilamentos, bojos)."""
+    for v in obj.data.vertices:
+        v.co = Vector(fn(v.co.copy()))
+    obj.data.update()
+    return obj
+
+
+def loft(name, points, radii, sides=8, caps=True, up=(0.0, 1.0, 0.0)):
+    """Tubo ao longo de uma polilinha: um anel elíptico (rx, ry) por ponto.
+
+    Os anéis ficam perpendiculares ao caminho; `up` orienta o eixo ry. Serve para
+    membros com articulação suave (vários anéis perto do joelho/cotovelo), cabos e golas.
+    """
+    pts = [Vector(p) for p in points]
+    bm = bmesh.new()
+    rings = []
+    ref = Vector(up)
+    for i, c in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        u = t.cross(ref)
+        if u.length < 1e-4:
+            u = t.cross(Vector((1.0, 0.0, 0.0)))
+        u.normalize()
+        w = u.cross(t).normalized()
+        rx, ry = radii[i] if isinstance(radii[i], (tuple, list)) else (radii[i], radii[i])
+        ring = []
+        for k in range(sides):
+            a = 2.0 * math.pi * k / sides
+            ring.append(bm.verts.new(c + u * (math.cos(a) * rx) + w * (math.sin(a) * ry)))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+    if caps:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return mesh_object(name, bm)
+
+
+def set_color(obj, rgba, name="Color"):
+    """Cor por vértice (canto de face) para zonas de cor num só material."""
+    mesh = obj.data
+    attr = mesh.color_attributes.get(name) or mesh.color_attributes.new(name=name, type="BYTE_COLOR", domain="CORNER")
+    for item in attr.data:
+        item.color = rgba
+    mesh.color_attributes.active_color = attr
+    return obj
+
+
+def bind(obj, weights):
+    """Pesos fixos por osso para todos os vértices (peça rígida ou mistura constante)."""
+    total = sum(weights.values())
+    indices = list(range(len(obj.data.vertices)))
+    for bone, w in weights.items():
+        group = obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)
+        group.add(indices, w / total, "REPLACE")
+    return obj
+
+
+def export_glb(path: Path, **extra) -> None:
+    """GLB com esqueleto, pele e uma animação por faixa NLA (Y para cima, frente -Z no Godot)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    options = dict(
+        filepath=str(path), export_format="GLB", export_yup=True, export_apply=False,
+        export_skins=True, export_animations=True, export_animation_mode="NLA_TRACKS",
+        export_materials="EXPORT", export_image_format="NONE", export_vertex_color="ACTIVE",
+        export_def_bones=False, export_optimize_animation_size=True)
+    options.update(extra)
+    bpy.ops.export_scene.gltf(**options)
