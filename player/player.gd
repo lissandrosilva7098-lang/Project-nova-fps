@@ -38,6 +38,8 @@ var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_grav
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_dead: bool = false
 var _is_aiming: bool = false
+## No modo "alternar", o estado da mira muda a cada clique (ou gatilho) novo.
+var _aim_toggled: bool = false
 var _respawn_timer: float = 0.0
 
 @onready var _rig: CameraRig = %CameraRig
@@ -80,6 +82,8 @@ func _input(event: InputEvent) -> void:
 		_weapon.set_trigger(true)
 	elif event.is_action_released(InputActions.FIRE):
 		_weapon.set_trigger(false)
+	if event.is_action_pressed(InputActions.AIM) and not event.is_echo() and _is_aim_toggle_mode():
+		_aim_toggled = not _aim_toggled
 
 
 func _physics_process(delta: float) -> void:
@@ -126,6 +130,10 @@ func get_weapon() -> WeaponController:
 
 func is_dead() -> bool:
 	return _is_dead
+
+
+func _is_aim_toggle_mode() -> bool:
+	return GameSettings.get_string(SettingKeys.CONTROLS_AIM_MODE) == "toggle"
 
 
 func is_aiming() -> bool:
@@ -177,13 +185,16 @@ func _apply_weapon_input() -> void:
 	_weapon.set_trigger(Input.is_action_pressed(InputActions.FIRE))
 	if Input.is_action_just_pressed(InputActions.RELOAD):
 		_weapon.request_reload()
-	_is_aiming = Input.is_action_pressed(InputActions.AIM)
+	# Mirar e mexer a câmera são independentes: o estado da mira só depende do botão
+	# (ou do gatilho), nunca do movimento do mouse ou do analógico.
+	_is_aiming = _aim_toggled if _is_aim_toggle_mode() else Input.is_action_pressed(InputActions.AIM)
 	_rig.set_aiming(_is_aiming)
 
 
 func _on_health_died(_info: DamageInfo) -> void:
 	_is_dead = true
 	_is_aiming = false
+	_aim_toggled = false
 	_rig.set_aiming(false)
 	_weapon.set_trigger(false)
 	_weapon.cancel_reload()

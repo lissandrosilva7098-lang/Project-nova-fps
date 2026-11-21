@@ -36,6 +36,7 @@ SceneManager="*res://core/scenes/scene_manager.gd"
 GameManager="*res://core/game/game_manager.gd"
 LoadingScreen="*res://ui/loading/loading_screen.tscn"
 PerformanceOverlay="*res://ui/debug/performance_overlay.tscn"
+InputDiagnostics="*res://ui/debug/input_diagnostics.tscn"
 
 [display]
 

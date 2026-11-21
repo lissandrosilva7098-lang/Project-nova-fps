@@ -100,6 +100,18 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Zona morta dos analógicos (controle)", 0.2, 0.05, 0.5, 0.05, true))
 	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_VIBRATION,
 		"Vibração do controle", true))
+	specs.append(SettingSpec.create_option(SettingKeys.CONTROLS_AIM_MODE,
+		"Mira", "hold", [
+			{"value": "hold", "label": "Segurar o botão"},
+			{"value": "toggle", "label": "Alternar (toque liga, toque desliga)"},
+		]))
+	specs.append(SettingSpec.create_option(SettingKeys.CONTROLS_GAMEPAD_LAYOUT,
+		"Layout do controle", "auto", [
+			{"value": "auto", "label": "Automático (padrão Android)"},
+			{"value": "swapped_triggers", "label": "Gatilhos trocados (LT/RT invertidos)"},
+			{"value": "dinput_ps", "label": "DInput estilo PlayStation"},
+			{"value": "dinput_triggers_z", "label": "DInput com gatilhos em Z/RZ"},
+		]))
 	specs.append(SettingSpec.create_option(SettingKeys.CONTROLS_TOUCH_MODE,
 		"Controles na tela", "auto", [
 			{"value": "auto", "label": "Automático"},
@@ -125,6 +137,8 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 	# --- Depuração ---
 	specs.append(SettingSpec.create_bool(SettingKeys.DEBUG_PERFORMANCE_OVERLAY,
 		"Painel de desempenho", OS.is_debug_build()))
+	specs.append(SettingSpec.create_bool(SettingKeys.DEBUG_INPUT_DIAGNOSTICS,
+		"Diagnóstico de entrada (controle, mouse, toque)", false))
 
 	return specs
 

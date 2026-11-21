@@ -35,6 +35,8 @@ const CONTROLS_GAMEPAD_SENSITIVITY := &"controls/gamepad_look_sensitivity"
 const CONTROLS_INVERT_Y := &"controls/invert_y"
 const CONTROLS_GAMEPAD_DEADZONE := &"controls/gamepad_deadzone"
 const CONTROLS_VIBRATION := &"controls/vibration"
+const CONTROLS_AIM_MODE := &"controls/aim_mode"
+const CONTROLS_GAMEPAD_LAYOUT := &"controls/gamepad_layout"
 const CONTROLS_TOUCH_MODE := &"controls/touch_controls_mode"
 const CONTROLS_TOUCH_OPACITY := &"controls/touch_controls_opacity"
 const CONTROLS_TOUCH_SCALE := &"controls/touch_controls_scale"
@@ -46,3 +48,4 @@ const CAMERA_TP_DISTANCE := &"camera/third_person_distance"
 
 # --- Depuração ---
 const DEBUG_PERFORMANCE_OVERLAY := &"debug/performance_overlay"
+const DEBUG_INPUT_DIAGNOSTICS := &"debug/input_diagnostics"

@@ -60,7 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			request_back()
+			if not InputService.should_ignore_back_request():
+				request_back()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			quit_game()
 		NOTIFICATION_APPLICATION_PAUSED:

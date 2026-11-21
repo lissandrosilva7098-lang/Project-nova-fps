@@ -72,8 +72,9 @@ static func register_defaults() -> void:
 	_bind(TOGGLE_CAMERA, [_key(KEY_V), _joy_button(JOY_BUTTON_RIGHT_STICK)])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
-	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT), _joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
-	_bind(AIM, [_mouse_button(MOUSE_BUTTON_RIGHT), _joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
+	# RB e LB são reservas: se o gatilho analógico do controle não chegar, ainda dá para jogar.
+	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT), _joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)])
+	_bind(AIM, [_mouse_button(MOUSE_BUTTON_RIGHT), _joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), _joy_button(JOY_BUTTON_LEFT_SHOULDER)])
 	_bind(RELOAD, [_key(KEY_R), _joy_button(JOY_BUTTON_X)])
 	_bind(INTERACT, [_key(KEY_E), _joy_button(JOY_BUTTON_Y)])
 	_bind(OPTIONS, [_key(KEY_F1), _joy_button(JOY_BUTTON_BACK)])

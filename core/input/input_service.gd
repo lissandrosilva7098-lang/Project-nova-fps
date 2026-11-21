@@ -36,6 +36,11 @@ const GAMEPAD_DEGREES_PER_SECOND := 170.0
 
 const _JOYPAD_AXIS_THRESHOLD := 0.5
 const _TAG := "InputService"
+## Intervalo entre tentativas de capturar o cursor enquanto o motor ainda não confirmou.
+const CAPTURE_RETRY_SECONDS := 0.4
+## Depois de um clique direito (que o Android transforma também em "voltar"), um
+## pedido de voltar nesse intervalo é ignorado durante o jogo com mouse.
+const BACK_AFTER_MOUSE_BUTTON_MSEC := 700
 ## Teclas de sistema do Android (voltar, volume...) que não indicam que o
 ## jogador passou a usar o teclado.
 const _SYSTEM_KEYS: Array[Key] = [
@@ -51,6 +56,24 @@ var _is_gameplay_active: bool = false
 var _has_window_focus: bool = true
 var _connected_gamepads: Array[int] = []
 var _active_gamepad: int = -1
+
+# --- Captura do cursor (diagnóstico incluído) ---
+var _mouse_backend: MouseModeBackend = MouseModeBackend.new()
+var _capture_wanted: bool = false
+var _capture_attempts: int = 0
+var _capture_timer: float = 0.0
+var _capture_last_attempt_msec: int = -100000
+# --- Botões do mouse físico ---
+var _mouse_buttons_down: Dictionary = {}
+var _last_mouse_button_msec: int = -100000
+var _ignored_back_requests: int = 0
+# --- Verificação de que a captura é real ---
+const _REASSERT_STREAK := 6
+const _REASSERT_MIN_MSEC := 1000
+const _REASSERT_MAX_PER_EPISODE := 5
+var _last_motion_position: Vector2 = Vector2(-1.0, -1.0)
+var _absolute_motion_streak: int = 0
+var _reasserts: int = 0
 
 
 func _enter_tree() -> void:
@@ -87,8 +110,23 @@ func _notification(what: int) -> void:
 			_set_window_focus(true)
 
 
+func _process(delta: float) -> void:
+	# O Android pode ignorar o pedido de captura (por exemplo, se o último toque veio
+	# da tela) e não avisa: enquanto o jogo quer o cursor capturado e o motor não
+	# confirma, tenta de novo.
+	if _capture_wanted and _mouse_backend.get_mode() != Input.MOUSE_MODE_CAPTURED:
+		_capture_timer += delta
+		if _capture_timer >= CAPTURE_RETRY_SECONDS:
+			_capture_timer = 0.0
+			_attempt_capture()
+	else:
+		_capture_timer = 0.0
+
+
 func _input(event: InputEvent) -> void:
 	_detect_scheme(event)
+	_track_mouse_buttons(event)
+	_verify_capture(event)
 	if event is InputEventMouseMotion and is_mouse_look_active():
 		var motion := event as InputEventMouseMotion
 		# O toque emulado como mouse nunca gira a câmera: o toque tem a própria área de olhar.
@@ -219,9 +257,112 @@ func is_mouse_look_active() -> bool:
 
 
 func _refresh_mouse_capture() -> void:
-	var wanted_mode := Input.MOUSE_MODE_CAPTURED if is_mouse_look_active() else Input.MOUSE_MODE_VISIBLE
-	if Input.mouse_mode != wanted_mode:
-		Input.mouse_mode = wanted_mode
+	var was_wanted := _capture_wanted
+	_capture_wanted = is_mouse_look_active()
+	if _capture_wanted and not was_wanted:
+		_reasserts = 0
+		_absolute_motion_streak = 0
+	if not _capture_wanted:
+		_capture_timer = 0.0
+		if _mouse_backend.get_mode() != Input.MOUSE_MODE_VISIBLE:
+			_mouse_backend.set_mode(Input.MOUSE_MODE_VISIBLE)
+		return
+	if _mouse_backend.get_mode() != Input.MOUSE_MODE_CAPTURED:
+		_attempt_capture()
+
+
+## Pede a captura do cursor. No Android o pedido é ignorado se for igual ao último
+## já feito; passar por "visível" antes garante um pedido novo. Isso libera a
+## captura por um instante (e o motor solta os botões do mouse nesse momento),
+## então nunca se faz com um botão do mouse pressionado.
+func _attempt_capture() -> void:
+	if not _mouse_buttons_down.is_empty():
+		return
+	_capture_attempts += 1
+	_capture_last_attempt_msec = Time.get_ticks_msec()
+	_mouse_backend.set_mode(Input.MOUSE_MODE_VISIBLE)
+	_mouse_backend.set_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## Troca a ponte do modo do mouse (testes).
+func set_mouse_backend(backend: MouseModeBackend) -> void:
+	_mouse_backend = backend if backend != null else MouseModeBackend.new()
+	_refresh_mouse_capture()
+
+
+## Estado da captura para o diagnóstico: quer capturar, o motor confirma, tentativas.
+func get_capture_info() -> Dictionary:
+	return {
+		"wanted": _capture_wanted,
+		"confirmed": _mouse_backend.get_mode() == Input.MOUSE_MODE_CAPTURED,
+		"mode": int(_mouse_backend.get_mode()),
+		"attempts": _capture_attempts,
+		"reasserts": _reasserts,
+	}
+
+
+## Com o cursor realmente capturado, a posição dos eventos de mouse fica parada e só o
+## movimento relativo muda. Se o motor diz "capturado" mas a posição continua
+## andando, o Android não concedeu a captura: pede de novo (poucas vezes).
+func _verify_capture(event: InputEvent) -> void:
+	if not event is InputEventMouseMotion or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var motion := event as InputEventMouseMotion
+	if not _capture_wanted:
+		_absolute_motion_streak = 0
+		_last_motion_position = motion.position
+		return
+	if _mouse_backend.get_mode() != Input.MOUSE_MODE_CAPTURED:
+		# Ainda não capturado: um movimento real do mouse é boa hora de tentar de novo.
+		if Time.get_ticks_msec() - _capture_last_attempt_msec > 150:
+			_attempt_capture()
+		return
+	if motion.position != _last_motion_position and not motion.relative.is_zero_approx():
+		_absolute_motion_streak += 1
+	else:
+		_absolute_motion_streak = 0
+	_last_motion_position = motion.position
+	if _absolute_motion_streak >= _REASSERT_STREAK and _reasserts < _REASSERT_MAX_PER_EPISODE \
+			and Time.get_ticks_msec() - _capture_last_attempt_msec > _REASSERT_MIN_MSEC:
+		_absolute_motion_streak = 0
+		_reasserts += 1
+		_attempt_capture()
+
+
+func _track_mouse_buttons(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var button := event as InputEventMouseButton
+	# A roda do mouse chega como "botão" com pressionar e soltar no mesmo instante.
+	if button.button_index >= MOUSE_BUTTON_WHEEL_UP and button.button_index <= MOUSE_BUTTON_WHEEL_RIGHT:
+		return
+	_last_mouse_button_msec = Time.get_ticks_msec()
+	if button.pressed:
+		_mouse_buttons_down[button.button_index] = true
+	else:
+		_mouse_buttons_down.erase(button.button_index)
+
+
+## Verdadeiro se o pedido de "voltar" do Android deve ser ignorado agora. No Android,
+## o clique direito do mouse também gera a tecla "voltar"; jogando com teclado e
+## mouse isso não pode pausar o jogo (a pausa é Esc ou P).
+func should_ignore_back_request() -> bool:
+	if current_scheme != Scheme.KEYBOARD_MOUSE or not _is_gameplay_active:
+		return false
+	var recent := Time.get_ticks_msec() - _last_mouse_button_msec <= BACK_AFTER_MOUSE_BUTTON_MSEC
+	if recent or not _mouse_buttons_down.is_empty():
+		_ignored_back_requests += 1
+		return true
+	return false
+
+
+func get_ignored_back_requests() -> int:
+	return _ignored_back_requests
+
+
+## Botões do mouse físico pressionados agora (índices de `MouseButton`).
+func get_mouse_buttons_down() -> Array:
+	return _mouse_buttons_down.keys()
 
 
 func _set_window_focus(has_focus: bool) -> void:
@@ -236,6 +377,7 @@ func _set_window_focus(has_focus: bool) -> void:
 
 ## Solta todas as ações de gameplay (nenhuma pode ficar "presa").
 func release_gameplay_actions() -> void:
+	_mouse_buttons_down.clear()
 	for action: StringName in InputActions.GAMEPLAY_ACTIONS:
 		Input.action_release(action)
 
@@ -313,7 +455,9 @@ func _register_gamepad(device: int) -> void:
 	_connected_gamepads.append(device)
 	if _active_gamepad < 0:
 		_active_gamepad = device
-	Log.info(_TAG, "Controle conectado: #%d '%s'" % [device, Input.get_joy_name(device)])
+	Log.info(_TAG, "Controle conectado: #%d '%s' (conhecido: %s, guid %s)" % [
+		device, Input.get_joy_name(device), str(Input.is_joy_known(device)), Input.get_joy_guid(device)])
+	GamepadMapping.apply_to_device(device, GameSettings.get_string(SettingKeys.CONTROLS_GAMEPAD_LAYOUT))
 	gamepad_connected.emit(device, Input.get_joy_name(device))
 
 
@@ -344,10 +488,13 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		_unregister_gamepad(device)
 
 
-func _on_setting_changed(key: StringName, _value: Variant) -> void:
+func _on_setting_changed(key: StringName, value: Variant) -> void:
 	if key == SettingKeys.CONTROLS_TOUCH_MODE:
 		_refresh_touch_controls_visibility()
 		_refresh_mouse_capture()
+	elif key == SettingKeys.CONTROLS_GAMEPAD_LAYOUT:
+		for device: int in _connected_gamepads:
+			GamepadMapping.apply_to_device(device, str(value), true)
 	elif key == SettingKeys.CONTROLS_GAMEPAD_DEADZONE:
 		InputActions.apply_deadzone(GameSettings.get_float(SettingKeys.CONTROLS_GAMEPAD_DEADZONE))
 
