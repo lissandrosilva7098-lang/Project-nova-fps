@@ -9,7 +9,7 @@ Documentação central, em `docs/EQUIPE/`: `ESTADO_DO_PROJETO.md` (estado vivo),
 
 ## Regras permanentes
 - Idioma: português do Brasil (código, comentários, commits, relatórios).
-- Branch de trabalho: a indicada na sessão (hoje `ccr-8c2eba1e-5sc3c5`); não criar outras sem pedido. Commits coerentes por etapa; PR só se o dono pedir.
+- Branch de trabalho: a indicada na sessão (Fase 02.4: `claude/nova-fase-02-4-540dd9`; antes `ccr-8c2eba1e-5sc3c5`); não criar outras sem pedido. Os workflows do CI só rodam nos branches listados em `on.push.branches`: ao trocar de branch, acrescente-o lá. Commits coerentes por etapa; PR só se o dono pedir.
 - Não refazer nem descartar trabalho existente; preservar arquitetura (`docs/ARQUITETURA.md`, `docs/DECISOES_TECNICAS.md`, `docs/CONVENCOES.md`).
 - Aprovação do dono antes de: mudança arquitetural, excluir sistemas, ações destrutivas/irreversíveis, serviços pagos, credenciais pessoais, alterar outros repositórios.
 - Assets: só gratuitos com licença verificada, registrados em `ASSET_CREDITS.md` (ver `docs/DIRETRIZES_PERMANENTES.md`); sem cópia de obras protegidas.
@@ -21,6 +21,7 @@ Documentação central, em `docs/EQUIPE/`: `ESTADO_DO_PROJETO.md` (estado vivo),
 - Godot local: `/tmp/claude-0/tools/Godot_v4.7-stable_linux.x86_64` (verifique; pode precisar baixar o 4.7-stable oficial com checksum)
 - Importar: `godot --headless --path . --import`
 - Testes: `xvfb-run -a godot --headless --path . --script res://tests/test_runner.gd [-- --only=nome]` (minutos; use segundo plano)
-- Capturas reais: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile --resolution 1280x720 --script res://tools/capture_arena.gd -- <pasta>`
+- Capturas reais (exigem `mesa-vulkan-drivers`; sem ele o Godot cai em silêncio para OpenGL — confira "Forward Mobile" no log): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile --resolution 1280x720 --script res://tools/capture_arena.gd -- <pasta>`
 - Blender headless: pacote `bpy` 5.2.4 em venv (`/tmp/claude-0/tools/blenv`, recriável com `pip install bpy==5.2.4`); ver `docs/PIPELINE_3D.md`.
+- Worktrees dos agentes ficam em `.claude/worktrees/` (ignorado pelo git); o coordenador integra por `cherry-pick` e remove o worktree.
 - CI: workflows `godot-validate.yml` e `android-debug.yml` (APK, ZIPs) rodam a cada push no branch.
