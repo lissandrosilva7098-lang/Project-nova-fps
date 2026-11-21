@@ -198,3 +198,75 @@ def godot_position(blender_location) -> tuple:
     """Posição do Blender (Z para cima, frente +Y) convertida para o Godot (Y para cima, frente -Z)."""
     x, y, z = blender_location
     return (round(x, 5), round(z, 5), round(-y, 5))
+
+
+# --- Acréscimos da Fase 02.4 (Vórtice Nêmesis) -------------------------------------
+
+
+def cone(name, radius1, radius2, depth, location=(0, 0, 0), rotation=(0, 0, 0), sides=12, bevel=0.0, segments=2):
+    """Tronco de cone (raio1 embaixo, raio2 em cima, eixo Z local): bocais, anéis afunilados."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=sides, radius1=radius1, radius2=radius2, depth=depth)
+    obj = mesh_object(name, bm)
+    obj.location = location
+    obj.rotation_euler = Euler([math.radians(a) for a in rotation])
+    if bevel > 0.0:
+        add_bevel(obj, bevel, segments)
+    return obj
+
+
+def ellipsoid(name, radii, location=(0, 0, 0), rotation=(0, 0, 0), u_segments=12, v_segments=8):
+    """Esfera achatada/alongada (núcleos de energia)."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=u_segments, v_segments=v_segments, radius=1.0)
+    bmesh.ops.scale(bm, vec=Vector(radii), verts=bm.verts)
+    obj = mesh_object(name, bm)
+    obj.location = location
+    obj.rotation_euler = Euler([math.radians(a) for a in rotation])
+    return obj
+
+
+def ring(name, radius, tube, location=(0, 0, 0), rotation=(0, 0, 0), sides=16, tube_sides=6, arc=360.0, arc_start=0.0):
+    """Toro (eixo Z local). Com `arc` < 360 vira um arco aberto, com as pontas fechadas."""
+    bm = bmesh.new()
+    closed = arc >= 359.9
+    steps = sides if closed else max(2, int(round(sides * arc / 360.0)))
+    columns = []
+    for i in range(steps + (0 if closed else 1)):
+        a = math.radians(arc_start + arc * i / steps)
+        center = Vector((math.cos(a) * radius, math.sin(a) * radius, 0.0))
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        col = []
+        for j in range(tube_sides):
+            b = 2.0 * math.pi * j / tube_sides
+            col.append(bm.verts.new(center + out * (math.cos(b) * tube) + Vector((0, 0, math.sin(b) * tube))))
+        columns.append(col)
+    count = len(columns) if closed else len(columns) - 1
+    for i in range(count):
+        a, b = columns[i], columns[(i + 1) % len(columns)]
+        for j in range(tube_sides):
+            k = (j + 1) % tube_sides
+            bm.faces.new((a[j], b[j], b[k], a[k]))
+    if not closed:
+        bm.faces.new(list(reversed(columns[0])))
+        bm.faces.new(columns[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = mesh_object(name, bm)
+    obj.location = location
+    obj.rotation_euler = Euler([math.radians(a) for a in rotation])
+    return obj
+
+
+def set_pivot(obj, pivot) -> None:
+    """Move a malha para que `pivot` (coordenada do Blender) vire a origem local.
+
+    Peças animadas pelo jogo (núcleo que pulsa, carregador que sai) precisam do pivô
+    no próprio centro; a posição vai para o nó da cena (ver godot_position)."""
+    offset = Vector(pivot)
+    for v in obj.data.vertices:
+        v.co -= offset
+    obj.data.update()
+
+
+def godot_triangle_count(objs) -> int:
+    return sum(triangles(o) for o in objs)
