@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 		pitch += curve * RELOAD_PITCH_DEGREES
 		roll = curve * RELOAD_ROLL_DEGREES
 	_model.position = _rest.origin + Vector3(0.0, -drop, _kick * KICK_BACK_METERS)
-	_model.rotation_degrees = _rest.basis.get_euler() * (180.0 / PI) + Vector3(pitch, 0.0, roll)
+	_model.rotation_degrees = _rest.basis.orthonormalized().get_euler() * (180.0 / PI) + Vector3(pitch, 0.0, roll)
 	if not _reloading and _kick < _SETTLE_EPSILON:
 		_kick = 0.0
 		_model.transform = _rest

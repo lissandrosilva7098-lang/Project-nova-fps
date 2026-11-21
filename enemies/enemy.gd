@@ -47,6 +47,9 @@ var _sight_timer: float = 0.0
 var _has_line_of_sight: bool = false
 var _attack_elapsed: float = 0.0
 var _attack_struck: bool = false
+## Peso da cor da definição sobre o branco ao tingir a textura do corpo.
+const BODY_TINT_WEIGHT := 0.4
+
 var _body_material: StandardMaterial3D = null
 var _eye_material: StandardMaterial3D = null
 var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
@@ -97,7 +100,8 @@ func apply_definition(new_definition: EnemyDefinition) -> void:
 	_health.setup(definition.max_health)
 	if _body_material == null:
 		_build_materials()
-	_body_material.albedo_color = definition.body_color
+	# O modelo é texturizado: a cor da definição vira um tom que multiplica a textura.
+	_body_material.albedo_color = Color.WHITE.lerp(definition.body_color, BODY_TINT_WEIGHT)
 	_body_material.emission = definition.body_color.lightened(0.6)
 	_eye_material.albedo_color = definition.eye_color
 	_eye_material.emission = definition.eye_color
@@ -298,11 +302,18 @@ func _flash_hit() -> void:
 
 
 func _build_materials() -> void:
-	_body_material = StandardMaterial3D.new()
-	_body_material.roughness = 0.6
+	# Cada inimigo tem a própria cópia, para brilhar ao ser atingido sem afetar os outros.
+	_body_material = _duplicate_material(_body_mesh)
 	_body_material.emission_enabled = true
 	_body_material.emission_energy_multiplier = 0.0
 	_body_mesh.material_override = _body_material
-	_eye_material = StandardMaterial3D.new()
+	_eye_material = _duplicate_material(_eye_mesh)
 	_eye_material.emission_enabled = true
 	_eye_mesh.material_override = _eye_material
+
+
+func _duplicate_material(mesh_instance: MeshInstance3D) -> StandardMaterial3D:
+	var source := mesh_instance.get_active_material(0) as StandardMaterial3D
+	if source == null:
+		return StandardMaterial3D.new()
+	return source.duplicate() as StandardMaterial3D

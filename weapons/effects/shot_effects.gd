@@ -15,6 +15,12 @@ const TRACER_THICKNESS := 0.025
 const IMPACT_RADIUS := 0.09
 const MIN_TRACER_LENGTH := 0.05
 const TARGET_IMPACT_COLOR := Color(1.0, 0.62, 0.25, 1.0)
+## Faíscas de impacto: pool de emissores de uma vez só (nenhuma alocação por tiro).
+const SPARK_POOL_SIZE := 6
+const SPARK_COUNT_WORLD := 10
+const SPARK_COUNT_TARGET := 16
+const SPARK_LIFETIME_SECONDS := 0.38
+const SPARK_BRIGHTNESS := 2.6
 
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_time_left: Array[float] = []
@@ -22,6 +28,8 @@ var _impacts: Array[MeshInstance3D] = []
 var _impact_time_left: Array[float] = []
 var _next_tracer: int = 0
 var _next_impact: int = 0
+var _sparks: Array[CPUParticles3D] = []
+var _next_spark: int = 0
 var _flash: Node3D = null
 var _flash_time_left: float = 0.0
 
@@ -38,6 +46,9 @@ func _ready() -> void:
 		var impact := _make_unshaded_mesh(_make_impact_mesh())
 		_impacts.append(impact)
 		_impact_time_left.append(0.0)
+	var spark_mesh := _make_spark_mesh()
+	for _i in SPARK_POOL_SIZE:
+		_sparks.append(_make_spark_emitter(spark_mesh))
 
 
 func _process(delta: float) -> void:
@@ -90,6 +101,26 @@ func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_colo
 	set_process(true)
 	_impact_time_left[_next_impact] = IMPACT_LIFETIME_SECONDS
 	_next_impact = (_next_impact + 1) % _impacts.size()
+	_burst_sparks(point + normal * 0.04, normal, hit_a_target, TARGET_IMPACT_COLOR if hit_a_target else world_color)
+
+
+## Faíscas que saltam da superfície atingida (mais numerosas em alvos).
+func _burst_sparks(point: Vector3, normal: Vector3, hit_a_target: bool, color: Color) -> void:
+	if _sparks.is_empty():
+		return
+	var emitter := _sparks[_next_spark]
+	_next_spark = (_next_spark + 1) % _sparks.size()
+	emitter.amount = SPARK_COUNT_TARGET if hit_a_target else SPARK_COUNT_WORLD
+	emitter.global_position = point
+	emitter.direction = normal if normal.length_squared() > 0.001 else Vector3.UP
+	emitter.color = Color(color.r * SPARK_BRIGHTNESS, color.g * SPARK_BRIGHTNESS, color.b * SPARK_BRIGHTNESS, 1.0)
+	emitter.restart()
+	emitter.emitting = true
+
+
+## Quantas faíscas foram emitidas recentemente (para testes).
+func get_spark_emitters() -> Array[CPUParticles3D]:
+	return _sparks
 
 
 ## Acende por um instante o clarão do cano (nó do modelo da arma).
@@ -141,3 +172,34 @@ func _make_unshaded_mesh(mesh: Mesh) -> MeshInstance3D:
 	instance.visible = false
 	add_child(instance)
 	return instance
+
+
+func _make_spark_mesh() -> Mesh:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.022, 0.022, 0.07)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	mesh.material = material
+	return mesh
+
+
+func _make_spark_emitter(mesh: Mesh) -> CPUParticles3D:
+	var emitter := CPUParticles3D.new()
+	emitter.mesh = mesh
+	emitter.emitting = false
+	emitter.one_shot = true
+	emitter.amount = SPARK_COUNT_WORLD
+	emitter.lifetime = SPARK_LIFETIME_SECONDS
+	emitter.explosiveness = 1.0
+	emitter.local_coords = false
+	emitter.direction = Vector3.UP
+	emitter.spread = 55.0
+	emitter.initial_velocity_min = 1.6
+	emitter.initial_velocity_max = 4.2
+	emitter.gravity = Vector3(0.0, -7.0, 0.0)
+	emitter.scale_amount_min = 0.6
+	emitter.scale_amount_max = 1.3
+	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(emitter)
+	return emitter

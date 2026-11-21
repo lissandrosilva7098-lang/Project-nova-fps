@@ -1,18 +1,15 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://enemies/enemy.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://combat/health_component.gd" id="2_health"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/stalker_body.obj" id="3_body"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/stalker_eye.obj" id="4_eye"]
+[ext_resource type="Material" path="res://assets/materials/nova_metal.tres" id="5_metal"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_red.tres" id="6_glow"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.45
 height = 1.8
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
-radius = 0.45
-height = 1.8
-
-[sub_resource type="BoxMesh" id="BoxMesh_eye"]
-size = Vector3(0.55, 0.12, 0.12)
 
 [node name="Enemy" type="CharacterBody3D"]
 collision_layer = 4
@@ -25,13 +22,14 @@ shape = SubResource("CapsuleShape3D_body")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_body")
+mesh = ExtResource("3_body")
+material_override = ExtResource("5_metal")
 
 [node name="EyeMesh" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -0.38)
-mesh = SubResource("BoxMesh_eye")
+transform = Transform3D(0.55, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, -0.31)
+mesh = ExtResource("4_eye")
+material_override = ExtResource("6_glow")
 
 [node name="Health" type="Node" parent="."]
 unique_name_in_owner = true

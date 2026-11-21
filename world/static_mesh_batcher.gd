@@ -84,11 +84,8 @@ func _is_batchable(instance: MeshInstance3D) -> bool:
 		return false
 	if not instance.visible or instance.is_in_group(GROUP_NO_BATCH):
 		return false
-	if instance.material_override != null:
-		return false
-	if instance.get_surface_override_material(0) != null:
-		return false
-	return true
+	# O material efetivo (da malha, da superfície ou `material_override`) é o que agrupa.
+	return instance.get_active_material(0) != null
 
 
 func _build_batch(group: Dictionary) -> MeshInstance3D:

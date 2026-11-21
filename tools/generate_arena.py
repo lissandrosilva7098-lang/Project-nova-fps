@@ -21,6 +21,8 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import generate_visuals  # noqa: E402  (malhas chanfradas e materiais PBR originais)
 
 CYAN = (0.208, 0.839, 1.0)
 VIOLET = (0.62, 0.36, 1.0)
@@ -100,10 +102,20 @@ class SceneBuilder:
         self._shape_ids: dict[tuple, str] = {}
         self._mesh_ids: dict[tuple, str] = {}
         self._counter = 0
+        self.ext_ids: set[str] = set()
+        self._obj_ids: dict[tuple, str] = {}
 
     def add_ext(self, ext_id: str, kind: str, path: str) -> str:
         self.ext.append((ext_id, kind, path))
+        self.ext_ids.add(ext_id)
         return ext_id
+
+    def chamfer_mesh(self, size) -> str:
+        key = tuple(size)
+        if key not in self._obj_ids:
+            path = generate_visuals.write_chamfer_obj(size)
+            self._obj_ids[key] = self.add_ext(f"obj_{len(self._obj_ids) + 1}", "ArrayMesh", path)
+        return self._obj_ids[key]
 
     def _next(self, prefix: str) -> str:
         self._counter += 1
@@ -126,7 +138,8 @@ class SceneBuilder:
         if key not in self._mesh_ids:
             mid = self._next("mesh")
             self._mesh_ids[key] = mid
-            self.subs.append(f'[sub_resource type="BoxMesh" id="{mid}"]\nmaterial = SubResource("{material}")\nsize = Vector3({size[0]:g}, {size[1]:g}, {size[2]:g})\n')
+            ref = f'ExtResource("{material}")' if material in self.ext_ids else f'SubResource("{material}")'
+            self.subs.append(f'[sub_resource type="BoxMesh" id="{mid}"]\nmaterial = {ref}\nsize = Vector3({size[0]:g}, {size[1]:g}, {size[2]:g})\n')
         return self._mesh_ids[key]
 
     @staticmethod
@@ -153,6 +166,20 @@ class SceneBuilder:
             f'transform = {xf}\ncollision_layer = {WORLD_LAYER}\ncollision_mask = 0\n')
         self.nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{parent}/{name}"]\nshape = SubResource("{shape}")\n')
         self.nodes.append(f'[node name="Mesh" type="MeshInstance3D" parent="{parent}/{name}"]\nmesh = SubResource("{mesh}")\n')
+
+    def static_chamfer(self, name: str, parent: str, center, size, material: str,
+                       rot_y_deg: float = 0.0) -> None:
+        """Corpo estático com colisão em caixa e malha chanfrada (visual 'hard-surface')."""
+        shape = self.box_shape(size)
+        mesh = self.chamfer_mesh(size)
+        xf = self.transform(center, 0.0, rot_y_deg)
+        self.nodes.append(
+            f'[node name="{name}" type="StaticBody3D" parent="{parent}"]\n'
+            f'transform = {xf}\ncollision_layer = {WORLD_LAYER}\ncollision_mask = 0\n')
+        self.nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{parent}/{name}"]\nshape = SubResource("{shape}")\n')
+        self.nodes.append(
+            f'[node name="Mesh" type="MeshInstance3D" parent="{parent}/{name}"]\n'
+            f'mesh = ExtResource("{mesh}")\nmaterial_override = ExtResource("{material}")\n')
 
     def visual_box(self, name: str, parent: str, center, size, material: str) -> None:
         mesh = self.box_mesh(size, material)
@@ -188,9 +215,11 @@ def build_scene() -> str:
     b.add_ext("3_spawn", "Script", "res://world/spawn/spawn_point.gd")
     b.add_ext("4_player", "PackedScene", "res://player/player.tscn")
     b.add_ext("5_hud", "PackedScene", "res://ui/hud/game_hud.tscn")
-    b.add_ext("6_floor", "Texture2D", "res://assets/textures/nova_floor_grid.png")
-    b.add_ext("7_floor_emit", "Texture2D", "res://assets/textures/nova_floor_grid_emit.png")
-    b.add_ext("8_panel", "Texture2D", "res://assets/textures/nova_panel.png")
+    b.add_ext("mat_floor", "Material", "res://assets/materials/nova_floor.tres")
+    b.add_ext("mat_wall", "Material", "res://assets/materials/nova_wall.tres")
+    b.add_ext("mat_cover", "Material", "res://assets/materials/nova_crate.tres")
+    b.add_ext("mat_cyan", "Material", "res://assets/materials/nova_glow_cyan.tres")
+    b.add_ext("mat_violet", "Material", "res://assets/materials/nova_glow_violet.tres")
     b.add_ext("10_batcher", "Script", "res://world/static_mesh_batcher.gd")
     with_enemies = "--no-enemies" not in sys.argv
     if with_enemies:
@@ -199,40 +228,24 @@ def build_scene() -> str:
     # --- Ambiente
     b.subs.append(
         '[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]\n'
-        'sky_top_color = Color(0.02, 0.035, 0.1, 1)\nsky_horizon_color = Color(0.16, 0.2, 0.36, 1)\n'
-        'ground_bottom_color = Color(0.02, 0.025, 0.05, 1)\nground_horizon_color = Color(0.16, 0.2, 0.36, 1)\n')
+        'sky_top_color = Color(0.015, 0.03, 0.11, 1)\nsky_horizon_color = Color(0.22, 0.3, 0.5, 1)\nsky_curve = 0.18\n'
+        'ground_bottom_color = Color(0.03, 0.04, 0.08, 1)\nground_horizon_color = Color(0.22, 0.3, 0.5, 1)\n')
     b.subs.append('[sub_resource type="Sky" id="sky"]\nsky_material = SubResource("sky_mat")\n')
     b.subs.append(
         '[sub_resource type="Environment" id="env"]\nbackground_mode = 2\nsky = SubResource("sky")\n'
-        'ambient_light_source = 3\nambient_light_energy = 0.75\ntonemap_mode = 3\n'
-        'glow_enabled = true\nglow_intensity = 0.7\nglow_bloom = 0.1\n'
+        'ambient_light_source = 3\nambient_light_energy = 1.1\nreflected_light_source = 2\ntonemap_mode = 3\ntonemap_white = 6.0\n'
+        'adjustment_enabled = true\nadjustment_contrast = 1.08\nadjustment_saturation = 1.12\n'
+        'glow_enabled = true\nglow_intensity = 0.9\nglow_bloom = 0.12\nglow_hdr_threshold = 0.9\n'
         'fog_enabled = true\nfog_light_color = Color(0.1, 0.15, 0.3, 1)\nfog_density = 0.006\n')
 
-    # --- Materiais
-    b.material("mat_floor", [
-        'albedo_texture = ExtResource("6_floor")', "roughness = 0.9",
-        "emission_enabled = true", 'emission_texture = ExtResource("7_floor_emit")', "emission_energy_multiplier = 0.9",
-        "uv1_scale = Vector3(0.25, 0.25, 0.25)", "uv1_triplanar = true", "uv1_world_triplanar = true"])
-    b.material("mat_wall", [
-        'albedo_texture = ExtResource("8_panel")', "albedo_color = Color(0.8, 0.85, 0.95, 1)", "roughness = 0.7", "metallic = 0.3",
-        "uv1_scale = Vector3(0.2, 0.2, 0.2)", "uv1_triplanar = true", "uv1_world_triplanar = true"])
-    b.material("mat_block", [
-        'albedo_texture = ExtResource("8_panel")', "albedo_color = Color(1.15, 1.2, 1.3, 1)", "roughness = 0.65", "metallic = 0.25",
-        "uv1_scale = Vector3(0.33, 0.33, 0.33)", "uv1_triplanar = true", "uv1_world_triplanar = true"])
-    b.material("mat_cyan", [
-        "albedo_color = Color(0.05, 0.15, 0.2, 1)", "roughness = 0.4",
-        "emission_enabled = true", f"emission = Color({CYAN[0]}, {CYAN[1]}, {CYAN[2]}, 1)", "emission_energy_multiplier = 1.8"])
-    b.material("mat_violet", [
-        "albedo_color = Color(0.12, 0.06, 0.2, 1)", "roughness = 0.4",
-        "emission_enabled = true", f"emission = Color({VIOLET[0]}, {VIOLET[1]}, {VIOLET[2]}, 1)", "emission_energy_multiplier = 1.8"])
-
+    # --- Materiais: PBR originais em assets/materials (gerados por tools/generate_visuals.py)
     # --- Raiz e iluminação
     b.nodes.append('[node name="NovaArena" type="Node3D"]\nscript = ExtResource("1_world")\nplayer_scene = ExtResource("4_player")\n')
     b.nodes.append('[node name="WorldEnvironment" type="WorldEnvironment" parent="."]\nenvironment = SubResource("env")\n')
     b.nodes.append(
         '[node name="Sun" type="DirectionalLight3D" parent="."]\n'
         'transform = Transform3D(0.819152, 0.451984, -0.353129, 0, 0.615661, 0.788011, 0.573576, -0.645501, 0.50432, 0, 12, 0)\n'
-        'light_color = Color(0.62, 0.7, 1, 1)\nlight_energy = 0.9\nshadow_enabled = true\ndirectional_shadow_max_distance = 60.0\n')
+        'light_color = Color(0.62, 0.7, 1, 1)\nlight_energy = 1.15\nshadow_enabled = true\ndirectional_shadow_max_distance = 60.0\n')
     b.nodes.append(
         '[node name="EnvironmentQualityAdapter" type="Node" parent="."]\nscript = ExtResource("2_adapter")\n'
         'sun = NodePath("../Sun")\nworld_environment = NodePath("../WorldEnvironment")\n')
@@ -261,43 +274,43 @@ def build_scene() -> str:
     b.visual_box("StripSouthHigh", "Decor", (0, 5.6, inner), (HALF * 2, 0.2, 0.1), "mat_violet")
 
     # --- Plataforma central com rampa
-    b.static_box("CentralPlatform", "Props", (0, 0.6, 0), (12, 1.2, 12), "mat_block")
-    b.ramp("CentralRamp", "Props", 0.0, 6.0, 9.0, 1.2, 6.0, "mat_block")
+    b.static_box("CentralPlatform", "Props", (0, 0.6, 0), (12, 1.2, 12), "mat_floor")
+    b.ramp("CentralRamp", "Props", 0.0, 6.0, 9.0, 1.2, 6.0, "mat_floor")
     b.visual_box("CentralTrim", "Decor", (0, 1.23, 6.0), (12, 0.06, 0.12), "mat_cyan")
 
     # --- Plataforma oeste com rampa longa
-    b.static_box("WestPlatform", "Props", (-22, 0.75, -8), (8, 1.5, 10), "mat_block")
-    b.ramp("WestRamp", "Props", -22.0, -3.0, 12.0, 1.5, 4.0, "mat_block")
+    b.static_box("WestPlatform", "Props", (-22, 0.75, -8), (8, 1.5, 10), "mat_floor")
+    b.ramp("WestRamp", "Props", -22.0, -3.0, 12.0, 1.5, 4.0, "mat_floor")
     b.visual_box("WestTrim", "Decor", (-22, 1.53, -2.95), (8, 0.06, 0.12), "mat_violet")
 
     # --- Degraus de salto a leste (exigem pular)
-    b.static_box("JumpStepA", "Props", (14, 0.25, 8), (3, 0.5, 3), "mat_block")
-    b.static_box("JumpStepB", "Props", (17.5, 0.5, 11), (3, 1.0, 3), "mat_block")
-    b.static_box("JumpStepC", "Props", (21, 0.7, 14), (3, 1.4, 3), "mat_block")
-    b.static_box("EastLedge", "Props", (24.5, 0.7, 8), (6, 1.4, 12), "mat_block")
+    b.static_chamfer("JumpStepA", "Props", (14, 0.25, 8), (3, 0.5, 3), "mat_cover")
+    b.static_chamfer("JumpStepB", "Props", (17.5, 0.5, 11), (3, 1.0, 3), "mat_cover")
+    b.static_chamfer("JumpStepC", "Props", (21, 0.7, 14), (3, 1.4, 3), "mat_cover")
+    b.static_chamfer("EastLedge", "Props", (24.5, 0.7, 8), (6, 1.4, 12), "mat_cover")
 
     # --- Coberturas
-    b.static_box("LowWallA", "Props", (-8, 0.6, 14), (6, 1.2, 0.8), "mat_block")
-    b.static_box("LowWallB", "Props", (9, 0.6, -14), (7, 1.2, 0.8), "mat_block")
-    b.static_box("LowWallC", "Props", (-12, 0.6, 2), (0.8, 1.2, 6), "mat_block")
-    b.static_box("CrateA", "Props", (4, 1.0, 18), (2, 2, 2), "mat_block")
-    b.static_box("CrateB", "Props", (6.4, 0.75, 19), (1.5, 1.5, 1.5), "mat_block")
-    b.static_box("CrateC", "Props", (-15, 1.0, 20), (2, 2, 2), "mat_block")
-    b.static_box("PillarNW", "Props", (-10, 3.0, -20), (1.6, 6, 1.6), "mat_block")
-    b.static_box("PillarNE", "Props", (12, 3.0, -22), (1.6, 6, 1.6), "mat_block")
-    b.static_box("PillarMid", "Props", (14, 3.0, -4), (1.6, 6, 1.6), "mat_block")
+    b.static_chamfer("LowWallA", "Props", (-8, 0.6, 14), (6, 1.2, 0.8), "mat_cover")
+    b.static_chamfer("LowWallB", "Props", (9, 0.6, -14), (7, 1.2, 0.8), "mat_cover")
+    b.static_chamfer("LowWallC", "Props", (-12, 0.6, 2), (0.8, 1.2, 6), "mat_cover")
+    b.static_chamfer("CrateA", "Props", (4, 1.0, 18), (2, 2, 2), "mat_cover")
+    b.static_chamfer("CrateB", "Props", (6.4, 0.75, 19), (1.5, 1.5, 1.5), "mat_cover")
+    b.static_chamfer("CrateC", "Props", (-15, 1.0, 20), (2, 2, 2), "mat_cover")
+    b.static_chamfer("PillarNW", "Props", (-10, 3.0, -20), (1.6, 6, 1.6), "mat_cover")
+    b.static_chamfer("PillarNE", "Props", (12, 3.0, -22), (1.6, 6, 1.6), "mat_cover")
+    b.static_chamfer("PillarMid", "Props", (14, 3.0, -4), (1.6, 6, 1.6), "mat_cover")
 
     # --- Portal ao norte
-    b.static_box("GateLeft", "Props", (-4.5, 2.5, -27), (1.0, 5.0, 1.0), "mat_block")
-    b.static_box("GateRight", "Props", (4.5, 2.5, -27), (1.0, 5.0, 1.0), "mat_block")
-    b.static_box("GateTop", "Props", (0, 5.25, -27), (10, 0.5, 1.0), "mat_block")
+    b.static_chamfer("GateLeft", "Props", (-4.5, 2.5, -27), (1.0, 5.0, 1.0), "mat_cover")
+    b.static_chamfer("GateRight", "Props", (4.5, 2.5, -27), (1.0, 5.0, 1.0), "mat_cover")
+    b.static_chamfer("GateTop", "Props", (0, 5.25, -27), (10, 0.5, 1.0), "mat_cover")
     b.visual_box("GateGlow", "Decor", (0, 4.9, -27), (8, 0.12, 0.2), "mat_cyan")
 
     # --- Pilares de luz nos cantos (luzes sem sombra, baratas no celular)
     corners = [(-28, -28, "mat_cyan", (0.208, 0.839, 1.0)), (28, -28, "mat_violet", (0.62, 0.36, 1.0)),
                (-28, 28, "mat_violet", (0.62, 0.36, 1.0)), (28, 28, "mat_cyan", (0.208, 0.839, 1.0))]
     for index, (cx, cz, mat, color) in enumerate(corners):
-        b.static_box(f"Pylon{index}", "Props", (cx, 2.5, cz), (1.2, 5.0, 1.2), "mat_block")
+        b.static_chamfer(f"Pylon{index}", "Props", (cx, 2.5, cz), (1.2, 5.0, 1.2), "mat_cover")
         b.visual_box(f"PylonCap{index}", "Decor", (cx, 5.15, cz), (1.5, 0.3, 1.5), mat)
         b.nodes.append(
             f'[node name="PylonLight{index}" type="OmniLight3D" parent="Lights"]\n'
@@ -307,7 +320,7 @@ def build_scene() -> str:
     # --- Anéis decorativos
     for index, (rx, ry, rz, mat) in enumerate([(-14, 4.2, -14, "mat_violet"), (16, 4.4, 4, "mat_cyan")]):
         b.subs.append(
-            f'[sub_resource type="TorusMesh" id="ring_{index}"]\nmaterial = SubResource("{mat}")\n'
+            f'[sub_resource type="TorusMesh" id="ring_{index}"]\nmaterial = ExtResource("{mat}")\n'
             'inner_radius = 1.4\nouter_radius = 1.8\nrings = 24\nring_segments = 8\n')
         b.nodes.append(
             f'[node name="Ring{index}" type="MeshInstance3D" parent="Decor"]\n'
@@ -322,6 +335,17 @@ def build_scene() -> str:
                 f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {ex}, 0.1, {ez})\n'
                 'script = ExtResource("9_spawner")\nenemy_id = &"crawler"\nrespawn_delay_seconds = 10.0\n')
 
+    # --- Contrafortes nas paredes (profundidade e faixas luminosas verticais)
+    for i, c in enumerate((-16, 0, 16)):
+        glow = "mat_cyan" if i % 2 == 0 else "mat_violet"
+        b.static_chamfer(f"ButtressN{i}", "Props", (c, 3.5, -HALF + 0.45), (1.6, 7.0, 0.9), "mat_cover")
+        b.static_chamfer(f"ButtressS{i}", "Props", (c, 3.5, HALF - 0.45), (1.6, 7.0, 0.9), "mat_cover")
+        b.static_chamfer(f"ButtressW{i}", "Props", (-HALF + 0.45, 3.5, c), (0.9, 7.0, 1.6), "mat_cover")
+        b.static_chamfer(f"ButtressE{i}", "Props", (HALF - 0.45, 3.5, c), (0.9, 7.0, 1.6), "mat_cover")
+        b.visual_box(f"ButtressGlowN{i}", "Decor", (c, 3.4, -HALF + 0.93), (0.1, 5.2, 0.06), glow)
+        b.visual_box(f"ButtressGlowS{i}", "Decor", (c, 3.4, HALF - 0.93), (0.1, 5.2, 0.06), glow)
+        b.visual_box(f"ButtressGlowW{i}", "Decor", (-HALF + 0.93, 3.4, c), (0.06, 5.2, 0.1), glow)
+        b.visual_box(f"ButtressGlowE{i}", "Decor", (HALF - 0.93, 3.4, c), (0.06, 5.2, 0.1), glow)
     # Une, em tempo de execução, as malhas estáticas que dividem o mesmo material.
     b.nodes.append(
         '[node name="StaticMeshBatcher" type="Node" parent="."]\n'
@@ -345,7 +369,7 @@ def write_definition() -> None:
 
 
 def main() -> int:
-    make_textures()
+    generate_visuals.main()
     scene = build_scene()
     out = ROOT / "world/arena/nova_arena.tscn"
     out.parent.mkdir(parents=True, exist_ok=True)
