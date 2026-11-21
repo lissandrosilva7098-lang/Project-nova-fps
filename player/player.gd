@@ -95,7 +95,10 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 	_apply_weapon_input()
 	_locomotion.update(self, delta)
-	_body_mesh.rotation_degrees = Vector3(_locomotion.lean_degrees.x, 180.0, _locomotion.lean_degrees.y)
+	# O protagonista (Fase 02.4) já olha para -Z, a frente do jogador: sem o giro de 180°
+	# do robô antigo. Sem esse giro, os eixos locais X/Z invertem; os sinais da
+	# inclinação são trocados para o corpo continuar inclinando para o mesmo lado no mundo.
+	_body_mesh.rotation_degrees = Vector3(-_locomotion.lean_degrees.x, 0.0, -_locomotion.lean_degrees.y)
 	_update_body_animation()
 	if global_position.y < FALL_LIMIT_Y:
 		respawn()
