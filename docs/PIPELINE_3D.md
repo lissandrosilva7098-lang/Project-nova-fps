@@ -81,3 +81,56 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile 
 ## Blender Skills (arjun988/blender-skills)
 
 Avaliado na Fase 02.3 (clone local, versão 1.3.0, licença MIT, 94 skills em Markdown para Claude Code/Cursor/Kiro/Codex, incluindo `hard-surface`, `godot-export`, `lod-pipeline`, `materials`, `uv-workflow`, `rigging`, `genre-shooter`, `sci-fi-punk-worlds`, `asset-optimization`). As skills **executam pelo Blender MCP** (addon `blender-mcp` dentro de um Blender **com interface** ouvindo em `localhost:9876`; o `.mcp.json` de exemplo é para Windows). Neste pipeline sem interface o MCP não se aplica, então as skills servem só como **referência de boas práticas** — nada foi instalado no projeto. Ver o relatório da Fase 02.3.
+
+## Protagonista (Fase 02.4) — personagem próprio com esqueleto, capa e animações
+
+Script: `tools/blender/build_protagonist.py` (usa `nova_bpy.py`, com as funções novas `grid_box`, `deform`, `loft`, `set_color`, `bind`, `export_glb` acrescentadas sem mudar as antigas).
+
+```bash
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py   # ~10 s
+godot --headless --path . --import
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile \
+    --resolution 1280x720 --script res://tools/capture_protagonist.gd -- docs/capturas/fase02_4
+```
+
+Saídas (todas geradas, reproduzíveis):
+
+| Arquivo | Conteúdo |
+|---|---|
+| `assets/models/characters/nova_protagonist.glb` | malhas com pele, esqueleto de 32 ossos, 10 animações |
+| `assets/models/characters/nova_protagonist.glb.import` | liga cada material do GLB ao `.tres` externo (**versionado à força**, ver abaixo); os ciclos são marcados pelo `CharacterVisual` |
+| `assets/materials/protagonist_*.tres` | 10 materiais (um por peça; as duas ombreiras dividem `protagonist_pauldron`) |
+| `assets/textures/protagonist/*.png` (+ `.import`) | texturas **procedurais próprias**, 512 px, repetíveis: desgaste de metal (albedo, normal, ORM) e trama de tecido (normal, ORM); compressão VRAM |
+
+Como é feito:
+- **Peças hard-surface** com chanfro real (Bevel com normais endurecidas), placas abauladas (`grid_box` + `deform`/esferização) e tubos com anéis (`loft`) nas articulações do traje.
+- **Cores por vértice** (aço escuro, grafite, bronze, marfim, traje, capa) num único material por peça: várias cores com uma chamada de desenho. No Godot os materiais usam `vertex_color_use_as_albedo` e `vertex_color_is_srgb`.
+- **Pesos**: placas rígidas presas a um osso (ou mistura fixa, ex. ombreira 60 % braço / 40 % clavícula); traje com pesos pela distância aos ossos (2 influências); capa com pesos coluna (L/C/R) × elo (1..4), topo preso ao peito.
+- **Animações**: poses por função a 30 quadros/s, com chave em todos os quadros (interpolação linear). As mãos que seguram a arma usam **IK de 2 ossos** calculado no script: o `weapon.R` fica exatamente no ponto da empunhadura com o cano para a frente. Ciclos com a última chave igual à primeira.
+- **`shoot`/`reload` só de parte superior**: o exportador do Blender grava todos os ossos; `upper_only()` tira do GLB os canais das pernas/quadril/capa. O importador do Godot volta a completar os ossos sem canal com a pose de descanso, e o `CharacterVisual` remove essas faixas ao carregar (`upper_body_animations`).
+- **Convenção de ossos** (conferida no Godot): osso do Blender apontando para +Z com roll 0 chega ao Godot com base identidade. O `weapon.R` aponta para +Y do Blender, o que no Godot dá +Y do osso = cima da arma e -Z = cano.
+
+### Capa: `SpringBoneSimulator3D` (Godot 4.7)
+O `CharacterVisual` cria em tempo de execução um `SpringBoneSimulator3D` filho do `Skeleton3D` quando acha cadeias `cape.<coluna>.<n>`: 3 cadeias × 4 juntas (+ ponta estendida), rigidez 1,6, arrasto 0,5, gravidade 0,6, centro na origem do mundo (a capa sente o deslocamento e o giro do personagem) e 5 cápsulas de colisão (quadril, coxas e canelas) para não atravessar as pernas. As animações também têm chave nos ossos da capa (levanta na corrida, no ar e na queda); as molas acrescentam o balanço secundário. Custo: só CPU, 12 juntas e 5 cápsulas por personagem — desprezível perto da física e do render. SoftBody3D foi descartado (caro no Android).
+
+### Orçamento do protagonista
+| Malha | Triângulos |
+|---|---|
+| Helmet | 2350 |
+| Torso | 2472 |
+| Legs | 2904 |
+| Arms | 2032 |
+| Pauldron_L / Pauldron_R | 820 + 820 |
+| Belt | 656 |
+| Undersuit | 624 |
+| Cape | 192 |
+| Visor (olhos e filetes ciano) | 172 |
+| Core | 164 |
+| **Total** | **13 206** (limite 14 000) |
+
+11 malhas = 11 chamadas de desenho (mais as de sombra). O Godot gera LODs automáticos das malhas na importação (`meshes/generate_lods=true`).
+
+### Observações
+- O `.gitignore` ignora `*.import`. Os `.import` do protagonista (GLB e texturas) foram adicionados com `git add -f`, porque definem os materiais externos e a compressão VRAM. Sugestão: exceção no `.gitignore` para `assets/textures/**/*.png.import` e `assets/models/characters/nova_protagonist.glb.import`.
+- `player.gd` gira o `BodyMesh` 180° em Y a cada quadro (convenção do robô da TPS Demo, que olha para +Z). O protagonista olha para -Z (contrato), então esse giro precisa virar 0° quando ele for ligado ao jogador (tarefa 2A).
+- Prévia: `characters/preview/protagonist_preview.tscn`. A captura prende a Pulso Zéfiro ao `weapon.R` só para mostrar o contrato; a arma definitiva vem das tarefas 1C/2A.
