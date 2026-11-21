@@ -35,9 +35,21 @@ enum FireMode {
 @export_range(5.0, 500.0, 1.0) var range_meters: float = 80.0
 ## Cor do rastro do disparo.
 @export var tracer_color: Color = Color(0.208, 0.839, 1.0, 1.0)
-## Som do disparo (id de um cue em `AudioCueLibrary`).
+## Cor do clarão no cano e do jato do disparo. Alfa 0 = mantém a cor do
+## clarão do próprio modelo.
+@export var muzzle_flash_color: Color = Color(0.0, 0.0, 0.0, 0.0)
+## Cor do impacto e das faíscas no cenário. Alfa 0 = usa `tracer_color`.
+@export var impact_color: Color = Color(0.0, 0.0, 0.0, 0.0)
+## Som do disparo (id de um cue em `AudioCueLibrary`) quando a arma não tem
+## `sound_set` ou o conjunto não tem `fire`.
 @export var fire_cue: StringName = &"weapon_pulse_fire"
-## Cena do modelo da arma (precisa ter um nó `Muzzle`).
+## Sons próprios da arma (pasta por arma). Vazio = sons genéricos.
+@export var sound_set: WeaponSoundSet = null
+## Fração da recarga (0 a 1) em que o carregador novo encaixa: a animação do
+## `Magazine`, o som `reload_mid` e o sinal `reload_inserted` usam este instante.
+@export_range(0.2, 0.95, 0.01) var reload_insert_fraction: float = 0.7
+## Cena do modelo da arma (precisa ter um nó `Muzzle`; `Core` e `Magazine`,
+## se existirem, são animados no disparo e na recarga).
 @export_file("*.tscn") var model_scene_path: String = ""
 
 
@@ -64,4 +76,16 @@ func validate() -> PackedStringArray:
 		problems.append("tempo de recarga negativo")
 	if not model_scene_path.is_empty() and not ResourceLoader.exists(model_scene_path):
 		problems.append("modelo inexistente: %s" % model_scene_path)
+	if sound_set != null:
+		problems.append_array(sound_set.validate())
 	return problems
+
+
+## Cor do clarão do cano (ou `fallback`, quando a arma não define uma).
+func get_muzzle_flash_color(fallback: Color) -> Color:
+	return muzzle_flash_color if muzzle_flash_color.a > 0.0 else fallback
+
+
+## Cor do impacto no cenário (a do rastro, quando a arma não define uma).
+func get_impact_color() -> Color:
+	return impact_color if impact_color.a > 0.0 else tracer_color

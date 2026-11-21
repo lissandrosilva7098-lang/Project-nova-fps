@@ -19,4 +19,4 @@ model_scene_path = "res://weapons/models/zephyr_pulse_model.tscn"
 id = &"zephyr_pulse"
 display_name = "Pulso Zéfiro"
 description = "Fuzil de pulso compacto: semiautomático (um disparo por toque), estável e de alcance médio."
-tags = Array[StringName]([&"starter"])
+tags = Array[StringName]([])

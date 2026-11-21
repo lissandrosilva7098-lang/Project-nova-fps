@@ -11,6 +11,18 @@ extends Node
 ## Tudo depende só da `WeaponDefinition` (dados). O tempo avança em
 ## `advance(delta)`, chamado automaticamente a cada tick de física (ou à mão
 ## nos testes, com `auto_advance = false`).
+##
+## Sinais para animação do corpo (3ª pessoa), áudio e HUD — o controlador não
+## conhece quem escuta:
+## - `fired(definition)`: um disparo (uma vez por munição gasta, não por
+##   projétil) → animação `shoot`;
+## - `reload_started(duration)`: começou a recarga, com a duração em segundos
+##   → animação `reload` (ajuste a velocidade para caber em `duration`);
+## - `reload_inserted`: o carregador novo encaixou (`reload_insert_fraction`);
+## - `reload_finished`: munição transferida, arma pronta;
+## - `reload_cancelled`: recarga interrompida (morte, reaparecer, troca de
+##   arma) → volte a animação para o repouso;
+## - `weapon_equipped(definition)`: arma (e modelo) trocados.
 
 signal ammo_changed(magazine: int, reserve: int)
 ## Emitido a cada projétil. `did_hit` é verdadeiro quando algo foi atingido.
@@ -20,7 +32,14 @@ signal target_hit(target: Node, damage: float, killed: bool)
 ## Gatilho puxado com o pente vazio.
 signal dry_fired
 signal reload_started(duration: float)
+## O carregador novo encaixou (no instante `reload_insert_fraction` da recarga).
+signal reload_inserted
 signal reload_finished
+## Recarga interrompida antes do fim (morte, reabastecimento, troca de arma).
+signal reload_cancelled
+## Um disparo efetivo (uma munição gasta), emitido uma vez por tiro, depois dos
+## projéteis (`shot_fired`, que é por projétil).
+signal fired(definition: WeaponDefinition)
 signal weapon_equipped(definition: WeaponDefinition)
 ## Emitido a cada projétil que atinge algo: ponto, normal da superfície e se
 ## o alvo tem vida (inimigo) ou é cenário.
@@ -28,7 +47,13 @@ signal impact(point: Vector3, normal: Vector3, hit_a_target: bool)
 
 enum State { READY, RELOADING }
 
-const DEFAULT_WEAPON_ID := &"zephyr_pulse"
+## Arma inicial do protagonista (a definição com a tag `starter`). A Pulso
+## Zéfiro (`zephyr_pulse`) continua no catálogo.
+const DEFAULT_WEAPON_ID := &"nemesis_vortex"
+const STARTER_TAG := &"starter"
+## Jato do clarão do cano (criado por código sob o `MuzzleFlash` do modelo).
+const MUZZLE_JET_LENGTH := 0.2
+const MUZZLE_JET_RADIUS := 0.032
 ## Um toque no gatilho dado até este tempo antes de poder disparar ainda vale.
 const SEMI_AUTO_BUFFER_SECONDS := 0.12
 const MAX_SHOTS_PER_ADVANCE := 4
@@ -53,6 +78,7 @@ var _model: Node3D = null
 var _muzzle: Node3D = null
 var _muzzle_flash: Node3D = null
 var _effects: ShotEffects = null
+var _model_animator: WeaponModelAnimator = null
 var _trigger_down: bool = false
 var _buffered_press_seconds: float = 0.0
 var _cooldown: float = 0.0
@@ -63,6 +89,10 @@ var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 func _ready() -> void:
 	_effects = ShotEffects.new()
 	add_child(_effects)
+	_model_animator = WeaponModelAnimator.new()
+	_model_animator.name = "ModelAnimator"
+	add_child(_model_animator)
+	_model_animator.bind(self)
 	rng.randomize()
 	_ray_query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.ENEMIES
 	_ray_query.collide_with_areas = false
@@ -94,6 +124,7 @@ func equip_by_id(weapon_id: StringName) -> bool:
 
 
 func equip(new_definition: WeaponDefinition) -> void:
+	cancel_reload()
 	_clear_model()
 	definition = new_definition
 	state = State.READY
@@ -142,6 +173,7 @@ func cancel_reload() -> void:
 	if state == State.RELOADING:
 		state = State.READY
 		_reload_remaining = 0.0
+		reload_cancelled.emit()
 
 
 func is_reloading() -> bool:
@@ -168,6 +200,10 @@ func get_effects() -> ShotEffects:
 	return _effects
 
 
+func get_model_animator() -> WeaponModelAnimator:
+	return _model_animator
+
+
 ## Avança o tempo da arma: cadência, recarga e disparos pedidos pelo gatilho.
 func advance(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, -delta)
@@ -175,7 +211,11 @@ func advance(delta: float) -> void:
 	if definition == null:
 		return
 	if state == State.RELOADING:
+		var progress_before := get_reload_progress()
 		_reload_remaining -= delta
+		var insert_at := definition.reload_insert_fraction
+		if progress_before < insert_at and (get_reload_progress() >= insert_at or _reload_remaining <= 0.0):
+			reload_inserted.emit()
 		if _reload_remaining <= 0.0:
 			_finish_reload()
 		return
@@ -226,6 +266,7 @@ func _fire_once() -> void:
 		_fire_pellet(aim_origin, _apply_spread(aim_direction), muzzle_origin)
 	_effects.flash_muzzle(_muzzle_flash)
 	ammo_changed.emit(magazine, reserve)
+	fired.emit(definition)
 
 
 func _fire_pellet(aim_origin: Vector3, direction: Vector3, muzzle_origin: Vector3) -> void:
@@ -243,7 +284,7 @@ func _fire_pellet(aim_origin: Vector3, direction: Vector3, muzzle_origin: Vector
 		return
 	var collider := hit["collider"] as Node
 	var health := HealthComponent.find_on(collider)
-	_effects.show_impact(end_point, hit["normal"], health != null, definition.tracer_color)
+	_effects.show_impact(end_point, hit["normal"], health != null, definition.get_impact_color(), definition.tracer_color)
 	impact.emit(end_point, hit["normal"], health != null)
 	if health == null:
 		return
@@ -286,6 +327,39 @@ func _spawn_model() -> void:
 	_socket.add_child(_model)
 	_muzzle = _model.get_node_or_null("Muzzle") as Node3D
 	_muzzle_flash = _model.find_child("MuzzleFlash", true, false) as Node3D
+	_style_muzzle_flash()
+
+
+## Pinta o clarão do modelo com a cor da arma e acrescenta um jato curto para
+## a frente (-Z). Um material por modelo (não por tiro) e nenhuma luz.
+func _style_muzzle_flash() -> void:
+	var flash := _muzzle_flash as MeshInstance3D
+	if flash == null:
+		return
+	var model_color := Color(1.0, 1.0, 1.0, 1.0)
+	var source := flash.get_active_material(0) as StandardMaterial3D
+	if source != null:
+		model_color = source.albedo_color
+	var color := definition.get_muzzle_flash_color(model_color)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, 1.0)
+	flash.material_override = material
+	var jet_mesh := CylinderMesh.new()
+	jet_mesh.top_radius = 0.0
+	jet_mesh.bottom_radius = MUZZLE_JET_RADIUS
+	jet_mesh.height = MUZZLE_JET_LENGTH
+	jet_mesh.radial_segments = 6
+	jet_mesh.rings = 1
+	jet_mesh.cap_top = false
+	var jet := MeshInstance3D.new()
+	jet.name = "MuzzleJet"
+	jet.mesh = jet_mesh
+	jet.material_override = material
+	jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# O cilindro nasce em pé (+Y); deitado para a frente, com a base na boca.
+	jet.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.0, -MUZZLE_JET_LENGTH * 0.5))
+	flash.add_child(jet)
 
 
 func _clear_model() -> void:
