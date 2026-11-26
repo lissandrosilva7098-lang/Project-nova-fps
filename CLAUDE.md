@@ -2,10 +2,17 @@
 
 Jogo offline para Android (looter-shooter, FPS/TPS) em **Godot 4.7 / GDScript**. O dono trabalha **somente pelo celular** (sem PC): tudo é validado aqui e pelo GitHub Actions; o aparelho é um RedMagic 11 Pro Plus, com mouse/monitor externo e controle Machenike G5 Pro.
 
+## Recuperar o contexto (toda sessão começa aqui)
+1. Este arquivo → 2. `STATUS_ATUAL.md` (fase, estado por sistema, próxima tarefa exata) → 3. `BUGS_E_PENDENCIAS.md` se a tarefa tocar em bug → 4. só a especificação do sistema em `docs/ESPECIFICACOES/` e o plano `docs/FASE3_PLANO.md` (contrato de ids/sinais). Não releia históricos inteiros (`docs/HISTORICO_SESSOES/`) sem necessidade.
+Ao terminar: atualizar `STATUS_ATUAL.md`, `BUGS_E_PENDENCIAS.md`, um arquivo em `docs/HISTORICO_SESSOES/`, conferir `git status` e deixar tudo commitado e enviado.
+
+## Identidade
+Sci-fi original (protagonista guerreiro com capacete de orelhas de lobo, capa, armadura branca/preta/vermelha — refs. em `docs/referencias/imagens/`), FPS/TPS, armas e habilidades, inimigos e chefes, missões/assaltos, hub, equipamentos e progressão. Qualidade inspirada em Destiny 2/Destiny Rising sem copiar conteúdo protegido. Proibido: gacha, energia/limites diários, progressão por login.
+
 ## Equipe de agentes (leia primeiro)
 A sessão principal do Claude Code **faz o papel de COORDENADOR** e aciona os especialistas definidos em `.claude/agents/`:
 `arte-3d-assets`, `gameplay-combate`, `mundo-mapas-missoes`, `inimigos-ia-progressao`, `qualidade-otimizacao` (e `coordenador`, usado para planejar/revisar).
-Documentação central, em `docs/EQUIPE/`: `ESTADO_DO_PROJETO.md` (estado vivo), `RESPONSABILIDADES.md` (donos de arquivos), `PROTOCOLO.md` (acionamento, fluxo, relatório). **Consulte antes de agir e atualize ao terminar.**
+Briefing comum dos agentes: `docs/EQUIPE/BRIEFING_FASE3.md`. Documentação da equipe, em `docs/EQUIPE/`: `ESTADO_DO_PROJETO.md` (estado vivo), `RESPONSABILIDADES.md` (donos de arquivos), `PROTOCOLO.md` (acionamento, fluxo, relatório). **Consulte antes de agir e atualize ao terminar.**
 
 ## Regras permanentes
 - Idioma: português do Brasil (código, comentários, commits, relatórios).

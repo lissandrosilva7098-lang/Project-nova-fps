@@ -28,3 +28,27 @@ Regra: **quem é dono edita; os demais pedem ao dono (via coordenador).** Dois a
 - **Cena do inimigo (`enemies/enemy.tscn`) e AnimationPlayer:** lógica e mapeamento estado→animação = **IA**; arquivos de modelo/animação (`.glb`) = **arte**.
 - **Registro de testes:** `tests/test_runner.gd` descobre `tests/cases/test_*.gd` sozinho (sem registro manual). O dono escreve seu arquivo de teste; **qualidade** revisa e roda a suíte.
 - **Novo "sistema" (ex.: motor de ondas que não existe):** conta como mudança arquitetural ⇒ o coordenador propõe o desenho e **espera aprovação do dono**. Nova arma, novo inimigo ou novo mapa usando sistemas existentes **não** exigem aprovação.
+
+## Fase 3 — papéis pedidos pelo dono × agentes reais
+| Papel pedido | Nesta sessão (agente acionável) | A partir da próxima sessão |
+|---|---|---|
+| 1 Pesquisa visual e técnica | `arte-3d-assets` (WebSearch) | `pesquisa-visual` (só escreve em `docs/referencias/`) |
+| 2 Modelagem 3D | `arte-3d-assets` | `arte-3d-assets` |
+| 3 Arte e texturas | `arte-3d-assets` | `arte-3d-assets` |
+| 4 Animações | `arte-3d-assets` (keyframes) + `gameplay-combate` (AnimationTree) | `animacao` |
+| 5 Gameplay e combate | `gameplay-combate` | `gameplay-combate` |
+| 6 Ambientes e missões | `mundo-mapas-missoes` | `mundo-mapas-missoes` |
+| 7 QA e testes | `qualidade-otimizacao` | `qualidade-otimizacao` |
+| 8 Otimização Android | `qualidade-otimizacao` | `otimizacao-android` |
+| (extra) VFX | `gameplay-combate` | `vfx-efeitos` (`vfx/**`, `assets/vfx/**`, `assets/shaders/**`) |
+| IA, inimigos, progressão, loot | `inimigos-ia-progressao` | `inimigos-ia-progressao` |
+
+## Fase 3 — donos das pastas novas
+| Pasta | Dono |
+|---|---|
+| `ui/title/**`, `assets/ui/title/**`, `tools/ui/**` | arte (tela de entrada) |
+| `assets/ui/icons/**`, `ui/hud/**` (mobile) | gameplay |
+| `world/interaction/**`, `world/missions/**`, `world/hub/**`, `missions/**`, `resources/definitions/missions/**` | mundo |
+| `inventory/**`, `equipment/**`, `progression/**`, `resources/definitions/items/**` | IA/progressão |
+| `abilities/**`, `resources/definitions/abilities/**`, `vfx/**` (até a sessão com `vfx-efeitos`) | gameplay |
+| `core/events/event_bus.gd` (contrato de sinais) | coordenador |

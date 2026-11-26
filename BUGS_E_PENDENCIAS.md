@@ -1,0 +1,42 @@
+# Bugs e pendências — Projeto NOVA
+
+> Atualizado pelo coordenador a cada integração. Estados: **Aberto**, **Em correção**, **Mitigado**, **Corrigido (aguarda aparelho)**, **Corrigido**, **Decisão do dono**. Prioridade: P1 (bloqueia jogar) · P2 (atrapalha) · P3 (acabamento).
+
+## 1. Dependem de teste físico no RedMagic 11 Pro Plus
+| # | Item | Prioridade | Estado | O que já foi feito / como testar |
+|---|---|---|---|---|
+| F1 | Cursor/captura do mouse no monitor externo | P1 | Corrigido (aguarda aparelho) | Ponte Android (`core/input/android_input_bridge.gd`) lê `hasPointerCapture` real, pede foco+captura de novo, ícone nulo. Teste: F9 → linhas "hasPointerCapture", "perdas detectadas", "travadas na borda". Se o Android recusar sempre: ligar "Escuta bruta Android" (experimental) no F9 |
+| F2 | Machenike G5 Pro: nenhum botão respondia | P1 | Corrigido (aguarda aparelho) | Tabela única + conversão das teclas de controle que o motor descartava. Teste: F9 (ou Select+Start 1 s), apertar cada botão USB e Bluetooth, "Copiar relatório" |
+| F3 | DeskPad não lista o NOVA | P2 | Decisão do dono | Entrada do launcher é `activity-alias` (padrão do Godot 4.7). Correção exige build Gradle (manifesto editável) |
+| F4 | FPS, calor, visual na Adreno, som no alto-falante | P2 | Aberto | Medir com F10 nos presets Médio/Alto; capturas aqui usam renderização por software |
+
+## 2. Bugs e problemas técnicos conhecidos
+| # | Item | Prioridade | Estado | Notas |
+|---|---|---|---|---|
+| B1 | Runner de testes contava `SCRIPT ERROR` dentro de teste como sucesso | P1 | Em correção (qualidade, integração da 02.4) | Testes passam a falhar quando há erro de script |
+| B2 | Validador estático varre `.claude/worktrees/` e dá falsos erros | P3 | Em correção (qualidade) | Até integrar: validar numa cópia sem `.claude` |
+| B3 | Mão esquerda a 17 cm da `GripLeft` em 3ª pessoa | P3 | Em correção (arte, A3) | Braço alcança 0,54 m; pose/`GripLeft` serão ajustadas |
+| B4 | Rastro do tiro em 3ª pessoa nasce ao lado do ombro (arma no centro do peito) | P3 | Aberto | Dano vai à mira (correto); visual a revisar com a pose v2 |
+| B5 | Jogador atravessa inimigos (máscara só WORLD) | P2 | Decisão do dono | Tiro com o cano dentro do inimigo já conta (corrigido na 02.4) |
+| B6 | LB/RB também atiram/miram (rede de segurança) | P3 | Mitigado | `GamepadMapping.SHOULDER_FIRE_AIM_FALLBACK = true`; desligar quando as habilidades entrarem (onda B) e ajustar `test_input_real_world` |
+| B7 | No Vulkan Mobile por software, superfícies com ≥ 2 luzes do mesmo tipo perdem o sol | P2 | Mitigado | Regra: no máximo 1 omni + 1 spot por superfície (camadas de luz). Não se sabe se a Adreno faz o mesmo |
+| B8 | Capturas sem `mesa-vulkan-drivers` caem em OpenGL sem aviso | P2 | Mitigado | Comando com `VK_ICD_FILENAMES` no `CLAUDE.md`; conferir "Forward Mobile" no log |
+| B9 | Barramento SFX sem limitador; disparo novo ~4 dB mais baixo que o antigo | P3 | Aberto | Avaliar limitador no barramento e volume no aparelho |
+| B10 | `*.import` ignorados pelo git; alguns forçados (`git add -f`) para fixar compressão | P3 | Decisão do dono | Proposta: exceção no `.gitignore` para `assets/**/*.import` |
+| B11 | "2 ObjectDB instances leaked at exit" ao fim da suíte | P3 | Aberto | Já existia na linha de base; não quebra testes |
+| B12 | Material `weapon_metal` (Pulso Zéfiro) escuro demais (metallic 1 sem reflexo) | P3 | Aberto | Pedido da iluminação: metallic 1,0→0,7 e albedo mais claro |
+| B13 | Mira pode ficar sobre a capa quando a câmera está exatamente atrás | P3 | Aberto | Visto em captura "costas"; na câmera de ombro normal a mira fica livre |
+
+## 3. Funcionalidades incompletas (ver `docs/FASE3_PLANO.md`)
+Habilidades, glaive/corpo a corpo, biblioteca de VFX GPU com níveis de qualidade, braços em 1ª pessoa integrados, novos inimigos, chefe, navegação por malha, missões, hub/NPCs, inventário/equipamento/progressão/loot, pacote HD, tela de entrada, HUD mobile completo, música/ambiência, LOD.
+
+## 4. Tentativas e soluções descartadas (com motivo)
+| Tentativa | Resultado | Motivo |
+|---|---|---|
+| Baixar sons de kenney.nl / opengameart / freesound | Descartada | Rede do ambiente bloqueia; liberação recusada pelo dono. Usado o Kenney Starter Kit FPS (CC0) pelo GitHub |
+| Captura do mouse só com `Input.mouse_mode` | Insuficiente | O motor grava "capturado" sem confirmação do Android; substituída pela ponte Android |
+| `SoftBody3D` para a capa | Descartada | Caro no Android; usado `SpringBoneSimulator3D` (12 juntas) |
+| Modo rajada na Nêmesis | Adiado | Mudaria "um toque = um disparo" protegido pelos testes de entrada |
+| `SkeletonModifier3D` para a correção de mira | Adiado | O validador não conhecia a classe (correção em andamento); usado `mixer_applied` |
+| Sombra com 4 divisões no Alto | Descartada | +30% de primitivas no preset do RedMagic; 2 divisões/60 m |
+| Plugin Android próprio (Gradle) para mouse/controle/DeskPad | Proposta | Mudança de pipeline: exige aprovação do dono |
