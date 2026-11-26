@@ -32,9 +32,18 @@ def rel(path: Path) -> str:
     return str(path.relative_to(ROOT))
 
 
+def is_skipped(path: Path) -> bool:
+    """Pastas que o Godot não importa: as de SKIP_DIRS e qualquer pasta oculta
+    (nome começando com ponto, ex.: `.claude/worktrees` dos agentes, `.github`),
+    como o próprio editor faz. Só as pastas contam: arquivos continuam no filtro
+    por extensão."""
+    folders = path.relative_to(ROOT).parts[:-1]
+    return any(part in SKIP_DIRS or part.startswith(".") for part in folders)
+
+
 def files(*suffixes: str):
     for p in sorted(ROOT.rglob("*")):
-        if p.is_file() and not (set(p.relative_to(ROOT).parts) & SKIP_DIRS) and p.suffix in suffixes:
+        if p.is_file() and not is_skipped(p) and p.suffix in suffixes:
             yield p
 
 
@@ -140,7 +149,14 @@ KNOWN_ENGINE = {"Node", "Node2D", "Node3D", "Control", "RefCounted", "Resource",
                 "HSlider", "CheckButton", "OptionButton", "TabContainer", "ScrollContainer", "StaticBody3D",
                 # Fase 02
                 "SceneTree", "Area3D", "MeshInstance3D", "OmniLight3D", "Label3D", "RayCast3D", "Panel",
-                "GridContainer", "TextureProgressBar", "AnimationPlayer", "Sprite3D", "Tween"}
+                "GridContainer", "TextureProgressBar", "AnimationPlayer", "Sprite3D", "Tween",
+                # Fase 02.4 (esqueleto, molas da capa, arma no osso, áudio 3D, log dos testes)
+                "Skeleton3D", "SkeletonModifier3D", "SpringBoneSimulator3D", "BoneAttachment3D",
+                "LookAtModifier3D", "AnimationTree", "AnimationMixer", "AudioStreamPlayer3D",
+                "GPUParticles3D", "CPUParticles3D", "DirectionalLight3D", "SpotLight3D", "WorldEnvironment",
+                "ReflectionProbe", "CollisionShape3D", "RigidBody3D", "AnimatableBody3D", "ShapeCast3D",
+                "MultiMeshInstance3D", "Decal", "SubViewportContainer", "LineEdit", "CheckBox", "Logger",
+                "MainLoop"}
 
 
 def scene_script(scene: Path) -> Path | None:
