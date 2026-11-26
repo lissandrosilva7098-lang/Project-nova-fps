@@ -286,6 +286,47 @@ jobs:
           [ "$visual_count" -ge 20 ] || { say "ERRO: texturas ou modelos da Fase 02.3 não estão no APK ($visual_count)."; exit 1; }
           [ "$audio_count" -ge 14 ] || { say "ERRO: os efeitos sonoros não estão dentro do APK ($audio_count)."; exit 1; }
 
+          # Fase 02.4: protagonista novo, Vórtice Nêmesis (arma inicial) e o conjunto de sons da arma.
+          # Cada recurso importado entra no APK como "<arquivo>.import" (redirecionamento) mais o
+          # arquivo convertido em ".godot/imported/" (o .glb/.obj/.wav original não vai).
+          list="$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+          require_entry() {
+            # $1 = expressão regular (grep -E) da entrada; $2 = descrição.
+            if grep -Eq "$1" "$list"; then
+              say "presente: $2 ($(grep -Em1 "$1" "$list"))"
+            else
+              say "ERRO: $2 não está dentro do APK (procurado: $1)."
+              exit 1
+            fi
+          }
+          say "Fase 02.4 - protagonista (nova_protagonist):"
+          require_entry '^assets/assets/models/characters/nova_protagonist\.glb\.import$' "redirecionamento do nova_protagonist.glb"
+          require_entry '^assets/\.godot/imported/nova_protagonist\.glb-[0-9a-f]+\.scn$' "cena importada do nova_protagonist.glb"
+          for mat in helmet torso pauldron arms legs cape core; do
+            require_entry "^assets/assets/materials/protagonist_${mat}\.tres(\.remap)?$|^assets/\.godot/exported/.*protagonist_${mat}\.res$" "material protagonist_${mat}"
+          done
+          for tex in armor_albedo armor_normal armor_orm fabric_normal fabric_orm; do
+            require_entry "^assets/assets/textures/protagonist/${tex}\.png\.import$" "redirecionamento da textura protagonist/${tex}.png"
+            require_entry "^assets/\.godot/imported/${tex}\.png-[0-9a-f]+\.[a-z0-9_.]*ctex$" "textura importada protagonist/${tex}.png"
+          done
+          say "Fase 02.4 - arma Vórtice Nêmesis (nemesis_vortex):"
+          require_entry '^assets/resources/definitions/weapons/nemesis_vortex\.tres(\.remap)?$' "definição da arma nemesis_vortex"
+          require_entry '^assets/weapons/models/nemesis_vortex_model\.tscn(\.remap)?$' "cena do modelo nemesis_vortex_model"
+          nemesis_meshes=$(grep -Ec '^assets/\.godot/imported/nemesis_[a-z_]+\.obj-[0-9a-f]+\.mesh$' "$list" || true)
+          say "malhas nemesis_*.obj importadas dentro do APK: $nemesis_meshes"
+          [ "$nemesis_meshes" -ge 10 ] || { say "ERRO: faltam malhas da Vórtice Nêmesis no APK ($nemesis_meshes de 10)."; exit 1; }
+          require_entry '^assets/\.godot/imported/weapon_nemesis_shell_albedo\.png-[0-9a-f]+\.[a-z0-9_.]+$' "textura weapon_nemesis_shell_albedo"
+          say "Fase 02.4 - sons da arma (assets/audio/sfx/weapons/nemesis_vortex/):"
+          weapon_sounds="fire_1 fire_2 fire_3 fire_4 fire_energy_1 fire_energy_2 impact_projectile_1 impact_projectile_2 impact_metal_1 impact_metal_2 impact_metal_3 impact_enemy_1 impact_enemy_2 impact_enemy_3 reload_start reload_mid reload_end equip dry_fire"
+          sound_total=0
+          for snd in $weapon_sounds; do
+            grep -Eq "^assets/assets/audio/sfx/weapons/nemesis_vortex/${snd}\.wav\.import$" "$list" || { say "ERRO: som nemesis_vortex/${snd}.wav não está no APK."; exit 1; }
+            grep -Eq "^assets/\.godot/imported/${snd}\.wav-[0-9a-f]+\.sample$" "$list" || { say "ERRO: som importado ${snd}.wav-*.sample não está no APK."; exit 1; }
+            sound_total=$((sound_total + 1))
+          done
+          say "sons da Vórtice Nêmesis dentro do APK: $sound_total de 19"
+          [ "$sound_total" -eq 19 ] || { say "ERRO: o conjunto de sons da arma está incompleto ($sound_total de 19)."; exit 1; }
+
           say "Bibliotecas nativas dentro do APK:"
           unzip -l "$apk" | grep -E "lib/.+\.so" | tee -a "$report"
 
