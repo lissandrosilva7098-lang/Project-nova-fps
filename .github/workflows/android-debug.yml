@@ -15,6 +15,10 @@ on:
     branches:
       - ccr-8c2eba1e-5sc3c5
       - claude/nova-fase-02-4-540dd9
+    # Versão de teste publicada como pré-lançamento (Releases): o coordenador só cria a
+    # tag depois que um bloco foi integrado e a suíte passou. Filtros de caminho não valem para tags.
+    tags:
+      - "nova-v*"
     paths-ignore:
       - "docs/**"
       - "tests/**"
@@ -460,6 +464,37 @@ jobs:
           path: ${{ runner.temp }}/logs
           if-no-files-found: warn
 
+      - name: Preparar o pacote do pré-lançamento (só em tag nova-v*)
+        if: startsWith(github.ref, 'refs/tags/nova-v')
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/apk"
+          tag="${GITHUB_REF_NAME}"
+          rel="$RUNNER_TEMP/release"
+          mkdir -p "$rel"
+          cp "$out/projeto-nova-debug.apk" "$rel/projeto-nova-${tag}.apk"
+          cp "$out/SHA256SUMS.txt" "$rel/SHA256SUMS.txt"
+          notes="docs/releases/${tag}.md"
+          {
+            if [ -f "$notes" ]; then cat "$notes"; else echo "Versão de teste ${tag}."; fi
+            echo
+            echo "---"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Execução: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- APK de **depuração** (assinatura de debug): instale pelo celular; pode ser preciso permitir 'fontes desconhecidas'."
+            echo "- Validado em computador (testes automáticos e build). Desempenho, controles físicos e visual na GPU só o teste no aparelho confirma."
+          } > "$rel/NOTAS.md"
+          (cd "$rel" && sha256sum "projeto-nova-${tag}.apk")
+
+      - name: Guardar o pacote do pré-lançamento
+        if: startsWith(github.ref, 'refs/tags/nova-v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: pacote-pre-lancamento
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Resumo
         if: always()
         run: |
@@ -476,3 +511,34 @@ jobs:
             echo
             echo "Este resultado confirma que o APK foi gerado e é instalável. Não confirma desempenho nem jogabilidade no aparelho."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  pre-lancamento:
+    name: Publicar pré-lançamento (Releases)
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/nova-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Única permissão de escrita do workflow, só neste job e só em tag de versão.
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar o pacote gerado pelo job do APK
+        uses: actions/download-artifact@v4
+        with:
+          name: pacote-pre-lancamento
+          path: release
+      - name: Criar o pré-lançamento com o APK (versões anteriores são preservadas)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          ls -la release
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" release/*.apk release/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" release/*.apk release/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --prerelease --verify-tag \
+              --title "NOVA ${tag} (versão de teste)" --notes-file release/NOTAS.md
+          fi
+          echo "Pré-lançamento: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_STEP_SUMMARY"
