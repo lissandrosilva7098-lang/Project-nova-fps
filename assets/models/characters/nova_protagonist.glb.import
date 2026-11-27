@@ -61,10 +61,15 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/protagonist_core.tres",
 "use_external/path": "res://assets/materials/protagonist_core.tres"
 },
-"protagonist_helmet": {
+"protagonist_hair": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/protagonist_helmet.tres",
-"use_external/path": "res://assets/materials/protagonist_helmet.tres"
+"use_external/fallback_path": "res://assets/materials/protagonist_hair.tres",
+"use_external/path": "res://assets/materials/protagonist_hair.tres"
+},
+"protagonist_hood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_hood.tres",
+"use_external/path": "res://assets/materials/protagonist_hood.tres"
 },
 "protagonist_legs": {
 "use_external/enabled": true,
@@ -76,6 +81,11 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/protagonist_pauldron.tres",
 "use_external/path": "res://assets/materials/protagonist_pauldron.tres"
 },
+"protagonist_skin": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_skin.tres",
+"use_external/path": "res://assets/materials/protagonist_skin.tres"
+},
 "protagonist_torso": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/materials/protagonist_torso.tres",
@@ -85,11 +95,6 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/materials/protagonist_undersuit.tres",
 "use_external/path": "res://assets/materials/protagonist_undersuit.tres"
-},
-"protagonist_visor": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/protagonist_visor.tres",
-"use_external/path": "res://assets/materials/protagonist_visor.tres"
 }
 }
 }

@@ -34,7 +34,7 @@ from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 ROOT = bp.ROOT
 GLB = ROOT / "assets/models/characters/nova_fp_arms.glb"
 FPS = 30
-MESH_MATERIALS = {"Armor": "protagonist_arms", "Suit": "protagonist_undersuit", "Lights": "protagonist_visor"}
+MESH_MATERIALS = {"Armor": "protagonist_arms", "Suit": "protagonist_undersuit", "Lights": "protagonist_core"}
 
 # --- Posição da arma em repouso (coordenadas da câmera no Blender: x direita, y frente,
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
@@ -143,8 +143,8 @@ def build_meshes():
         bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.74), gaunt, k, 0.008, 0.022, 3, 3), 0.003), bp.WHITE_2, {fore: 1.0})
         bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.8), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
         bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.85, 0.95), (0.06, 0.056), k, 0.012, 0.004, 10, 1), 0.003), bp.RED, {fore: 1.0})
-        bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.BLUE, {fore: 1.0})
-        bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.BLUE, {fore: 1.0})
+        bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
+        bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
         cuff = nb.loft("cuff", [fa[1] - Vector((0, 0.012, 0)), fa[1] + Vector((0, 0.016, 0))], [(0.041, 0.034), (0.039, 0.031)], sides=12, up=(0, 0, 1))
         bp.add("Suit", cuff, bp.DARK, {hand: 0.5, fore: 0.5})
@@ -152,7 +152,7 @@ def build_meshes():
         bp.add("Suit", bp.bevel(palm, 0.009, 2), bp.GLOVE, {hand: 1.0})
         back = bp.rounded("hand_plate", (0.066, 0.062, 0.01), hd[0] + Vector((0.004 * k, 0.05, 0.015)), cuts=0)
         bp.add("Armor", bp.bevel(back, 0.004, 1), bp.WHITE, {hand: 1.0})
-        bp.add("Lights", nb.box("hand_led", (0.012, 0.012, 0.004), hd[0] + Vector((0.02 * k, 0.035, 0.021))), bp.BLUE, {hand: 1.0})
+        bp.add("Lights", nb.box("hand_led", (0.012, 0.012, 0.004), hd[0] + Vector((0.02 * k, 0.035, 0.021))), bp.LIGHT_RED, {hand: 1.0})
         for name, _, _ in FINGERS + [("thumb", 0, 0)]:
             for n in (1, 2):
                 bone = f"{name}.0{n}.{s}"

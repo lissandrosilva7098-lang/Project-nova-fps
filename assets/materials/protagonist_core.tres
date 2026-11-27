@@ -2,10 +2,10 @@
 
 [resource]
 resource_name = "protagonist_core"
-albedo_color = Color(1.0, 0.16, 0.12, 1)
+albedo_color = Color(1.0, 0.13, 0.1, 1)
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 roughness = 0.3
 emission_enabled = true
-emission = Color(1.0, 0.16, 0.12, 1)
-emission_energy_multiplier = 3.0
+emission = Color(1.0, 0.13, 0.1, 1)
+emission_energy_multiplier = 2.2

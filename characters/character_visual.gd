@@ -31,13 +31,16 @@ extends Node3D
 ## Material único aplicado a todas as malhas. Vazio = materiais por peça do modelo.
 @export var material: Material
 ## Animações que repetem (ciclos).
-@export var loop_animations: PackedStringArray = PackedStringArray(["idle", "walk", "run", "air", "fall", "idle_combat", "aim"])
+@export var loop_animations: PackedStringArray = PackedStringArray(["idle", "walk", "run", "air", "fall", "idle_combat", "aim", "idle_lobby"])
 ## Brilho de impacto: cor aditiva por cima do material.
 @export var flash_color: Color = Color(1.0, 0.45, 0.35, 1.0)
 ## Animações só de parte superior (tronco e braços): as faixas dos outros ossos, que o
 ## importador do Godot completa com a pose de descanso, são retiradas. Assim um
 ## `AnimationNodeOneShot`/`Add2` por cima da locomoção não "trava" as pernas.
 @export var upper_body_animations: PackedStringArray = PackedStringArray(["shoot", "reload"])
+## Peças que não projetam sombra (cartões de cabelo: a sombra das mechas umas nas outras,
+## no mapa de sombra do celular, deixava o cabelo preto; e é custo à toa).
+@export var no_shadow_parts: PackedStringArray = PackedStringArray(["Hair"])
 
 @export_group("Capa")
 ## Simula a capa com molas (se o modelo tiver os ossos `cape.*`).
@@ -95,6 +98,8 @@ func _collect() -> void:
 		return
 	for node: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)
+		if no_shadow_parts.has(String(node.name)):
+			(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if material != null:
 		var base := material as StandardMaterial3D
 		_material_instance = base.duplicate() as StandardMaterial3D if base != null else StandardMaterial3D.new()

@@ -1,0 +1,28 @@
+[gd_resource type="StandardMaterial3D" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/protagonist/skin_albedo.png" id="1_skin_albedo"]
+[ext_resource type="Texture2D" path="res://assets/textures/protagonist/skin_normal.png" id="2_skin_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/protagonist/skin_orm.png" id="3_skin_orm"]
+
+[resource]
+resource_name = "protagonist_skin"
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("1_skin_albedo")
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.0
+roughness = 1.0
+roughness_texture = ExtResource("3_skin_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_skin_normal")
+normal_scale = 0.8
+ao_enabled = true
+ao_texture = ExtResource("3_skin_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(1.0, 1.0, 1.0)
+texture_filter = 5
+metallic_specular = 0.35
+rim_enabled = true
+rim = 0.12
+rim_tint = 0.6
