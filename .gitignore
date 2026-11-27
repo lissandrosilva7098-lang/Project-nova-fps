@@ -33,3 +33,5 @@ tools/blender/__pycache__/
 
 # Worktrees temporários dos agentes da equipe (nunca versionar)
 .claude/worktrees/
+!assets/ui/title/**/*.import
+!assets/ui/icons/**/*.import
