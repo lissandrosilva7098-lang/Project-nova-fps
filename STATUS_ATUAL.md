@@ -17,8 +17,8 @@
 | Inimigo Rastreador | Testado | `enemies/` |
 | Arena Zênite + iluminação por zonas | Testado | `world/arena/`, `tools/generate_arena.py` |
 | Tela de entrada animada + menu | Em desenvolvimento (A1) | — |
-| HUD mobile, troca de arma, interação | Em desenvolvimento (A2) | — |
-| Itens, inventário, loadout, progressão, loot, save | Em desenvolvimento (A4) | — |
+| HUD mobile, troca de arma, interação | Testado (computador) — integrado em `0d3225d` | `ui/hud/`, `player/components/player_interaction.gd` |
+| Itens, inventário, loadout, progressão, loot, save | Testado (computador) — integrado; autoload `PlayerData` | `inventory/`, `equipment/`, `progression/` |
 | Missões + "Assalto: Núcleo de Zênite" | Em desenvolvimento (A5) | — |
 | Habilidades, glaive, biblioteca VFX GPU | Planejado (onda B) | `docs/FASE3_PLANO.md` §3 |
 | Novos inimigos, chefe, navegação | Planejado (onda B) | |
@@ -27,7 +27,7 @@
 | Tripo (700 moedas) | Bloqueado — `tripo-cli` 0.11.4 instalado e testado (`tripo doctor`), falta a chave: o dono recusou o formulário de credencial em 2026-11-27; nada gasto | `docs/FASE3_PLANO.md` §6 |
 
 ## Testes (último resultado real)
-Suíte completa no branch integrado da 02.4: **299 testes, 0 falhas, 2748 verificações** (antes da correção do runner B1). CI: validação e APK verdes no branch.
+Suíte completa em `0d3225d` (02.4 fechada + A4 + A2), runner novo que reprova erro do motor: **336 testes, 0 falhas, 3468 verificações**. CI: validação #44 verde; **APK #26 verde** (`0d3225d`): https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/45923515619
 
 ## Agentes
 6 definidos e acionáveis (`.claude/agents/`): coordenador (sessão principal), arte-3d-assets, gameplay-combate, mundo-mapas-missoes, inimigos-ia-progressao, qualidade-otimizacao. 4 novos (pesquisa-visual, animacao, vfx-efeitos, otimizacao-android) definidos para a PRÓXIMA sessão (só carregam no início de uma sessão). Mapa de papéis: `docs/EQUIPE/RESPONSABILIDADES.md`.
@@ -45,4 +45,4 @@ Interrupção de 2026-11-26: TODOS os agentes pararam por limite de uso da API (
 Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar e commitar cada bloco antes do próximo, checkpoint neste arquivo a cada bloco.
 
 ## Próxima tarefa exata
-Bloco 1 (em andamento): fechar 02.4 + A4 → integrar. Bloco 2: A2 + A5 → integrar. Bloco 3: A1 + A3 → integrar. Depois a onda B (habilidades+glaive+VFX; modelos de inimigos/chefe/glaive; IA dos arquétipos e chefe; hub). Ver `docs/FASE3_PLANO.md` §5.
+Bloco 1 concluído (02.4 + A4). Bloco 2: A2 integrado; A5 em andamento. Bloco 3: A1 em andamento; A3 começa quando A5 terminar (máx. 2 agentes). Depois a onda B (habilidades+glaive+VFX; modelos de inimigos/chefe/glaive; IA dos arquétipos e chefe; hub). Ver `docs/FASE3_PLANO.md` §5.
