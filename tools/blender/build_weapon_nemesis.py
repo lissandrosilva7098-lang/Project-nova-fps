@@ -35,7 +35,10 @@ MUZZLE_Y = 0.572       # boca do cano (Blender Y)
 CORE_CENTER = (0.0, 0.205, BORE_Z)
 MAG_PIVOT = (0.0, 0.078, -0.078)   # topo do cartucho, dentro do poço
 GRIP_RIGHT = (0.0, -0.066, -0.105)  # palma da mão direita na empunhadura
-GRIP_LEFT = (0.0, 0.335, -0.022)    # mão esquerda sob o guarda-mão
+GRIP_LEFT = (0.0, 0.335, -0.022)    # mão esquerda sob o guarda-mão (geometria do trilho)
+# Marcador da mão esquerda (Fase 3, A3): 3,5 cm mais perto do corpo, ainda sobre o trilho,
+# para o braço do protagonista alcançar a armação (palma a 0 cm na pose `aim`).
+GRIP_LEFT_MARKER = (0.0, 0.30, -0.022)
 STOCK_SHORTEN = 0.045  # quanto a coronha foi encurtada na 1C-b (m)
 
 
@@ -333,7 +336,7 @@ def write_materials() -> None:
     # Cerâmica perolada (placas): albedo perolado próprio (~0,80 sRGB) × tom
     # levemente frio (0,90/0,91/0,96); dielétrica (metal 0); acetinada — o G do ORM da tinta da
     # TPS Demo (~0,52) × 0,7 dá rugosidade efetiva ~0,36.
-    _pbr("weapon_nemesis_shell", "tile_painted_gun_metal", (0.90, 0.91, 0.96), metallic=0.0, roughness=0.7,
+    _pbr("weapon_nemesis_shell", "tile_painted_gun_metal", (0.64, 0.66, 0.73), metallic=0.0, roughness=0.7,
          normal_scale=0.5, albedo=f"res://{PEARL_TEXTURE.relative_to(ROOT).as_posix()}")
     # Estrutura grafite (receptor, berço, coronha, empunhadura, mira, cartucho):
     # tinta escura dielétrica e fria (albedo efetivo ~0,16 sRGB), rugosidade ~0,47.
@@ -396,7 +399,7 @@ def write_scene() -> None:
     lines += mesh_node("Core", "core", "core", transform=_xform(CORE_CENTER))
     lines += mesh_node("Magazine", "magazine", "frame", transform=_xform(MAG_PIVOT))
     lines += mesh_node("MagazineGlow", "magazine_glow", "cell", parent="Magazine")
-    for name, p in (("GripRight", GRIP_RIGHT), ("GripLeft", GRIP_LEFT)):
+    for name, p in (("GripRight", GRIP_RIGHT), ("GripLeft", GRIP_LEFT_MARKER)):
         lines += [f'[node name="{name}" type="Marker3D" parent="."]', f"transform = {_xform(p)}", ""]
     lines += ['[node name="Muzzle" type="Marker3D" parent="."]', f"transform = {_xform((0.0, MUZZLE_Y, BORE_Z))}", "",
               '[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]', "visible = false",

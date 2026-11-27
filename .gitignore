@@ -35,3 +35,6 @@ tools/blender/__pycache__/
 .claude/worktrees/
 !assets/ui/title/**/*.import
 !assets/ui/icons/**/*.import
+
+# Texturas HD (2048 px) do protagonista: regeneradas por tools/blender/build_protagonist.py; vão para o pacote HD, não para o git
+assets/textures/protagonist/hd/
