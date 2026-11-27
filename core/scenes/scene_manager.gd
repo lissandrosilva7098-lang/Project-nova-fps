@@ -118,7 +118,15 @@ func _unload_current_scene() -> void:
 
 
 func _load_packed_scene(path: String) -> PackedScene:
-	var request_error := ResourceLoader.load_threaded_request(path, "PackedScene", true)
+	# Sub-threads aceleram a carga (várias malhas/texturas em paralelo), mas o
+	# renderizador "dummy" do modo headless (testes e CI) guarda as malhas num
+	# RID_Owner sem proteção de threads (servers/rendering/dummy/storage/
+	# mesh_storage.h no Godot 4.7; o RD usa RID_Owner<Mesh, true>). Com o hub
+	# (dezenas de malhas) isso corrompia RIDs de forma intermitente. No aparelho
+	# (Vulkan Mobile) as sub-threads continuam ligadas.
+	# (O nome do driver continua "vulkan" no headless; o servidor de tela é que indica o dummy.)
+	var use_sub_threads := DisplayServer.get_name() != "headless"
+	var request_error := ResourceLoader.load_threaded_request(path, "PackedScene", use_sub_threads)
 	if request_error != OK:
 		Log.error(_TAG, "load_threaded_request falhou (%s): %s" % [error_string(request_error), path])
 		return null
