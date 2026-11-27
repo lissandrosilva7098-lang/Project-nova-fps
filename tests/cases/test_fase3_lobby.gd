@@ -300,18 +300,17 @@ func test_panels_show_real_player_data() -> void:
 		await wait_frames(2)
 		check(hud.get_open_panel() == null, "o painel %s fecha" % LobbyPanels.title_of(id))
 	check_eq(GameManager.state, GameState.Id.GAMEPLAY, "depois dos painéis o jogador volta a andar")
-	# Ponto de extensão: um painel registrado substitui o mínimo.
-	var custom := PackedScene.new()
-	var root := LobbyPanel.new().setup(LobbyPanels.INVENTORY, "Inventário completo", "", LobbyIcon.INVENTORY)
-	root.name = "CustomInventory"
-	for child: Node in root.find_children("*", "", true, false):
-		child.owner = root
-	custom.pack(root)
-	root.free()
+	# Ponto de extensão: um painel registrado (cena salva, como os painéis
+	# completos serão entregues) substitui o mínimo. Uma cena montada com
+	# PackedScene.pack() em tempo de execução deixava um StyleBox do tema do
+	# projeto preso na saída do motor; por isso o teste usa uma cena .tscn.
+	var custom := load("res://tests/fixtures/lobby_custom_panel.tscn") as PackedScene
+	check(custom != null, "a cena do painel registrado carrega")
 	hud.register_panel(LobbyPanels.INVENTORY, custom)
 	hud.open_panel(LobbyPanels.INVENTORY)
 	await wait_frames(3)
 	check(hud.get_open_panel() != null and hud.get_open_panel().name == "CustomInventory", "register_panel troca o painel do id")
+	check(hud.get_open_panel() != null and _collect_text(hud.get_open_panel()).contains("painel registrado"), "o painel registrado mostra o próprio conteúdo")
 	hud.close_panel()
 	hud.register_panel(LobbyPanels.INVENTORY, null)
 	await wait_frames(2)
