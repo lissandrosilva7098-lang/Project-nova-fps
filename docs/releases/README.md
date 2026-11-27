@@ -6,7 +6,7 @@ Cada bloco de desenvolvimento integrado **e** validado (suíte completa sem falh
 1. Integrar as entregas do bloco no branch, rodar a suíte completa numa cópia limpa e confirmar 0 falhas.
 2. Escrever as notas em `docs/releases/<tag>.md` (o que mudou, correções, o que testar no aparelho, o que ainda é provisório).
 3. Commit + push; depois disparar o workflow "APK Android (debug)" (workflow_dispatch) no branch com a entrada `versao=<tag>` (o proxy do ambiente não aceita push de tags; o próprio workflow cria a tag no commit validado). Push de tag `nova-v*`, quando possível, também funciona.
-4. O workflow `android-debug.yml` exporta e verifica o APK e o job `pre-lancamento` cria o Release **Pre-release** com `projeto-nova-<tag>.apk` e `SHA256SUMS.txt`. Releases anteriores nunca são apagados.
+4. O workflow `android-debug.yml` exporta e verifica o APK e o job `pre-lancamento` cria o Release **Pre-release** com `projeto-<tag>.apk` (ex.: `projeto-nova-v0.3.0-bloco2.apk`) e `SHA256SUMS.txt`. Releases anteriores nunca são apagados.
 
 ## Nome da tag
 `nova-v<maior>.<menor>.<correção>-<etapa>` — ex.: `nova-v0.3.0-bloco2` (Fase 3 = 0.3.x).

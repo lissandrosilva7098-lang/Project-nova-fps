@@ -479,7 +479,7 @@ jobs:
           tag="${INPUT_VERSAO:-$GITHUB_REF_NAME}"
           rel="$RUNNER_TEMP/release"
           mkdir -p "$rel"
-          cp "$out/projeto-nova-debug.apk" "$rel/projeto-nova-${tag}.apk"
+          cp "$out/projeto-nova-debug.apk" "$rel/projeto-${tag}.apk"
           cp "$out/SHA256SUMS.txt" "$rel/SHA256SUMS.txt"
           notes="docs/releases/${tag}.md"
           {
@@ -491,7 +491,7 @@ jobs:
             echo "- APK de **depuração** (assinatura de debug): instale pelo celular; pode ser preciso permitir 'fontes desconhecidas'."
             echo "- Validado em computador (testes automáticos e build). Desempenho, controles físicos e visual na GPU só o teste no aparelho confirma."
           } > "$rel/NOTAS.md"
-          (cd "$rel" && sha256sum "projeto-nova-${tag}.apk")
+          (cd "$rel" && sha256sum "projeto-${tag}.apk")
 
       - name: Guardar o pacote do pré-lançamento
         if: startsWith(github.ref, 'refs/tags/nova-v') || startsWith(inputs.versao, 'nova-v')
