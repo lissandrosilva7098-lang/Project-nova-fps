@@ -1,28 +1,36 @@
 extends TestCase
-## Fase 3 (tarefa A3): protagonista v2 (refs. 2/3 do dono) e braços em 1ª pessoa.
+## Fase 3 (tarefa A3b): protagonista v3 (ref. 4 do dono: rosto humano à mostra) e braços
+## em 1ª pessoa. Substitui o teste do v2 (capacete com orelhas e viseira azul saíram a
+## pedido do dono); o contrato que o jogo usa continua o mesmo.
 ##
-## Prova, no Godot headless: o mesmo contrato da Fase 02.4 (32 ossos com os mesmos
-## nomes, 11 malhas, 10 animações), orçamento, paleta por peça (branco/preto/vermelho,
-## luzes azuis e vermelhas sem emissão branca), capa longa com faixa/emblema/alfa e molas,
-## texturas ≤ 1024 px com versões HD 2048 fora da importação, a palma esquerda na GripLeft
-## da Vórtice Nêmesis nas poses com arma, e os braços em 1ª pessoa (ossos, dedos que
-## articulam, animações, arma no fp_weapon, mão esquerda na arma e no carregador).
-## NÃO julga a fidelidade visual: ver docs/capturas/fase3/protagonista_v2_*.jpg.
+## Prova, no Godot headless: o contrato da Fase 02.4 (32 ossos com os mesmos nomes, as 10
+## animações + `idle_lobby`), orçamento, peças nomeadas com material próprio, paleta da
+## ref. 4 (placas brancas, as DUAS ombreiras vermelhas, traje preto, cinto de couro, capuz
+## escuro, frisos vermelhos com emissão baixa), cabeça humana (pele PBR, olhos com íris nos
+## dois lados, cabelo cobrindo o alto da cabeça, barba abaixo da boca), capa longa rasgada
+## com barra vermelha e molas, texturas ≤ 1024 px com a variante HD 2048 fora do APK, a
+## palma esquerda na GripLeft da Vórtice Nêmesis e os braços em 1ª pessoa.
+## NÃO julga a fidelidade visual: ver docs/capturas/fase3/protagonista_v3_*.jpg.
 
 const MODEL := preload("res://assets/models/characters/nova_protagonist.glb")
 const FP_ARMS_PATH := "res://assets/models/characters/nova_fp_arms.glb"
 const FP_PREVIEW := "res://characters/preview/fp_arms_preview.tscn"
 const WEAPON := preload("res://weapons/models/nemesis_vortex_model.tscn")
-const MESHES: Array[StringName] = [&"Helmet", &"Visor", &"Torso", &"Core", &"Pauldron_L", &"Pauldron_R",
+const MESHES: Array[StringName] = [&"Helmet", &"Hair", &"Hood", &"Torso", &"Core", &"Pauldron_L", &"Pauldron_R",
 	&"Arms", &"Legs", &"Belt", &"Undersuit", &"Cape"]
 const BONES: Array[String] = ["hips", "spine", "chest", "neck", "head",
 	"shoulder.R", "upper_arm.R", "forearm.R", "hand.R", "thigh.R", "shin.R", "foot.R",
 	"shoulder.L", "upper_arm.L", "forearm.L", "hand.L", "thigh.L", "shin.L", "foot.L", "weapon.R",
 	"cape.L.1", "cape.L.2", "cape.L.3", "cape.L.4", "cape.C.1", "cape.C.2", "cape.C.3", "cape.C.4",
 	"cape.R.1", "cape.R.2", "cape.R.3", "cape.R.4"]
-const ANIMATIONS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"jump", &"air", &"fall", &"aim", &"shoot", &"reload"]
+const ANIMATIONS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"jump", &"air", &"fall", &"aim", &"shoot", &"reload", &"idle_lobby"]
 const MAX_TRIANGLES := 14000
 const MAX_FP_TRIANGLES := 6000
+## Quadrado da íris no atlas da pele (build_protagonist.py: EYE_UV, já no UV do Godot).
+const EYE_UV_MIN := Vector2(0.875, 0.0)
+const EYE_UV_MAX := Vector2(1.0, 0.125)
+const HD_DIR := "res://assets/textures/protagonist/hd"
+const BUILD_SCRIPT := "res://tools/blender/build_protagonist.py"
 ## Palma esquerda a partir do osso hand.L (convenção do script e do teste da 3ª pessoa).
 const PALM_ALONG_BONE := 0.055
 const PALM_LIFT := 0.03
@@ -109,7 +117,11 @@ func _is_dark(c: Color) -> bool:
 	return c.get_luminance() < 0.25
 
 
-# --- Protagonista v2 ----------------------------------------------------------------
+func _is_leather(c: Color) -> bool:
+	return c.r > c.g and c.g > c.b and c.get_luminance() < 0.4 and c.r - c.b > 0.06
+
+
+# --- Protagonista v3 ----------------------------------------------------------------
 
 func test_same_contract_as_phase_02_4() -> void:
 	var model := MODEL.instantiate() as Node3D
@@ -128,30 +140,36 @@ func test_same_contract_as_phase_02_4() -> void:
 	for animation_name in ANIMATIONS:
 		check(player.has_animation(animation_name), "animação '%s'" % animation_name)
 	var triangles := _triangles(model)
+	print("PROTAGONISTA_V3 triângulos=%d" % triangles)
 	check(triangles > 10000 and triangles <= MAX_TRIANGLES, "orçamento do personagem (%d ≤ %d)" % [triangles, MAX_TRIANGLES])
 
 
-func test_palette_follows_the_reference() -> void:
+func test_palette_follows_reference_4() -> void:
 	var model := MODEL.instantiate() as Node3D
 	add_node(model)
 	var meshes := _meshes(model)
-	for part: StringName in [&"Helmet", &"Torso", &"Arms", &"Legs"]:
-		var white := _color_share(meshes[part], _is_white)
-		check(white > 0.25, "placas brancas em '%s' (%.0f%% dos vértices)" % [part, white * 100.0])
-	check(_color_share(meshes[&"Helmet"], _is_dark) > 0.15, "capacete com partes pretas (viseira, casco)")
-	check(_color_share(meshes[&"Undersuit"], _is_dark) > 0.95, "macacão preto")
-	var left_red := _area_share(meshes[&"Pauldron_L"], _is_red)
-	var right_red := _area_share(meshes[&"Pauldron_R"], _is_red)
-	var right_white := _area_share(meshes[&"Pauldron_R"], _is_white)
-	print("OMBREIRAS área vermelha E=%.2f D=%.2f, branca D=%.2f" % [left_red, right_red, right_white])
-	check(left_red > 0.45, "ombreira ESQUERDA vermelha (%.0f%% da área)" % (left_red * 100.0))
-	check(right_white > 0.45 and right_red < left_red * 0.5, "a direita é branca com detalhes vermelhos (%.0f%% branca, %.0f%% vermelha)" % [right_white * 100.0, right_red * 100.0])
-	check(_color_share(meshes[&"Pauldron_L"], _is_dark) > 0.01, "emblema-estrela escuro na ombreira esquerda")
-	for part: StringName in [&"Legs", &"Arms", &"Belt", &"Helmet"]:
-		check(_color_share(meshes[part], _is_red) > 0.01, "detalhes vermelhos em '%s' (joelhos, antebraços, cintura, laterais do capacete)" % part)
+	for part: StringName in [&"Torso", &"Arms", &"Legs"]:
+		var white := _area_share(meshes[part], _is_white)
+		check(white > 0.25, "placas brancas em '%s' (%.0f%% da área)" % [part, white * 100.0])
+	for part: StringName in [&"Pauldron_L", &"Pauldron_R"]:
+		var red := _area_share(meshes[part], _is_red)
+		print("OMBREIRA %s área vermelha %.2f" % [part, red])
+		check(red > 0.45, "'%s' vermelha como na ref. 4 (%.0f%% da área)" % [part, red * 100.0])
+	check(_color_share(meshes[&"Undersuit"], _is_dark) > 0.95, "traje preto")
+	check(_color_share(meshes[&"Hood"], _is_dark) > 0.9, "capuz/cachecol escuro")
+	check(_area_share(meshes[&"Belt"], _is_leather) > 0.5, "cinto e bolsas de couro marrom")
+	for part: StringName in [&"Legs", &"Arms", &"Torso"]:
+		check(_color_share(meshes[part], _is_red) > 0.01, "detalhes vermelhos em '%s' (joelhos/canelas, punhos, peito)" % part)
+	for part: StringName in [&"Torso", &"Legs", &"Pauldron_R"]:
+		var mesh := meshes[part] as MeshInstance3D
+		var colors: PackedColorArray = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var tones := {}
+		for color in colors:
+			tones[color.to_html(false)] = true
+		check(tones.size() >= 5, "'%s' com desgaste nas bordas (cores de borda/vão além da base: %d tons)" % [part, tones.size()])
 
 
-func test_part_materials_without_white_emission() -> void:
+func test_part_materials_and_low_red_emission() -> void:
 	var model := MODEL.instantiate() as Node3D
 	add_node(model)
 	for part: StringName in MESHES:
@@ -160,36 +178,66 @@ func test_part_materials_without_white_emission() -> void:
 		check(material != null and material.resource_path.get_file().begins_with("protagonist_"), "'%s' com material do protagonista" % part)
 		if material == null:
 			continue
-		if part == &"Visor" or part == &"Core":
-			check(material.emission_enabled, "'%s' é luz (emissivo)" % part)
-			check(material.emission.s > 0.5, "'%s' com emissão saturada, não branca (%s)" % [part, material.emission])
-			check(material.emission_energy_multiplier <= 4.0, "'%s' com brilho de detalhe" % part)
+		if part == &"Core":
+			check(material.emission_enabled, "'Core' (frisos) é luz")
+			check(material.emission.s > 0.5 and material.emission.r > material.emission.b, "frisos vermelhos, não brancos (%s)" % material.emission)
+			check(material.emission_energy_multiplier <= 2.5, "emissão baixa (%.1f)" % material.emission_energy_multiplier)
 		else:
 			check(not material.emission_enabled, "'%s' não emite luz" % part)
-	var visor := (_meshes(model)[&"Visor"] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
-	var core := (_meshes(model)[&"Core"] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
-	check(visor.emission.b > visor.emission.r, "viseira e LEDs azuis")
-	check(core.emission.r > core.emission.b, "luzes do peito e da nuca vermelhas")
 
 
-func test_helmet_has_wolf_ears_and_a_horizontal_visor() -> void:
+func test_head_is_human_with_eyes_hair_and_beard() -> void:
 	var model := MODEL.instantiate() as Node3D
 	add_node(model)
-	var helmet := (_meshes(model)[&"Helmet"] as MeshInstance3D).get_aabb()
-	check(helmet.end.y > 1.84, "orelhas angulares acima do capacete (topo %.2f m)" % helmet.end.y)
-	check(helmet.size.z < 0.36, "sem focinho longo (profundidade %.2f m)" % helmet.size.z)
-	# A fenda da viseira: vértices do Visor na altura dos olhos, na frente, mais largos que altos.
-	var visor: PackedVector3Array = (_meshes(model)[&"Visor"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var slit := AABB()
-	var first := true
-	for v in visor:
-		if v.y > 1.6 and v.z < -0.05:
-			slit = AABB(v, Vector3.ZERO) if first else slit.expand(v)
-			first = false
-	check(not first and slit.size.x > 0.15 and slit.size.y < 0.05, "viseira horizontal (%s)" % slit.size)
+	var meshes := _meshes(model)
+	var head := meshes[&"Helmet"] as MeshInstance3D
+	var skin := head.get_active_material(0) as StandardMaterial3D
+	check(skin.resource_path.get_file() == "protagonist_skin.tres", "a cabeça usa a pele (sem capacete)")
+	check(skin.albedo_texture != null and skin.normal_texture != null and skin.roughness_texture != null, "pele PBR: albedo, normal (poros) e rugosidade")
+	if skin.albedo_texture != null:
+		var image := skin.albedo_texture.get_image()
+		image.decompress()
+		var tone := image.get_pixel(image.get_width() / 3, image.get_height() / 2)
+		var avg := Color(0, 0, 0)
+		var samples := 0
+		for y in range(0, image.get_height(), 16):
+			for x in range(0, int(image.get_width() * 0.85), 16):
+				var c := image.get_pixel(x, y)
+				if c.r > 0.35:
+					avg += c
+					samples += 1
+		avg /= maxf(samples, 1.0)
+		check(samples > 100 and avg.r > avg.g and avg.g > avg.b, "tom de pele (r > g > b) no atlas: %s (amostra %s)" % [avg, tone])
+	var box := head.get_aabb()
+	check(box.end.y > 1.76 and box.end.y < 1.84, "alto da cabeça humana a %.2f m" % box.end.y)
+	check(box.position.z < -0.14, "rosto (nariz) para a frente, -Z (%.2f)" % box.position.z)
+	# Olhos: vértices com UV no quadrado da íris, um de cada lado, na altura dos olhos.
+	var arrays := head.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var right := 0
+	var left := 0
+	for i in verts.size():
+		var uv := uvs[i]
+		if uv.x >= EYE_UV_MIN.x and uv.y <= EYE_UV_MAX.y and verts[i].y > 1.66 and verts[i].y < 1.74 and verts[i].z < -0.09:
+			if verts[i].x > 0.01:
+				right += 1
+			elif verts[i].x < -0.01:
+				left += 1
+	check(right > 10 and left > 10, "dois olhos com íris (vértices D=%d E=%d)" % [right, left])
+	var hair := meshes[&"Hair"] as MeshInstance3D
+	var hair_box := hair.get_aabb()
+	check(hair_box.end.y > box.end.y + 0.01, "cabelo com volume acima do couro (%.3f > %.3f)" % [hair_box.end.y, box.end.y])
+	var hair_mat := hair.get_active_material(0) as StandardMaterial3D
+	check(hair_mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and hair_mat.cull_mode == BaseMaterial3D.CULL_DISABLED, "mechas em cartões com alfa, dos dois lados")
+	var beard := 0
+	for v in (hair.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		if v.y < 1.62 and v.z < -0.1:
+			beard += 1
+	check(beard > 20, "barba curta abaixo da boca (%d vértices)" % beard)
 
 
-func test_cape_is_long_torn_and_springy() -> void:
+func test_cape_is_long_torn_red_edged_and_springy() -> void:
 	var visual := CharacterVisual.new()
 	visual.model_scene = MODEL
 	add_node(visual)
@@ -203,27 +251,47 @@ func test_cape_is_long_torn_and_springy() -> void:
 	check(material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED, "bordas rasgadas por alfa")
 	check(material.cull_mode == BaseMaterial3D.CULL_DISABLED, "visível dos dois lados")
 	var albedo := material.albedo_texture
-	check(albedo != null and albedo.get_width() <= 1024, "textura própria (faixa, emblema) ≤ 1024 px")
+	check(albedo != null and albedo.get_width() <= 1024, "textura própria ≤ 1024 px")
 	if albedo != null:
 		var image := albedo.get_image()
 		image.decompress()
 		check(image.detect_alpha() != Image.ALPHA_NONE, "a textura da capa tem alfa (rasgos)")
+		var red := 0
+		var torn := 0
+		for x in range(0, image.get_width(), 8):
+			for y in range(int(image.get_height() * 0.7), image.get_height(), 8):
+				var c := image.get_pixel(x, y)
+				if c.a > 0.5 and c.r > c.g * 2.5 and c.r > 0.2:
+					red += 1
+				if c.a < 0.1:
+					torn += 1
+		check(red > 40, "barra vermelha na parte de baixo (%d amostras)" % red)
+		check(torn > 40, "barra irregular recortada (%d amostras transparentes)" % torn)
 	var springs := visual.get_cape_simulator()
 	check(springs != null and springs.setting_count == 3, "molas nas três cadeias cape.L/C/R")
 
 
 func test_textures_fit_and_hd_versions_stay_out_of_the_build() -> void:
 	var dir := "res://assets/textures/protagonist"
+	var hd_present := DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(HD_DIR))
 	for file_name in DirAccess.get_files_at(dir):
 		if not file_name.ends_with(".png"):
 			continue
 		var texture := load(dir.path_join(file_name)) as Texture2D
 		check(texture != null and texture.get_width() <= 1024 and texture.get_height() <= 1024, "%s ≤ 1024 px" % file_name)
 		check(FileAccess.get_file_as_string(dir.path_join(file_name) + ".import").contains("compress/mode=2"), "%s com compressão VRAM" % file_name)
-		check(FileAccess.file_exists(dir.path_join("hd").path_join(file_name)), "versão HD de %s" % file_name)
-	check(FileAccess.file_exists(dir.path_join("hd/.gdignore")), "hd/ fora da importação e do APK (.gdignore)")
-	var hd := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join("hd/cape_albedo.png")))
-	check(hd != null and hd.get_width() == 2048, "HD em 2048 px")
+		if hd_present:  # cópia de trabalho que rodou o script: cada textura tem a HD
+			check(FileAccess.file_exists(HD_DIR.path_join(file_name)), "versão HD de %s" % file_name)
+	# As HD (2048 px) não vão para o git nem para o APK (.gitignore). Numa cópia limpa (CI)
+	# a pasta não existe: então prova-se que o script as GERA em 2048 e as tira da
+	# importação, e que o .gitignore as mantém fora do versionamento.
+	var script := FileAccess.get_file_as_string(BUILD_SCRIPT)
+	check(script.contains("HD_SIZE = 2048") and script.contains("TEXTURES_HD / \".gdignore\""), "o script gera as HD em 2048 px com .gdignore")
+	check(FileAccess.get_file_as_string("res://.gitignore").contains("assets/textures/protagonist/hd/"), "HD fora do git (.gitignore)")
+	if hd_present:
+		check(FileAccess.file_exists(HD_DIR.path_join(".gdignore")), "hd/ fora da importação e do APK (.gdignore)")
+		var hd := Image.load_from_file(ProjectSettings.globalize_path(HD_DIR.path_join("skin_albedo.png")))
+		check(hd != null and hd.get_width() == 2048, "HD em 2048 px")
 	for file_name in DirAccess.get_files_at("res://assets/materials"):
 		if file_name.begins_with("protagonist_"):
 			check(not FileAccess.get_file_as_string("res://assets/materials/" + file_name).contains("/hd/"), "%s não usa as texturas HD" % file_name)
@@ -245,7 +313,7 @@ func test_left_palm_is_on_the_grip_left_when_holding_the_gun() -> void:
 		var palm := hand.origin + hand.basis.y.normalized() * PALM_ALONG_BONE + gun.basis.y.normalized() * PALM_LIFT
 		var grip_left := gun * offset
 		var distance := palm.distance_to(grip_left)
-		print("MAO_ESQUERDA_V2 %s: palma → GripLeft = %.3f m" % [animation_name, distance])
+		print("MAO_ESQUERDA_V3 %s: palma → GripLeft = %.3f m" % [animation_name, distance])
 		check(distance < MAX_LEFT_GRIP, "'%s': palma esquerda na GripLeft (%.1f cm < 5 cm)" % [animation_name, distance * 100.0])
 	weapon.queue_free()
 
@@ -284,7 +352,7 @@ func test_fp_arms_rig_animations_and_budget() -> void:
 	check(triangles > 3000 and triangles <= MAX_FP_TRIANGLES, "orçamento dos braços (%d ≤ %d)" % [triangles, MAX_FP_TRIANGLES])
 	for mesh: MeshInstance3D in arms.find_children("*", "MeshInstance3D", true, false):
 		var material := mesh.get_active_material(0)
-		check(material != null and material.resource_path.get_file().begins_with("protagonist_"), "'%s' com material do v2" % mesh.name)
+		check(material != null and material.resource_path.get_file().begins_with("protagonist_"), "'%s' com material do protagonista" % mesh.name)
 		check(mesh.skin != null, "'%s' é pele do esqueleto" % mesh.name)
 
 

@@ -249,6 +249,9 @@ def iris_texture(size, seed=3):
     return img, rough
 
 
+LOCK_COLUMNS = 10
+
+
 # --- Textura do cabelo (atlas) ---------------------------------------------------------------
 def hair_atlas(size, seed=21):
     """Atlas 2×2 do cabelo: metade de cima = mechas para os cartões (fios ondulados com
@@ -257,8 +260,8 @@ def hair_atlas(size, seed=21):
     rng = np.random.default_rng(seed)
     img = np.zeros((size, size, 4))
     height = np.zeros((size, size))
-    dark = np.array([52.0, 38.0, 30.0])
-    light = np.array([138.0, 100.0, 72.0])
+    dark = np.array([40.0, 30.0, 24.0])
+    light = np.array([118.0, 86.0, 62.0])
 
     def strands(w, h, count, length, wave, width, taper=True, alpha_base=0.0):
         col = np.zeros((h, w, 3))
@@ -294,7 +297,15 @@ def hair_atlas(size, seed=21):
     half = size // 2
     # Mechas (metade de cima, raiz em cima): fios com alfa afinando na ponta.
     col, alpha, hgt = strands(size, half, int(6 * size), (0.6, 1.0), 0.012, max(3, size // 400), True)
-    img[:half, :, :3], img[:half, :, 3], height[:half] = col, alpha * 255, hgt
+    # LOCK_COLUMNS colunas = uma mecha cada (os cartões usam uma coluna inteira): o alfa
+    # afina nas bordas da mecha e na ponta, então o cartão não aparece como retângulo.
+    cw = size / LOCK_COLUMNS
+    xs = (np.arange(size) + 0.5) % cw / cw * 2.0 - 1.0
+    prof = np.clip(1.0 - np.abs(xs) ** 2.2, 0.0, 1.0)
+    ys = (np.arange(half) + 0.5) / half
+    tip = np.clip((1.0 - ys) / 0.35, 0.0, 1.0) ** 0.7
+    shape = np.clip(prof[None, :] * 1.25 - (1.0 - tip[:, None]) * (0.35 + 0.65 * np.abs(xs)[None, :]), 0.0, 1.0)
+    img[:half, :, :3], img[:half, :, 3], height[:half] = col, np.clip(alpha * shape, 0, 1) * 255, hgt * shape
     # Calota densa (embaixo à esquerda): base escura opaca + fios.
     col, alpha, hgt = strands(half, half, int(1.6 * size), (0.3, 0.7), 0.02, max(2, size // 512), False, 0.0)
     base = dark * 0.9

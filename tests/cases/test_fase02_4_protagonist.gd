@@ -1,6 +1,6 @@
 extends TestCase
 ## Fase 02.4 (tarefa 1B): protagonista original com elmo de lobo e capa.
-## (Fase 3: vale também para o v2 — mesmo contrato; ver test_fase3_protagonist_v2.gd.)
+## (Fase 3: vale também para o v2 e o v3 — mesmo contrato; ver test_fase3_protagonist_v3.gd.)
 ##
 ## Confere o contrato do modelo (docs/FASE02_4_PLANO.md): malhas e materiais por peça,
 ## esqueleto (mãos, weapon.R, cadeias da capa), as 10 animações e seus ciclos,
@@ -176,16 +176,16 @@ func test_triangles_and_proportions() -> void:
 		bounds = box if first else bounds.merge(box)
 		first = false
 	check_near(bounds.position.y, 0.0, 0.02, "pés na origem")
-	check_near(bounds.end.y, 1.85, 0.07, "altura ~1,85 m (com as orelhas do elmo)")
+	check_near(bounds.end.y, 1.85, 0.07, "altura ~1,85 m (com o cabelo)")
 	check(bounds.size.x <= 0.85, "largura de ombreira a ombreira cabe (%.2f m)" % bounds.size.x)
 	var helmet := visual.find_child("Helmet", true, false) as MeshInstance3D
 	var cape := visual.find_child("Cape", true, false) as MeshInstance3D
 	var helmet_box := helmet.get_aabb()
 	var cape_box := cape.get_aabb()
-	# Fase 3 (v2): capacete fechado sem focinho longo (FASE3_PLANO §2); a frente (viseira e
-	# placa do rosto) continua para -Z e mais saliente que a nuca.
+	# Fase 3 (v3): cabeça humana à mostra (malha Helmet = espaço do capacete); o rosto (nariz
+	# e a barba) continua para -Z e mais saliente que a nuca.
 	check(helmet_box.position.z < -0.12 and -helmet_box.position.z > helmet_box.end.z + 0.03,
-		"a frente do capacete aponta para -Z (frente %.2f, nuca %.2f)" % [helmet_box.position.z, helmet_box.end.z])
+		"o rosto aponta para -Z (frente %.2f, nuca %.2f)" % [helmet_box.position.z, helmet_box.end.z])
 	check(cape_box.get_center().z > 0.15, "a capa fica atrás (+Z)")
 
 

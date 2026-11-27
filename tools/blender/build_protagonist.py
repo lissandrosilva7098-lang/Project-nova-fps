@@ -87,8 +87,8 @@ SOLE_HEIGHT = 0.035
 # costas reais do corpo em fit_cape_rows() (a capa fica atrás das placas e do capuz).
 CAPE_ROWS = [
     (1.45, -0.20), (1.15, -0.255), (0.86, -0.28), (0.57, -0.30), (0.27, -0.315)]
-CAPE_HALF_WIDTH = (0.23, 0.50)  # meia largura no topo e na barra
-CAPE_WRAP = 0.17                 # as laterais avançam (a capa abraça o corpo)
+CAPE_HALF_WIDTH = (0.23, 0.40)  # meia largura no topo e na barra
+CAPE_WRAP = 0.13                 # as laterais avançam (a capa abraça o corpo)
 # Pose de descanso (direções no mundo) para onde os braços/pernas da pose A do
 # MakeHuman são levados antes de virar o descanso do esqueleto.
 REST_DIRECTIONS = {
@@ -755,7 +755,7 @@ def build_torso():
                              chamfer=(0.42, 0.12, 0.3, 0.0), point=(0.04, 0.0)), WHITE)
         armor("Torso", plate("collar", "torso", (34, 80), (1.47, 1.515), 0.012, 0.026, 5, 1, k,
                              chamfer=(0.0, 0.0, 0.25, 0.1)), WHITE_2)
-        armor("Torso", plate("ribs", "torso", (-14, 30), (1.12, 1.33), 0.016, 0.01, 4, 4, k,
+        armor("Torso", plate("ribs", "torso", (-14, 30), (1.12, 1.33), 0.016, 0.01, 3, 3, k,
                              chamfer=(0.35, 0.2, 0.15, 0.35)), WHITE)
         armor("Torso", plate("oblique", "torso", (-22, 52), (1.035, 1.125), 0.012, 0.008, 5, 2, k,
                              chamfer=(0.2, 0.0, 0.2, 0.0)), DARK)
@@ -770,7 +770,7 @@ def build_torso():
                          chamfer=(0.5, 0.5, 0.2, 0.2), point=(0.06, 0.0)), WHITE_2)
     p, n = on_surface("torso", 90, 1.40)
     armor("Torso", nb.extrude_outline("emblem", emblem_outline(), 0.042, 0.006, p + n * 0.045, n, (0, 0, 1)), DARK)
-    armor("Torso", plate("solar", "torso", (62, 118), (1.20, 1.275), 0.016, 0.014, 6, 2, 1,
+    armor("Torso", plate("solar", "torso", (62, 118), (1.20, 1.275), 0.016, 0.014, 4, 2, 1,
                          chamfer=(0.3, 0.3, 0.12, 0.12)), DARK)
     p, n = on_surface("torso", 90, 1.237)
     armor("Core", plate("solar_light", "torso", (78, 102), (1.231, 1.245), 0.004, 0.030, 3, 1, 1,
@@ -779,11 +779,11 @@ def build_torso():
         for k in (1, -1):
             armor("Torso", plate(f"abs{i}", "torso", (60, 88.5), (z0, z1), 0.012, g, 3, 2, k,
                                  chamfer=(0.25, 0.08, 0.25, 0.08)), DARK)
-    armor("Torso", plate("back", "torso", (222, 318), (1.24, 1.47), 0.016, 0.01, 6, 4, 1,
+    armor("Torso", plate("back", "torso", (222, 318), (1.24, 1.47), 0.016, 0.01, 5, 3, 1,
                          chamfer=(0.25, 0.25, 0.1, 0.1)), WHITE_2)
-    armor("Torso", plate("lower_back", "torso", (215, 325), (1.04, 1.235), 0.014, 0.008, 6, 3, 1,
+    armor("Torso", plate("lower_back", "torso", (215, 325), (1.04, 1.235), 0.014, 0.008, 4, 2, 1,
                          chamfer=(0.2, 0.2, 0.0, 0.0)), DARK)
-    armor("Torso", plate("spine_ridge", "torso", (263, 277), (1.06, 1.46), 0.012, 0.02, 2, 6, 1,
+    armor("Torso", plate("spine_ridge", "torso", (263, 277), (1.06, 1.46), 0.012, 0.02, 1, 4, 1,
                          chamfer=(0.4, 0.4, 0.4, 0.4)), GREY)
     # Alças cruzadas no peito (couro escuro) com fivelas de latão (ref. 4).
     for k in (1, -1):
@@ -807,7 +807,7 @@ def build_pauldron(k, s):
         return slab(name, plate_fn(fn, az, el, **shape), nu, nv, thick, center, 0.0, edge, closed=True)
     w = {f"shoulder.{s}": 0.5, f"upper_arm.{s}": 0.5}
     armor(group, cap("shell", (-82, 94), (-24, 84), 0.058, 0.024, 8, 5, chamfer=(0.18, 0.22, 0.0, 0.0)), RED, w)
-    armor(group, cap("band", (-70, 84), (-46, -20), 0.05, 0.016, 7, 1, chamfer=(0.2, 0.2, 0.0, 0.0)), RED_DARK, w)
+    armor(group, cap("band", (-70, 84), (-46, -20), 0.05, 0.016, 7, 1, chamfer=(0.2, 0.2, 0.0, 0.0)), RED, w)
     armor(group, cap("low", (-58, 74), (-66, -42), 0.04, 0.014, 6, 1, chamfer=(0.3, 0.3, 0.0, 0.0)), WHITE, w)
     armor(group, cap("ridge", (-38, 58), (22, 74), 0.082, 0.010, 4, 3, chamfer=(0.3, 0.3, 0.25, 0.25)), RED_DARK, w)
     armor(group, cap("panel", (-20, 30), (-8, 18), 0.078, 0.006, 3, 2, chamfer=(0.3, 0.3, 0.3, 0.3)), WHITE_2, w)
@@ -816,24 +816,24 @@ def build_pauldron(k, s):
 def build_arms():
     for s, k in (("R", 1), ("L", -1)):
         up, fore, hand = f"upper_arm.{s}", f"forearm.{s}", f"hand.{s}"
-        armor("Arms", plate("bicep", up, (-40, 150), (0.30, 0.80), 0.014, 0.008, 6, 3, k,
+        armor("Arms", plate("bicep", up, (-40, 150), (0.30, 0.80), 0.014, 0.008, 5, 2, k,
                             chamfer=(0.3, 0.3, 0.25, 0.25)), WHITE)
         armor("Arms", plate("tricep", up, (190, 300), (0.36, 0.78), 0.012, 0.006, 4, 3, k,
                             chamfer=(0.3, 0.3, 0.3, 0.3)), WHITE_2)
         armor("Arms", plate("elbow", up, (170, 350), (0.86, 1.08), 0.016, 0.006, 6, 3, k,
                             chamfer=(0.3, 0.3, 0.3, 0.3)), DARK)
-        armor("Arms", plate("gauntlet", fore, (-70, 190), (0.10, 0.80), 0.02, 0.01, 8, 4, k,
+        armor("Arms", plate("gauntlet", fore, (-70, 190), (0.10, 0.80), 0.02, 0.01, 7, 3, k,
                             chamfer=(0.15, 0.15, 0.25, 0.25), taper=(0.9, 1.0)), WHITE)
         armor("Arms", plate("gauntlet_ridge", fore, (-30, 40), (0.18, 0.70), 0.008, 0.03, 3, 3, k,
                             chamfer=(0.4, 0.4, 0.4, 0.4)), WHITE_2)
         armor("Arms", plate("gauntlet_under", fore, (195, 280), (0.16, 0.78), 0.012, 0.006, 3, 3, k), GREY)
-        armor("Arms", plate("wrist_red", fore, (-120, 220), (0.80, 0.95), 0.014, 0.012, 10, 1, k,
+        armor("Arms", plate("wrist_red", fore, (-120, 220), (0.80, 0.95), 0.014, 0.012, 8, 1, k,
                             chamfer=(0.0, 0.0, 0.0, 0.0)), RED)
         armor("Core", plate("gauntlet_light", fore, (2, 12), (0.30, 0.62), 0.004, 0.032, 1, 3, k, bev=0.0), LIGHT_RED)
         armor("Arms", plate("hand_back", hand, (-50, 50), (0.10, 0.80), 0.008, 0.004, 4, 3, k,
                             chamfer=(0.3, 0.3, 0.2, 0.2)), WHITE_2)
     gloves = HUMAN["hands_obj"]
-    _decimate(gloves, 0.15, keep_uv=False)
+    _decimate(gloves, 0.10, keep_uv=False)
     add_skinned("Arms", gloves, GLOVE)
 
 
@@ -879,11 +879,11 @@ def build_legs():
                             chamfer=(0.25, 0.25, 0.0, 0.0), point=(0.08, 0.0)), WHITE)
         armor("Legs", plate("knee", shin, (36, 144), (-0.10, 0.10), 0.026, 0.012, 4, 3, k,
                             chamfer=(0.35, 0.35, 0.35, 0.35), point=(0.15, 0.1)), WHITE)
-        armor("Legs", plate("knee_red", shin, (34, 146), (0.105, 0.165), 0.014, 0.012, 6, 1, k,
+        armor("Legs", plate("knee_red", shin, (34, 146), (0.105, 0.165), 0.014, 0.012, 4, 1, k,
                             chamfer=(0.2, 0.2, 0.0, 0.0)), RED)
         armor("Legs", plate("shin_red", shin, (30, 150), (0.17, 0.42), 0.02, 0.01, 4, 2, k,
                             chamfer=(0.0, 0.0, 0.0, 0.0), point=(0.32, 0.0), taper=(0.5, 1.0)), RED)
-        armor("Legs", plate("shin_guard", shin, (18, 162), (0.30, 0.86), 0.022, 0.007, 6, 3, k,
+        armor("Legs", plate("shin_guard", shin, (18, 162), (0.30, 0.86), 0.022, 0.007, 5, 3, k,
                             chamfer=(0.2, 0.2, 0.0, 0.0), point=(0.0, -0.18)), WHITE)
         armor("Legs", plate("calf", shin, (205, 335), (0.10, 0.60), 0.016, 0.006, 4, 3, k,
                             chamfer=(0.3, 0.3, 0.3, 0.3)), WHITE_2)
@@ -905,7 +905,7 @@ def build_boot(s, k):
     armor("Legs", plate("instep", foot, (35, 145), (0.12, 0.60), 0.012, 0.024, 4, 2, k,
                         chamfer=(0.2, 0.2, 0.2, 0.2)), WHITE_2, {foot: 1.0})
     armor("Legs", plate("heel", foot, (-60, 240), (-0.45, -0.15), 0.012, 0.024, 6, 1, k), WHITE_2, fw)
-    armor("Legs", plate("ankle", shin, (-150, 210), (0.84, 1.03), 0.016, 0.014, 9, 2, k,
+    armor("Legs", plate("ankle", shin, (-150, 210), (0.84, 1.03), 0.016, 0.014, 7, 1, k,
                         chamfer=(0.0, 0.0, 0.0, 0.0)), WHITE, {shin: 0.7, foot: 0.3})
     armor("Legs", plate("ankle_red", shin, (-22, 14), (0.87, 0.99), 0.006, 0.031, 2, 1, k, bev=0.0), RED, {shin: 0.7, foot: 0.3})
     heel = fa - fwd * 0.06
@@ -1027,7 +1027,7 @@ def _skin_job(tris):
     return job
 
 
-HAIR_ROOTS = 130
+HAIR_ROOTS = 150
 
 
 def _shell_from_head(name, keep, offset_fn, uv_fn, ratio):
@@ -1081,11 +1081,11 @@ def build_hair():
         d = co - centre
         az = (math.atan2(d.x, -d.y) / (2 * math.pi)) % 1.0  # emenda atrás da cabeça
         pol = math.acos(max(-1.0, min(1.0, d.z / max(d.length, 1e-6)))) / math.pi
-        return (0.5 * az, 0.5 * (1.0 - min(1.0, pol * 1.6)))
+        return (0.01 + 0.48 * az, 0.02 + 0.44 * (1.0 - min(1.0, pol * 1.6)))  # longe da borda da região (mipmap)
     _shell_from_head("hair_cap", scalp, cap_offset, cap_uv, 0.06)
 
     def beard_uv(co):
-        return (0.5 + 0.5 * (((co.x + 0.1) / 0.2) % 1.0), 0.5 * (((co.z - 1.54) / 0.2) % 1.0))
+        return (0.52 + 0.46 * ((co.x + 0.11) / 0.22), 0.02 + 0.46 * ((co.z - 1.54) / 0.2))
     _shell_from_head("beard", beard, lambda co: 0.0028, beard_uv, 0.18)
 
     # Mechas: raízes na calota (mais na frente e no alto), direção para fora da coroa,
@@ -1111,12 +1111,12 @@ def build_hair():
         d.normalize()
         d = Quaternion(n, rng.uniform(-0.35, 0.35)) @ d
         length = rng.uniform(0.04, 0.055) + 0.045 * top * (0.4 + 0.6 * front)
-        width = rng.uniform(0.028, 0.042)
+        width = rng.uniform(0.026, 0.040)
         segs = 4
-        lift = 0.010 + 0.016 * top + 0.016 * top * front
+        lift = 0.005 + 0.010 * top + 0.010 * top * front
         wave = rng.uniform(0.25, 0.55) * rng.choice([-1, 1])
-        u0 = rng.uniform(0.0, 0.9)
-        tilt = rng.uniform(-0.22, 0.22)
+        u0 = int(rng.integers(0, nf.LOCK_COLUMNS)) / nf.LOCK_COLUMNS
+        tilt = rng.uniform(-0.15, 0.15)
         rows = []
         cur, dirv = p.copy(), d.copy()
         for i in range(segs + 1):
@@ -1137,7 +1137,7 @@ def build_hair():
             a, b = rows[i], rows[i + 1]
             f = bm.faces.new((a[0], a[1], b[1], b[0]))
             for loop, (across, t) in zip(f.loops, ((0.0, a[2]), (1.0, a[2]), (1.0, b[2]), (0.0, b[2]))):
-                loop[uvl].uv = (u0 + 0.1 * across, 1.0 - 0.49 * t)
+                loop[uvl].uv = (u0 + (0.004 + 0.992 * across) / nf.LOCK_COLUMNS, 1.0 - 0.49 * t)
     cards = nb.mesh_object("hair_cards", bm)
     nb.bind(cards, {"head": 1.0})
     nb.set_color(cards, CLOTH)
@@ -1165,7 +1165,7 @@ def build_hood():
                (0.585, 1.56, 1.615), (0.60, 1.575, 1.64), (0.55, 1.58, 1.645), (0.50, 1.565, 1.62),
                (0.47, 1.53, 1.57)]
     base_rx, base_ry = 0.225, 0.18
-    n = 18
+    n = 15
     bm = bmesh.new()
     phase = rng.uniform(0, 6.28, 3)
     rings = []
@@ -1205,10 +1205,11 @@ def build_hood():
 
 
 def fit_cape_rows():
-    """A cadeia da capa passa atrás das costas reais (placas + capuz)."""
+    """A cadeia da capa passa atrás das costas reais (placas + capuz) e se abre para
+    trás ao descer (o pano pesado cai por fora do quadril e das panturrilhas)."""
     for i, (z, _) in enumerate(CAPE_ROWS):
         back = cast(Vector((0.0, 0.0, max(z, 0.95))), Vector((0, -1, 0)))
-        margin = 0.085 if i == 0 else 0.07
+        margin = (0.085 if i == 0 else 0.07) + 0.03 * i
         y = min(back.y - margin, CAPE_ROWS[i - 1][1] - 0.01) if i else back.y - margin
         CAPE_ROWS[i] = (z, y)
 
