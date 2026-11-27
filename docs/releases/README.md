@@ -20,3 +20,4 @@ Só o job `pre-lancamento` tem permissão de escrita (`contents: write`) e só r
 | `nova-v0.3.0-bloco2` | HUD mobile, troca de arma, progressão | Releases do repositório |
 | `nova-v0.3.1-entrada-assalto` | Tela de entrada animada e Assalto jogável | Releases do repositório |
 | `nova-v0.3.2-lobby` | ENTRAR → lobby 3D Bastião Órion (menu intermediário removido) e protagonista v3 | https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-v0.3.2-lobby |
+| `nova-v0.3.3-lobby-visual` | Acabamento visual do lobby e protagonista v3.1 | https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-v0.3.3-lobby-visual |
