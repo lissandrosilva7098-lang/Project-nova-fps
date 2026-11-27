@@ -280,7 +280,7 @@ jobs:
           assets_count=$(grep -c '^assets/' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
           say "entradas em assets/: $assets_count"
           grep -E '^assets/(project\.binary|_cl_|assets\.sparsepck)$' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" | tee -a "$report" || true
-          for marker_name in "core/boot/boot" "world/arena/nova_arena" "player/player" "weapons/weapon_controller" "enemies/enemy" "ui/hud/gameplay_hud"; do
+          for marker_name in "core/boot/boot" "world/hub/hub_orion" "ui/lobby/lobby_hud" "world/arena/nova_arena" "player/player" "weapons/weapon_controller" "enemies/enemy" "ui/hud/gameplay_hud"; do
             if grep -q "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt"; then
               say "presente: $(grep -m1 "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt")"
             else
@@ -312,10 +312,10 @@ jobs:
           say "Fase 02.4 - protagonista (nova_protagonist):"
           require_entry '^assets/assets/models/characters/nova_protagonist\.glb\.import$' "redirecionamento do nova_protagonist.glb"
           require_entry '^assets/\.godot/imported/nova_protagonist\.glb-[0-9a-f]+\.scn$' "cena importada do nova_protagonist.glb"
-          for mat in helmet torso pauldron arms legs cape core; do
+          for mat in skin hair hood torso pauldron arms legs belt undersuit cape core; do
             require_entry "^assets/assets/materials/protagonist_${mat}\.tres(\.remap)?$|^assets/\.godot/exported/.*protagonist_${mat}\.res$" "material protagonist_${mat}"
           done
-          for tex in armor_albedo armor_normal armor_orm fabric_normal fabric_orm; do
+          for tex in armor_albedo armor_normal armor_orm fabric_normal fabric_orm skin_albedo skin_normal hair_albedo; do
             require_entry "^assets/assets/textures/protagonist/${tex}\.png\.import$" "redirecionamento da textura protagonist/${tex}.png"
             require_entry "^assets/\.godot/imported/${tex}\.png-[0-9a-f]+\.[a-z0-9_.]*ctex$" "textura importada protagonist/${tex}.png"
           done
