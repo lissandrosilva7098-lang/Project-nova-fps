@@ -128,6 +128,10 @@ static func _bounds(node: Node3D) -> AABB:
 func _capture_hud(out_dir: String, prefix: String, scheme: String, perspective: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var settings := root.get_node("GameSettings")
+	# As opções mexidas aqui são gravadas em user://: devolvidas no fim da captura.
+	var saved := {}
+	for key: StringName in [&"debug/performance_overlay", &"debug/input_diagnostics", &"controls/touch_controls_mode", &"camera/perspective"]:
+		saved[key] = settings.call("get_value", key)
 	settings.set_value(&"debug/performance_overlay", false)
 	settings.set_value(&"debug/input_diagnostics", false)
 	settings.set_value(&"controls/touch_controls_mode", "always" if scheme == "touch" else "never")
@@ -141,7 +145,18 @@ func _capture_hud(out_dir: String, prefix: String, scheme: String, perspective: 
 		if enemy != player:
 			enemy.set_physics_process(false)
 	var input_service := root.get_node("InputService")
-	if scheme != "touch":
+	if scheme == "touch":
+		# Um toque de verdade põe o InputService no esquema de toque.
+		var finger := InputEventScreenTouch.new()
+		finger.pressed = true
+		finger.position = Vector2(5.0, 5.0)
+		Input.parse_input_event(finger)
+		await process_frame
+		var lift := InputEventScreenTouch.new()
+		lift.position = Vector2(5.0, 5.0)
+		Input.parse_input_event(lift)
+		await process_frame
+	else:
 		var motion := InputEventMouseMotion.new()
 		motion.device = InputEvent.DEVICE_ID_MOUSE
 		motion.relative = Vector2(0.1, 0.0)
@@ -189,10 +204,12 @@ func _capture_hud(out_dir: String, prefix: String, scheme: String, perspective: 
 	attacker.global_position = player.global_position + Vector3(-6.0, 1.0, 1.0)
 	var info := DamageInfo.create(8.0, attacker)
 	player.call("get_health").call("apply_damage", info)
-	for _i in 8:
+	for _i in 2:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	var path := out_dir.path_join(prefix + ".jpg")
 	image.save_jpg(path, 0.88)
 	print("CAPTURA ", path, " ", image.get_size())
+	for key: StringName in saved:
+		settings.set_value(key, saved[key])

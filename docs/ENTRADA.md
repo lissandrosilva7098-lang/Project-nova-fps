@@ -11,10 +11,13 @@ Todos os dispositivos usam as **mesmas ações** do `InputMap` (`core/input/inpu
 | Pular | Espaço | A (✕) | Botão "Pular" |
 | Correr | Shift | L3 (clique do analógico esquerdo) | Botão "Correr" ou empurrar o analógico até a borda |
 | Atirar | Botão esquerdo | RT (gatilho direito) | Botão "Fogo" |
-| Mirar | Botão direito | LT (gatilho esquerdo) | — (ainda não há botão) |
+| Mirar | Botão direito | LT (gatilho esquerdo) | Botão "Mirar" |
 | Recarregar | R | X (▢) | Botão "Rec." |
-| Interagir | E | Y (△) | — (sem interativos ainda) |
-| Câmera 1ª/3ª pessoa | V | R3 (clique do analógico direito) | Botão "1ª/3ª" |
+| Interagir | E | Y (△) | Botão "Usar" (só aparece com um interativo por perto) |
+| Câmera 1ª/3ª pessoa | C (era V até a Fase 02.4) | R3 (clique do analógico direito) | Botão "olho" (canto inferior esquerdo) |
+| Trocar de arma (Fase 3) | Roda do mouse; 1 e 2 escolhem o espaço | D-pad ↑ | Botão "Trocar" |
+| Corpo a corpo (Fase 3, sem efeito até a glaive) | V | — (onda B decide) | Botão "Golpe" |
+| Habilidades 1 e 2 | Q e F | LB e RB | Botões violetas com recarga radial |
 | Aproximar/afastar câmera | Roda do mouse | — | — |
 | Pausa | Esc ou P | Start | Botão de pausa |
 | Opções | F1 | Select (Back) | Pausa → Opções |
@@ -136,3 +139,12 @@ Testes: `tests/cases/test_fase02_4_input.gd` (simulação com uma ponte falsa qu
 2. Se `hasPointerCapture=NÃO`: ligar "Escuta bruta Android" no F9 e ver se o giro passa a ser contínuo ("relativo bruto usado" subindo).
 3. Pausa/menus: cursor normal; voltar ao jogo: some de novo. Tocar na tela do celular e voltar ao mouse: a captura volta sozinha?
 4. Controle: abrir F9 (Select + Start), ligar a escuta bruta, apertar cada botão e anotar o veredito e as linhas "Android tecla …".
+
+## Fase 3 — HUD mobile, troca de arma, corpo a corpo e interação
+
+- **Novas ações** (`InputActions`): `weapon_swap` (roda para cima/baixo, D-pad ↑ — nos menus o D-pad ↑ continua `ui_up` —, botão de toque), `weapon_slot_1`/`weapon_slot_2` (teclas 1/2: escolhem o espaço direto, mais natural que "alternar" no teclado), `melee` (V; toque "Golpe"; sem botão de controle até a onda B, porque B é "voltar" e LB/RB são habilidades). **A câmera 1ª/3ª saiu do V e foi para o C** para cumprir o contrato (V = corpo a corpo); o teste antigo foi trocado para a tecla C e continua provando o mesmo. A roda também segue ligada a `camera_zoom_*`, ações reservadas que nada usa hoje.
+- **Troca de arma** (`WeaponController.set_loadout/cycle_weapon/switch_to_slot`): loadout do autoload `PlayerData` (`get_weapon_loadout()`, sem a glaive) quando existir, senão `nemesis_vortex` + `zephyr_pulse`. A arma desce (0,2 s), troca o modelo (`weapon_equipped` → som `equip`, `EventBus.weapon_switched(id, espaço)`), a nova sobe (0,3 s); não se atira nem recarrega no meio. Munição de cada arma guardada; reaparecer enche todas.
+- **Interação** (`PlayerInteraction`): a cada 0,1 s, o nó do grupo `interactable` mais próximo a até 2,6 m e num cone de ~66° à frente, que aceite `can_interact(jogador)`; `interact` chama `interact(jogador)` (o interativo emite `EventBus.interacted`). O HUD mostra o aviso com a tecla do esquema (E / Y / TOQUE) e o toque mostra o botão "Usar".
+- **Toque**: analógico flutuante (a `TouchMoveZone`, 40% esquerdos da tela abaixo de 30% da altura, repassa os toques; a base nasce sob o polegar; até a borda corre), área de olhar à direita, cluster de combate à direita, tiro também à esquerda (opção), correr, pausa e câmera no canto inferior esquerdo. Opções novas (`controls/touch_scale_move`, `controls/touch_scale_combat`, `controls/touch_left_fire`): cada lado escala em torno do próprio canto (sem sobreposição) e é limitado a um "tamanho seguro" que nunca invade a área central nem passa da fração da tela reservada ao grupo. Edição livre do layout (arrastar e salvar) **não** foi feita: `apply_layout()` já aceita o formato.
+- **Só o aparelho confirma**: conforto/alcance do polegar no RedMagic, toques reais multitoque, roda do mouse e D-pad do G5 Pro (o D-pad pode chegar como setas do teclado se o Android o entregar como teclado — nesse caso ↑ anda para a frente em vez de trocar), mouse capturado.
+- Testes: `tests/cases/test_fase3_hud.gd`.
