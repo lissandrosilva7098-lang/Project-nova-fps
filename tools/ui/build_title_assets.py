@@ -461,7 +461,7 @@ def upscale(img: np.ndarray) -> Image.Image:
 
 def menu_backdrop(big: Image.Image) -> Image.Image:
     small = big.resize((MASK_W, MASK_H), Image.LANCZOS)
-    return small.filter(ImageFilter.GaussianBlur(5.0))
+    return small.filter(ImageFilter.GaussianBlur(3.2))
 
 
 # ---------------------------------------------------------------------------

@@ -58,7 +58,7 @@ func _ready() -> void:
 		_material.set_shader_parameter(&"cloth_wave", 0.0)
 		_material.set_shader_parameter(&"cloud_flow", 0.6)
 		_material.set_shader_parameter(&"star_twinkle", 0.6)
-		_material.set_shader_parameter(&"dim", 0.42)
+		_material.set_shader_parameter(&"dim", 0.28)
 		_material.set_shader_parameter(&"desaturate", 0.18)
 		_material.set_shader_parameter(&"vignette", 0.45)
 		_material.set_shader_parameter(&"tint", Color(0.86, 0.92, 1.05))
