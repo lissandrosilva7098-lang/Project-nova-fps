@@ -46,8 +46,11 @@ Interrupção de 2026-11-26: TODOS os agentes pararam por limite de uso da API (
 | A3 protagonista v2 | Mal iniciada (acréscimos ao nova_bpy.py) | `agent-afe54a94db1de94d4` |
 Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar e commitar cada bloco antes do próximo, checkpoint neste arquivo a cada bloco.
 
-## Próxima tarefa exata (checkpoint 2026-11-27, após integrar L1)
-- **L1 integrado** (`068bbe7`..`9a8dfc5`): ENTRAR → lobby; save carregado/criado sem sobrescrever; Novo Jogo com confirmação dupla, Configurações, Informações e Sair no menu do lobby; 3 NPCs (Iara Vex, Brann-7, Oren Sael); painéis mínimos com dados reais; ponto de extensão `LobbyHud.register_panel`. Worktree removido.
-- **Em andamento (2 agentes):** A3b protagonista v3 (arte-3d-assets, `.claude/worktrees/agent-ab89aff590bdd00ee`, tem commit WIP `3f53625`; também corrige o teste HD) · L2 acabamento visual do lobby (mundo-mapas-missoes, worktree próprio).
-- **Depois:** integrar A3b e L2 → suíte completa limpa (0 falhas) → pré-lançamento `nova-v0.3.2-lobby` (workflow_dispatch, versao=nova-v0.3.2-lobby) → C1 painéis completos do hub (gameplay-combate) → bloco 4 (G1/G2). Pendências do L1: modelos próprios de NPC (arte), `tests/test_runner.gd` com limite de 600 s (confirmar com qualidade), `tools/capture_assault_driver.gd` e a volta automática de 10 s.
-- Se a sessão cair: retome os agentes com SendMessage; não apague worktrees com trabalho não integrado.
+## Próxima tarefa exata (checkpoint 2026-11-27 ~20h UTC)
+- **Integrado no branch:** L1 (lobby + entrada direta) e A3b (protagonista v3). Suíte completa local: **383 testes, 0 falhas, 4415 verificações**.
+- **Bloqueios do CI corrigidos nesta etapa:** (1) verificação do APK exigia `protagonist_helmet` (removido no v3) → lista atualizada + cenas do lobby exigidas no APK; (2) "1 resources still in use at exit" (StyleBox do tema preso por `PackedScene.pack()` em tempo de execução no teste do lobby) → teste usa `tests/fixtures/lobby_custom_panel.tscn`; (3) `--only` agora filtra também pelo nome do teste; (4) falha intermitente de RID ao reentrar no lobby (modelo do NPC carregado na thread principal durante o carregamento com sub-threads) → `NpcDefinition` carrega o modelo no boot e o mantém residente.
+- **Pré-lançamento `nova-v0.3.2-lobby`:** notas em `docs/releases/nova-v0.3.2-lobby.md`; a 1ª tentativa (execução 46040752599) falhou na verificação do APK (corrigido). Disparar de novo (workflow_dispatch `android-debug.yml`, versao=nova-v0.3.2-lobby) quando o CI do último commit estiver verde e o lobby passar 5 repetições seguidas.
+- **Agentes pausados pelo limite de uso (volta 21:40 UTC), trabalho salvo nos worktrees — retomar com SendMessage:**
+  - L2 acabamento do lobby (mundo-mapas-missoes) — `.claude/worktrees/agent-a709c38df9d50c287`; parou em "atualizar o gerador: materiais, flancos, torre, passarela, árvores, horizonte".
+  - A3c protagonista v3.1 (arte-3d-assets) — `.claude/worktrees/agent-abd845bdd594593c5`; parou em "montar os braços FP e capturar tudo".
+- Depois: integrar L2 e A3c → suíte → próximo pré-lançamento; C1 painéis completos do hub (gameplay-combate); bloco 4 (G1/G2).
