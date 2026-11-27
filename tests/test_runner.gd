@@ -47,8 +47,8 @@ func _run_all() -> void:
 	_record_engine_errors("inicialização (autoloads, antes dos testes)")
 	var filter := _read_filter()
 	for path: String in _list_case_files():
-		if not filter.is_empty() and not path.contains(filter):
-			continue
+		# O filtro vale para o arquivo OU para o nome do teste (decidido em
+		# `_run_case_file`); por isso nenhum arquivo é pulado aqui.
 		await _run_case_file(path, filter)
 		_record_engine_errors("%s (fora dos testes: carga do arquivo ou limpeza)" % path.get_file())
 	_finish()
