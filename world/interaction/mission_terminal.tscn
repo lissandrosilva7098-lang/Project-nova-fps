@@ -1,0 +1,82 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://world/interaction/mission_terminal.gd" id="1_terminal"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5.obj" id="2_console"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5_glow.obj" id="3_console_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pylon.obj" id="4_mast"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pylon_glow.obj" id="5_mast_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x0.5x3_glow.obj" id="6_screen"]
+[ext_resource type="Material" path="res://assets/materials/arch_rivet.tres" id="7_rivet"]
+[ext_resource type="Material" path="res://assets/materials/arch_dark_metal.tres" id="8_dark"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_violet.tres" id="9_locked"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_amber.tres" id="10_ready"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_cyan.tres" id="11_active"]
+
+[sub_resource type="SphereShape3D" id="detect_shape"]
+radius = 2.4
+
+[sub_resource type="BoxShape3D" id="console_shape"]
+size = Vector3(1.5, 1.15, 1.05)
+
+[sub_resource type="BoxShape3D" id="mast_shape"]
+size = Vector3(0.5, 1.92, 0.5)
+
+[node name="MissionTerminal" type="Area3D"]
+script = ExtResource("1_terminal")
+locked_material = ExtResource("9_locked")
+ready_material = ExtResource("10_ready")
+activated_material = ExtResource("11_active")
+glow_paths = Array[NodePath]([NodePath("ConsoleGlow"), NodePath("ScreenGlow"), NodePath("MastGlow")])
+prompt_text = "Sobrecarregar terminal"
+kind = &"terminal"
+enabled = false
+single_use = true
+proximity_activation_seconds = 2.5
+
+[node name="Detect" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.4)
+shape = SubResource("detect_shape")
+
+[node name="ConsoleBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="ConsoleBody"]
+shape = SubResource("console_shape")
+
+[node name="MastBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.96, -0.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="MastBody"]
+shape = SubResource("mast_shape")
+
+[node name="Console" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 0.7, 0, 0.5625, 0)
+mesh = ExtResource("2_console")
+material_override = ExtResource("7_rivet")
+
+[node name="ConsoleGlow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 0.7, 0, 0.5625, 0)
+cast_shadow = 0
+mesh = ExtResource("3_console_glow")
+material_override = ExtResource("9_locked")
+
+[node name="ScreenGlow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.42, 0, 0, 0, 1, 0, 0, 0, 0.28, 0, 0.955, 0.02)
+cast_shadow = 0
+mesh = ExtResource("6_screen")
+material_override = ExtResource("9_locked")
+
+[node name="Mast" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0.45, 1, -0.8)
+mesh = ExtResource("4_mast")
+material_override = ExtResource("8_dark")
+
+[node name="MastGlow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0.45, 1, -0.8)
+cast_shadow = 0
+mesh = ExtResource("5_mast_glow")
+material_override = ExtResource("9_locked")

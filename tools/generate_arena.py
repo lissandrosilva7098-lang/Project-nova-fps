@@ -95,6 +95,24 @@ class SceneBuilder:
         return self._mesh_ids[key]
 
     @staticmethod
+    def transform_scaled(center, rot_y_deg: float = 0.0, scale=(1.0, 1.0, 1.0)) -> str:
+        """Transform3D com giro em Y e escala por eixo (só para malhas: corpos físicos não escalam)."""
+        ay = math.radians(rot_y_deg)
+        cy, sy = math.cos(ay), math.sin(ay)
+        sx_, sy_, sz_ = scale
+        rows = [(cy * sx_, 0.0, sy * sz_), (0.0, sy_, 0.0), (-sy * sx_, 0.0, cy * sz_)]
+        values = [v for row in rows for v in row] + list(center)
+        return "Transform3D(" + ", ".join(f"{v:.6g}" for v in values) + ")"
+
+    def mesh_node(self, name: str, parent: str, xf: str, model: str, material: str, shadow: bool = True,
+                  visible: bool = True) -> None:
+        """MeshInstance3D com uma peça do kit (assets/models/arena) e material do kit."""
+        self.nodes.append(
+            f'[node name="{name}" type="MeshInstance3D" parent="{parent}"]\ntransform = {xf}\n'
+            + ('' if visible else 'visible = false\n') + ('' if shadow else 'cast_shadow = 0\n')
+            + f'mesh = ExtResource("{self.model_mesh(model)}")\nmaterial_override = ExtResource("{material}")\n')
+
+    @staticmethod
     def transform(center: tuple[float, float, float], rot_x_deg: float = 0.0, rot_y_deg: float = 0.0) -> str:
         ax = math.radians(rot_x_deg)
         ay = math.radians(rot_y_deg)
@@ -164,6 +182,16 @@ class SceneBuilder:
                 f'mesh = ExtResource("{self.model_mesh(model + "_glow")}")\nmaterial_override = ExtResource("{glow}")\n'
                 'cast_shadow = 0\n')
 
+    def static_box_model(self, name: str, parent: str, center, size, model: str, material: str,
+                         scale=(1.0, 1.0, 1.0), rot_y_deg: float = 0.0) -> None:
+        """Como static_model, mas a malha do kit é escalada (o corpo e a colisão não: física sem escala)."""
+        shape = self.box_shape(size)
+        self.nodes.append(
+            f'[node name="{name}" type="StaticBody3D" parent="{parent}"]\n'
+            f'transform = {self.transform(center)}\ncollision_layer = {WORLD_LAYER}\ncollision_mask = 0\n')
+        self.nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{parent}/{name}"]\nshape = SubResource("{shape}")\n')
+        self.mesh_node("Mesh", f"{parent}/{name}", self.transform_scaled((0, 0, 0), rot_y_deg, scale), model, material)
+
     def visual_model(self, name: str, parent: str, center, model: str, material: str, rot_y_deg: float = 0.0,
                      glow: str = "") -> None:
         xf = self.transform(center, 0.0, rot_y_deg)
@@ -223,7 +251,10 @@ class SceneBuilder:
         return "\n".join(out).rstrip("\n") + "\n"
 
 
-def build_scene() -> str:
+def build_scene(variant: str = "arena") -> str:
+    """variant = "arena" (Arena Zênite livre) ou "assault" (Assalto: Núcleo de Zênite: mesma
+    arena, sem os pontos de inimigo fixos, com a camada de missão de build_assault())."""
+    assault = variant == "assault"
     b = SceneBuilder()
     b.add_ext("1_world", "Script", "res://world/world_root.gd")
     b.add_ext("2_adapter", "Script", "res://world/environment/environment_quality_adapter.gd")
@@ -235,9 +266,11 @@ def build_scene() -> str:
                 "nova_glow_cyan", "nova_glow_violet", "nova_glow_amber"):
         b.add_ext(mat, "Material", f"res://assets/materials/{mat}.tres")
     b.add_ext("10_batcher", "Script", "res://world/static_mesh_batcher.gd")
-    with_enemies = "--no-enemies" not in sys.argv
+    with_enemies = "--no-enemies" not in sys.argv and not assault
     if with_enemies:
         b.add_ext("9_spawner", "Script", "res://enemies/enemy_spawner.gd")
+    if assault:
+        add_assault_resources(b)
 
     # --- Ambiente: crepúsculo frio, sol quente, névoa de profundidade, AgX.
     # Fase 02.4: a luz ambiente vinha só do céu (topo quase preto em linear: ~0,004-0,024), então
@@ -261,7 +294,8 @@ def build_scene() -> str:
         'adjustment_enabled = true\nadjustment_contrast = 1.06\nadjustment_saturation = 1.04\n')
 
     # --- Raiz e iluminação
-    b.nodes.append('[node name="NovaArena" type="Node3D"]\nscript = ExtResource("1_world")\nplayer_scene = ExtResource("4_player")\n')
+    root_name = "AssaultZenithCore" if assault else "NovaArena"
+    b.nodes.append(f'[node name="{root_name}" type="Node3D"]\nscript = ExtResource("1_world")\nplayer_scene = ExtResource("4_player")\n')
     b.nodes.append('[node name="WorldEnvironment" type="WorldEnvironment" parent="."]\nenvironment = SubResource("env")\n')
     # Sol vindo do sudeste (antes, sudoeste): ilumina a parede oeste e o portal; as paredes leste
     # e sul ficam na sombra e recebem a luz colorida dos postes (contraste de cor quente x frio).
@@ -404,13 +438,179 @@ def build_scene() -> str:
                 f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {ex}, 0.1, {ez})\n'
                 'script = ExtResource("9_spawner")\nenemy_id = &"crawler"\nrespawn_delay_seconds = 10.0\n')
 
+    if assault:
+        build_assault(b)
+
     # Une, em tempo de execução, as malhas estáticas que dividem o mesmo material.
     b.nodes.append(
         '[node name="StaticMeshBatcher" type="Node" parent="."]\n'
         'script = ExtResource("10_batcher")\n'
         'source_roots = Array[NodePath]([NodePath("../Props"), NodePath("../Decor")])\n')
     b.nodes.append('[node name="Hud" parent="." instance=ExtResource("5_hud")]\n')
-    return b.render("NovaArena")
+    return b.render(root_name)
+
+
+# --- Assalto: Núcleo de Zênite (world/missions/assault_zenith_core.tscn) -----------------------
+# Mesma arena, sem os pontos de inimigo fixos; a camada "Mission" traz o MissionRunner, gatilhos,
+# terminais, o núcleo, sinalizações, pontos de reaparecimento e os marcadores das ondas. Os ids
+# abaixo são os de resources/definitions/missions/assault_zenith_core.tres (o teste
+# test_fase3_missions confere que todo id citado pela missão existe na cena).
+# Sem luzes novas: a sinalização é por emissão/aditivo (regra 1D: no máximo 1 omni + 1 spot por
+# superfície). O que muda de estado (brilhos, terminais, feixes) fica fora de Props/Decor, para o
+# StaticMeshBatcher não unir.
+MISSION_ID = "assault_zenith_core"
+CORE_POS = (0.0, 0.0, -18.0)
+# Zona de defesa ao redor do núcleo (caixa: centro, tamanho).
+CORE_ZONE = ((0.0, 2.0, -18.0), (15.0, 4.0, 15.0))
+# Gatilhos de área: id -> (centro, tamanho).
+TRIGGERS = {
+    "overlook_west": ((-22.0, 2.6, -8.5), (7.6, 2.2, 9.0)),   # topo da plataforma oeste (mirante)
+    "core_zone": CORE_ZONE,
+    "extraction": ((0.0, 1.5, -29.6), (9.0, 3.0, 4.4)),        # atrás do portal norte
+}
+# Terminais: id -> (posição, giro em Y; a frente do console é +Z local).
+TERMINALS = {
+    "terminal_north": ((14.0, 0.0, -27.0), 0.0),
+    "terminal_east": ((27.0, 0.0, -8.0), -90.0),
+}
+# Pontos de reaparecimento por objetivo: id -> (posição, rumo; 0 = olhando para -Z).
+CHECKPOINTS = {
+    "cp_overlook": ((-22.0, 1.6, -5.0), 0.0),
+    "cp_terminals": ((8.0, 0.1, -8.0), -45.0),
+    "cp_core": ((0.0, 0.1, -9.0), 0.0),
+}
+# Sinalizações: id -> (posição, cor do feixe, material da placa ou "", altura do feixe, terminal ligado).
+BEACONS = {
+    "overlook_west": ((-22.0, 1.5, -9.0), (1.0, 0.62, 0.2), "nova_glow_amber", 14.0, ""),
+    "patrol_sector": ((-12.0, 0.0, -21.0), (1.0, 0.3, 0.35), "", 12.0, ""),
+    "terminal_north": ((14.0, 0.0, -27.0), (1.0, 0.62, 0.2), "", 14.0, "TerminalNorth"),
+    "terminal_east": ((27.0, 0.0, -8.0), (1.0, 0.62, 0.2), "", 14.0, "TerminalEast"),
+    "boss_arena": ((0.0, 0.0, -24.0), (1.0, 0.3, 0.35), "nova_glow_red", 18.0, ""),
+    "extraction": ((0.0, 0.0, -29.6), (0.3, 0.85, 1.0), "nova_glow_cyan", 18.0, ""),
+}
+# Marcadores das ondas: grupo -> posições (y = 0,1: o inimigo cai no piso).
+ENCOUNTER_MARKERS = {
+    "patrol": [(-12.0, -18.0), (-15.0, -22.5), (-8.0, -23.0)],
+    "terminals": [(22.0, -26.0), (29.0, -17.0), (19.0, 2.0), (6.0, -21.0)],
+    "defense_flank": [(-17.0, -16.0), (17.0, -18.0), (-12.0, -4.0), (11.0, -8.0)],
+    "gate": [(-2.5, -30.0), (2.5, -30.0)],
+    "boss": [(0.0, -30.0), (-3.0, -29.5), (3.0, -29.5)],
+}
+
+
+def add_assault_resources(b: SceneBuilder) -> None:
+    b.add_ext("20_runner", "Script", "res://missions/mission_runner.gd")
+    b.add_ext("21_encounter", "Script", "res://missions/encounter_spawner.gd")
+    b.add_ext("22_marker", "Script", "res://missions/encounter_marker.gd")
+    b.add_ext("23_beacon", "Script", "res://missions/objective_beacon.gd")
+    b.add_ext("24_trigger", "Script", "res://world/interaction/mission_trigger.gd")
+    b.add_ext("25_terminal", "PackedScene", "res://world/interaction/mission_terminal.tscn")
+    b.add_ext("nova_glow_red", "Material", "res://assets/materials/nova_glow_red.tres")
+
+
+def build_assault(b: SceneBuilder) -> None:
+    cx, _, cz = CORE_POS
+    # --- Núcleo de Zênite: base, coluna e 4 condutores (peças do kit). Corpo e malha em Props
+    # (colisão de mundo, unidos pelo batcher); as faixas de brilho ficam em Mission/Core.
+    b.static_model("CorePlinth", "Props", (cx, 0.25, cz), (3.0, 0.5, 3.0), "block_3x0.5x3", "arch_steel")
+    b.static_box_model("CorePillar", "Props", (cx, 2.75, cz), (1.6, 4.5, 1.6), "arch_pillar", "arch_dark_metal",
+                       scale=(1.0, 0.75, 1.0))
+    conduits = [(cx + dx, cz + dz) for dx, dz in ((-2.6, -2.6), (2.6, -2.6), (-2.6, 2.6), (2.6, 2.6))]
+    for index, (px, pz) in enumerate(conduits):
+        b.static_box_model(f"CoreConduit{index}", "Props", (px, 1.25, pz), (0.6, 2.5, 0.6), "arch_pylon",
+                           "arch_dark_metal", scale=(0.5, 0.5, 0.5), rot_y_deg=45.0)
+
+    b.nodes.append('[node name="Mission" type="Node3D" parent="."]\n')
+    b.nodes.append(
+        '[node name="MissionRunner" type="Node" parent="Mission"]\nscript = ExtResource("20_runner")\n'
+        f'mission_id = &"{MISSION_ID}"\nencounter_spawner_path = NodePath("../Encounters")\n'
+        'scope_path = NodePath("../..")\n')
+
+    # --- Pontos de reaparecimento (o jogador volta no ponto do objetivo atual; morrer não falha).
+    b.nodes.append('[node name="Checkpoints" type="Node3D" parent="Mission"]\n')
+    for cp_id, (pos, yaw) in CHECKPOINTS.items():
+        b.nodes.append(
+            f'[node name="{cp_id}" type="Marker3D" parent="Mission/Checkpoints"]\n'
+            f'transform = {SceneBuilder.transform(pos, 0.0, yaw)}\nscript = ExtResource("3_spawn")\n'
+            f'spawn_id = &"{cp_id}"\n')
+
+    # --- Gatilhos de área (camada triggers; só o jogador).
+    b.nodes.append('[node name="Triggers" type="Node3D" parent="Mission"]\n')
+    for area_id, (center, size) in TRIGGERS.items():
+        name = "".join(part.capitalize() for part in area_id.split("_"))
+        b.nodes.append(
+            f'[node name="{name}" type="Area3D" parent="Mission/Triggers"]\n'
+            f'transform = {SceneBuilder.transform(center)}\nscript = ExtResource("24_trigger")\n'
+            f'area_id = &"{area_id}"\n')
+        b.nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="Mission/Triggers/{name}"]\n'
+                       f'shape = SubResource("{b.box_shape(size)}")\n')
+
+    # --- Terminais (cena reutilizável world/interaction/mission_terminal.tscn).
+    b.nodes.append('[node name="Devices" type="Node3D" parent="Mission"]\n')
+    for terminal_id, (pos, yaw) in TERMINALS.items():
+        name = "".join(part.capitalize() for part in terminal_id.split("_"))
+        b.nodes.append(
+            f'[node name="{name}" parent="Mission/Devices" instance=ExtResource("25_terminal")]\n'
+            f'transform = {SceneBuilder.transform(pos, 0.0, yaw)}\ninteraction_id = &"{terminal_id}"\n')
+
+    # --- Brilhos do núcleo: uma sinalização (ObjectiveBeacon) que troca o material por estado
+    # (violeta adormecido, âmbar pulsando na defesa, ciano quando protegido) e acende o feixe.
+    glow_paths = ["PlinthGlow", "PillarGlow"] + [f"Conduit{i}Glow" for i in range(len(conduits))]
+    b.nodes.append(
+        '[node name="Core" type="Node3D" parent="Mission"]\n'
+        f'transform = {SceneBuilder.transform(CORE_POS)}\nscript = ExtResource("23_beacon")\n'
+        'beacon_id = &"core"\nbeam_color = Color(1, 0.62, 0.2, 1)\nbeam_height = 22.0\nbeam_width = 1.8\n'
+        'glow_paths = Array[NodePath]([' + ", ".join(f'NodePath("{g}")' for g in glow_paths) + '])\n'
+        'dormant_material = ExtResource("nova_glow_violet")\nactive_material = ExtResource("nova_glow_amber")\n'
+        'done_material = ExtResource("nova_glow_cyan")\n')
+    b.mesh_node("PlinthGlow", "Mission/Core", SceneBuilder.transform((0, 0.25, 0)), "block_3x0.5x3_glow",
+                "nova_glow_violet", shadow=False)
+    b.mesh_node("PillarGlow", "Mission/Core", SceneBuilder.transform_scaled((0, 2.75, 0), 0.0, (1.0, 0.75, 1.0)),
+                "arch_pillar_glow", "nova_glow_violet", shadow=False)
+    for index, (px, pz) in enumerate(conduits):
+        b.mesh_node(f"Conduit{index}Glow", "Mission/Core",
+                    SceneBuilder.transform_scaled((px - cx, 1.25, pz - cz), 45.0, (0.5, 0.5, 0.5)),
+                    "arch_pylon_glow", "nova_glow_violet", shadow=False)
+
+    # --- Sinalizações do caminho: feixe vertical + placa luminosa do kit no chão.
+    b.nodes.append('[node name="Beacons" type="Node3D" parent="Mission"]\n')
+    for beacon_id, (pos, color, pad, height, linked) in BEACONS.items():
+        name = "".join(part.capitalize() for part in beacon_id.split("_"))
+        node_path = f"Mission/Beacons/{name}"
+        b.nodes.append(
+            f'[node name="{name}" type="Node3D" parent="Mission/Beacons"]\n'
+            f'transform = {SceneBuilder.transform(pos)}\nscript = ExtResource("23_beacon")\n'
+            f'beacon_id = &"{beacon_id}"\nbeam_color = Color({color[0]}, {color[1]}, {color[2]}, 1)\n'
+            f'beam_height = {height}\n'
+            + ('pad_path = NodePath("Pad")\n' if pad else '')
+            + (f'linked_interactable_path = NodePath("../../Devices/{linked}")\n' if linked else ''))
+        if pad:
+            # A placa de brilho do kit tem a face em y = 0,17..0,19: desce para ficar rente ao piso.
+            b.mesh_node("Pad", node_path, SceneBuilder.transform_scaled((0, -0.16, 0), 0.0, (1.1, 1.0, 1.1)),
+                        "block_3x0.5x3_glow", pad, shadow=False, visible=False)
+
+    # --- Encontros: o EncounterSpawner cria as ondas nos marcadores (limite de vivos vem da missão).
+    b.nodes.append('[node name="Encounters" type="Node3D" parent="Mission"]\nscript = ExtResource("21_encounter")\n'
+                   'max_alive = 6\n')
+    for group, points in ENCOUNTER_MARKERS.items():
+        for index, (mx, mz) in enumerate(points):
+            yaw = math.degrees(math.atan2(mx - cx, mz - cz))  # -Z do marcador aponta para o núcleo
+            b.nodes.append(
+                f'[node name="{group}_{index}" type="Marker3D" parent="Mission/Encounters"]\n'
+                f'transform = {SceneBuilder.transform((mx, 0.1, mz), 0.0, yaw)}\nscript = ExtResource("22_marker")\n'
+                f'group_id = &"{group}"\n')
+
+
+def write_scene_definition(scene_id: str, scene_path: str, kind: int, hint: str, name: str, description: str) -> None:
+    text = (
+        '[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]\n\n'
+        '[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1_scene"]\n\n'
+        '[resource]\nscript = ExtResource("1_scene")\n'
+        f'scene_path = "{scene_path}"\nkind = {kind}\n'
+        f'loading_hint = "{hint}"\n'
+        f'id = &"{scene_id}"\ndisplay_name = "{name}"\n'
+        f'description = "{description}"\n')
+    (ROOT / f"resources/definitions/scenes/{scene_id}.tres").write_text(text, encoding="utf-8")
 
 
 def write_definition() -> None:
@@ -433,6 +633,15 @@ def main() -> int:
     out.write_text(scene, encoding="utf-8")
     write_definition()
     print(f"Arena gerada: {out.relative_to(ROOT)} ({scene.count('[node ')} nós)")
+    mission = build_scene("assault")
+    mission_out = ROOT / "world/missions/assault_zenith_core.tscn"
+    mission_out.parent.mkdir(parents=True, exist_ok=True)
+    mission_out.write_text(mission, encoding="utf-8")
+    # kind = 2: SceneDefinition.Kind.MISSION (ao continuar o jogo, volta-se ao último mundo).
+    write_scene_definition(MISSION_ID, "res://world/missions/assault_zenith_core.tscn", 2,
+                           "Preparando o Assalto: Núcleo de Zênite...", "Assalto: Núcleo de Zênite",
+                           "Primeiro assalto: infiltração, terminais, defesa do núcleo, guardião e extração.")
+    print(f"Missão gerada: {mission_out.relative_to(ROOT)} ({mission.count('[node ')} nós)")
     return 0
 
 
