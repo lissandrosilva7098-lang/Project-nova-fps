@@ -9,6 +9,7 @@
 | F2 | Machenike G5 Pro: nenhum botão respondia | P1 | Corrigido (aguarda aparelho) | Tabela única + conversão das teclas de controle que o motor descartava. Teste: F9 (ou Select+Start 1 s), apertar cada botão USB e Bluetooth, "Copiar relatório" |
 | F3 | DeskPad não lista o NOVA | P2 | Decisão do dono | Entrada do launcher é `activity-alias` (padrão do Godot 4.7). Correção exige build Gradle (manifesto editável) |
 | F4 | FPS, calor, visual na Adreno, som no alto-falante | P2 | Aberto | Medir com F10 nos presets Médio/Alto; capturas aqui usam renderização por software |
+| F5 | Lobby L2 no aparelho: FPS/calor (147 mil tri, 101 objetos, ~295 draw calls no computador), volume da ambiência, leitura do céu/névoa na Adreno | P2 | Aberto | `docs/ESPECIFICACOES/hub.md` (orçamento e o que cortar primeiro: figurantes, halo do feixe/clarão no preset baixo) |
 
 ## 2. Bugs e problemas técnicos conhecidos
 | # | Item | Prioridade | Estado | Notas |
@@ -30,10 +31,12 @@
 | B16 | Capa lisa vermelha/dourada parece placa nas costas | P2 | Em correção (A3, capa rasgada da ref.) | |
 | B17 | 3ª pessoa mirando para cima: arma some atrás do corpo | P3 | Aberto (gameplay) | Mira continua livre |
 | B18 | Folga de só ~1 dB contra clipping no pior caso de sons | P3 | Aberto | Limitador no barramento SFX (ver B9) |
+| B19 | Lobby: faixa amarronzada no lado noturno do planeta (terminador + luzes noturnas sob o AgX) | P3 | Mitigado (L2) | Luzes noturnas raras e terminador mais fraco; ainda visível nas capturas |
+| B20 | Lobby: naves em voo e estacionada com silhueta simples (peça antiga) | P3 | Aberto (arte) | Ganharam rastro e voam em 5 rotas; modelo novo é pedido ao agente de arte |
 | B13 | Mira pode ficar sobre a capa quando a câmera está exatamente atrás | P3 | Aberto | Visto em captura "costas"; na câmera de ombro normal a mira fica livre |
 
 ## 3. Funcionalidades incompletas (ver `docs/FASE3_PLANO.md`)
-Habilidades, glaive/corpo a corpo, biblioteca de VFX GPU com níveis de qualidade, braços em 1ª pessoa integrados, novos inimigos, chefe, navegação por malha, missões, hub/NPCs, inventário/equipamento/progressão/loot, pacote HD, tela de entrada, HUD mobile completo, música/ambiência, LOD.
+Habilidades, glaive/corpo a corpo, biblioteca de VFX GPU com níveis de qualidade, braços em 1ª pessoa integrados, novos inimigos, chefe, navegação por malha, missões, hub/NPCs (modelos próprios de NPC/figurante), inventário/equipamento/progressão/loot, pacote HD, tela de entrada, HUD mobile completo, música (a ambiência do lobby existe desde L2), LOD.
 
 ## 4. Tentativas e soluções descartadas (com motivo)
 | Tentativa | Resultado | Motivo |
