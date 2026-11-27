@@ -44,7 +44,7 @@ func _run() -> void:
 	await _kill_until(2)
 	# 3. Terminais sob pressão: terminal norte pronto (âmbar), ondas chegando.
 	await _let_enemies_move(50)
-	await _shot("assalto_03_terminal_norte", Vector3(11.5, 0.1, -19.5), 20.0, -4.0, false)
+	await _shot("assalto_03_terminal_norte", Vector3(16.5, 0.1, -21.5), 24.0, -6.0, false)
 	(_runner.find_interactable(&"terminal_north") as Interactable).interact(_scene.player)
 	await _shot("assalto_04_terminal_ativado_1p", Vector3(14.6, 0.1, -24.4), 10.0, -16.0, true)
 	(_runner.find_interactable(&"terminal_east") as Interactable).interact(_scene.player)
@@ -52,14 +52,14 @@ func _run() -> void:
 	# 4. Defesa do núcleo: núcleo âmbar pulsando, feixe e ondas.
 	_scene.player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.1, -12)))
 	await _let_enemies_move(90)
-	await _shot("assalto_05_defesa_nucleo", Vector3(-3, 0.1, -9), -10.0, 2.0, false)
+	await _shot("assalto_05_defesa_nucleo", Vector3(-2.5, 0.1, -11.5), -12.0, 3.0, false)
 	await _kill_until(4, Vector3(0, 0.1, -12))
 	# 5. Encontro final: a Guarda de Elite (provisória) sai do portal.
 	await _let_enemies_move(80)
 	await _shot("assalto_06_guarda_de_elite", Vector3(1.5, 0.1, -11), 0.0, 0.0, false)
 	await _kill_until(5)
 	# 6. Extração: feixe ciano no portal, núcleo protegido (ciano).
-	await _shot("assalto_07_extracao", Vector3(0, 0.1, -8), 0.0, 1.0, false)
+	await _shot("assalto_07_extracao", Vector3(-4.5, 0.1, -12.5), -14.0, 4.0, false)
 	EventBus.area_reached.emit(&"extraction")
 	await _frames(10)
 	_objective_text = "Missão concluída: +1500 XP, Glaive Eclipse (estado %d)" % _runner.state
@@ -74,7 +74,7 @@ func _fast_copy() -> MissionDefinition:
 	fast.objective_transition_seconds = 0.1
 	for objective: ObjectiveDefinition in fast.objectives:
 		if objective.type == ObjectiveDefinition.Type.DEFEND:
-			objective.duration_seconds = 4.0
+			objective.duration_seconds = 40.0
 		for wave: WaveDefinition in objective.waves:
 			wave.delay_seconds = minf(wave.delay_seconds, 0.3)
 	return fast

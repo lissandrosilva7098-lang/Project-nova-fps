@@ -17,8 +17,10 @@ enum State { DORMANT, ACTIVE, DONE }
 const GROUP := &"objective_beacons"
 const BEAM_TEXTURE_SIZE := Vector2i(16, 64)
 const PULSE_SPEED := 2.4
-const PULSE_MIN := 0.45
-const PULSE_MAX := 0.9
+const PULSE_MIN := 0.6
+const PULSE_MAX := 1.0
+## Acima de 1 o centro do feixe passa o limiar do brilho (glow) do ambiente e ganha halo.
+const BEAM_INTENSITY := 1.6
 
 static var _beam_texture: ImageTexture = null
 
@@ -26,7 +28,7 @@ static var _beam_texture: ImageTexture = null
 @export var beam_color: Color = Color(1.0, 0.62, 0.2, 1.0)
 @export var show_beam: bool = true
 @export_range(1.0, 60.0, 0.5) var beam_height: float = 16.0
-@export_range(0.2, 6.0, 0.1) var beam_width: float = 1.3
+@export_range(0.2, 6.0, 0.1) var beam_width: float = 2.2
 ## Placa no chão (filha), acesa só no estado ACTIVE.
 @export var pad_path: NodePath = ^""
 ## Faixas de brilho controladas por estado (ex.: as do núcleo).
@@ -74,9 +76,7 @@ func _process(delta: float) -> void:
 	_time += delta * PULSE_SPEED
 	var wave := 0.5 + 0.5 * sin(_time)
 	if _beam_material != null:
-		var color := beam_color
-		color.a = lerpf(PULSE_MIN, PULSE_MAX, wave)
-		_beam_material.albedo_color = color
+		_beam_material.albedo_color = _beam_color(lerpf(PULSE_MIN, PULSE_MAX, wave))
 	if _active_instance != null:
 		_active_instance.emission_energy_multiplier = _active_energy * lerpf(0.7, 1.5, wave)
 
@@ -128,7 +128,7 @@ func _build_beam() -> void:
 	_beam_material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_beam_material.disable_receive_shadows = true
 	_beam_material.albedo_texture = _get_beam_texture()
-	_beam_material.albedo_color = beam_color
+	_beam_material.albedo_color = _beam_color(PULSE_MAX)
 	quad.material = _beam_material
 	_beam = MeshInstance3D.new()
 	_beam.name = "Beam"
@@ -137,6 +137,10 @@ func _build_beam() -> void:
 	_beam.position = Vector3(0.0, beam_height * 0.5, 0.0)
 	_beam.add_to_group(StaticMeshBatcher.GROUP_NO_BATCH)
 	add_child(_beam)
+
+
+func _beam_color(alpha: float) -> Color:
+	return Color(beam_color.r * BEAM_INTENSITY, beam_color.g * BEAM_INTENSITY, beam_color.b * BEAM_INTENSITY, alpha)
 
 
 ## Textura do feixe (gerada uma vez): bordas suaves na largura, forte embaixo e

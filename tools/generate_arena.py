@@ -559,7 +559,7 @@ def build_assault(b: SceneBuilder) -> None:
     b.nodes.append(
         '[node name="Core" type="Node3D" parent="Mission"]\n'
         f'transform = {SceneBuilder.transform(CORE_POS)}\nscript = ExtResource("23_beacon")\n'
-        'beacon_id = &"core"\nbeam_color = Color(1, 0.62, 0.2, 1)\nbeam_height = 22.0\nbeam_width = 1.8\n'
+        'beacon_id = &"core"\nbeam_color = Color(1, 0.62, 0.2, 1)\nbeam_height = 22.0\nbeam_width = 2.8\n'
         'glow_paths = Array[NodePath]([' + ", ".join(f'NodePath("{g}")' for g in glow_paths) + '])\n'
         'dormant_material = ExtResource("nova_glow_violet")\nactive_material = ExtResource("nova_glow_amber")\n'
         'done_material = ExtResource("nova_glow_cyan")\n')
