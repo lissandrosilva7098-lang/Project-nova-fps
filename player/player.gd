@@ -13,6 +13,9 @@ extends CharacterBody3D
 signal died
 ## Emitido ao reaparecer depois de morrer.
 signal respawned
+## Ação de corpo a corpo pedida (Fase 3: registrada sem efeito; a glaive e o
+## `MeleeController` da onda B escutam este sinal).
+signal melee_requested
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -34,6 +37,9 @@ const AIM_SENSITIVITY_FACTOR := 0.6
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 ## Arma equipada ao surgir (id de uma `WeaponDefinition`).
 @export var starting_weapon_id: StringName = WeaponController.DEFAULT_WEAPON_ID
+## Armas dos espaços do loadout (Fase 3), na ordem dos espaços (1, 2...). A troca
+## (`weapon_swap`, teclas 1/2) alterna entre elas preservando a munição de cada uma.
+@export var loadout_weapon_ids: Array[StringName] = [&"nemesis_vortex", &"zephyr_pulse"]
 
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_dead: bool = false
@@ -48,6 +54,7 @@ var _respawn_timer: float = 0.0
 @onready var _locomotion: PlayerLocomotion = %Locomotion
 @onready var _weapon: WeaponController = %Weapon
 var _body_animator: PlayerBodyAnimator = null
+var _interaction: PlayerInteraction = null
 
 
 func _ready() -> void:
@@ -63,7 +70,12 @@ func _ready() -> void:
 	_body_animator.name = "BodyAnimator"
 	add_child(_body_animator)
 	_weapon.set_body_socket(_body_animator.setup(_body_mesh, _weapon, _rig.get_camera()))
+	_weapon.set_loadout(loadout_weapon_ids)
 	_weapon.equip_by_id(starting_weapon_id)
+	_interaction = PlayerInteraction.new()
+	_interaction.name = "Interaction"
+	add_child(_interaction)
+	_interaction.setup(self)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
 	var combat_audio := CombatAudio.new()
@@ -91,6 +103,26 @@ func _input(event: InputEvent) -> void:
 		_weapon.set_trigger(false)
 	if event.is_action_pressed(InputActions.AIM) and not event.is_echo() and _is_aim_toggle_mode():
 		_aim_toggled = not _aim_toggled
+	if event.is_echo():
+		return
+	# Troca de arma: a roda, o D-pad e o botão de toque alternam; 1/2 escolhem o espaço.
+	if event.is_action_pressed(InputActions.WEAPON_SWAP):
+		_weapon.cycle_weapon(_swap_step(event))
+	elif event.is_action_pressed(InputActions.WEAPON_SLOT_1):
+		_weapon.switch_to_slot(0)
+	elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
+		_weapon.switch_to_slot(1)
+	if event.is_action_pressed(InputActions.MELEE):
+		melee_requested.emit()
+	if event.is_action_pressed(InputActions.INTERACT):
+		_interaction.interact()
+
+
+## Roda para baixo volta uma arma; o resto (roda para cima, D-pad, toque) avança.
+## Com duas armas os dois sentidos dão no mesmo.
+static func _swap_step(event: InputEvent) -> int:
+	var wheel := event as InputEventMouseButton
+	return -1 if wheel != null and wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1
 
 
 func _physics_process(delta: float) -> void:
@@ -137,6 +169,11 @@ func get_locomotion() -> PlayerLocomotion:
 
 func get_weapon() -> WeaponController:
 	return _weapon
+
+
+## Busca e acionamento de interativos próximos (`PlayerInteraction`).
+func get_interaction() -> PlayerInteraction:
+	return _interaction
 
 
 func is_dead() -> bool:
@@ -225,6 +262,7 @@ func _on_health_died(_info: DamageInfo) -> void:
 	_rig.set_aiming(false)
 	_weapon.set_trigger(false)
 	_weapon.cancel_reload()
+	_interaction.set_enabled(false)
 	_respawn_timer = RESPAWN_DELAY_SECONDS
 	velocity = Vector3.ZERO
 	died.emit()
@@ -238,6 +276,7 @@ func _process_death(delta: float) -> void:
 	_is_dead = false
 	_health.revive()
 	_weapon.refill_ammo()
+	_interaction.set_enabled(true)
 	respawn()
 	respawned.emit()
 	EventBus.player_respawned.emit()

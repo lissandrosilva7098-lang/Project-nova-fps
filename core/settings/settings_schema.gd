@@ -122,6 +122,12 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Opacidade dos botões de toque", 0.85, 0.2, 1.0, 0.05, true))
 	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_TOUCH_SCALE,
 		"Tamanho dos botões de toque", 1.0, 0.7, 1.4, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_TOUCH_SCALE_MOVE,
+		"Tamanho do lado do movimento (toque)", 1.0, 0.8, 1.25, 0.05, true))
+	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_TOUCH_SCALE_COMBAT,
+		"Tamanho dos botões de combate (toque)", 1.0, 0.8, 1.25, 0.05, true))
+	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE,
+		"Botão de tiro também à esquerda (toque)", true))
 
 	# --- Câmera ---
 	specs.append(SettingSpec.create_option(SettingKeys.CAMERA_PERSPECTIVE,

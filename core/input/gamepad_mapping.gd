@@ -43,6 +43,8 @@ const ACTION_BUTTONS := {
 	&"options": [JOY_BUTTON_BACK],
 	&"ability_1": [JOY_BUTTON_LEFT_SHOULDER],
 	&"ability_2": [JOY_BUTTON_RIGHT_SHOULDER],
+	# Fase 3: D-pad ↑ troca de arma em jogo (nos menus ele continua sendo `ui_up`).
+	&"weapon_swap": [JOY_BUTTON_DPAD_UP],
 }
 ## Enquanto não há habilidades, LB/RB também servem de reserva para mirar/atirar
 ## (Fase 02.2), caso o gatilho analógico não chegue. Desligar quando houver poderes.

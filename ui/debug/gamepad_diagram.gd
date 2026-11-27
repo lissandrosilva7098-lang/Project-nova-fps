@@ -45,6 +45,7 @@ const ACTION_ROWS := [
 	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "Y interagir"], [&"fire", "RT atirar"],
 	[&"aim", "LT mirar"], [&"sprint", "L3 correr"], [&"toggle_camera", "R3 FPS/TPS"], [&"pause", "Start pausa"],
 	[&"options", "Select opções"], [&"ability_1", "LB habilidade 1"], [&"ability_2", "RB habilidade 2"],
+	[&"weapon_swap", "D-pad ↑ trocar arma"],
 	[&"ui_accept", "A confirmar"], [&"ui_cancel", "B voltar"],
 	[&"ui_up", "D-pad ↑"], [&"ui_down", "D-pad ↓"], [&"ui_left", "D-pad ←"], [&"ui_right", "D-pad →"],
 ]

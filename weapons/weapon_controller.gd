@@ -33,6 +33,15 @@ extends Node
 ## - `reload_cancelled`: recarga interrompida (morte, reaparecer, troca de
 ##   arma) → volte a animação para o repouso;
 ## - `weapon_equipped(definition)`: arma (e modelo) trocados.
+##
+## Loadout (Fase 3): `set_loadout(ids)` define as armas dos espaços (0, 1...).
+## `cycle_weapon()` e `switch_to_slot()` trocam com animação em duas metades:
+## `swap_started` → a arma atual desce (`SWAP_LOWER_SECONDS`) → troca o modelo
+## (`weapon_equipped`, `ammo_changed` e `EventBus.weapon_switched`) → a nova sobe
+## (`SWAP_RAISE_SECONDS`) → `swap_finished`. Durante a troca não se atira nem se
+## recarrega. A munição (pente e reserva) de cada arma fica guardada: voltar a uma
+## arma devolve exatamente o que ela tinha. `equip()` direto continua equipando
+## com munição cheia e sem animação.
 
 signal ammo_changed(magazine: int, reserve: int)
 ## Emitido a cada projétil. `did_hit` é verdadeiro quando algo foi atingido.
@@ -51,11 +60,15 @@ signal reload_cancelled
 ## projéteis (`shot_fired`, que é por projétil).
 signal fired(definition: WeaponDefinition)
 signal weapon_equipped(definition: WeaponDefinition)
+## Começou uma troca de arma do loadout (`duration` = descida + subida, em segundos).
+signal swap_started(from_id: StringName, to_id: StringName, duration: float)
+## A arma nova terminou de subir e está pronta.
+signal swap_finished(weapon_id: StringName, slot: int)
 ## Emitido a cada projétil que atinge algo: ponto, normal da superfície e se
 ## o alvo tem vida (inimigo) ou é cenário.
 signal impact(point: Vector3, normal: Vector3, hit_a_target: bool)
 
-enum State { READY, RELOADING }
+enum State { READY, RELOADING, SWAPPING }
 
 ## Arma inicial do protagonista (a definição com a tag `starter`). A Pulso
 ## Zéfiro (`zephyr_pulse`) continua no catálogo.
@@ -73,6 +86,9 @@ const SEMI_AUTO_BUFFER_SECONDS := 0.12
 const MAX_SHOTS_PER_ADVANCE := 4
 ## O raio de mira vai um pouco além do ponto visado para atingi-lo.
 const AIM_OVERSHOOT := 0.1
+## Troca de arma: tempo para a arma atual sair e para a nova ficar pronta.
+const SWAP_LOWER_SECONDS := 0.2
+const SWAP_RAISE_SECONDS := 0.3
 const _TAG := "WeaponController"
 
 ## Quando verdadeiro, o tempo avança sozinho em `_physics_process`.
@@ -111,6 +127,14 @@ var _buffered_press_seconds: float = 0.0
 var _cooldown: float = 0.0
 var _reload_remaining: float = 0.0
 var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+## Loadout: ids das armas por espaço e o espaço em mãos (-1 = arma fora do loadout).
+var _loadout: Array[StringName] = []
+var _active_slot: int = -1
+## Munição guardada das armas fora das mãos: id -> Vector2i(pente, reserva).
+var _stored_ammo: Dictionary = {}
+var _swap_target_slot: int = -1
+var _swap_elapsed: float = 0.0
+var _swap_model_changed: bool = false
 
 
 func _ready() -> void:
@@ -199,19 +223,129 @@ func equip_by_id(weapon_id: StringName) -> bool:
 
 func equip(new_definition: WeaponDefinition) -> void:
 	cancel_reload()
+	_swap_target_slot = -1
+	_apply_definition(new_definition, new_definition.magazine_size, new_definition.reserve_ammo)
+	state = State.READY
+	weapon_equipped.emit(definition)
+	ammo_changed.emit(magazine, reserve)
+
+
+## Troca definição, munição e modelos (sem sinais e sem mexer no estado).
+func _apply_definition(new_definition: WeaponDefinition, new_magazine: int, new_reserve: int) -> void:
 	_clear_model()
 	_clear_body_model()
 	definition = new_definition
-	state = State.READY
 	_cooldown = 0.0
 	_reload_remaining = 0.0
-	magazine = definition.magazine_size
-	reserve = definition.reserve_ammo
+	magazine = new_magazine
+	reserve = new_reserve
+	_stored_ammo.erase(definition.id)
+	_active_slot = _loadout.find(definition.id)
 	_spawn_model()
 	_spawn_body_model()
 	_apply_perspective()
-	weapon_equipped.emit(definition)
-	ammo_changed.emit(magazine, reserve)
+
+
+# --- Loadout e troca de arma ---------------------------------------------------
+
+## Define as armas dos espaços (ids de `WeaponDefinition`; ids desconhecidos são
+## ignorados). Não equipa nada: use `equip_by_id()` ou `switch_to_slot()`.
+func set_loadout(weapon_ids: Array[StringName]) -> void:
+	_loadout.clear()
+	for weapon_id: StringName in weapon_ids:
+		if _loadout.has(weapon_id):
+			continue
+		if DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) == null:
+			Log.warn(_TAG, "Loadout: arma inexistente ignorada: %s" % weapon_id)
+			continue
+		_loadout.append(weapon_id)
+	_active_slot = _loadout.find(definition.id) if definition != null else -1
+
+
+func get_loadout() -> Array[StringName]:
+	return _loadout.duplicate()
+
+
+## Espaço da arma em mãos (-1 quando ela não está no loadout).
+func get_active_slot() -> int:
+	return _active_slot
+
+
+## Definição da arma de um espaço (ou `null`).
+func get_weapon_in_slot(slot: int) -> WeaponDefinition:
+	if slot < 0 or slot >= _loadout.size():
+		return null
+	return DataRegistry.get_definition(WeaponDefinition.CATEGORY, _loadout[slot]) as WeaponDefinition
+
+
+## Munição de uma arma do loadout: a atual em mãos, a guardada, ou cheia se ela
+## ainda não foi usada. `Vector2i(pente, reserva)`.
+func get_ammo_for(weapon_id: StringName) -> Vector2i:
+	if definition != null and weapon_id == definition.id:
+		return Vector2i(magazine, reserve)
+	if _stored_ammo.has(weapon_id):
+		return _stored_ammo[weapon_id]
+	var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+	return Vector2i(weapon.magazine_size, weapon.reserve_ammo) if weapon != null else Vector2i.ZERO
+
+
+func is_swapping() -> bool:
+	return state == State.SWAPPING
+
+
+## Progresso da troca atual, de 0 a 1 (0 quando não está trocando).
+func get_swap_progress() -> float:
+	if state != State.SWAPPING:
+		return 0.0
+	return clampf(_swap_elapsed / (SWAP_LOWER_SECONDS + SWAP_RAISE_SECONDS), 0.0, 1.0)
+
+
+## Passa para a próxima arma do loadout (`step` negativo volta). Devolve `false`
+## se não houver outra arma ou se uma troca já estiver em andamento.
+func cycle_weapon(step: int = 1) -> bool:
+	if _loadout.size() < 2:
+		return false
+	# Arma fora do loadout: o primeiro passo cai no espaço 0 (ou no último, voltando).
+	var current := _active_slot if _active_slot >= 0 else (-1 if step > 0 else 0)
+	return switch_to_slot(posmod(current + step, _loadout.size()))
+
+
+## Troca para a arma de um espaço, com animação. Devolve `false` se o espaço não
+## existir, já estiver em mãos ou se outra troca estiver em andamento.
+func switch_to_slot(slot: int) -> bool:
+	if slot < 0 or slot >= _loadout.size() or slot == _active_slot or state == State.SWAPPING:
+		return false
+	var target := get_weapon_in_slot(slot)
+	if target == null:
+		return false
+	cancel_reload()
+	var from_id: StringName = definition.id if definition != null else &""
+	if definition != null:
+		_stored_ammo[definition.id] = Vector2i(magazine, reserve)
+	state = State.SWAPPING
+	_swap_target_slot = slot
+	_swap_elapsed = 0.0
+	_swap_model_changed = false
+	_trigger_down = false
+	_buffered_press_seconds = 0.0
+	swap_started.emit(from_id, target.id, SWAP_LOWER_SECONDS + SWAP_RAISE_SECONDS)
+	return true
+
+
+func _advance_swap(delta: float) -> void:
+	_swap_elapsed += delta
+	if not _swap_model_changed and _swap_elapsed >= SWAP_LOWER_SECONDS:
+		_swap_model_changed = true
+		var target := get_weapon_in_slot(_swap_target_slot)
+		var ammo := get_ammo_for(target.id)
+		_apply_definition(target, ammo.x, ammo.y)
+		weapon_equipped.emit(definition)
+		ammo_changed.emit(magazine, reserve)
+		EventBus.weapon_switched.emit(definition.id, _active_slot)
+	if _swap_elapsed >= SWAP_LOWER_SECONDS + SWAP_RAISE_SECONDS:
+		state = State.READY
+		_swap_target_slot = -1
+		swap_finished.emit(definition.id, _active_slot)
 
 
 ## Enche pente e reserva (usado ao reaparecer).
@@ -219,6 +353,8 @@ func refill_ammo() -> void:
 	if definition == null:
 		return
 	cancel_reload()
+	# As outras armas do loadout também voltam cheias (sem munição guardada).
+	_stored_ammo.clear()
 	magazine = definition.magazine_size
 	reserve = definition.reserve_ammo
 	ammo_changed.emit(magazine, reserve)
@@ -310,6 +446,9 @@ func advance(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, -delta)
 	_buffered_press_seconds = maxf(_buffered_press_seconds - delta, 0.0)
 	if definition == null:
+		return
+	if state == State.SWAPPING:
+		_advance_swap(delta)
 		return
 	if state == State.RELOADING:
 		var progress_before := get_reload_progress()

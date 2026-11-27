@@ -43,6 +43,15 @@ const PAUSE := &"pause"
 ## Habilidades/ações configuráveis (LB/RB; Q/F no teclado). Ainda sem poderes ligados.
 const ABILITY_1 := &"ability_1"
 const ABILITY_2 := &"ability_2"
+## Fase 3: alterna entre as armas do loadout (roda do mouse, D-pad ↑ do controle,
+## botão de toque "Trocar").
+const WEAPON_SWAP := &"weapon_swap"
+## Fase 3: escolhe direto a arma de um espaço (teclas 1 e 2 do teclado).
+const WEAPON_SLOT_1 := &"weapon_slot_1"
+const WEAPON_SLOT_2 := &"weapon_slot_2"
+## Fase 3: corpo a corpo (tecla V; toque: botão "Golpe"). Registrada sem efeito
+## até a glaive (onda B); o botão do controle também fica para a onda B.
+const MELEE := &"melee"
 
 const ANALOG_DEADZONE := 0.2
 ## Ações de gameplay: soltas por inteiro quando o dispositivo some ou a janela
@@ -50,6 +59,7 @@ const ANALOG_DEADZONE := 0.2
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT,
 	JUMP, SPRINT, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2,
+	WEAPON_SWAP, WEAPON_SLOT_1, WEAPON_SLOT_2, MELEE,
 ]
 ## Ações analógicas que respeitam a zona morta configurável do controle.
 const ANALOG_ACTIONS: Array[StringName] = [
@@ -73,7 +83,8 @@ static func register_defaults() -> void:
 	_bind(LOOK_RIGHT, [])
 	_bind(JUMP, [_key(KEY_SPACE)])
 	_bind(SPRINT, [_key(KEY_SHIFT)])
-	_bind(TOGGLE_CAMERA, [_key(KEY_V)])
+	# Fase 3: V passou a ser o corpo a corpo (contrato da Fase 3); a câmera foi para C.
+	_bind(TOGGLE_CAMERA, [_key(KEY_C)])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
 	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT)])
@@ -84,6 +95,11 @@ static func register_defaults() -> void:
 	_bind(PAUSE, [_key(KEY_P)])
 	_bind(ABILITY_1, [_key(KEY_Q)])
 	_bind(ABILITY_2, [_key(KEY_F)])
+	# A roda também está em `camera_zoom_*` (ações reservadas, sem uso no jogo hoje).
+	_bind(WEAPON_SWAP, [_mouse_button(MOUSE_BUTTON_WHEEL_UP), _mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
+	_bind(WEAPON_SLOT_1, [_key(KEY_1)])
+	_bind(WEAPON_SLOT_2, [_key(KEY_2)])
+	_bind(MELEE, [_key(KEY_V)])
 	# Menus: o botão A confirma e o B volta em qualquer plataforma (o padrão do motor
 	# varia com o sistema, por exemplo nos layouts que trocam confirmar e cancelar).
 	for ui_action: StringName in GamepadMapping.UI_BUTTONS:
