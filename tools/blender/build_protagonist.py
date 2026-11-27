@@ -1540,7 +1540,13 @@ def write_glb_import(glb=GLB, materials=None):
         for m in sorted(set((materials or MESH_MATERIALS).values())))
     sub = "{\n\"materials\": {\n" + mats + "\n}\n}"
     text = GLB_IMPORT.replace("@SUB@", sub).replace("@SOURCE@", "res://" + str(glb.relative_to(ROOT)))
-    glb.with_name(glb.name + ".import").write_text(text)
+    target = glb.with_name(glb.name + ".import")
+    if target.exists():  # preserva o uid já atribuído (cenas referenciam o modelo por uid)
+        for line in target.read_text().splitlines():
+            if line.startswith("uid="):
+                text = text.replace('type="PackedScene"\n', 'type="PackedScene"\n' + line + "\n", 1)
+                break
+    target.write_text(text)
 
 
 # --- Principal ----------------------------------------------------------------------
