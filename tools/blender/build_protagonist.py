@@ -406,10 +406,11 @@ def build_form(body):
     raw.free()
 
 
-def cast(origin, direction, fallback=0.05, tree="bvh"):
-    """Primeiro ponto da forma a partir de `origin` (dentro do corpo) na `direction`."""
+def cast(origin, direction, fallback=0.05, tree="bvh", reach=0.6):
+    """Primeiro ponto da forma a partir de `origin` (dentro do corpo) na `direction`.
+    `reach` limita o raio (nos membros: não atravessar até a outra perna)."""
     origin, direction = Vector(origin), Vector(direction).normalized()
-    loc, normal, _, _ = FORM[tree].ray_cast(origin, direction, 0.6)
+    loc, normal, _, _ = FORM[tree].ray_cast(origin, direction, reach)
     if loc is None:
         return origin + direction * fallback
     return loc
@@ -434,7 +435,7 @@ def on_limb(bone, hint=(0.0, 1.0, 0.0)):
     def fn(theta, t):
         th = math.radians(theta)
         c = a + (b - a) * t
-        return cast(c, side * math.cos(th) + front * math.sin(th))
+        return cast(c, side * math.cos(th) + front * math.sin(th), 0.05, "bvh", 0.14)
     return fn, nb.axis_inside(a, b)
 
 

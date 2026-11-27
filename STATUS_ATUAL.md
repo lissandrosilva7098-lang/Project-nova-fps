@@ -11,9 +11,9 @@
 | Movimentação, câmera FPS/TPS | Testado | `player/`, `camera/` |
 | Entrada toque/teclado-mouse/controle | Testado em simulação; físico pendente (F1, F2) | `core/input/` |
 | Protagonista v1 (lobo, capa com molas, 10 animações) | Testado | `assets/models/characters/nova_protagonist.glb` |
-| Protagonista v2 (ref. 2/3) + braços 1ª pessoa | Testado (computador), integrado `6e91c59` — dono achou "robotizado" | `assets/models/characters/` |
-| Protagonista v3 (ref. 4, rosto à mostra) | Em desenvolvimento (A3b, arte-3d-assets) | `docs/referencias/imagens/ref4_protagonista_rosto.jpg` |
-| Entrada direta no lobby + lobby 3D "Bastião Órion" (menu intermediário excluído) | Testado (computador) — integrado `068bbe7`..`9a8dfc5`; suíte 382/1/4382 (a falha é o teste HD do protagonista, alheio). Visual ainda abaixo dos conceitos → L2 em andamento | `world/hub/`, `ui/lobby/`, `core/game/` |
+| Protagonista v2 (ref. 2/3) | Substituído pelo v3 (dono achou "robotizado") | — |
+| Protagonista v3 (ref. 4: rosto humano, MakeHuman CC0) + braços 1ª pessoa | Testado (computador) — integrado; aparelho pendente | `assets/models/characters/nova_protagonist.glb`, `tools/blender/build_protagonist.py` |
+| Entrada direta no lobby + lobby 3D "Bastião Órion" (menu intermediário excluído) | Testado (computador) — integrado `068bbe7`..`9a8dfc5`. Visual ainda abaixo dos conceitos → L2 em andamento | `world/hub/`, `ui/lobby/`, `core/game/` |
 | Armas Vórtice Nêmesis / Pulso Zéfiro | Testado | `weapons/`, `resources/definitions/weapons/` |
 | Sons por arma | Testado | `assets/audio/sfx/weapons/` |
 | Inimigo Rastreador | Testado | `enemies/` |

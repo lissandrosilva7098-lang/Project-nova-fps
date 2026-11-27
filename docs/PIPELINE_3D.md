@@ -82,7 +82,72 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile 
 
 Avaliado na Fase 02.3 (clone local, versão 1.3.0, licença MIT, 94 skills em Markdown para Claude Code/Cursor/Kiro/Codex, incluindo `hard-surface`, `godot-export`, `lod-pipeline`, `materials`, `uv-workflow`, `rigging`, `genre-shooter`, `sci-fi-punk-worlds`, `asset-optimization`). As skills **executam pelo Blender MCP** (addon `blender-mcp` dentro de um Blender **com interface** ouvindo em `localhost:9876`; o `.mcp.json` de exemplo é para Windows). Neste pipeline sem interface o MCP não se aplica, então as skills servem só como **referência de boas práticas** — nada foi instalado no projeto. Ver o relatório da Fase 02.3.
 
-## Protagonista v2 (Fase 3) — refs. 2/3 do dono, mesmo contrato da Fase 02.4
+## Protagonista v3 (Fase 3, A3b) — ref. 4 do dono, rosto humano à mostra
+
+Substitui o v2 ("meio robotizado": elmo com orelhas, blocos). Mesmo GLB
+(`assets/models/characters/nova_protagonist.glb`), mesmos 32 ossos e nomes de animação.
+
+```bash
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py            # tudo (~3 min)
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py --no-textures
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py --preview x.blend [--tex]  # só o modelo (iterar)
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_fp_arms.py
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . \
+    --rendering-method mobile --resolution 1280x720 --script res://tools/capture_protagonist.gd -- docs/capturas/fase3 [corpo|fp|tudo] [filtro]
+```
+
+Como é feito:
+1. **Base humana** (`tools/blender/nova_human.py`): malha MakeHuman hm08 + alvos oficiais (CC0,
+   `tools/blender/data/makehuman/`, ver `ASSET_CREDITS.md`) — homem jovem musculoso, proporções
+   ideais, rosto com mandíbula quadrada, queixo forte, maçãs altas, sobrancelha saliente. Só dados;
+   nenhum código do MakeHuman.
+2. **Esqueleto ajustado ao corpo** (`build_armature`): os ossos do contrato nascem nas juntas do
+   MakeHuman (pose A), a malha é ligada por pesos de calor do Blender, braços/pernas vão para a pose
+   de descanso do contrato e os dedos (ossos temporários) fecham as luvas; tudo é assado como o
+   novo descanso e os dedos somem (peso para `hand.*`). `weapon.R` fica no centro do punho fechado.
+3. **Peças**: cabeça (`Helmet` = cabeça à mostra; o espaço "capacete" do loadout), luvas e traje
+   são recortes do corpo (decimados, com os pesos de calor). As placas (`slab`) são superfícies
+   **projetadas no corpo** (raio do eixo do osso até uma cópia suavizada da pele), com contorno
+   chanfrado (`plate_fn`: cantos cortados, pontas em V, afunilamento), borda inclinada + parede, e
+   atributo `edge` → cor de desgaste no chanfro e sujeira no vão (`wear_edges`). Placas longe do
+   corpo (ombreiras) são fechadas por baixo. Pesos das placas = pesos do traje mais próximo,
+   "endurecidos" (potência 3).
+4. **Rosto** (`tools/blender/nova_face.py`): UV próprio (smart project) e a pele é pintada pela
+   POSIÇÃO 3D de cada texel (rasterização do UV): tom bronzeado, rubor, lábios, sombra e fios da
+   barba, sobrancelhas, couro cabeludo, poros/linhas no normal, rugosidade por zona. Olhos =
+   esferas com UV no quadrado da íris (canto do atlas). Cabelo = calota (casca do couro cabeludo,
+   mais alta no topo) + 150 mechas em cartões (penteado para trás/para cima na frente, para baixo
+   nos lados) com atlas de fios de borda suave; barba = casca rente ao rosto com fios curtos.
+5. **Capa** da ref. 4: tecido quase preto com tom vinho, barra vermelha gasta subindo pelas
+   laterais, farrapos/furos/fios por alfa; molas nas cadeias cape.L/C/R (inalteradas).
+6. **Animações** (11): as 10 do contrato revisadas + `idle_lobby` (ver `docs/ESPECIFICACOES/animacoes.md`).
+
+Materiais: `protagonist_skin`, `protagonist_hair` (alfa com mistura + profundidade: o recorte
+sai preto no llvmpipe com malha com pele; a malha `Hair` não projeta sombra —
+`CharacterVisual.no_shadow_parts`), `protagonist_hood` (lã), `protagonist_torso/pauldron/arms/legs/
+belt` (tinta lascada), `protagonist_undersuit` (couro sintético em células), `protagonist_cape`,
+`protagonist_core` (frisos vermelhos, emissão 2,2). Os v2 `protagonist_helmet`/`protagonist_visor`
+saíram (os braços FP usam `protagonist_core` nas luzes).
+
+### Orçamento v3 (medido)
+| Malha | Triângulos |
+|---|---|
+| Helmet (cabeça + olhos) 2046 · Hair 1634 · Hood ~390 · Torso 1722 · Pauldron_L/R 604 + 604 | |
+| Arms 2046 · Legs ~2730 · Belt 812 · Undersuit 831 · Cape 504 · Core 76 | **13 985** (limite 14 000) |
+| Braços FP: Armor 2632 · Suit 2840 · Lights 104 | **5 576** (limite 6 000) |
+
+LOD: o importador do Godot gera os níveis automaticamente (`meshes/generate_lods=true` no
+`.glb.import`; várias reduções por malha, trocadas pela distância). Texturas do jogo: 12 × 1024 px
+(armadura, capa, pele, cabelo) + 6 × 512 px (traje, capuz), todas com compressão VRAM (estimativa
+~13 MB em VRAM com mipmaps; 16 MB de PNG no repositório). As HD (18 × 2048 px, ~83 MB) são
+geradas pelo script em `assets/textures/protagonist/hd/` (com `.gdignore`), ficam fora do git e
+do APK. 12 malhas = 12 chamadas de desenho (2 com transparência: capa e cabelo).
+
+Limitações honestas: as capturas são do llvmpipe (Vulkan Mobile em CPU), não do aparelho; o
+cabelo em cartões e a capa transparentes precisam ser vistos no RedMagic (ordem de desenho,
+custo de transparência); o rosto ainda é mais "jogo mobile" que a ilustração da ref. 4.
+
+## Protagonista v2 (Fase 3) — SUBSTITUÍDO pelo v3 (histórico) — refs. 2/3 do dono, mesmo contrato da Fase 02.4
 
 Scripts: `tools/blender/build_protagonist.py` (corpo; evoluiu a v1 — mesmos 32 ossos, nomes de
 malhas e 10 animações) e `tools/blender/build_fp_arms.py` (braços em 1ª pessoa; reaproveita
