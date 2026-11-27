@@ -16,7 +16,7 @@
 | Sons por arma | Testado | `assets/audio/sfx/weapons/` |
 | Inimigo Rastreador | Testado | `enemies/` |
 | Arena Zênite + iluminação por zonas | Testado | `world/arena/`, `tools/generate_arena.py` |
-| Tela de entrada animada + menu | Em desenvolvimento (A1) | — |
+| Tela de entrada animada + menu (botão do Assalto) | Testado (computador) — integrado `5496d7a`; publicado em `nova-v0.3.1-entrada-assalto` | `ui/title/`, `ui/main_menu/` |
 | HUD mobile, troca de arma, interação | Testado (computador) — integrado em `0d3225d` | `ui/hud/`, `player/components/player_interaction.gd` |
 | Itens, inventário, loadout, progressão, loot, save | Testado (computador) — integrado; autoload `PlayerData` | `inventory/`, `equipment/`, `progression/` |
 | Missões + "Assalto: Núcleo de Zênite" | Testado (computador) — integrado `a859c73`; falta entrada no menu (A1) | `missions/`, `world/missions/` |
@@ -27,7 +27,7 @@
 | Tripo (700 moedas) | Bloqueado pela rede — dono autorizou e enviou a chave (guardada só fora do repositório, `/tmp/claude-0/tripo/secret/key`, 600); `openapi.tripo3d.ai` bloqueado pelo proxy (`fetch failed`); a liberação do host foi recusada no aviso de permissão. Nada gasto | `docs/FASE3_PLANO.md` §6 |
 
 ## Testes (último resultado real)
-Suíte completa em `a859c73` (02.4 + A4 + A2 + A5), runner que reprova erro do motor: **352 testes, 0 falhas, 3808 verificações**. Pré-lançamentos: `docs/releases/` (primeiro: `nova-v0.3.0-bloco2`). CI: validação #44 verde; **APK #26 verde** (`0d3225d`): https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/45923515619
+Suíte completa em `a859c73` (02.4 + A4 + A2 + A5), runner que reprova erro do motor: **352 testes, 0 falhas, 3808 verificações**. Pré-lançamentos: `docs/releases/` (`nova-v0.3.0-bloco2`, `nova-v0.3.1-entrada-assalto` — suíte 359/0/3907). CI: validação #44 verde; **APK #26 verde** (`0d3225d`): https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/45923515619
 
 ## Agentes
 6 definidos e acionáveis (`.claude/agents/`): coordenador (sessão principal), arte-3d-assets, gameplay-combate, mundo-mapas-missoes, inimigos-ia-progressao, qualidade-otimizacao. 4 novos (pesquisa-visual, animacao, vfx-efeitos, otimizacao-android) definidos para a PRÓXIMA sessão (só carregam no início de uma sessão). Mapa de papéis: `docs/EQUIPE/RESPONSABILIDADES.md`.
