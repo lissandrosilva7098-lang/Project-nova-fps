@@ -55,6 +55,11 @@ Princípio: tudo orientado a dados (`GameDefinition` + `DataRegistry`), comunica
 | A (paralela) | A1 tela de entrada (arte) · A2 HUD mobile + `weapon_swap`/`melee` (gameplay) · A3 protagonista v2 + braços 1ª pessoa (arte) · A4 itens/inventário/equipamento/progressão/loot/save (IA) · A5 sistema de missões + assalto na arena com inimigos atuais (mundo) |
 | B | B1 habilidades + glaive + biblioteca VFX + braços integrados (gameplay) · B2 glaive, 2 inimigos e chefe (arte) · B3 arquétipos, navegação e chefe (IA) · B4 hub + NPCs + terminais e missão com os inimigos novos (mundo) |
 | C | C1 telas do hub: missões/arsenal/inventário/personagem (gameplay) · C2 pacote HD + perfis + medições + validação completa + CI (qualidade) · C3 documentação e pacote de auditoria do Fable (coordenador) |
+**Bloco 4 — prioridades de gameplay do dono (2026-11-27), logo depois do bloco 3:**
+- G1 (gameplay-combate): disparo contínuo segurando o botão (toque e controle) respeitando cadência/munição; semiautomáticas continuam um tiro por toque; Vórtice Nêmesis passa a **rajada** (pulso de 3, segurar = rajadas seguidas) e Pulso Zéfiro a **automática** — decisão de design (dados), não "transformar semi em auto"; mira contextual (≈3 inimigos no cone → zoom leve; 1 inimigo → visão pela mira da arma), transição suave, FPS e TPS, **sem** mira automática; opção "atirar + mirar junto" (atirar entra na mira, soltar volta).
+- G2 (gameplay-combate, depois de G1 nos arquivos de entrada): troca de arma no **Y** (Xbox) — D-pad ↑ não troca; interagir passa a **segurar X**; remapeamento completo do controle (e teclado) nas configurações, salvo; personalização completa do HUD (mostrar/ocultar, mover, tamanho, opacidade por elemento, editor de layout) salva.
+- Cada bloco integrado e validado gera um pré-lançamento no GitHub Releases (`docs/releases/README.md`).
+
 Limite de uso da API: agentes interrompidos são retomados (SendMessage) no próximo período; o estado fica em `STATUS_ATUAL.md`.
 
 ## 6. Tripo 3D (700 moedas) — estratégia (NADA gasto nesta sessão)
