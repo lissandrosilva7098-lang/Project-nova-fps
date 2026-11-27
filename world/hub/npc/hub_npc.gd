@@ -85,7 +85,7 @@ func is_marker_interactive() -> bool:
 func _build_model() -> void:
 	if definition == null or definition.model_path.is_empty():
 		return
-	var packed := load(definition.model_path) as PackedScene
+	var packed := definition.get_model_scene()
 	if packed == null:
 		Log.warn("HubNpc", "Modelo do NPC '%s' não carrega: %s" % [npc_id, definition.model_path])
 		return

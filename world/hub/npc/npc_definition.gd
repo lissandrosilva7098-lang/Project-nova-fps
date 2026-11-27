@@ -16,8 +16,16 @@ const STYLE_TINTED := &"tinted"
 @export_multiline var greeting: String = ""
 ## Painel do lobby aberto pela interação (`LobbyPanels.ID_*`).
 @export var panel_id: StringName = &""
-## Cena do modelo (GLB). Carregado sob demanda pelo `HubNpc`.
-@export_file("*.glb", "*.tscn") var model_path: String = ""
+## Cena do modelo (GLB). Carregada junto com a definição (no boot, pelo
+## `DataRegistry`) e mantida residente: o `HubNpc` não carrega nada na thread
+## principal enquanto o hub chega pelo carregador em segundo plano (com
+## sub-threads), o que gerava erros de RID intermitentes ao reentrar no lobby.
+@export_file("*.glb", "*.tscn") var model_path: String = "":
+	set(value):
+		model_path = value
+		_model_scene = null
+		if not value.is_empty() and ResourceLoader.exists(value):
+			_model_scene = load(value) as PackedScene
 ## `hologram` (projeção: material holográfico) ou `tinted` (material próprio colorido).
 @export var model_style: StringName = STYLE_TINTED
 ## Cor principal do material próprio (estilo `tinted`) ou do holograma.
@@ -32,8 +40,16 @@ const STYLE_TINTED := &"tinted"
 @export var prompt_text: String = "Conversar"
 
 
+var _model_scene: PackedScene = null
+
+
 func get_category() -> StringName:
 	return CATEGORY
+
+
+## Modelo já carregado (`null` se `model_path` estiver vazio ou não existir).
+func get_model_scene() -> PackedScene:
+	return _model_scene
 
 
 func validate() -> PackedStringArray:
