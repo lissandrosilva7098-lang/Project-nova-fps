@@ -25,6 +25,11 @@ on:
       - "tools/**"
       - "**.md"
   workflow_dispatch:
+    inputs:
+      versao:
+        description: "Tag do pré-lançamento (ex.: nova-v0.3.0-bloco2). Vazio = só o APK como artefato."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -464,12 +469,14 @@ jobs:
           path: ${{ runner.temp }}/logs
           if-no-files-found: warn
 
-      - name: Preparar o pacote do pré-lançamento (só em tag nova-v*)
-        if: startsWith(github.ref, 'refs/tags/nova-v')
+      - name: Preparar o pacote do pré-lançamento (só em tag nova-v* ou disparo com versão)
+        if: startsWith(github.ref, 'refs/tags/nova-v') || startsWith(inputs.versao, 'nova-v')
+        env:
+          INPUT_VERSAO: ${{ inputs.versao }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/apk"
-          tag="${GITHUB_REF_NAME}"
+          tag="${INPUT_VERSAO:-$GITHUB_REF_NAME}"
           rel="$RUNNER_TEMP/release"
           mkdir -p "$rel"
           cp "$out/projeto-nova-debug.apk" "$rel/projeto-nova-${tag}.apk"
@@ -487,7 +494,7 @@ jobs:
           (cd "$rel" && sha256sum "projeto-nova-${tag}.apk")
 
       - name: Guardar o pacote do pré-lançamento
-        if: startsWith(github.ref, 'refs/tags/nova-v')
+        if: startsWith(github.ref, 'refs/tags/nova-v') || startsWith(inputs.versao, 'nova-v')
         uses: actions/upload-artifact@v4
         with:
           name: pacote-pre-lancamento
@@ -515,7 +522,7 @@ jobs:
   pre-lancamento:
     name: Publicar pré-lançamento (Releases)
     needs: apk
-    if: startsWith(github.ref, 'refs/tags/nova-v')
+    if: startsWith(github.ref, 'refs/tags/nova-v') || startsWith(inputs.versao, 'nova-v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # Única permissão de escrita do workflow, só neste job e só em tag de versão.
@@ -530,15 +537,17 @@ jobs:
       - name: Criar o pré-lançamento com o APK (versões anteriores são preservadas)
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_VERSAO: ${{ inputs.versao }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${INPUT_VERSAO:-$GITHUB_REF_NAME}"
+          case "$tag" in nova-v*) ;; *) echo "Tag inválida: $tag"; exit 1 ;; esac
           ls -la release
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" release/*.apk release/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$tag" release/*.apk release/SHA256SUMS.txt \
-              --repo "$GITHUB_REPOSITORY" --prerelease --verify-tag \
+              --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
               --title "NOVA ${tag} (versão de teste)" --notes-file release/NOTAS.md
           fi
           echo "Pré-lançamento: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_STEP_SUMMARY"
