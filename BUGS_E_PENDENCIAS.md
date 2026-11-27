@@ -13,8 +13,8 @@
 ## 2. Bugs e problemas técnicos conhecidos
 | # | Item | Prioridade | Estado | Notas |
 |---|---|---|---|---|
-| B1 | Runner de testes contava `SCRIPT ERROR` dentro de teste como sucesso | P1 | Em correção (qualidade, integração da 02.4) | Testes passam a falhar quando há erro de script |
-| B2 | Validador estático varre `.claude/worktrees/` e dá falsos erros | P3 | Em correção (qualidade) | Até integrar: validar numa cópia sem `.claude` |
+| B1 | Runner de testes contava `SCRIPT ERROR` dentro de teste como sucesso | P1 | Corrigido (`c3ed1ae`) | Coletor de erros do motor reprova o teste; autoteste em `tests/runner_self_check/`; suíte 309/0/2831 com o runner novo |
+| B2 | Validador estático varre `.claude/worktrees/` e dá falsos erros | P3 | Corrigido (`c3ed1ae`) | Ignora pastas ocultas; classes do motor que faltavam acrescentadas |
 | B3 | Mão esquerda a 17 cm da `GripLeft` em 3ª pessoa | P3 | Em correção (arte, A3) | Braço alcança 0,54 m; pose/`GripLeft` serão ajustadas |
 | B4 | Rastro do tiro em 3ª pessoa nasce ao lado do ombro (arma no centro do peito) | P3 | Aberto | Dano vai à mira (correto); visual a revisar com a pose v2 |
 | B5 | Jogador atravessa inimigos (máscara só WORLD) | P2 | Decisão do dono | Tiro com o cano dentro do inimigo já conta (corrigido na 02.4) |
@@ -25,6 +25,11 @@
 | B10 | `*.import` ignorados pelo git; alguns forçados (`git add -f`) para fixar compressão | P3 | Decisão do dono | Proposta: exceção no `.gitignore` para `assets/**/*.import` |
 | B11 | "2 ObjectDB instances leaked at exit" ao fim da suíte | P3 | Aberto | Já existia na linha de base; não quebra testes |
 | B12 | Material `weapon_metal` (Pulso Zéfiro) escuro demais (metallic 1 sem reflexo) | P3 | Aberto | Pedido da iluminação: metallic 1,0→0,7 e albedo mais claro |
+| B14 | 1ª pessoa: arma sem mãos/braços ("flutuando") | P2 | Em correção (A3 entrega os braços; B1 integra) | Visto nas capturas finais da 02.4 |
+| B15 | Carcaça da Nêmesis quase branca em 1ª pessoa, destoa da arena | P3 | Aberto (arte) | Não estoura, mas falta contraste |
+| B16 | Capa lisa vermelha/dourada parece placa nas costas | P2 | Em correção (A3, capa rasgada da ref.) | |
+| B17 | 3ª pessoa mirando para cima: arma some atrás do corpo | P3 | Aberto (gameplay) | Mira continua livre |
+| B18 | Folga de só ~1 dB contra clipping no pior caso de sons | P3 | Aberto | Limitador no barramento SFX (ver B9) |
 | B13 | Mira pode ficar sobre a capa quando a câmera está exatamente atrás | P3 | Aberto | Visto em captura "costas"; na câmera de ombro normal a mira fica livre |
 
 ## 3. Funcionalidades incompletas (ver `docs/FASE3_PLANO.md`)
