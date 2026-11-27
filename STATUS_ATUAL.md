@@ -3,7 +3,7 @@
 > Leia este arquivo logo depois do `CLAUDE.md` ao iniciar uma sessão. Curto por regra: detalhes em `docs/FASE3_PLANO.md`, `BUGS_E_PENDENCIAS.md`, `docs/ESPECIFICACOES/` e `docs/HISTORICO_SESSOES/`.
 > Estados: Planejado · Em desenvolvimento · Implementado · Testado (computador) · Pendente · Bloqueado. "Testado" nunca significa testado no Android físico.
 
-**Fase atual:** 3 (início: 2026-11-26). **Branch:** `claude/nova-fase-02-4-540dd9`. **Última fase fechada:** 02.4 (controles, protagonista, arma, áudio, luz).
+**Fase atual:** 3 (início: 2026-11-26). **Branch:** `ccr-0ef3c016-6p3xap` (contém todo o `claude/nova-fase-02-4-540dd9` por fast-forward). **Última fase fechada:** 02.4 (controles, protagonista, arma, áudio, luz).
 
 ## Estado por sistema
 | Sistema | Estado | Onde |
@@ -11,7 +11,9 @@
 | Movimentação, câmera FPS/TPS | Testado | `player/`, `camera/` |
 | Entrada toque/teclado-mouse/controle | Testado em simulação; físico pendente (F1, F2) | `core/input/` |
 | Protagonista v1 (lobo, capa com molas, 10 animações) | Testado | `assets/models/characters/nova_protagonist.glb` |
-| Protagonista v2 (fiel à ref. 2/3) + braços 1ª pessoa | Em desenvolvimento (A3) | — |
+| Protagonista v2 (ref. 2/3) + braços 1ª pessoa | Testado (computador), integrado `6e91c59` — dono achou "robotizado" | `assets/models/characters/` |
+| Protagonista v3 (ref. 4, rosto à mostra) | Em desenvolvimento (A3b, arte-3d-assets) | `docs/referencias/imagens/ref4_protagonista_rosto.jpg` |
+| Entrada direta no lobby + lobby 3D "Bastião Órion" (substitui o menu Continuar/Novo/Config.) | Em desenvolvimento (L1, mundo-mapas-missoes) | `world/hub/`, `core/game/` |
 | Armas Vórtice Nêmesis / Pulso Zéfiro | Testado | `weapons/`, `resources/definitions/weapons/` |
 | Sons por arma | Testado | `assets/audio/sfx/weapons/` |
 | Inimigo Rastreador | Testado | `enemies/` |
@@ -30,7 +32,7 @@
 Suíte completa em `a859c73` (02.4 + A4 + A2 + A5), runner que reprova erro do motor: **352 testes, 0 falhas, 3808 verificações**. Pré-lançamentos: `docs/releases/` (`nova-v0.3.0-bloco2`, `nova-v0.3.1-entrada-assalto` — suíte 359/0/3907). CI: validação #44 verde; **APK #26 verde** (`0d3225d`): https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/45923515619
 
 ## Agentes
-6 definidos e acionáveis (`.claude/agents/`): coordenador (sessão principal), arte-3d-assets, gameplay-combate, mundo-mapas-missoes, inimigos-ia-progressao, qualidade-otimizacao. 4 novos (pesquisa-visual, animacao, vfx-efeitos, otimizacao-android) definidos para a PRÓXIMA sessão (só carregam no início de uma sessão). Mapa de papéis: `docs/EQUIPE/RESPONSABILIDADES.md`.
+6 definidos e acionáveis (`.claude/agents/`): coordenador (sessão principal), arte-3d-assets, gameplay-combate, mundo-mapas-missoes, inimigos-ia-progressao, qualidade-otimizacao. +4 especializados carregados nesta sessão (2026-11-27): pesquisa-visual, animacao, vfx-efeitos, otimizacao-android (10 no total). Mapa de papéis: `docs/EQUIPE/RESPONSABILIDADES.md`.
 
 ## Retomada (checkpoint 2026-11-27 01:10 UTC)
 Interrupção de 2026-11-26: TODOS os agentes pararam por limite de uso da API ("monthly spend limit · 5-hour limit"), não por erro técnico. O trabalho ficou nos worktrees (`.claude/worktrees/`, locais — não estão no GitHub até a integração):
@@ -44,5 +46,9 @@ Interrupção de 2026-11-26: TODOS os agentes pararam por limite de uso da API (
 | A3 protagonista v2 | Mal iniciada (acréscimos ao nova_bpy.py) | `agent-afe54a94db1de94d4` |
 Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar e commitar cada bloco antes do próximo, checkpoint neste arquivo a cada bloco.
 
-## Próxima tarefa exata
-Blocos 1–2 concluídos e publicados (`nova-v0.3.0-bloco2`). Bloco 3 em andamento: A1 (entrada + menu + botão do assalto) e A3 (protagonista v2 + braços FP). Depois: bloco 4 (G1 disparo/mira; G2 controle/HUD) — ver `docs/FASE3_PLANO.md` §5. Máx. 2 agentes. Depois a onda B (habilidades+glaive+VFX; modelos de inimigos/chefe/glaive; IA dos arquétipos e chefe; hub). Ver `docs/FASE3_PLANO.md` §5.
+## Próxima tarefa exata (checkpoint 2026-11-27, sessão de retomada)
+Bloco 3 em andamento, máx. 2 agentes, cada um em worktree próprio (`.claude/worktrees/`, local até a integração):
+1. **L1** (mundo-mapas-missoes): ENTRAR → carregamento → lobby 3D direto; menu intermediário removido; Continuar automático, primeira inicialização cria o save, Novo Jogo com confirmação e Configurações dentro do menu do lobby; NPCs, barra Personagem/Arsenal/Inventário/Habilidades/Mapa/ATIVIDADES; testes e capturas.
+2. **A3b** (arte-3d-assets): protagonista v3 da ref. 4 (rosto humano, armadura orgânica, capa rasgada, animações menos rígidas) no mesmo caminho do GLB.
+Depois: integrar ambos, suíte completa limpa, painéis completos do hub (gameplay-combate, C1) e qualidade-otimizacao; pré-lançamento `nova-v0.3.2-lobby` (workflow_dispatch). Em seguida o bloco 4 (G1/G2) — `docs/FASE3_PLANO.md` §5.
+Se a sessão cair: os worktrees ficam em `.claude/worktrees/agent-*`; retome os agentes com SendMessage ou integre os commits que já existirem.
