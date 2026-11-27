@@ -456,7 +456,7 @@ def to_byte(channel: np.ndarray) -> np.ndarray:
 def upscale(img: np.ndarray) -> Image.Image:
     rgb = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
     big = rgb.resize((TARGET_W, TARGET_H), Image.LANCZOS)
-    return big.filter(ImageFilter.UnsharpMask(radius=1.4, percent=45, threshold=2))
+    return big.filter(ImageFilter.UnsharpMask(radius=1.0, percent=28, threshold=3))
 
 
 def menu_backdrop(big: Image.Image) -> Image.Image:
@@ -552,8 +552,8 @@ def render_spike(width: int = 32, height: int = 512) -> np.ndarray:
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
     dx = xx - width / 2.0 + 0.5
     v = np.abs((yy + 0.5) / height * 2.0 - 1.0)
-    line = np.exp(-(dx / 1.2) ** 2) * (1.0 - v) ** 2.4
-    glow = np.exp(-(dx / 5.5) ** 2) * (1.0 - v) ** 3.5 * 0.3
+    line = np.exp(-(dx / 1.6) ** 2) * (1.0 - v) ** 1.8
+    glow = np.exp(-(dx / 6.0) ** 2) * (1.0 - v) ** 3.0 * 0.4
     value = np.clip(line + glow, 0.0, 1.0)
     rgb = value[..., None] * np.array([0.92, 0.96, 1.0], np.float32)
     return (np.dstack([rgb, value]) * 255.0 + 0.5).astype(np.uint8)

@@ -1,0 +1,243 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://ui/title/title_screen.gd" id="1_title"]
+[ext_resource type="Script" path="res://ui/title/title_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://ui/title/title_logo.gd" id="3_logo"]
+[ext_resource type="Script" path="res://ui/common/safe_area_container.gd" id="4_safe"]
+[ext_resource type="Texture2D" path="res://assets/ui/title/title_flare.png" id="5_flare"]
+[ext_resource type="Texture2D" path="res://assets/ui/title/title_ship.png" id="6_ship"]
+[ext_resource type="Texture2D" path="res://assets/ui/title/title_emblem.png" id="7_emblem"]
+[ext_resource type="FontVariation" path="res://ui/title/title_font_medium.tres" id="8_medium"]
+[ext_resource type="FontVariation" path="res://ui/title/title_font_regular.tres" id="9_regular"]
+[ext_resource type="FontVariation" path="res://ui/title/title_font_light.tres" id="10_light"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dot"]
+gradient = SubResource("Gradient_dot")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_life"]
+offsets = PackedFloat32Array(0, 0.15, 0.8, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_life"]
+gradient = SubResource("Gradient_life")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_snow"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(800, 400, 1)
+direction = Vector3(-0.45, 1, 0)
+spread = 16.0
+initial_velocity_min = 22.0
+initial_velocity_max = 58.0
+gravity = Vector3(0, 9, 0)
+scale_min = 0.07
+scale_max = 0.24
+color = Color(0.9, 0.94, 1, 0.75)
+color_ramp = SubResource("GradientTexture1D_life")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_motes"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(640, 140, 1)
+direction = Vector3(0.25, -1, 0)
+spread = 30.0
+initial_velocity_min = 5.0
+initial_velocity_max = 16.0
+gravity = Vector3(0, -2, 0)
+scale_min = 0.05
+scale_max = 0.18
+color = Color(0.62, 0.78, 1, 0.55)
+color_ramp = SubResource("GradientTexture1D_life")
+
+[node name="TitleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+script = ExtResource("2_backdrop")
+
+[node name="World" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SunGlow" type="Sprite2D" parent="World"]
+unique_name_in_owner = true
+modulate = Color(1, 0.78, 0.55, 0.3)
+material = SubResource("CanvasItemMaterial_add")
+texture = ExtResource("5_flare")
+
+[node name="FarShip" type="Sprite2D" parent="World"]
+unique_name_in_owner = true
+modulate = Color(0.55, 0.62, 0.78, 0.85)
+texture_filter = 5
+texture = ExtResource("6_ship")
+
+[node name="Ship" type="Sprite2D" parent="World"]
+unique_name_in_owner = true
+texture_filter = 5
+texture = ExtResource("6_ship")
+
+[node name="ShipEngine" type="Sprite2D" parent="World"]
+unique_name_in_owner = true
+modulate = Color(0.55, 0.75, 1, 0.9)
+material = SubResource("CanvasItemMaterial_add")
+texture = ExtResource("5_flare")
+
+[node name="Motes" type="GPUParticles2D" parent="."]
+unique_name_in_owner = true
+material = SubResource("CanvasItemMaterial_add")
+amount = 28
+texture = SubResource("GradientTexture2D_dot")
+lifetime = 10.0
+preprocess = 10.0
+visibility_rect = Rect2(-4000, -4000, 8000, 8000)
+process_material = SubResource("ParticleProcessMaterial_motes")
+
+[node name="Snow" type="GPUParticles2D" parent="."]
+unique_name_in_owner = true
+amount = 120
+texture = SubResource("GradientTexture2D_dot")
+lifetime = 16.0
+preprocess = 16.0
+visibility_rect = Rect2(-4000, -4000, 8000, 8000)
+process_material = SubResource("ParticleProcessMaterial_snow")
+
+[node name="Logo" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("3_logo")
+
+[node name="Ui" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Prompt" type="Label" parent="Ui"]
+unique_name_in_owner = true
+layout_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.3, 0.5, 1, 0.3)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/shadow_outline_size = 6
+theme_override_fonts/font = ExtResource("8_medium")
+theme_override_font_sizes/font_size = 22
+text = "TOQUE PARA COMEÇAR"
+horizontal_alignment = 1
+
+[node name="SafeArea" type="MarginContainer" parent="Ui"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_safe")
+minimum_margin = 22
+
+[node name="Corners" type="Control" parent="Ui/SafeArea"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Brand" type="HBoxContainer" parent="Ui/SafeArea/Corners"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 200.0
+offset_bottom = 44.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Emblem" type="TextureRect" parent="Ui/SafeArea/Corners/Brand"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7_emblem")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 5
+
+[node name="BrandLabel" type="Label" parent="Ui/SafeArea/Corners/Brand"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 0.95)
+theme_override_fonts/font = ExtResource("10_light")
+theme_override_font_sizes/font_size = 17
+text = "N  O  V  A"
+vertical_alignment = 1
+
+[node name="VersionBox" type="VBoxContainer" parent="Ui/SafeArea/Corners"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_bottom = 40.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="VersionLabel" type="Label" parent="Ui/SafeArea/Corners/VersionBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.92, 0.85)
+theme_override_fonts/font = ExtResource("9_regular")
+theme_override_font_sizes/font_size = 13
+text = "v0.0.0"
+horizontal_alignment = 2
+
+[node name="BuildLabel" type="Label" parent="Ui/SafeArea/Corners/VersionBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.74, 0.82, 0.75)
+theme_override_fonts/font = ExtResource("9_regular")
+theme_override_font_sizes/font_size = 11
+text = "Build"
+horizontal_alignment = 2
+
+[node name="Fade" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.027, 0.047, 1)
