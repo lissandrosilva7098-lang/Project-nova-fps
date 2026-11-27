@@ -226,7 +226,11 @@ MATERIALS = {
     "hub_glint_ice": lambda: shader_material("hub_glint_ice", "floor_glint", {
         "color": (0.45, 0.7, 1.0), "energy": 0.6, "length_meters": 9.0, "width_meters": 1.6}),
     "hub_glint_lamp": lambda: shader_material("hub_glint_lamp", "floor_glint", {
-        "color": (0.75, 0.85, 1.0), "energy": 0.45, "length_meters": 5.0, "width_meters": 0.45}),
+        "color": (1.0, 0.72, 0.4), "energy": 0.55, "length_meters": 6.0, "width_meters": 0.5}),
+    "hub_glow_lamp": lambda: standard_material("hub_glow_lamp", (0.2, 0.13, 0.05), roughness=0.3,
+                                               emission=(1.0, 0.76, 0.46), emission_energy=2.6),
+    "hub_holo_core": lambda: standard_material("hub_holo_core", (0.05, 0.1, 0.2), roughness=0.3,
+                                               emission=(0.5, 0.75, 1.0), emission_energy=1.4),
     "hub_banner_a": lambda: shader_material("hub_banner_a", "banner_cloth", {"phase": 0.0},
                                             {"banner_texture": f"{HUB_TEX}/banner_nova.png"}),
     "hub_banner_b": lambda: shader_material("hub_banner_b", "banner_cloth", {"phase": 2.1, "wave_amplitude": 0.16},
@@ -454,7 +458,7 @@ def centerpiece(h: Hub) -> None:
     # Esfera holográfica + anéis (giram por script) e a luz fria da zona do terraço.
     center = (HOLO_POS[0], HOLO_POS[1] + HOLO_SPHERE_LOCAL_Y, HOLO_POS[2])
     sphere = h.sub("SphereMesh", f"radius = {HOLO_SPHERE_RADIUS}\nheight = {HOLO_SPHERE_RADIUS * 2}\nradial_segments = 40\nrings = 20")
-    core = h.sub("SphereMesh", "radius = 1.1\nheight = 2.2\nradial_segments = 16\nrings = 8")
+    core = h.sub("SphereMesh", "radius = 0.75\nheight = 1.5\nradial_segments = 16\nrings = 8")
     spinner = h.res("Script", "res://world/hub/hub_spinner.gd")
     h.node("HoloSphere", "Node3D", "Animated", [f"transform = {xf(center)}", f'script = ExtResource("{spinner}")',
                                                 "spin_degrees_per_second = Vector3(0, 9, 0)", "bob_amplitude = 0.35",
@@ -462,7 +466,7 @@ def centerpiece(h: Hub) -> None:
     h.node("Shell", "MeshInstance3D", "Animated/HoloSphere", [f'mesh = SubResource("{sphere}")', "cast_shadow = 0",
                                                               f'material_override = ExtResource("{h.mat("hub_hologram")}")'])
     h.node("Core", "MeshInstance3D", "Animated/HoloSphere", [f'mesh = SubResource("{core}")', "cast_shadow = 0",
-                                                             f'material_override = ExtResource("{h.mat("hub_glow_ice")}")'])
+                                                             f'material_override = ExtResource("{h.mat("hub_holo_core")}")'])
     for k, (radius, tilt, roll, speed) in enumerate(((HOLO_SPHERE_RADIUS + 1.2, 68, 0, 22), (HOLO_SPHERE_RADIUS + 2.0, 20, 35, -14),
                                                        (HOLO_SPHERE_RADIUS + 2.9, 75, -50, 9))):
         torus = h.sub("TorusMesh", f"inner_radius = {radius - 0.07}\nouter_radius = {radius + 0.07}\nrings = 64\nring_segments = 6")
@@ -495,7 +499,7 @@ def centerpiece(h: Hub) -> None:
     for k, (y, scale, speed, tilt) in enumerate(((36.0, 1.0, 2.4, 4.0), (58.0, 0.62, -3.6, -6.0))):
         h.node(f"TowerHalo{k}", "Node3D", "Animated", [f"transform = {xf((0, y, TOWER_Z), pitch=tilt, scale=scale)}",
                                                        f'script = ExtResource("{spinner}")',
-                                                       f"spin_degrees_per_second = Vector3(0, {speed}, 0)"])
+                                                       f"spin_degrees_per_second = Vector3(0, {speed}, 0)", "merge_meshes = true"])
         h.mesh("Ring", f"Animated/TowerHalo{k}", xf((0, 0, 0)), "hub_tower_halo", "hub_tower_metal", shadow=False)
         h.mesh("Glow", f"Animated/TowerHalo{k}", xf((0, 0, 0)), "hub_tower_halo_glow", "hub_glow_ice", shadow=False)
     h.piece("ArchRing", g, (0, -8, TOWER_Z), 0, "hub_arch_ring", "hub_facade_metal", "hub_glow_gold", scale=(0.75, 1.25, 0.75),
@@ -566,7 +570,8 @@ def dressing(h: Hub) -> None:
         a = math.radians(angle)
         pos = (math.cos(a) * 18.6, 0, 2 + math.sin(a) * 18.6)
         yaw = yaw_toward(pos, (0, 0, 2))
-        h.piece(f"Lamp{k}", d, pos, yaw, "hub_lamp", "arch_steel", "hub_glow_ice", layers=LAYER_WORLD | ZONE_PLAZA)
+        # Luminárias quentes: o dourado no piso molhado contra o azul frio da cidade.
+        h.piece(f"Lamp{k}", d, pos, yaw, "hub_lamp", "arch_steel", "hub_glow_lamp", layers=LAYER_WORLD | ZONE_PLAZA)
         head = local_to_world(pos, yaw, (0, 0.02, -0.85))
         h.glint(f"LampGlint{k}", head, "hub_glint_lamp")
     # Estandartes com o emblema do NOVA.
@@ -731,6 +736,13 @@ def hud_and_tools(h: Hub) -> None:
     h.node("Arrival", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_arrival.gd")}")',
                                     'camera = NodePath("../ArrivalCamera")'], extra_header=' node_paths=PackedStringArray("camera")')
     h.instance("LobbyHud", ".", "res://ui/lobby/lobby_hud.tscn")
+    # Ambiência sonora (tools/generate_hub_audio.py): laço da cidade + zumbido 3D da esfera.
+    sphere = (HOLO_POS[0], HOLO_POS[1] + HOLO_SPHERE_LOCAL_Y * HOLO_SCALE, HOLO_POS[2])
+    h.node("Ambience", "Node", ".", [
+        f'script = ExtResource("{h.res("Script", "res://world/hub/hub_ambience.gd")}")', "process_mode = 3",
+        f'ambience = ExtResource("{h.res("AudioStream", "res://assets/audio/ambience/hub_orion_ambience.wav")}")',
+        f'sphere_hum = ExtResource("{h.res("AudioStream", "res://assets/audio/ambience/hub_sphere_hum.wav")}")',
+        f"sphere_position = Vector3({sphere[0]:g}, {sphere[1]:g}, {sphere[2]:g})"])
     h.node("GlintBatcher", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_glint_batcher.gd")}")',
                                          'source_root = NodePath("../Glints")'])
     h.node("StaticMeshBatcher", "Node", ".", [

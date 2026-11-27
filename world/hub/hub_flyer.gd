@@ -14,6 +14,8 @@ var _angle: float = 0.0
 
 
 func _ready() -> void:
+	# Casco, luzes e rastro viram um objeto só (uma superfície por material).
+	HubMeshMerge.merge_children(self, "Ship")
 	_angle = phase
 	_place(0.0)
 

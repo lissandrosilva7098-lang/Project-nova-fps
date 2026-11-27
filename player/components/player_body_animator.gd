@@ -44,6 +44,8 @@ var _combat_timer: float = 0.0
 var _alert_timer: float = 0.0
 var _upper_weight: float = 0.0
 var _reloading: bool = false
+## Repouso fora de combate (`idle`; o lobby usa `idle_lobby`, ver `set_rest_animation`).
+var _rest_animation: StringName = &"idle"
 
 
 ## Prepara o corpo (camadas, ponto da arma, correção da mira) e escuta a arma.
@@ -72,6 +74,17 @@ func setup(visual: CharacterVisual, weapon: WeaponController, camera: Camera3D) 
 	weapon.reload_finished.connect(_on_reload_ended)
 	weapon.reload_cancelled.connect(_on_reload_ended)
 	return _socket
+
+
+## Troca a animação de repouso fora de combate (o hub usa `idle_lobby`). Se o modelo
+## não tiver essa animação, continua `idle`. Devolve a animação que ficou valendo.
+func set_rest_animation(animation_name: StringName) -> StringName:
+	_rest_animation = animation_name if _visual != null and _visual.has_animation(animation_name) else &"idle"
+	return _rest_animation
+
+
+func get_rest_animation() -> StringName:
+	return _rest_animation
 
 
 func get_weapon_socket() -> BoneAttachment3D:
@@ -129,7 +142,7 @@ func _play_locomotion(state: PlayerLocomotion.State, speed: float, raised: bool)
 			elif _alert_timer > 0.0 or _reloading:
 				_visual.play(&"idle_combat", 0.3)
 			else:
-				_visual.play(&"idle", 0.4)
+				_visual.play(_rest_animation, 0.4)
 
 
 func _speed_scale(ratio: float) -> float:

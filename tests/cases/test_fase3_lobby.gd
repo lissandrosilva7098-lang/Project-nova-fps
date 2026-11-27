@@ -177,6 +177,11 @@ func test_lobby_scene_player_npcs_and_markers() -> void:
 		rig.toggle_perspective()
 		check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "trocar a câmera não sai da 3ª pessoa no lobby")
 		check(player.get_body_animator() != null, "o corpo do protagonista é o do jogo (animado)")
+		# L2: parado no hub, a pose de repouso é a do lobby (`idle_lobby` do GLB v3).
+		var visual := player.get_node(^"%BodyMesh") as CharacterVisual
+		check_eq(player.get_body_animator().get_rest_animation(), &"idle_lobby", "o repouso no hub é idle_lobby")
+		await wait_physics_frames(6)
+		check_eq(visual.get_current_animation(), &"idle_lobby", "parado no hub toca idle_lobby")
 		# Disparo desligado: apertar o gatilho não gasta munição.
 		var ammo := player.get_weapon().magazine
 		Input.action_press(InputActions.FIRE)
@@ -493,6 +498,22 @@ func test_lobby_mobile_budget() -> void:
 			"%s com no máximo %d px" % [file_name, MAX_TEXTURE_SIDE])
 		count += 1
 	check(count >= 4, "texturas do hub verificadas (%d)" % count)
+	# L2: rastros do piso unidos em lotes; figurantes leves com distância de corte.
+	var glint_batcher := hub.find_child("GlintBatcher", true, false) as HubGlintBatcher
+	check(glint_batcher != null and glint_batcher.get_batch_count() >= 2, "rastros do piso em lotes (%d)" % (
+		glint_batcher.get_batch_count() if glint_batcher != null else 0))
+	check((hub.get_node(^"Glints") as Node3D).get_child_count() <= 4, "poucos objetos de rastro depois da união")
+	var ambience := hub.get_node_or_null(^"Ambience") as HubAmbience
+	check(ambience != null and ambience.ambience != null and ambience.sphere_hum != null, "ambiência sonora do hub na cena")
+	if ambience != null:
+		check(ambience.is_playing(), "a ambiência toca em laço")
+	var figurants := hub.find_children("*", "HubFigurant", true, false)
+	check(figurants.size() >= 4, "figurantes dão vida ao fundo (%d)" % figurants.size())
+	var walking := figurants.filter(func(f: Node) -> bool: return (f as HubFigurant).waypoints.size() >= 2)
+	check(walking.size() >= 2, "alguns figurantes andam (%d)" % walking.size())
+	for figurant: HubFigurant in figurants:
+		for mesh: MeshInstance3D in figurant.find_children("*", "MeshInstance3D", true, false):
+			check(mesh.visibility_range_end > 0.0, "%s some de longe (visibility range)" % figurant.name)
 	print("ORCAMENTO_LOBBY objetos=%d triangulos=%d omni=%d" % [meshes.size(), triangles, omnis.size()])
 
 

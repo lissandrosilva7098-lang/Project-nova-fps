@@ -17,6 +17,8 @@ signal arrival_finished(skipped: bool)
 
 ## Alcance da interação no lobby (balcões e NPCs ficam um pouco mais longe).
 const INTERACTION_DISTANCE := 3.2
+## Animação de repouso do protagonista no hub (CharacterVisual.loop_animations).
+const LOBBY_REST_ANIMATION := &"idle_lobby"
 const PARTICLE_RATIO := {&"low": 0.3, &"medium": 0.6, &"high": 1.0, &"ultra": 1.0, &"custom": 0.8}
 
 ## Desligue para entrar direto na câmera do jogador (testes, capturas).
@@ -35,6 +37,8 @@ func _ready() -> void:
 	if player != null:
 		player.set_combat_enabled(false)
 		player.get_camera_rig().lock_perspective(true, CameraRig.Perspective.THIRD_PERSON)
+		# Parado no hub: pose de repouso própria do lobby (sem arma em guarda).
+		player.get_body_animator().set_rest_animation(LOBBY_REST_ANIMATION)
 		var interaction := player.get_interaction()
 		if interaction != null:
 			interaction.max_distance = INTERACTION_DISTANCE

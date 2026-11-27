@@ -113,7 +113,10 @@ func _apply_materials() -> void:
 			tinted.emission = definition.accent
 			tinted.emission_energy_multiplier = 0.08 if surface == 0 else 0.5
 			tinted.rim_enabled = true
-			tinted.rim = 0.4
+			tinted.rim = 0.3
+			# Metal escuro: sob a luz quente do balcão o NPC não vira uma silhueta clara.
+			tinted.metallic = maxf(tinted.metallic, 0.65)
+			tinted.roughness = minf(tinted.roughness, 0.4)
 			mesh.set_surface_override_material(surface, tinted)
 
 

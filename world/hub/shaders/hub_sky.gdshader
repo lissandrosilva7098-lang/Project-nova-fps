@@ -127,8 +127,9 @@ void sky() {
 			// Terminador quente e luzes das cidades no lado noturno.
 			lit += vec3(1.0, 0.42, 0.22) * exp(-pow(lambert * 7.0, 2.0)) * 0.04;
 			float night = 1.0 - smoothstep(-0.25, 0.02, lambert);
-			float city = step(0.985, hash2(floor(q * 700.0))) * tex.a;
-			lit += vec3(1.0, 0.7, 0.4) * city * night * 0.5;
+			// Luzes de cidades raras e fracas (densas demais viram uma névoa marrom).
+			float city = step(0.996, hash2(floor(q * 700.0))) * tex.a;
+			lit += vec3(1.0, 0.7, 0.4) * city * night * 0.35;
 			// Atmosfera: espalhamento na borda (rim), forte no lado iluminado.
 			float limb = pow(1.0 - mu, 2.2);
 			lit = mix(lit, atmosphere_color * (0.25 + day * 1.4), limb * (0.35 + 0.5 * day));

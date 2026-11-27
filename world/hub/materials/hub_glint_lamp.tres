@@ -6,7 +6,7 @@
 resource_name = "hub_glint_lamp"
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/color = Color(0.75, 0.85, 1, 1)
-shader_parameter/energy = 0.45
-shader_parameter/length_meters = 5.0
-shader_parameter/width_meters = 0.45
+shader_parameter/color = Color(1, 0.72, 0.4, 1)
+shader_parameter/energy = 0.55
+shader_parameter/length_meters = 6.0
+shader_parameter/width_meters = 0.5
