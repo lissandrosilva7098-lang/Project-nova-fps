@@ -13,7 +13,7 @@
 | Protagonista v1 (lobo, capa com molas, 10 animações) | Testado | `assets/models/characters/nova_protagonist.glb` |
 | Protagonista v2 (ref. 2/3) + braços 1ª pessoa | Testado (computador), integrado `6e91c59` — dono achou "robotizado" | `assets/models/characters/` |
 | Protagonista v3 (ref. 4, rosto à mostra) | Em desenvolvimento (A3b, arte-3d-assets) | `docs/referencias/imagens/ref4_protagonista_rosto.jpg` |
-| Entrada direta no lobby + lobby 3D "Bastião Órion" (substitui o menu Continuar/Novo/Config.) | Em desenvolvimento (L1, mundo-mapas-missoes) | `world/hub/`, `core/game/` |
+| Entrada direta no lobby + lobby 3D "Bastião Órion" (menu intermediário excluído) | Testado (computador) — integrado `068bbe7`..`9a8dfc5`; suíte 382/1/4382 (a falha é o teste HD do protagonista, alheio). Visual ainda abaixo dos conceitos → L2 em andamento | `world/hub/`, `ui/lobby/`, `core/game/` |
 | Armas Vórtice Nêmesis / Pulso Zéfiro | Testado | `weapons/`, `resources/definitions/weapons/` |
 | Sons por arma | Testado | `assets/audio/sfx/weapons/` |
 | Inimigo Rastreador | Testado | `enemies/` |
@@ -46,9 +46,8 @@ Interrupção de 2026-11-26: TODOS os agentes pararam por limite de uso da API (
 | A3 protagonista v2 | Mal iniciada (acréscimos ao nova_bpy.py) | `agent-afe54a94db1de94d4` |
 Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar e commitar cada bloco antes do próximo, checkpoint neste arquivo a cada bloco.
 
-## Próxima tarefa exata (checkpoint 2026-11-27 16:45 UTC)
-Os agentes L1 e A3b foram interrompidos pelo limite de uso (~12h UTC) e **retomados às 16:42 UTC** (SendMessage), cada um no seu worktree:
-1. **L1** (mundo-mapas-missoes, `.claude/worktrees/agent-a5f95ac74d6eea891`, branch `worktree-agent-a5f95ac74d6eea891`): commit `124455a` (ENTRAR → lobby 3D Bastião Órion, menu intermediário removido) + ajustes não commitados (peças do hub, HUD do lobby, NPCs, testes `test_fase3_lobby.gd`, capturas `lobby_*.jpg`). Falta: fechar ajustes, suíte completa, commits.
-2. **A3b** (arte-3d-assets, `.claude/worktrees/agent-ab89aff590bdd00ee`): protagonista v3 com rosto humano (`tools/blender/nova_human.py`, `nova_face.py`, materiais de pele/cabelo/capuz, GLB novo) ainda NÃO commitado. Falta: checkpoint WIP, iterar com capturas, corrigir o teste que esperava as texturas HD (agora fora do git) preservando a intenção, suíte completa.
-Depois: integrar por cherry-pick (L1 primeiro, depois A3b), reimportar, suíte completa numa cópia limpa, pré-lançamento `nova-v0.3.2-lobby` (workflow_dispatch). Em seguida: painéis completos do hub (C1, gameplay-combate) e bloco 4 (G1/G2) — `docs/FASE3_PLANO.md` §5. Máx. 2 agentes.
-Se a sessão cair: NÃO apague os worktrees; retome cada agente com SendMessage ou integre os commits existentes.
+## Próxima tarefa exata (checkpoint 2026-11-27, após integrar L1)
+- **L1 integrado** (`068bbe7`..`9a8dfc5`): ENTRAR → lobby; save carregado/criado sem sobrescrever; Novo Jogo com confirmação dupla, Configurações, Informações e Sair no menu do lobby; 3 NPCs (Iara Vex, Brann-7, Oren Sael); painéis mínimos com dados reais; ponto de extensão `LobbyHud.register_panel`. Worktree removido.
+- **Em andamento (2 agentes):** A3b protagonista v3 (arte-3d-assets, `.claude/worktrees/agent-ab89aff590bdd00ee`, tem commit WIP `3f53625`; também corrige o teste HD) · L2 acabamento visual do lobby (mundo-mapas-missoes, worktree próprio).
+- **Depois:** integrar A3b e L2 → suíte completa limpa (0 falhas) → pré-lançamento `nova-v0.3.2-lobby` (workflow_dispatch, versao=nova-v0.3.2-lobby) → C1 painéis completos do hub (gameplay-combate) → bloco 4 (G1/G2). Pendências do L1: modelos próprios de NPC (arte), `tests/test_runner.gd` com limite de 600 s (confirmar com qualidade), `tools/capture_assault_driver.gd` e a volta automática de 10 s.
+- Se a sessão cair: retome os agentes com SendMessage; não apague worktrees com trabalho não integrado.
