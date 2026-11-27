@@ -82,55 +82,86 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile 
 
 Avaliado na Fase 02.3 (clone local, versão 1.3.0, licença MIT, 94 skills em Markdown para Claude Code/Cursor/Kiro/Codex, incluindo `hard-surface`, `godot-export`, `lod-pipeline`, `materials`, `uv-workflow`, `rigging`, `genre-shooter`, `sci-fi-punk-worlds`, `asset-optimization`). As skills **executam pelo Blender MCP** (addon `blender-mcp` dentro de um Blender **com interface** ouvindo em `localhost:9876`; o `.mcp.json` de exemplo é para Windows). Neste pipeline sem interface o MCP não se aplica, então as skills servem só como **referência de boas práticas** — nada foi instalado no projeto. Ver o relatório da Fase 02.3.
 
-## Protagonista (Fase 02.4) — personagem próprio com esqueleto, capa e animações
+## Protagonista v2 (Fase 3) — refs. 2/3 do dono, mesmo contrato da Fase 02.4
 
-Script: `tools/blender/build_protagonist.py` (usa `nova_bpy.py`, com as funções novas `grid_box`, `deform`, `loft`, `set_color`, `bind`, `export_glb` acrescentadas sem mudar as antigas).
+Scripts: `tools/blender/build_protagonist.py` (corpo; evoluiu a v1 — mesmos 32 ossos, nomes de
+malhas e 10 animações) e `tools/blender/build_fp_arms.py` (braços em 1ª pessoa; reaproveita
+paleta, placas, pesos, montagem e materiais do corpo). Acréscimos ao `nova_bpy.py` (sem mudar as
+funções antigas): `shell` (placa sólida que acompanha uma superfície paramétrica), `limb_surface`,
+`axis_inside`, `star_outline`/`extrude_outline` (estrela do NOVA), `finish_keep_uv`.
 
 ```bash
-/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py   # ~10 s
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py   # ~25 s (texturas HD incluídas)
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py --no-textures   # ~12 s
+/tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_fp_arms.py       # ~6 s
 godot --headless --path . --import
-xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile \
-    --resolution 1280x720 --script res://tools/capture_protagonist.gd -- docs/capturas/fase02_4
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . \
+    --rendering-method mobile --resolution 1280x720 --script res://tools/capture_protagonist.gd -- docs/capturas/fase3 [corpo|fp|tudo]
 ```
-
-Saídas (todas geradas, reproduzíveis):
 
 | Arquivo | Conteúdo |
 |---|---|
-| `assets/models/characters/nova_protagonist.glb` | malhas com pele, esqueleto de 32 ossos, 10 animações |
-| `assets/models/characters/nova_protagonist.glb.import` | liga cada material do GLB ao `.tres` externo (**versionado à força**, ver abaixo); os ciclos são marcados pelo `CharacterVisual` |
-| `assets/materials/protagonist_*.tres` | 10 materiais (um por peça; as duas ombreiras dividem `protagonist_pauldron`) |
-| `assets/textures/protagonist/*.png` (+ `.import`) | texturas **procedurais próprias**, 512 px, repetíveis: desgaste de metal (albedo, normal, ORM) e trama de tecido (normal, ORM); compressão VRAM |
+| `assets/models/characters/nova_protagonist.glb` (+ `.import` versionado à força) | 11 malhas com pele, 32 ossos, 10 animações |
+| `assets/models/characters/nova_fp_arms.glb` (+ `.import`) | braços FP: malhas Armor/Suit/Lights, 28 ossos, 6 animações |
+| `assets/materials/protagonist_*.tres` | 10 materiais por peça (os braços FP usam arms/undersuit/visor) |
+| `assets/textures/protagonist/*.png` | armadura e tecido 512 px (repetem), capa 1024 px (UV próprio, RGBA); compressão VRAM |
+| `assets/textures/protagonist/hd/*.png` | as MESMAS texturas em 2048 px para o pacote HD; a pasta tem `.gdignore` (fora da importação e do APK; nenhum material as referencia) |
 
-Como é feito:
-- **Peças hard-surface** com chanfro real (Bevel com normais endurecidas), placas abauladas (`grid_box` + `deform`/esferização) e tubos com anéis (`loft`) nas articulações do traje.
-- **Cores por vértice** (aço escuro, grafite, bronze, marfim, traje, capa) num único material por peça: várias cores com uma chamada de desenho. No Godot os materiais usam `vertex_color_use_as_albedo` e `vertex_color_is_srgb`.
-- **Pesos**: placas rígidas presas a um osso (ou mistura fixa, ex. ombreira 60 % braço / 40 % clavícula); traje com pesos pela distância aos ossos (2 influências); capa com pesos coluna (L/C/R) × elo (1..4), topo preso ao peito.
-- **Animações**: poses por função a 30 quadros/s, com chave em todos os quadros (interpolação linear). As mãos que seguram a arma usam **IK de 2 ossos** calculado no script: o `weapon.R` fica exatamente no ponto da empunhadura com o cano para a frente. Ciclos com a última chave igual à primeira.
-- **`shoot`/`reload` só de parte superior**: o exportador do Blender grava todos os ossos; `upper_only()` tira do GLB os canais das pernas/quadril/capa. O importador do Godot volta a completar os ossos sem canal com a pose de descanso, e o `CharacterVisual` remove essas faixas ao carregar (`upper_body_animations`).
-- **Convenção de ossos** (conferida no Godot): osso do Blender apontando para +Z com roll 0 chega ao Godot com base identidade. O `weapon.R` aponta para +Y do Blender, o que no Godot dá +Y do osso = cima da arma e -Z = cano.
+Como é feito (v2):
+- **Placas que acompanham o corpo**: o tronco é uma superelipse por altura (`TORSO_PROFILE`), os
+  membros são seções em volta dos ossos e o capacete é um elipsoide deformado (queixo em V, nuca
+  reta); cada placa é um `shell` sobre essa superfície (chanfro por ângulo só no contorno).
+- **Paleta da ref.** por cor de vértice (lida como sRGB): placas brancas/cinza-claro, macacão preto,
+  vermelho (ombreira ESQUERDA com a estrela, joelhos, cintura, antebraços, recortes do capacete),
+  luzes azuis (malha Visor: viseira horizontal, LEDs) e vermelhas (malha Core: peito e nuca).
+- **Capacete**: fechado, viseira horizontal azul, placa do rosto estreita em V, recortes vermelhos
+  laterais e **orelhas angulares** (identidade de lobo da ref. 1); sem focinho (FASE3_PLANO §2).
+- **Capa**: 14 × 18 quadriláteros com dobras e barra em pontas + capuz enrolado na gola; textura
+  própria com faixa diagonal branca/vermelha, emblema-estrela, sujeira avermelhada e rasgos/furos
+  no alfa. Material com **mistura por alfa** (`transparency = 1`, `depth_draw_mode = 1`): no
+  renderizador Mobile (llvmpipe) o recorte/hash deixava o pano com pele todo preto — conferir
+  no Adreno se o recorte volta a funcionar (seria mais barato). Retroiluminação de tecido fino
+  (`backlight`) para a capa não virar uma mancha preta de costas (vista da 3ª pessoa). Mesmas
+  cadeias `cape.L/C/R.1..4` e molas do `CharacterVisual`.
+- **Armadura fosca**: metálico 0 sem mapa de metal (a máscara esparsa das lascas, comprimida em
+  VRAM, virava blocos metálicos manchando o branco); desgaste leve no albedo/rugosidade/normal.
+- **Mão esquerda na arma**: `hold_gun` põe a palma esquerda exatamente na `GripLeft` da Vórtice
+  Nêmesis (movida de z = −0,335 para −0,30, ainda sobre o trilho −0,26…−0,41; o braço v2 tem
+  proporção humana 0,305 + 0,27 m). Distância medida: 0 cm em aim/shoot/run, ≤ 3,4 cm nas outras.
+  A recarga da 3ª pessoa segue a linha do tempo do carregador do `weapon_model_animator.gd`.
+- **Prévia** `characters/preview/protagonist_preview.tscn`: ambiente e sol iguais aos da arena (o
+  estúdio antigo, sem cor ambiente, deixava o branco cinza-azulado — enganava a avaliação).
 
-### Capa: `SpringBoneSimulator3D` (Godot 4.7)
-O `CharacterVisual` cria em tempo de execução um `SpringBoneSimulator3D` filho do `Skeleton3D` quando acha cadeias `cape.<coluna>.<n>`: 3 cadeias × 4 juntas (+ ponta estendida), rigidez 1,6, arrasto 0,5, gravidade 0,6, centro na origem do mundo (a capa sente o deslocamento e o giro do personagem) e 5 cápsulas de colisão (quadril, coxas e canelas) para não atravessar as pernas. As animações também têm chave nos ossos da capa (levanta na corrida, no ar e na queda); as molas acrescentam o balanço secundário. Custo: só CPU, 12 juntas e 5 cápsulas por personagem — desprezível perto da física e do render. SoftBody3D foi descartado (caro no Android).
+### Braços em 1ª pessoa (`nova_fp_arms.glb`) — contrato para a integração (gameplay, onda B)
+- **Raiz = olho da câmera**: instanciar como filho da `Camera3D` (ou do `Pivot` em 1ª pessoa) com
+  transformação identidade; −Z = frente, +Y = cima.
+- **Arma**: `BoneAttachment3D` no osso `fp_weapon` (filho de `hand.R`; +Y do osso = cima da arma,
+  −Z = cano, igual ao `weapon.R`), com o modelo em `position = -GripRight` (mesma regra da 3ª pessoa).
+- Em `fp_idle` a `GripRight` fica em (0,205; −0,255; −0,44) no espaço da câmera do Godot, ou seja a
+  origem do modelo da arma em (0,205; −0,15; −0,506) — perto do `view_socket_offset` atual
+  (0,21; −0,215; −0,56). O `ViewSocket` deixa de posicionar a arma (quem posiciona é o osso); o
+  balanço/recuo do `ViewmodelFeedback` pode ir no nó raiz dos braços.
+- Animações: `fp_idle` (2 s, ciclo), `fp_fire` (0,2 s), `fp_reload` (1,8 s; tirar 10–30 %, encaixe
+  em 68 % na curva `WeaponModelAnimator.magazine_pose` — a arma continua animando o `Magazine`),
+  `fp_equip` (0,6 s), `fp_sprint` (0,67 s, ciclo), `fp_melee` (0,7 s, soco com a esquerda). O
+  importador não marca ciclos: pôr `loop_mode = LOOP_LINEAR` em `fp_idle`/`fp_sprint` (a prévia faz).
+- Desligar sombra das malhas dos braços (`cast_shadow = OFF`), como a arma de 1ª pessoa.
+- Prévia: `characters/preview/fp_arms_preview.tscn` (+ `.gd`).
 
-### Orçamento do protagonista
+### Orçamento (medido no Godot)
 | Malha | Triângulos |
 |---|---|
-| Helmet | 2350 |
-| Torso | 2472 |
-| Legs | 2904 |
-| Arms | 2032 |
-| Pauldron_L / Pauldron_R | 820 + 820 |
-| Belt | 656 |
-| Undersuit | 624 |
-| Cape | 192 |
-| Visor (olhos e filetes ciano) | 172 |
-| Core | 164 |
-| **Total** | **13 206** (limite 14 000) |
+| Helmet 2420 · Torso 1928 · Legs 3072 · Arms 1872 · Pauldron_L/R 780 + 780 | |
+| Belt 720 · Undersuit 924 · Cape 676 · Visor 176 · Core 72 | **13 420** (limite 14 000) |
+| Braços FP: Armor 2632 · Suit 2840 · Lights 104 | **5 576** (limite 6 000) |
 
-11 malhas = 11 chamadas de desenho (mais as de sombra). O Godot gera LODs automáticos das malhas na importação (`meshes/generate_lods=true`).
+11 malhas = 11 chamadas de desenho no corpo (3 nos braços FP). Texturas do jogo: 3 × 512 px
+(armadura) + 3 × 512 px (tecido) + 3 × 1024 px (capa) ≈ 1,6 MB de PNG; em VRAM ≈ 5 MB com mipmaps.
+As HD (9 × 2048 px) somam ~45 MB de PNG no repositório.
 
 ### Observações
-- O `.gitignore` ignora `*.import`. Os `.import` do protagonista (GLB e texturas) foram adicionados com `git add -f`, porque definem os materiais externos e a compressão VRAM. Sugestão: exceção no `.gitignore` para `assets/textures/**/*.png.import` e `assets/models/characters/nova_protagonist.glb.import`.
-- `player.gd` gira o `BodyMesh` 180° em Y a cada quadro (convenção do robô da TPS Demo, que olha para +Z). O protagonista olha para -Z (contrato), então esse giro precisa virar 0° quando ele for ligado ao jogador (tarefa 2A).
-- Prévia: `characters/preview/protagonist_preview.tscn`. A captura prende a Pulso Zéfiro ao `weapon.R` só para mostrar o contrato; a arma definitiva vem das tarefas 1C/2A.
+- O `.gitignore` ignora `*.import`; os `.import` do protagonista, dos braços e das texturas são
+  versionados com `git add -f` (materiais externos e compressão VRAM). O gerador preserva o `uid`.
+- `tools/blender/build_weapon_nemesis.py` ainda tem `GRIP_LEFT` em 0,335 e a carcaça com albedo
+  0,90: regerar a arma desfaz a GripLeft (−0,30) e o contraste da carcaça (0,64/0,66/0,73) — o
+  script precisa ser atualizado antes da próxima regeração.

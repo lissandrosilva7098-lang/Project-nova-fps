@@ -1,5 +1,6 @@
 extends TestCase
 ## Fase 02.4 (tarefa 1B): protagonista original com elmo de lobo e capa.
+## (Fase 3: vale também para o v2 — mesmo contrato; ver test_fase3_protagonist_v2.gd.)
 ##
 ## Confere o contrato do modelo (docs/FASE02_4_PLANO.md): malhas e materiais por peça,
 ## esqueleto (mãos, weapon.R, cadeias da capa), as 10 animações e seus ciclos,
@@ -58,7 +59,10 @@ func test_model_has_the_named_parts_with_own_materials() -> void:
 	var core := (meshes[&"Core"] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
 	check(core.emission_enabled and core.emission_energy_multiplier >= 1.0, "núcleo do peito emissivo")
 	var helmet := (meshes[&"Helmet"] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
-	check(helmet.metallic >= 0.9 and helmet.normal_texture != null, "armadura PBR metálica com mapa normal")
+	# Fase 3 (v2): a armadura da ref. 2/3 é tinta branca fosca, não metal nu; o PBR
+	# continua completo (normal + rugosidade + oclusão), só o metálico deixou de ser 1.
+	check(helmet.normal_texture != null and helmet.roughness_texture != null and helmet.ao_texture != null,
+		"armadura PBR com mapa normal, rugosidade e oclusão")
 	var cape := (meshes[&"Cape"] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
 	check(cape.cull_mode == BaseMaterial3D.CULL_DISABLED and cape.metallic < 0.1, "capa de tecido visível dos dois lados")
 
@@ -178,7 +182,10 @@ func test_triangles_and_proportions() -> void:
 	var cape := visual.find_child("Cape", true, false) as MeshInstance3D
 	var helmet_box := helmet.get_aabb()
 	var cape_box := cape.get_aabb()
-	check(helmet_box.position.z < -0.25, "o focinho do elmo aponta para -Z (frente)")
+	# Fase 3 (v2): capacete fechado sem focinho longo (FASE3_PLANO §2); a frente (viseira e
+	# placa do rosto) continua para -Z e mais saliente que a nuca.
+	check(helmet_box.position.z < -0.12 and -helmet_box.position.z > helmet_box.end.z + 0.03,
+		"a frente do capacete aponta para -Z (frente %.2f, nuca %.2f)" % [helmet_box.position.z, helmet_box.end.z])
 	check(cape_box.get_center().z > 0.15, "a capa fica atrás (+Z)")
 
 
