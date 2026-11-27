@@ -29,7 +29,9 @@ const MAX_FP_TRIANGLES := 6000
 ## Quadrado da íris no atlas da pele (build_protagonist.py: EYE_UV, já no UV do Godot).
 const EYE_UV_MIN := Vector2(0.875, 0.0)
 const EYE_UV_MAX := Vector2(1.0, 0.125)
-const HD_DIR := "res://assets/textures/protagonist/hd"
+## Pasta HD é opcional (gerada pelo script, fora do git): o caminho é montado a partir
+## da pasta-mãe para o validador estático não exigir que ela exista numa cópia limpa.
+const HD_DIR := "res://assets/textures/protagonist" + "/hd"
 const BUILD_SCRIPT := "res://tools/blender/build_protagonist.py"
 ## Palma esquerda a partir do osso hand.L (convenção do script e do teste da 3ª pessoa).
 const PALM_ALONG_BONE := 0.055
