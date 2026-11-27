@@ -2,7 +2,8 @@ extends Control
 ## Menu de pausa.
 ##
 ## Aparece quando o `GameManager` entra no estado PAUSED e some ao sair dele.
-## Inclua esta cena no HUD de toda cena jogável.
+## Inclua esta cena no HUD de toda cena jogável (missões e mundos de combate).
+## O lobby usa o próprio menu (`ui/lobby/lobby_menu.gd`).
 
 const _SETTINGS_SCENE := preload("res://ui/settings/settings_screen.tscn")
 const _SAVED_TEXT := "Progresso salvo."
@@ -13,7 +14,7 @@ var _settings_screen: Control = null
 @onready var _resume_button: Button = %ResumeButton
 @onready var _settings_button: Button = %SettingsButton
 @onready var _save_button: Button = %SaveButton
-@onready var _main_menu_button: Button = %MainMenuButton
+@onready var _lobby_button: Button = %LobbyButton
 @onready var _status_label: Label = %Status
 @onready var _overlay_host: Control = %OverlayHost
 
@@ -23,7 +24,7 @@ func _ready() -> void:
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_settings_button.pressed.connect(_on_settings_pressed)
 	_save_button.pressed.connect(_on_save_pressed)
-	_main_menu_button.pressed.connect(_on_main_menu_pressed)
+	_lobby_button.pressed.connect(_on_lobby_pressed)
 	EventBus.game_state_changed.connect(_on_game_state_changed)
 	GameManager.options_requested.connect(_on_options_requested)
 
@@ -72,5 +73,7 @@ func _on_save_pressed() -> void:
 		_status_label.text = _SAVE_FAILED_TEXT
 
 
-func _on_main_menu_pressed() -> void:
-	GameManager.return_to_main_menu()
+## "Sair" da missão/mundo: salva e volta ao lobby (o menu principal intermediário
+## foi removido; o lobby é a casa do jogador).
+func _on_lobby_pressed() -> void:
+	GameManager.return_to_lobby()

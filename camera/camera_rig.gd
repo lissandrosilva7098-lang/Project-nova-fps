@@ -29,6 +29,10 @@ const AIM_FOV_FACTOR := 0.75
 const SIDE_WALL_EXTRA_MARGIN := 0.03
 
 var perspective: Perspective = Perspective.THIRD_PERSON
+## Perspectiva travada por quem controla a cena (lobby: 3ª pessoa). Enquanto
+## travada, a tecla/botão de câmera e a configuração não a mudam, e nada é
+## gravado nas configurações.
+var _perspective_locked: bool = false
 var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
@@ -129,7 +133,23 @@ func get_pivot_distance() -> float:
 	return _camera.global_position.distance_to(_pivot.global_position)
 
 
+## Trava (ou destrava) a perspectiva sem gravar nas configurações. Ao destravar,
+## volta à perspectiva das configurações.
+func lock_perspective(locked: bool, locked_perspective: Perspective = Perspective.THIRD_PERSON) -> void:
+	_perspective_locked = false
+	var target := locked_perspective if locked else _perspective_from_key(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE))
+	if target != perspective:
+		_apply_perspective(target)
+	_perspective_locked = locked
+
+
+func is_perspective_locked() -> bool:
+	return _perspective_locked
+
+
 func toggle_perspective() -> void:
+	if _perspective_locked:
+		return
 	if perspective == Perspective.FIRST_PERSON:
 		set_perspective(Perspective.THIRD_PERSON)
 	else:
@@ -138,7 +158,7 @@ func toggle_perspective() -> void:
 
 ## Muda a perspectiva e a grava nas configurações.
 func set_perspective(new_perspective: Perspective) -> void:
-	if new_perspective == perspective:
+	if new_perspective == perspective or _perspective_locked:
 		return
 	_apply_perspective(new_perspective)
 	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _PERSPECTIVE_KEYS[new_perspective])
@@ -214,5 +234,5 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 	if key != SettingKeys.CAMERA_PERSPECTIVE:
 		return
 	var requested := _perspective_from_key(str(value))
-	if requested != perspective:
+	if requested != perspective and not _perspective_locked:
 		_apply_perspective(requested)

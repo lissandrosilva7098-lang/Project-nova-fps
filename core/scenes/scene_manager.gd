@@ -19,6 +19,8 @@ signal load_progress_changed(progress: float)
 ## A troca falhou; `reason` descreve o motivo.
 signal scene_change_failed(scene_id: StringName, reason: String)
 
+## Parâmetro da cena de recuperação com o texto da falha (lido pela tela de entrada).
+const LOAD_ERROR_PARAM := &"load_error"
 const _TAG := "SceneManager"
 
 var _presenter: TransitionPresenter = null
@@ -145,17 +147,28 @@ func _activate_scene(packed: PackedScene, scene_id: StringName, params: Dictiona
 	tree.current_scene = instance
 
 
-## Evita deixar o jogador em uma tela preta: se a cena que falhou não era o
-## menu principal, volta para ele de forma síncrona.
+## Evita deixar o jogador em uma tela preta ou num carregamento sem fim: se
+## uma missão/mundo falhou, volta ao lobby; se o próprio lobby falhou, volta à
+## tela de entrada, que mostra o aviso (parâmetro `load_error`). A cena de
+## recuperação é carregada de forma síncrona, ainda com a tela coberta.
 func _recover_after_failure(failed_scene_id: StringName) -> void:
-	if failed_scene_id != SceneIds.MAIN_MENU:
-		var fallback := DataRegistry.get_definition(SceneDefinition.CATEGORY, SceneIds.MAIN_MENU) as SceneDefinition
-		if fallback != null:
-			var packed := ResourceLoader.load(fallback.scene_path) as PackedScene
-			if packed != null:
-				_activate_scene(packed, fallback.id, {})
-				await get_tree().process_frame
-				EventBus.scene_change_finished.emit(fallback.id)
+	var fallback_id := SceneIds.TITLE if failed_scene_id == SceneIds.LOBBY else SceneIds.LOBBY
+	var params := {}
+	if fallback_id == SceneIds.TITLE:
+		params[LOAD_ERROR_PARAM] = "Não foi possível carregar o Bastião Órion. Tente de novo."
+	if failed_scene_id != SceneIds.TITLE:
+		var fallback := DataRegistry.get_definition(SceneDefinition.CATEGORY, fallback_id) as SceneDefinition
+		var packed: PackedScene = null
+		if fallback != null and ResourceLoader.exists(fallback.scene_path):
+			packed = ResourceLoader.load(fallback.scene_path) as PackedScene
+		if packed == null and fallback_id != SceneIds.TITLE:
+			fallback = DataRegistry.get_definition(SceneDefinition.CATEGORY, SceneIds.TITLE) as SceneDefinition
+			params[LOAD_ERROR_PARAM] = "Não foi possível carregar a cena pedida."
+			packed = ResourceLoader.load(fallback.scene_path) as PackedScene if fallback != null else null
+		if packed != null:
+			_activate_scene(packed, fallback.id, params)
+			await get_tree().process_frame
+			EventBus.scene_change_finished.emit(fallback.id)
 	if is_instance_valid(_presenter):
 		await _presenter.reveal()
 

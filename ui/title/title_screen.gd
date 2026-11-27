@@ -1,14 +1,16 @@
 class_name TitleScreen
 extends Control
-## Tela de entrada animada (ref. 1): boot -> ESTA TELA -> menu principal.
+## Tela de entrada animada (ref. 1): boot -> ESTA TELA -> lobby (Bastião Órion).
 ##
 ## Abertura cinematográfica (fade, câmera assentando, estrela acendendo,
 ## letras, órbita, linha, reflexo), depois "TOQUE PARA COMEÇAR" pulsando
 ## ("PRESSIONE QUALQUER BOTÃO" com teclado/mouse ou controle). Um toque durante
 ## a abertura apenas a adianta; com a tela pronta, qualquer toque, clique,
-## tecla ou botão do controle leva ao menu com uma transição (zoom + fade).
+## tecla ou botão do controle leva DIRETO ao lobby com uma transição (zoom +
+## fade, e a tela de carregamento do Bastião). O save é preparado pelo
+## `GameManager.enter_lobby()` (continuar automático ou primeira inicialização).
 
-## Emitido quando o jogador confirma e a saída para o menu começa.
+## Emitido quando o jogador confirma e a saída para o lobby começa.
 signal proceed_requested
 
 const SCENE_ID := &"title_screen"
@@ -59,7 +61,33 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_apply_particle_quality()
 	_layout()
+	_show_load_error(str(SceneManager.get_scene_param(SceneManager.LOAD_ERROR_PARAM, "")))
 	_start_intro()
+
+
+## Aviso quando o lobby não carregou e o jogo voltou para esta tela (sem tela
+## preta, sem carregamento infinito): ENTRAR tenta de novo.
+func _show_load_error(text: String) -> void:
+	if text.is_empty():
+		return
+	var label := Label.new()
+	label.name = "LoadError"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override(&"font_color", Color(1.0, 0.62, 0.5))
+	label.add_theme_font_size_override(&"font_size", 22)
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	label.offset_top = -150.0
+	label.offset_bottom = -110.0
+	label.offset_left = -600.0
+	label.offset_right = 600.0
+	add_child(label)
+
+
+## Texto do aviso de falha de carregamento (vazio sem falha).
+func get_load_error_text() -> String:
+	var label := get_node_or_null(^"LoadError") as Label
+	return label.text if label != null else ""
 
 
 func _process(delta: float) -> void:
@@ -144,7 +172,7 @@ func skip_intro() -> void:
 	_finish_intro()
 
 
-## Sai para o menu principal com a transição.
+## Sai para o lobby com a transição.
 func proceed() -> void:
 	if _is_leaving:
 		return
@@ -163,7 +191,7 @@ func proceed() -> void:
 	tween.tween_property(_version_box, "modulate:a", 0.0, EXIT_SECONDS * 0.5)
 	tween.tween_property(_fade, "color:a", 1.0, EXIT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tween.finished
-	GameManager.enter_main_menu()
+	GameManager.enter_lobby()
 
 
 # --- Abertura --------------------------------------------------------------

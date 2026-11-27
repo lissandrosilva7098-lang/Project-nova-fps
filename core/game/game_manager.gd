@@ -3,7 +3,8 @@ extends Node
 ##
 ## Responsabilidades:
 ## - manter o estado do jogo (`GameState.Id`) e anunciá-lo no `EventBus`;
-## - orquestrar novo jogo / continuar / voltar ao menu / sair, combinando
+## - orquestrar a entrada no lobby (continuar automático ou primeira
+##   inicialização), novo jogo, voltar ao lobby e sair, combinando
 ##   `SaveManager` e `SceneManager`;
 ## - pausa;
 ## - botão "voltar" (Android, Esc, botão B do controle);
@@ -73,37 +74,92 @@ func _notification(what: int) -> void:
 
 # --- Fluxo -----------------------------------------------------------------
 
-func enter_main_menu() -> void:
-	SceneManager.change_scene(SceneIds.MAIN_MENU)
+## Resultado da última preparação de save feita por `enter_lobby()`.
+enum LobbyEntry {
+	## Havia save no slot ativo e ele foi carregado (continuar automático).
+	CONTINUED,
+	## Não havia save: um slot novo foi criado (primeira inicialização).
+	FIRST_RUN,
+	## Havia save, mas ele não pôde ser lido. O arquivo foi PRESERVADO (nada é
+	## sobrescrito) e o lobby abre sem slot ativo: o progresso da sessão não é
+	## gravado até o jogador escolher "Novo jogo" no menu do lobby.
+	SAVE_UNREADABLE,
+	## Sem save e sem conseguir criar um (armazenamento): lobby sem slot ativo.
+	SAVE_UNAVAILABLE,
+}
+
+var last_lobby_entry: LobbyEntry = LobbyEntry.CONTINUED
+
+
+## ENTRAR na tela inicial: prepara o save e vai direto ao lobby (Bastião Órion).
+## Com save no slot ativo, carrega-o (continuar automático); sem save, cria um
+## slot novo. NUNCA apaga nem sobrescreve um save existente neste caminho: se o
+## arquivo estiver ilegível, ele fica intacto e o lobby abre sem slot ativo.
+func enter_lobby() -> LobbyEntry:
+	last_lobby_entry = prepare_lobby_save()
+	SceneManager.change_scene(SceneIds.LOBBY)
+	return last_lobby_entry
+
+
+## Parte de `enter_lobby()` que só cuida do save (separada para os testes).
+func prepare_lobby_save() -> LobbyEntry:
+	if SaveManager.get_active_slot() == ACTIVE_SLOT:
+		return LobbyEntry.CONTINUED
+	if has_saved_game():
+		if SaveManager.load_slot(ACTIVE_SLOT):
+			return LobbyEntry.CONTINUED
+		Log.error(_TAG, "O save do slot %d não pôde ser lido; ele foi preservado e não será sobrescrito." % ACTIVE_SLOT)
+		return LobbyEntry.SAVE_UNREADABLE
+	if SaveManager.create_new_slot(ACTIVE_SLOT):
+		Log.info(_TAG, "Primeira inicialização: slot %d criado." % ACTIVE_SLOT)
+		return LobbyEntry.FIRST_RUN
+	Log.error(_TAG, "Não foi possível criar o save da primeira inicialização.")
+	return LobbyEntry.SAVE_UNAVAILABLE
+
+
+## Verdadeiro quando o lobby está ativo (o hub é um mundo com o combate desligado).
+func is_in_lobby() -> bool:
+	return SceneManager.get_current_scene_id() == SceneIds.LOBBY
 
 
 func has_saved_game() -> bool:
 	return SaveManager.has_slot(ACTIVE_SLOT)
 
 
-## Começa um jogo novo (sobrescreve o save do slot). Devolve `false` se não
-## foi possível criar o save.
+## Começa um jogo novo: APAGA o progresso do slot (o menu do lobby pede
+## confirmação dupla antes de chamar isto) e recarrega o lobby. Devolve `false`
+## se não foi possível criar o save.
 func start_new_game() -> bool:
 	if not SaveManager.create_new_slot(ACTIVE_SLOT):
 		Log.error(_TAG, "Não foi possível criar o save do novo jogo.")
 		return false
-	_enter_saved_world()
+	last_lobby_entry = LobbyEntry.FIRST_RUN
+	SceneManager.change_scene(SceneIds.LOBBY)
 	return true
 
 
-## Carrega o save e entra no último mundo visitado.
+## Carrega o save e entra no lobby.
 func continue_game() -> bool:
 	if not SaveManager.load_slot(ACTIVE_SLOT):
 		Log.error(_TAG, "Não foi possível carregar o jogo salvo.")
 		return false
-	_enter_saved_world()
+	last_lobby_entry = LobbyEntry.CONTINUED
+	SceneManager.change_scene(SceneIds.LOBBY)
 	return true
 
 
-func return_to_main_menu() -> void:
+## "Sair" da pausa de uma missão/mundo: salva e volta ao lobby.
+func return_to_lobby() -> void:
 	if is_in_gameplay():
 		save_progress()
-	SceneManager.change_scene(SceneIds.MAIN_MENU)
+	SceneManager.change_scene(SceneIds.LOBBY)
+
+
+## Volta à tela inicial (usado quando o próprio lobby não carrega).
+func return_to_title() -> void:
+	if is_in_gameplay():
+		save_progress()
+	SceneManager.change_scene(SceneIds.TITLE)
 
 
 ## Grava o progresso no slot ativo. Devolve `false` se não havia slot ativo
@@ -163,7 +219,9 @@ func remove_back_handler(handler: Callable) -> void:
 	_back_handlers.erase(handler)
 
 
-## Trata um pedido de "voltar": painel aberto > pausa > sair pelo menu.
+## Trata um pedido de "voltar": painel aberto > pausa > sair pela tela inicial.
+## No lobby, "pausar" abre o menu do lobby (ele é o menu de pausa do hub) e o
+## "voltar" seguinte o fecha: o jogo nunca fecha de surpresa no lobby.
 func request_back() -> void:
 	# No Android, alguns controles geram o gesto de voltar e o botão B juntos.
 	var now := Time.get_ticks_msec()
@@ -184,21 +242,11 @@ func request_back() -> void:
 		GameState.Id.PAUSED:
 			set_paused(false)
 		GameState.Id.MAIN_MENU:
+			# Tela inicial: "voltar" fecha o jogo (salva antes, se houver o que salvar).
 			quit_game()
 
 
 # --- Interno ---------------------------------------------------------------
-
-func _enter_saved_world() -> void:
-	var scene_id := profile.current_scene_id
-	if not DataRegistry.has_definition(SceneDefinition.CATEGORY, scene_id):
-		Log.warn(_TAG, "Mundo salvo '%s' não existe mais; usando o mundo padrão." % scene_id)
-		scene_id = SceneIds.DEFAULT_WORLD
-	var params := {}
-	if profile.spawn_point_id != &"":
-		params[&"spawn_id"] = profile.spawn_point_id
-	SceneManager.change_scene(scene_id, params)
-
 
 func _set_state(new_state: GameState.Id) -> void:
 	if new_state == state:

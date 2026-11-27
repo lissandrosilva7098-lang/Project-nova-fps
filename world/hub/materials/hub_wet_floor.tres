@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/wet_floor.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/tps_demo/surfaces/tile_simple_floor_albedo.png" id="tex_0"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/tps_demo/surfaces/tile_simple_floor_normal.png" id="tex_1"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/tps_demo/surfaces/tile_simple_floor_orm.png" id="tex_2"]
+[ext_resource type="Texture2D" path="res://assets/textures/hub/puddle_mask.png" id="tex_3"]
+
+[resource]
+resource_name = "hub_wet_floor"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("tex_0")
+shader_parameter/normal_texture = ExtResource("tex_1")
+shader_parameter/orm_texture = ExtResource("tex_2")
+shader_parameter/puddle_mask = ExtResource("tex_3")
+shader_parameter/tint = Color(0.42, 0.45, 0.54, 1)
+shader_parameter/tile_meters = 5.0
+shader_parameter/puddle_meters = 16.0
+shader_parameter/min_wetness = 0.35

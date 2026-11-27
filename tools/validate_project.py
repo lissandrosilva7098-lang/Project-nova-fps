@@ -314,7 +314,7 @@ def check_definitions(scripts: dict[Path, ScriptInfo]) -> None:
     for need, label in (("scene", "cenas"), ("graphics_preset", "presets gráficos"), ("camera_profile", "perfis de câmera")):
         if need not in cats:
             err(f"nenhuma definição de {label}")
-    for sid in ("main_menu", "foundation_sandbox"):
+    for sid in ("title_screen", "hub_orion", "foundation_sandbox"):
         if ("scene", sid) not in seen:
             err(f"definição de cena '{sid}' ausente")
     for need in ("low", "medium", "high"):

@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/foliage.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/hub/puddle_mask.png" id="tex_0"]
+
+[resource]
+resource_name = "hub_foliage_green"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("tex_0")
+shader_parameter/color_a = Vector3(0.05, 0.16, 0.11)
+shader_parameter/color_b = Vector3(0.16, 0.36, 0.22)
+shader_parameter/inner_color = Color(0.01, 0.04, 0.03, 1)
+shader_parameter/glow = 0.05

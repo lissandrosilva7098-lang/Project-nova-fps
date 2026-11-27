@@ -67,11 +67,11 @@ layout_mode = 2
 text = "Salvar agora"
 script = ExtResource("2_button")
 
-[node name="MainMenuButton" type="Button" parent="Center/Panel/Root"]
+[node name="LobbyButton" type="Button" parent="Center/Panel/Root"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
-text = "Menu principal"
+text = "Voltar ao Bastião Órion"
 script = ExtResource("2_button")
 sound_id = &"back"
 

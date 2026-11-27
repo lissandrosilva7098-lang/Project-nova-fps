@@ -43,11 +43,11 @@ func _run() -> void:
 	var scene_manager := root.get_node("SceneManager")
 	for _i in 600:
 		await process_frame
-		if scene_manager.call("get_current_scene_id") == &"main_menu" and not scene_manager.call("is_changing_scene"):
+		if scene_manager.call("get_current_scene_id") == &"hub_orion" and not scene_manager.call("is_changing_scene"):
 			break
 	for _i in 90:
 		await process_frame
-	await _save(folder, "%s_menu" % prefix)
+	await _save(folder, "%s_lobby" % prefix)
 	quit(0)
 
 

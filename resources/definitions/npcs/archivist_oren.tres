@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/hub/npc/npc_definition.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+role = "Habilidades e Registros"
+greeting = "Os registros da esfera guardam cada técnica que você domina. Consulte quando quiser."
+panel_id = &"abilities"
+model_path = "res://assets/models/characters/player_robot.glb"
+model_style = &"tinted"
+tint = Color(0.72, 0.6, 1, 1)
+accent = Color(0.62, 0.45, 1, 1)
+idle_animation = &"idle"
+model_scale = 0.96
+prompt_text = "Consultar o Arquivista"
+id = &"archivist_oren"
+display_name = "Arquivista Oren Sael"
+description = "Guardião dos registros da esfera de Órion: habilidades, técnicas e histórico do piloto."

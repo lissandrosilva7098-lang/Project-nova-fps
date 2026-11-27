@@ -218,7 +218,7 @@ checkpoint_id = &"cp_core"
 [resource]
 script = ExtResource("1_mission")
 scene_id = &"assault_zenith_core"
-return_scene_id = &"main_menu"
+return_scene_id = &"hub_orion"
 recommended_level = 1
 objectives = Array[ExtResource("2_objective")]([SubResource("obj_infiltrate"), SubResource("obj_patrol"), SubResource("obj_terminals"), SubResource("obj_defend"), SubResource("obj_boss"), SubResource("obj_extract")])
 reward_xp = 1500

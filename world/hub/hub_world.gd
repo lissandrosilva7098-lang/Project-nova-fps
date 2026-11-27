@@ -1,0 +1,90 @@
+class_name HubWorld
+extends WorldRoot
+## Lobby 3D principal, o "Bastião Órion" (`world/hub/hub_orion.tscn`, gerado por
+## tools/generate_hub.py).
+##
+## Decisões (docs/ESPECIFICACOES/hub.md):
+## - estado do jogo = GAMEPLAY com o combate desligado (`Player.set_combat_enabled`):
+##   movimento, câmera, interação, captura do mouse e controles de toque continuam
+##   iguais aos do jogo; o "pausar" abre o menu do lobby (o menu de pausa do hub);
+## - câmera travada em 3ª pessoa (sem gravar nas configurações);
+## - chegada com travelling (`HubArrival`), pulável; depois a câmera do jogador;
+## - o protagonista é o `player.tscn` de sempre (uma única referência ao GLB do
+##   protagonista, em `player/player.tscn`).
+
+## Emitido quando o travelling de chegada termina (ou é pulado) e o jogador assume.
+signal arrival_finished(skipped: bool)
+
+## Alcance da interação no lobby (balcões e NPCs ficam um pouco mais longe).
+const INTERACTION_DISTANCE := 3.2
+const PARTICLE_RATIO := {&"low": 0.3, &"medium": 0.6, &"high": 1.0, &"ultra": 1.0, &"custom": 0.8}
+
+## Desligue para entrar direto na câmera do jogador (testes, capturas).
+@export var play_arrival: bool = true
+
+var _arrived: bool = false
+
+@onready var _arrival: HubArrival = get_node_or_null(^"Arrival") as HubArrival
+
+
+func _ready() -> void:
+	super()
+	add_to_group(&"hub_world")
+	_apply_particle_quality()
+	GameSettings.setting_changed.connect(_on_setting_changed)
+	if player != null:
+		player.set_combat_enabled(false)
+		player.get_camera_rig().lock_perspective(true, CameraRig.Perspective.THIRD_PERSON)
+		var interaction := player.get_interaction()
+		if interaction != null:
+			interaction.max_distance = INTERACTION_DISTANCE
+	var skip_requested := bool(SceneManager.get_scene_param(&"skip_arrival", false))
+	if _arrival != null and play_arrival and not skip_requested and player != null:
+		_arrival.finished.connect(_on_arrival_finished)
+		# Espera a tela de carregamento revelar a cena antes de começar o travelling.
+		_arrival.call_deferred(&"begin", player)
+	else:
+		_on_arrival_finished.call_deferred(false)
+
+
+func has_arrived() -> bool:
+	return _arrived
+
+
+func get_arrival() -> HubArrival:
+	return _arrival
+
+
+## NPCs do lobby (`HubNpc`).
+func get_npcs() -> Array[HubNpc]:
+	var npcs: Array[HubNpc] = []
+	for node: Node in find_children("*", "Area3D", true, false):
+		if node is HubNpc:
+			npcs.append(node as HubNpc)
+	return npcs
+
+
+func find_npc(npc_id: StringName) -> HubNpc:
+	for npc: HubNpc in get_npcs():
+		if npc.npc_id == npc_id:
+			return npc
+	return null
+
+
+func _on_arrival_finished(skipped: bool) -> void:
+	if _arrived:
+		return
+	_arrived = true
+	arrival_finished.emit(skipped)
+
+
+func _apply_particle_quality() -> void:
+	var preset := StringName(GameSettings.get_string(SettingKeys.GRAPHICS_PRESET))
+	var ratio := float(PARTICLE_RATIO.get(preset, 1.0))
+	for node: Node in find_children("*", "GPUParticles3D", true, false):
+		(node as GPUParticles3D).amount_ratio = ratio
+
+
+func _on_setting_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.GRAPHICS_PRESET:
+		_apply_particle_quality()

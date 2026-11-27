@@ -61,6 +61,8 @@ var _half_sizes: Dictionary = {}
 var _group_extents: Dictionary = {}
 var _layout: Dictionary = {}
 var _interaction: PlayerInteraction = null
+## Elementos escondidos por quem usa os controles (lobby: sem os de combate).
+var _suppressed: Array[StringName] = []
 
 @onready var _stick: VirtualStick = %MoveStick
 @onready var _look_area: TouchLookArea = %LookArea
@@ -207,6 +209,20 @@ func _apply_appearance() -> void:
 		control.scale = Vector2.ONE * group_scale * float(entry.get(LAYOUT_SCALE, 1.0))
 
 
+## Esconde elementos (ex.: o lobby, sem combate, esconde tiro, mira, recarga,
+## troca, golpe, habilidades e câmera). Lista vazia = todos de volta.
+func set_suppressed_elements(ids: Array[StringName]) -> void:
+	_suppressed = ids.duplicate()
+	for id: StringName in _elements:
+		if id != ELEMENT_FIRE_LEFT and id != ELEMENT_INTERACT:
+			_set_element_shown(id, true)
+	_refresh_optional_elements()
+
+
+func get_suppressed_elements() -> Array[StringName]:
+	return _suppressed.duplicate()
+
+
 ## Tiro à esquerda (opção) e "Usar" (só com um interativo em foco).
 func _refresh_optional_elements() -> void:
 	_set_element_shown(ELEMENT_FIRE_LEFT, GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE))
@@ -214,6 +230,7 @@ func _refresh_optional_elements() -> void:
 
 
 func _set_element_shown(id: StringName, shown: bool) -> void:
+	shown = shown and not _suppressed.has(id)
 	var control: Control = _elements[id]
 	if control.visible and not shown and control is TouchButton:
 		(control as TouchButton).release()

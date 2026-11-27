@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/hub/npc/npc_definition.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+role = "Missões e Atividades"
+greeting = "Piloto, o Núcleo de Zênite voltou a pulsar. Escolha a operação e eu abro a rota."
+panel_id = &"activities"
+model_path = "res://assets/models/characters/nova_protagonist.glb"
+model_style = &"hologram"
+tint = Color(0.45, 0.8, 1, 1)
+accent = Color(0.45, 0.8, 1, 1)
+idle_animation = &"idle"
+model_scale = 1.12
+prompt_text = "Falar com a Estrategista"
+id = &"strategist_iara"
+display_name = "Estrategista Iara Vex"
+description = "Coordena as operações do Bastião Órion por projeção holográfica, direto da sala de comando."

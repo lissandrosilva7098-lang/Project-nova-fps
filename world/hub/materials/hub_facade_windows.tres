@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/city_windows.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "hub_facade_windows"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/body_color = Color(0.2, 0.22, 0.28, 1)
+shader_parameter/metallic_amount = 0.25
+shader_parameter/window_energy = 1.25
+shader_parameter/lit_ratio = 0.32
+shader_parameter/cell_meters = Vector2(1.05, 1.5)
+shader_parameter/frame_x = Vector2(0.28, 0.72)
+shader_parameter/frame_y = Vector2(0.34, 0.68)
+shader_parameter/warm_color = Color(1, 0.7, 0.36, 1)
+shader_parameter/cold_color = Color(0.5, 0.74, 1, 1)

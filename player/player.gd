@@ -47,6 +47,9 @@ var _is_aiming: bool = false
 ## No modo "alternar", o estado da mira muda a cada clique (ou gatilho) novo.
 var _aim_toggled: bool = false
 var _respawn_timer: float = 0.0
+## Combate ligado (disparo, mira, recarga, troca de arma, golpe). O lobby
+## (Bastião Órion) desliga: o protagonista anda com a arma baixada, sem atirar.
+var _combat_enabled: bool = true
 
 @onready var _rig: CameraRig = %CameraRig
 @onready var _body_mesh: CharacterVisual = %BodyMesh
@@ -97,6 +100,10 @@ func _process(_delta: float) -> void:
 ## toque mais curto que um tick ainda registra o disparo.
 func _input(event: InputEvent) -> void:
 	if _is_dead:
+		return
+	if not _combat_enabled:
+		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
+			_interaction.interact()
 		return
 	if event.is_action_pressed(InputActions.FIRE):
 		_weapon.set_trigger(true)
@@ -168,6 +175,22 @@ func respawn() -> void:
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+
+## Liga/desliga o combate (lobby: desligado). Desligar solta o gatilho, cancela
+## a mira e a recarga; movimento, câmera e interação continuam.
+func set_combat_enabled(enabled: bool) -> void:
+	_combat_enabled = enabled
+	if not enabled:
+		_weapon.set_trigger(false)
+		_weapon.cancel_reload()
+		_is_aiming = false
+		_aim_toggled = false
+		_rig.set_aiming(false)
+
+
+func is_combat_enabled() -> bool:
+	return _combat_enabled
 
 
 func get_camera_rig() -> CameraRig:
@@ -261,6 +284,10 @@ func _update_body_visibility() -> void:
 
 
 func _apply_weapon_input() -> void:
+	if not _combat_enabled:
+		_weapon.set_trigger(false)
+		_is_aiming = false
+		return
 	_weapon.set_trigger(Input.is_action_pressed(InputActions.FIRE))
 	if Input.is_action_just_pressed(InputActions.RELOAD):
 		_weapon.request_reload()
