@@ -47,13 +47,13 @@ FPS = 30
 # --- Paleta (ref. 2/3) ------------------------------------------------------------
 # Valores como gravados na cor por vértice; no Godot os materiais usam
 # vertex_color_is_srgb = true (lidos como sRGB) e multiplicam pela textura de desgaste.
-WHITE = (0.84, 0.85, 0.86, 1.0)       # placas brancas foscas
-WHITE_2 = (0.66, 0.67, 0.69, 1.0)     # cinza-claro (placas secundárias, placa do rosto)
+WHITE = (0.93, 0.935, 0.94, 1.0)       # placas brancas foscas
+WHITE_2 = (0.74, 0.75, 0.77, 1.0)     # cinza-claro (placas secundárias, placa do rosto)
 DARK = (0.15, 0.155, 0.17, 1.0)       # placas pretas da armadura
 GREY = (0.30, 0.31, 0.33, 1.0)        # metal escuro: juntas, cinto, fivelas
 SUIT = (0.12, 0.122, 0.13, 1.0)       # macacão preto (tecido técnico)
 GLOVE = (0.17, 0.17, 0.18, 1.0)
-RED = (0.70, 0.09, 0.10, 1.0)         # vermelho NOVA
+RED = (0.84, 0.10, 0.11, 1.0)         # vermelho NOVA
 RED_DARK = (0.45, 0.06, 0.07, 1.0)
 SOLE = (0.08, 0.08, 0.085, 1.0)
 CLOTH = (1.0, 1.0, 1.0, 1.0)          # capa: a cor vem da textura própria
@@ -68,7 +68,7 @@ GRIP_LEFT_G = Vector((0.0, -0.022, -0.30))
 # --- Esqueleto (nome, cabeça, cauda, pai) ---------------------------------------
 CAPE_ROWS = [  # (z, y no centro) dos nós da cadeia da capa, de cima para baixo
     (1.465, -0.170), (1.17, -0.245), (0.875, -0.275), (0.58, -0.295), (0.285, -0.312)]
-CAPE_HALF_WIDTH = (0.205, 0.37)  # meia largura no topo e na barra
+CAPE_HALF_WIDTH = (0.205, 0.40)  # meia largura no topo e na barra
 CAPE_WRAP = 0.13                 # as laterais avançam (a capa abraça o corpo)
 
 
@@ -344,19 +344,19 @@ def build_helmet():
         def ph(a, k=k, side=side):
             return side + a * k
         # Têmpora/lateral: placa grande que corre para trás e sobe.
-        temple = helmet_plate("temple", lambda u, v, ph=ph: ph(-44 + 76 * u),
-                              lambda u, v: 56 + 6 * (1 - u) + (36 + 6 * u) * v, 0.014, 0.004, nu=5, nv=3)
+        temple = helmet_plate("temple", lambda u, v, ph=ph: ph(-52 + 84 * u),
+                              lambda u, v: 38 + 8 * (1 - u) + (56 + 4 * u) * v, 0.014, 0.004, nu=5, nv=3)
         add("Helmet", bevel(temple, 0.003), WHITE, head)
         # Bochecha/mandíbula: placa que desce até o queixo, atrás da placa do rosto.
         cheek = helmet_plate("cheek", lambda u, v, ph=ph: ph(14 + 42 * u),
                              lambda u, v: 106 - 4 * u + (28 - 4 * u) * v, 0.014, 0.004, nu=4, nv=3)
         add("Helmet", bevel(cheek, 0.003), WHITE, head)
         # Recortes vermelhos laterais (como na ref.): filete na têmpora e na mandíbula.
-        add("Helmet", helmet_plate("side_red", lambda u, v, ph=ph: ph(-26 + 30 * u), (101, 106), 0.006, 0.006, nu=3, nv=1), RED, head)
+        add("Helmet", helmet_plate("side_red", lambda u, v, ph=ph: ph(-40 + 44 * u), (99, 104.5), 0.006, 0.006, nu=3, nv=1), RED, head)
         add("Helmet", helmet_plate("jaw_red", lambda u, v, ph=ph: ph(50 + 10 * u), (118, 131), 0.006, 0.017, nu=2, nv=2), RED, head)
         # Placas brancas da nuca, dos dois lados de um canal preto.
-        back = helmet_plate("back", lambda u, v, ph=ph: ph(-84 + 46 * u),
-                            (62, 114), 0.014, 0.004, nu=4, nv=3)
+        back = helmet_plate("back", lambda u, v, ph=ph: ph(-82 + 26 * u),
+                            (48, 122), 0.014, 0.004, nu=4, nv=3)
         add("Helmet", bevel(back, 0.003), WHITE, head)
         # Orelhas angulares (identidade de lobo, ref. 1): lâmina triangular inclinada para trás.
         add("Helmet", ear(k, 0.0), WHITE, head)
@@ -412,7 +412,7 @@ def build_torso():
     for k in (1, -1):
         # Peitorais brancos: borda de baixo sobe para o lado; costura preta no meio.
         def th(u, v, k=k):
-            return 90 - k * (10 + 67 * u)
+            return 90 - k * (4 + 72 * u)
 
         def zz(u, v):
             lo = 1.262 + 0.075 * u ** 1.4
@@ -426,16 +426,16 @@ def build_torso():
         # Placas das clavículas junto à gola.
         add("Torso", torso_plate("clavicle", lambda u, v, k=k: 90 - k * (18 + 42 * u), (1.452, 1.478), 0.014, 0.012, nu=4, nv=1), WHITE, chest)
     # Esterno preto com a estrela do NOVA em branco.
-    add("Torso", bevel(torso_plate("sternum", (79, 101), (1.262, 1.45), 0.02, 0.01, nu=2, nv=4), 0.003), DARK, chest)
+    add("Torso", bevel(torso_plate("sternum", (85.5, 94.5), (1.262, 1.45), 0.02, 0.01, nu=2, nv=4), 0.003), DARK, chest)
     front = torso_point(90, 1.385, 0.032)
-    add("Torso", star("chest_star", 0.017, front, (0, 1, 0)), WHITE, chest)
+    add("Torso", star("chest_star", 0.014, front + Vector((0, 0.006, 0)), (0, 1, 0)), WHITE, chest)
     # Alojamento da luz vermelha sob o peito (a luz é a malha Core).
     add("Torso", bevel(torso_plate("core_housing", (66, 114), (1.205, 1.258), 0.02, 0.012, nu=5, nv=2), 0.004), DARK, chest)
     # Abdome em placas pretas segmentadas (esquerda/direita, três faixas).
     for i, (z0, z1, wts) in enumerate(((1.160, 1.198, {"chest": 0.4, "spine": 0.6}), (1.118, 1.156, {"spine": 1.0}),
                                        (1.076, 1.114, {"spine": 0.6, "hips": 0.4}))):
         for k in (1, -1):
-            plate = torso_plate("abs", lambda u, v, k=k: 90 - k * (3 + 36 * u), (z0, z1), 0.016, 0.008, nu=3, nv=1)
+            plate = torso_plate("abs", lambda u, v, k=k: 90 - k * (1.5 + 30 * u), (z0, z1), 0.016, 0.008, nu=3, nv=1)
             add("Torso", plate, DARK, wts)
     # Costas: placa preta com placas brancas laterais e quilha (fica sob a capa).
     add("Torso", bevel(torso_plate("back", (208, 332), (1.22, 1.45), 0.024, 0.012, nu=8, nv=4), 0.005), DARK, chest)
@@ -462,8 +462,8 @@ def build_core():
 def pauldron_point(k, a, b, grow=0.0):
     """Ombreira: calota de elipsoide sobre o ombro; a = 0 no topo → 90 na lateral,
     b = frente (+) / trás (-)."""
-    c = Vector((0.232 * k, 0.0, 1.425))
-    rx, ry, rz = 0.122 + grow, 0.138 + grow, 0.112 + grow
+    c = Vector((0.228 * k, 0.0, 1.415))
+    rx, ry, rz = 0.112 + grow, 0.128 + grow, 0.092 + grow
     ar, br = math.radians(a), math.radians(b)
     return c + Vector((math.sin(ar) * math.cos(br) * rx * k, math.sin(br) * ry, math.cos(ar) * math.cos(br) * rz))
 
@@ -471,20 +471,20 @@ def pauldron_point(k, a, b, grow=0.0):
 def build_pauldron(k, s):
     group = f"Pauldron_{s}"
     w = {f"upper_arm.{s}": 0.6, f"shoulder.{s}": 0.4}
-    center = Vector((0.232 * k, 0.0, 1.425))
+    center = Vector((0.228 * k, 0.0, 1.415))
     main_color, trim_color = (RED, WHITE) if s == "L" else (WHITE, RED)
 
     def cap(name, a, b, grow, thick, nu=8, nv=6):
         fn = lambda u, v: pauldron_point(k, a[0] + (a[1] - a[0]) * u, b[0] + (b[1] - b[0]) * v, grow)  # noqa: E731
         return nb.shell(name, fn, nu, nv, thick, inside=center)
-    add(group, bevel(cap("shell", (-28, 104), (-64, 64), 0.0, 0.026, 7, 5), 0.006), main_color, w)
+    add(group, bevel(cap("shell", (-22, 100), (-60, 60), 0.0, 0.024, 7, 5), 0.006), main_color, w)
     # Lamelas sob a calota (alternam cor) e borda de contraste.
     add(group, bevel(cap("lamella", (96, 124), (-56, 56), 0.012, 0.018, 3, 6), 0.004), trim_color if s == "L" else DARK, w)
     add(group, cap("lamella2", (118, 140), (-50, 50), 0.004, 0.016, 2, 5), DARK, w)
-    for b in ((56, 66), (-66, -56)):
-        add(group, cap("edge", (-28, 104), b, 0.024, 0.008, 9, 1), trim_color, w)
+    for b in ((52, 61), (-61, -52)):
+        add(group, cap("edge", (-22, 100), b, 0.022, 0.008, 9, 1), trim_color, w)
     # Emblema-estrela do NOVA na face externa (preto sobre o vermelho/branco).
-    p = pauldron_point(k, 58, 0, 0.026)
+    p = pauldron_point(k, 56, 0, 0.024)
     n = (p - center).normalized()
     add(group, star("emblem", 0.05, p, n, 0.005), DARK, w)
 
@@ -634,6 +634,12 @@ def _cape_weights(u, s):
     return {name: w / total for name, w in top}
 
 
+def _blender_uv(uv):
+    """UV da textura (v = 0 na linha de cima do PNG) → UV do Blender (v = 0 embaixo); o
+    exportador glTF inverte de volta."""
+    return (uv[0], 1.0 - uv[1])
+
+
 def build_cape():
     """Pano longo (14 × 18 quadriláteros) com barra irregular, dobras e UV próprio
     (a textura tem a faixa diagonal, o emblema e os rasgos em alfa), mais o capuz
@@ -650,8 +656,9 @@ def build_cape():
             u = -1.0 + 2.0 * i / CAPE_COLS
             p = cape_point(u, s)
             # Dobras verticais que aumentam para baixo (pano pesado caindo).
-            p.y -= 0.016 * math.sin(u * math.pi * 2.5 + 0.6) * s ** 0.8
-            p.x += 0.006 * math.cos(u * math.pi * 2.5) * s
+            fold = math.sin(u * math.pi * 3.5 + 0.6) + 0.45 * math.sin(u * math.pi * 7.0 + 1.3)
+            p.y -= 0.036 * fold * s ** 0.7
+            p.x += 0.012 * math.cos(u * math.pi * 3.5 + 0.6) * s
             ds = 0.0
             if j == CAPE_SUBROWS:  # barra em pontas irregulares (o alfa recorta o resto)
                 ds = 0.045 * jag[i] + (0.04 if i % 3 == 1 else 0.0)
@@ -666,7 +673,7 @@ def build_cape():
         for i in range(CAPE_COLS):
             face = bm.faces.new((grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]))
             for loop in face.loops:
-                loop[uv_layer].uv = params[loop.vert][2]
+                loop[uv_layer].uv = _blender_uv(params[loop.vert][2])
     # Capuz: rolo de tecido atrás do pescoço e sobre os ombros (UV no canto liso da textura).
     hood_pts, hood_radii = [], []
     for n in range(11):
@@ -692,11 +699,11 @@ def build_cape():
         for q in range(sides):
             face = bm.faces.new((r0[q], r0[(q + 1) % sides], r1[(q + 1) % sides], r1[q]))
             for loop in face.loops:
-                loop[uv_layer].uv = params[loop.vert][2]
+                loop[uv_layer].uv = _blender_uv(params[loop.vert][2])
     for ring in (rings[0], list(reversed(rings[-1]))):
         face = bm.faces.new(ring)
         for loop in face.loops:
-            loop[uv_layer].uv = params[loop.vert][2]
+            loop[uv_layer].uv = _blender_uv(params[loop.vert][2])
     order = list(bm.verts)
     bm.verts.index_update()
     obj = nb.mesh_object("cape", bm)
@@ -1248,16 +1255,16 @@ def _armor_textures(rng):
     """Pintura fosca com desgaste leve: riscos finos e lascas onde aparece o metal."""
     size = HD_SIZE
     low, mid, fine = _noise(rng, size, 1.6), _noise(rng, size, 1.15), _noise(rng, size, 0.6)
-    scratch = _scratches(rng, size, 340, (30, 170), 3)
-    chips = np.clip((mid - 2.25) * 2.0, 0.0, 1.0)
+    scratch = _scratches(rng, size, 220, (30, 150), 3)
+    chips = np.clip((fine * 0.5 + mid * 0.5 - 2.3) * 3.0, 0.0, 1.0) * (mid > 1.2)
     bare = np.maximum(scratch, chips)
     height = 0.05 * low + 0.03 * fine - 0.5 * scratch - 0.6 * chips
     _save("armor_normal", _normal_from_height(height, 1.1), "armor")
     rough = np.clip(0.68 + 0.07 * low + 0.03 * fine - 0.3 * bare, 0.3, 1.0)
     metal = np.clip(0.03 + 0.97 * bare, 0.0, 1.0)  # tinta não metálica; metal só nas lascas
-    ao = np.clip(1.0 - 0.18 * scratch - 0.14 * chips - 0.03 * np.clip(-low, 0, 3), 0.6, 1.0)
+    ao = np.clip(1.0 - 0.12 * scratch - 0.1 * chips - 0.015 * np.clip(-low, 0, 3), 0.7, 1.0)
     _save("armor_orm", np.stack([ao, rough, metal], axis=-1) * 255.0, "armor")
-    albedo = np.clip(0.94 + 0.035 * low + 0.012 * fine - 0.16 * scratch - 0.32 * chips, 0.5, 1.0)
+    albedo = np.clip(0.975 + 0.018 * low + 0.008 * fine - 0.12 * scratch - 0.25 * chips, 0.5, 1.0)
     _save("armor_albedo", np.stack([albedo] * 3, axis=-1) * 255.0, "armor")
     return fine
 
@@ -1421,17 +1428,19 @@ detect_3d/compress_to=1
 
 
 # --- Materiais do Godot (.tres) ---------------------------------------------------
-# Armadura: o metálico do material é 1 e o mapa ORM decide (tinta 0,03; lascas 1,0).
+# Armadura v2 = tinta fosca: metálico constante baixo e SEM mapa de metal (a máscara
+# esparsa das lascas, comprimida em VRAM, virava blocos metálicos manchando o branco).
+# O desgaste fica no albedo, na rugosidade e no normal.
 MATERIAL_SPECS = {
     # nome: (conjunto de textura, metálico, rugosidade, escala UV, extras)
-    "protagonist_helmet": ("armor", 1.0, 0.9, 3.0, {}),
-    "protagonist_torso": ("armor", 1.0, 1.0, 3.0, {}),
-    "protagonist_pauldron": ("armor", 1.0, 0.92, 3.0, {}),
-    "protagonist_arms": ("armor", 1.0, 1.0, 3.0, {}),
-    "protagonist_legs": ("armor", 1.0, 1.0, 3.0, {}),
-    "protagonist_belt": ("armor", 1.0, 1.0, 3.0, {}),
+    "protagonist_helmet": ("armor", 0.0, 0.85, 3.0, {}),
+    "protagonist_torso": ("armor", 0.0, 1.0, 3.0, {}),
+    "protagonist_pauldron": ("armor", 0.0, 0.92, 3.0, {}),
+    "protagonist_arms": ("armor", 0.0, 1.0, 3.0, {}),
+    "protagonist_legs": ("armor", 0.0, 1.0, 3.0, {}),
+    "protagonist_belt": ("armor", 0.15, 1.0, 3.0, {}),
     "protagonist_undersuit": ("fabric", 0.0, 1.0, 6.0, {}),
-    "protagonist_cape": ("cape", 0.0, 1.0, 1.0, {"cull_mode": "2", "alpha_scissor": 0.5}),
+    "protagonist_cape": ("cape", 0.0, 1.0, 1.0, {"cull_mode": "2", "alpha": True, "backlight": (0.55, 0.5, 0.48)}),
     "protagonist_visor": (None, 0.0, 0.3, 1.0, {"emission": (0.30, 0.74, 1.0), "energy": 3.2}),
     "protagonist_core": (None, 0.0, 0.3, 1.0, {"emission": (1.0, 0.16, 0.12), "energy": 3.0}),  # teto de test_visuals: 4
 }
@@ -1457,17 +1466,23 @@ def write_materials():
                      f"emission_energy_multiplier = {extra['energy']}"]
         else:
             albedo, normal, orm = files
-            if "alpha_scissor" in extra:
-                body += ["transparency = 2", f"alpha_scissor_threshold = {extra['alpha_scissor']}", "alpha_antialiasing_mode = 0"]
+            if "alpha" in extra:
+                # Barra rasgada por alfa com MISTURA (não recorte): no renderizador Mobile
+                # (llvmpipe) o recorte/hash deixava o pano com pele todo preto. Escreve
+                # profundidade para as dobras da própria capa se ordenarem.
+                body += ["transparency = 1", "depth_draw_mode = 1"]
             body += ["albedo_color = Color(1, 1, 1, 1)", f'albedo_texture = ExtResource("1_{albedo}")',
                      "vertex_color_use_as_albedo = true", "vertex_color_is_srgb = true",
-                     f"metallic = {metal}", f'metallic_texture = ExtResource("3_{orm}")', "metallic_texture_channel = 2",
+                     f"metallic = {metal}",
                      f"roughness = {rough}", f'roughness_texture = ExtResource("3_{orm}")', "roughness_texture_channel = 1",
                      "normal_enabled = true", f'normal_texture = ExtResource("2_{normal}")', "normal_scale = 0.7",
                      "ao_enabled = true", f'ao_texture = ExtResource("3_{orm}")', "ao_texture_channel = 0",
                      f"uv1_scale = Vector3({uv}, {uv}, {uv})", "texture_filter = 5"]
             if "cull_mode" in extra:
                 body.append(f"cull_mode = {extra['cull_mode']}")
+            if "backlight" in extra:  # tecido fino: a luz do outro lado atravessa (capa vista de costas)
+                r, g, b = extra["backlight"]
+                body += ["backlight_enabled = true", f"backlight = Color({r}, {g}, {b}, 1)"]
         text = head + "\n".join(ext) + ("\n\n" if ext else "") + "\n".join(body) + "\n"
         (MATERIALS / f"{name}.tres").write_text(text)
 
