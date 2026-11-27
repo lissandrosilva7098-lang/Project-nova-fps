@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/rarity_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+tier = 4
+color = Color(0.94, 0.74, 0.25, 1)
+drop_weight = 0.5
+stat_total_min = 24
+stat_total_max = 34
+duplicate_salvage = 15
+id = &"exotic"
+display_name = "Exótica"
+description = "Únicas: cada uma muda o jeito de lutar."

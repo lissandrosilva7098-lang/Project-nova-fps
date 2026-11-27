@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"legendary"
+slot = &"glaive"
+weapon_id = &"eclipse_glaive"
+droppable = false
+id = &"eclipse_glaive"
+display_name = "Glaive Eclipse"
+description = "Glaive de energia: combo leve de três golpes e golpe pesado que lança uma onda de energia."
+tags = Array[StringName]([&"weapon", &"reward", &"pending_weapon"])

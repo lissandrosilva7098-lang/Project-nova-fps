@@ -1,0 +1,192 @@
+class_name Loadout
+extends RefCounted
+## O que o protagonista tem equipado: um item (id) por espaço de `LoadoutSlots`.
+##
+## Equipar valida: espaço existe, item existe, item é daquele espaço, o
+## jogador tem o item (`inventory`) e o nível basta (`progression`). Sem
+## inventário/progressão configurados, as duas últimas regras são ignoradas.
+##
+## Para a gameplay:
+## - `get_equipped_weapon_id(slot)` / `get_weapon_ids()` → ids de
+##   `WeaponDefinition` para `WeaponController.equip_by_id()`;
+## - `get_stat_modifier(stat)` → multiplicador (ver `EquipmentStats`).
+
+signal equipped_changed(slot: StringName, item_id: StringName)
+
+enum Result { OK, UNKNOWN_SLOT, UNKNOWN_ITEM, WRONG_SLOT, NOT_OWNED, LEVEL_TOO_LOW }
+
+const RESULT_TEXTS := {
+	Result.OK: "equipado",
+	Result.UNKNOWN_SLOT: "espaço inexistente",
+	Result.UNKNOWN_ITEM: "item inexistente",
+	Result.WRONG_SLOT: "o item não é deste espaço",
+	Result.NOT_OWNED: "o item não está no inventário",
+	Result.LEVEL_TOO_LOW: "nível insuficiente",
+}
+
+var catalog: ItemCatalog
+var inventory: Inventory
+var progression: PlayerProgression
+
+## espaço -> id do item (todos os espaços presentes; `&""` = vazio)
+var _equipped: Dictionary = {}
+
+
+func _init(item_catalog: ItemCatalog = null, owner_inventory: Inventory = null,
+		owner_progression: PlayerProgression = null) -> void:
+	catalog = item_catalog if item_catalog != null else ItemCatalog.new()
+	inventory = owner_inventory
+	progression = owner_progression
+	for slot: StringName in LoadoutSlots.ALL:
+		_equipped[slot] = &""
+
+
+static func result_to_text(result: Result) -> String:
+	return str(RESULT_TEXTS.get(result, "?"))
+
+
+## Diz se `item_id` pode ir para `slot` agora (sem equipar).
+func check_equip(slot: StringName, item_id: StringName) -> Result:
+	if not LoadoutSlots.is_valid_slot(slot):
+		return Result.UNKNOWN_SLOT
+	var item := catalog.get_item(item_id)
+	if item == null:
+		return Result.UNKNOWN_ITEM
+	if item.slot != slot:
+		return Result.WRONG_SLOT
+	if inventory != null and not inventory.has_item(item_id):
+		return Result.NOT_OWNED
+	if progression != null and progression.get_level() < item.required_level:
+		return Result.LEVEL_TOO_LOW
+	return Result.OK
+
+
+## Equipa no espaço do próprio item.
+func equip(item_id: StringName) -> Result:
+	var item := catalog.get_item(item_id)
+	if item == null:
+		return Result.UNKNOWN_ITEM
+	return equip_in_slot(item.slot, item_id)
+
+
+func equip_in_slot(slot: StringName, item_id: StringName) -> Result:
+	var result := check_equip(slot, item_id)
+	if result != Result.OK:
+		return result
+	_set_slot(slot, item_id)
+	return Result.OK
+
+
+## Esvazia o espaço. Devolve `false` se já estava vazio ou não existe.
+func unequip(slot: StringName) -> bool:
+	if get_equipped(slot) == &"":
+		return false
+	_set_slot(slot, &"")
+	return true
+
+
+func clear() -> void:
+	for slot: StringName in LoadoutSlots.ALL:
+		_set_slot(slot, &"")
+
+
+## Coloca o id sem validar (carregar save e kit inicial). Ids de espaços
+## inexistentes são ignorados. Quem chama confere a coerência depois.
+func set_slot_unchecked(slot: StringName, item_id: StringName) -> void:
+	if LoadoutSlots.is_valid_slot(slot):
+		_set_slot(slot, item_id)
+
+
+func get_equipped(slot: StringName) -> StringName:
+	return _equipped.get(slot, &"")
+
+
+func get_equipped_item(slot: StringName) -> ItemDefinition:
+	return catalog.get_item(get_equipped(slot))
+
+
+## Cópia de espaço -> id.
+func get_equipped_items() -> Dictionary:
+	return _equipped.duplicate()
+
+
+func is_equipped(item_id: StringName) -> bool:
+	return item_id != &"" and _equipped.values().has(item_id)
+
+
+## Id da `WeaponDefinition` equipada no espaço de arma (`&""` se vazio).
+func get_equipped_weapon_id(slot: StringName) -> StringName:
+	if not LoadoutSlots.is_weapon_slot(slot):
+		return &""
+	var item := get_equipped_item(slot)
+	return item.weapon_id if item != null else &""
+
+
+## Ids das armas na ordem da troca: [cinética, energia, glaive] (`&""` = vazio).
+func get_weapon_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
+		result.append(get_equipped_weapon_id(slot))
+	return result
+
+
+## Pontos brutos do atributo somando o equipado (sem teto).
+func get_stat_points(stat: StringName) -> int:
+	var total := 0
+	for slot: StringName in LoadoutSlots.ALL:
+		var item := get_equipped_item(slot)
+		if item != null:
+			total += item.get_stat_points(stat)
+	return total
+
+
+## atributo -> pontos, para todos os atributos.
+func get_stat_totals() -> Dictionary:
+	var totals := {}
+	for stat: StringName in EquipmentStats.ALL:
+		totals[stat] = get_stat_points(stat)
+	return totals
+
+
+## Multiplicador do atributo (1,0 = neutro). Ver `EquipmentStats`.
+func get_stat_modifier(stat: StringName) -> float:
+	return EquipmentStats.modifier_for_points(stat, get_stat_points(stat))
+
+
+# --- Save ----------------------------------------------------------------------
+
+## { "espaço": "id", ... } só com os espaços ocupados.
+func to_save_data() -> Dictionary:
+	var data := {}
+	for slot: StringName in LoadoutSlots.ALL:
+		var item_id := get_equipped(slot)
+		if item_id != &"":
+			data[String(slot)] = String(item_id)
+	return data
+
+
+## Restaura de `to_save_data()` sem validar regras de jogo (ver
+## `PlayerDataService.reconcile`). Valores malformados viram espaço vazio.
+## Não emite sinais. Devolve quantos valores foram descartados.
+func load_save_data(data: Variant) -> int:
+	for slot: StringName in LoadoutSlots.ALL:
+		_equipped[slot] = &""
+	if not (data is Dictionary):
+		return 0 if data == null else 1
+	var discarded := 0
+	var source: Dictionary = data
+	for key: Variant in source.keys():
+		var slot := SaveValues.to_id(key)
+		var item_id := SaveValues.to_id(source[key])
+		if not LoadoutSlots.is_valid_slot(slot) or item_id == &"":
+			discarded += 1
+			continue
+		_equipped[slot] = item_id
+	return discarded
+
+
+func _set_slot(slot: StringName, item_id: StringName) -> void:
+	if _equipped.get(slot, &"") == item_id:
+		return
+	_equipped[slot] = item_id
+	equipped_changed.emit(slot, item_id)

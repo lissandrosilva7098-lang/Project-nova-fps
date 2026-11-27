@@ -28,6 +28,10 @@ const CATEGORY := &"enemy"
 @export_range(0.0, 20.0, 0.1) var patrol_wait_seconds: float = 2.0
 ## Nível de dificuldade, reservado para escalonamento futuro.
 @export_range(1, 10, 1) var difficulty_tier: int = 1
+## xp entregue ao jogador por derrota (ver `LootService`).
+@export_range(0, 10000, 1) var xp_reward: int = 10
+## Tabela de drop (`LootTable.id` em `resources/definitions/items/loot_tables/`).
+@export var loot_table_id: StringName = &"enemy_common"
 @export var body_color: Color = Color(0.35, 0.08, 0.16, 1.0)
 @export var eye_color: Color = Color(1.0, 0.25, 0.35, 1.0)
 
@@ -48,4 +52,8 @@ func validate() -> PackedStringArray:
 		problems.append("attack_range deve ser menor que detection_range")
 	if attack_damage < 0.0:
 		problems.append("dano de ataque negativo")
+	if xp_reward < 0:
+		problems.append("xp_reward negativo")
+	if loot_table_id != &"" and not is_valid_id(String(loot_table_id)):
+		problems.append("loot_table_id '%s' inválido" % loot_table_id)
 	return problems

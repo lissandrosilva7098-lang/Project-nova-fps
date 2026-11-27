@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://progression/data/loot_table.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rolls = 2
+drop_chance = 1.0
+rarity_weights = Dictionary[StringName, float]({
+&"rare": 40.0,
+&"legendary": 50.0,
+&"exotic": 10.0
+})
+level_margin = 4
+fallback_item_id = &"ion_shard"
+fallback_min_amount = 5
+fallback_max_amount = 10
+id = &"boss_common"
+display_name = "Chefes"
+description = "Dois sorteios garantidos, com peso maior para lendárias."

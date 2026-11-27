@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/rarity_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+tier = 3
+color = Color(0.66, 0.38, 0.92, 1)
+drop_weight = 3.5
+stat_total_min = 18
+stat_total_max = 28
+duplicate_salvage = 8
+id = &"legendary"
+display_name = "Lendária"
+description = "Peças raras, de histórico conhecido."

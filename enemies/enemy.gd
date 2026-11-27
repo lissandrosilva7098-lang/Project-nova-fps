@@ -359,6 +359,7 @@ func _on_died(_info: DamageInfo) -> void:
 	set_deferred("collision_mask", 0)
 	died.emit(self)
 	EventBus.enemy_killed.emit(enemy_id)
+	EventBus.enemy_defeated.emit(enemy_id, global_position, false)
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE * 0.05, DEATH_FADE_SECONDS)
 	tween.tween_callback(queue_free)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"exotic"
+slot = &"kinetic"
+weapon_id = &"nemesis_vortex"
+droppable = false
+id = &"nemesis_vortex"
+display_name = "Vórtice Nêmesis"
+description = "Fuzil de pulso exótico, semiautomático: cada toque dispara um pulso de energia do vórtice."
+tags = Array[StringName]([&"starter", &"weapon"])
