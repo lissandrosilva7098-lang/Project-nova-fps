@@ -46,9 +46,9 @@ Interrupção de 2026-11-26: TODOS os agentes pararam por limite de uso da API (
 | A3 protagonista v2 | Mal iniciada (acréscimos ao nova_bpy.py) | `agent-afe54a94db1de94d4` |
 Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar e commitar cada bloco antes do próximo, checkpoint neste arquivo a cada bloco.
 
-## Próxima tarefa exata (checkpoint 2026-11-27, sessão de retomada)
-Bloco 3 em andamento, máx. 2 agentes, cada um em worktree próprio (`.claude/worktrees/`, local até a integração):
-1. **L1** (mundo-mapas-missoes): ENTRAR → carregamento → lobby 3D direto; menu intermediário removido; Continuar automático, primeira inicialização cria o save, Novo Jogo com confirmação e Configurações dentro do menu do lobby; NPCs, barra Personagem/Arsenal/Inventário/Habilidades/Mapa/ATIVIDADES; testes e capturas.
-2. **A3b** (arte-3d-assets): protagonista v3 da ref. 4 (rosto humano, armadura orgânica, capa rasgada, animações menos rígidas) no mesmo caminho do GLB.
-Depois: integrar ambos, suíte completa limpa, painéis completos do hub (gameplay-combate, C1) e qualidade-otimizacao; pré-lançamento `nova-v0.3.2-lobby` (workflow_dispatch). Em seguida o bloco 4 (G1/G2) — `docs/FASE3_PLANO.md` §5.
-Se a sessão cair: os worktrees ficam em `.claude/worktrees/agent-*`; retome os agentes com SendMessage ou integre os commits que já existirem.
+## Próxima tarefa exata (checkpoint 2026-11-27 16:45 UTC)
+Os agentes L1 e A3b foram interrompidos pelo limite de uso (~12h UTC) e **retomados às 16:42 UTC** (SendMessage), cada um no seu worktree:
+1. **L1** (mundo-mapas-missoes, `.claude/worktrees/agent-a5f95ac74d6eea891`, branch `worktree-agent-a5f95ac74d6eea891`): commit `124455a` (ENTRAR → lobby 3D Bastião Órion, menu intermediário removido) + ajustes não commitados (peças do hub, HUD do lobby, NPCs, testes `test_fase3_lobby.gd`, capturas `lobby_*.jpg`). Falta: fechar ajustes, suíte completa, commits.
+2. **A3b** (arte-3d-assets, `.claude/worktrees/agent-ab89aff590bdd00ee`): protagonista v3 com rosto humano (`tools/blender/nova_human.py`, `nova_face.py`, materiais de pele/cabelo/capuz, GLB novo) ainda NÃO commitado. Falta: checkpoint WIP, iterar com capturas, corrigir o teste que esperava as texturas HD (agora fora do git) preservando a intenção, suíte completa.
+Depois: integrar por cherry-pick (L1 primeiro, depois A3b), reimportar, suíte completa numa cópia limpa, pré-lançamento `nova-v0.3.2-lobby` (workflow_dispatch). Em seguida: painéis completos do hub (C1, gameplay-combate) e bloco 4 (G1/G2) — `docs/FASE3_PLANO.md` §5. Máx. 2 agentes.
+Se a sessão cair: NÃO apague os worktrees; retome cada agente com SendMessage ou integre os commits existentes.

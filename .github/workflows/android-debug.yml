@@ -15,6 +15,7 @@ on:
     branches:
       - ccr-8c2eba1e-5sc3c5
       - claude/nova-fase-02-4-540dd9
+      - ccr-0ef3c016-6p3xap
     # Versão de teste publicada como pré-lançamento (Releases): o coordenador só cria a
     # tag depois que um bloco foi integrado e a suíte passou. Filtros de caminho não valem para tags.
     tags:
