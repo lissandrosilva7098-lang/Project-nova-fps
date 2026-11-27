@@ -1,0 +1,231 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1_mission"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_objective"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3_wave"]
+
+[sub_resource type="Resource" id="wave_patrol"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 3
+marker_group = &"patrol"
+aggro_range = 18.0
+note = "Patrulha do setor oeste: primeiro contato (3 Rastreadores)."
+
+[sub_resource type="Resource" id="wave_terminals_1"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+delay_seconds = 1.0
+marker_group = &"terminals"
+aggro_range = 40.0
+
+[sub_resource type="Resource" id="wave_terminals_2"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+delay_seconds = 12.0
+marker_group = &"terminals"
+aggro_range = 40.0
+
+[sub_resource type="Resource" id="wave_terminals_pressure"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+delay_seconds = 24.0
+repeat_interval_seconds = 16.0
+max_repeats = 4
+marker_group = &"terminals"
+aggro_range = 40.0
+note = "Pressão contínua enquanto os terminais não forem sobrecarregados."
+
+[sub_resource type="Resource" id="wave_terminals_stalker"]
+script = ExtResource("3_wave")
+enemy_id = &"stalker_blade"
+enabled = false
+count = 2
+delay_seconds = 18.0
+marker_group = &"terminals"
+aggro_range = 40.0
+note = "Onda B: ligar (enabled = true) quando a Lâmina Espreitadora existir."
+
+[sub_resource type="Resource" id="wave_terminals_gunner"]
+script = ExtResource("3_wave")
+enemy_id = &"sentinel_gunner"
+enabled = false
+count = 1
+delay_seconds = 30.0
+marker_group = &"terminals"
+aggro_range = 40.0
+note = "Onda B: ligar quando a Sentinela Artilheira existir."
+
+[sub_resource type="Resource" id="wave_defend_1"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 3
+marker_group = &"defense_flank"
+aggro_range = 45.0
+
+[sub_resource type="Resource" id="wave_defend_2"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 3
+delay_seconds = 14.0
+marker_group = &"gate"
+aggro_range = 45.0
+
+[sub_resource type="Resource" id="wave_defend_3"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 4
+delay_seconds = 28.0
+marker_group = &"defense_flank"
+speed_multiplier = 1.1
+aggro_range = 45.0
+
+[sub_resource type="Resource" id="wave_defend_4"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 5
+delay_seconds = 42.0
+health_multiplier = 1.25
+speed_multiplier = 1.15
+aggro_range = 45.0
+note = "Última onda da defesa: de todos os lados (grupo vazio)."
+
+[sub_resource type="Resource" id="wave_defend_stalker"]
+script = ExtResource("3_wave")
+enemy_id = &"stalker_blade"
+enabled = false
+count = 2
+delay_seconds = 20.0
+marker_group = &"defense_flank"
+aggro_range = 45.0
+note = "Onda B: ligar quando a Lâmina Espreitadora existir."
+
+[sub_resource type="Resource" id="wave_defend_gunner"]
+script = ExtResource("3_wave")
+enemy_id = &"sentinel_gunner"
+enabled = false
+count = 2
+delay_seconds = 35.0
+marker_group = &"gate"
+aggro_range = 45.0
+note = "Onda B: ligar quando a Sentinela Artilheira existir."
+
+[sub_resource type="Resource" id="wave_boss"]
+script = ExtResource("3_wave")
+enemy_id = &"warden_colossus"
+enabled = false
+count = 1
+delay_seconds = 1.5
+marker_group = &"boss"
+is_boss = true
+note = "Onda B: o Colosso Guardião. Ligar esta onda (e preencher scene_path se o chefe tiver cena própria) e DESLIGAR wave_boss_stand_in."
+
+[sub_resource type="Resource" id="wave_boss_stand_in"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 3
+delay_seconds = 1.5
+marker_group = &"boss"
+health_multiplier = 4.0
+damage_multiplier = 1.35
+speed_multiplier = 1.1
+aggro_range = 50.0
+eye_color = Color(1, 0.78, 0.2, 1)
+elite = true
+provisional = true
+note = "PROVISÓRIO (até a onda B): Guarda de Elite de 3 Rastreadores (vida x4, olhos dourados) no lugar do Colosso Guardião."
+
+[sub_resource type="Resource" id="wave_boss_support"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+delay_seconds = 10.0
+repeat_interval_seconds = 20.0
+max_repeats = 2
+marker_group = &"defense_flank"
+aggro_range = 45.0
+
+[sub_resource type="Resource" id="wave_boss_gunner"]
+script = ExtResource("3_wave")
+enemy_id = &"sentinel_gunner"
+enabled = false
+count = 2
+delay_seconds = 15.0
+marker_group = &"gate"
+aggro_range = 45.0
+note = "Onda B: apoio à distância do chefe."
+
+[sub_resource type="Resource" id="obj_infiltrate"]
+script = ExtResource("2_objective")
+type = 2
+text = "Infiltre-se: alcance o mirante oeste"
+target_id = &"overlook_west"
+beacon_ids = Array[StringName]([&"overlook_west"])
+checkpoint_id = &""
+
+[sub_resource type="Resource" id="obj_patrol"]
+script = ExtResource("2_objective")
+type = 0
+text = "Elimine a patrulha do setor oeste"
+target_id = &"crawler"
+count = 3
+waves = Array[ExtResource("3_wave")]([SubResource("wave_patrol")])
+beacon_ids = Array[StringName]([&"patrol_sector"])
+checkpoint_id = &"cp_overlook"
+
+[sub_resource type="Resource" id="obj_terminals"]
+script = ExtResource("2_objective")
+type = 3
+text = "Sobrecarregue os terminais de energia"
+target_ids = Array[StringName]([&"terminal_north", &"terminal_east"])
+count = 2
+waves = Array[ExtResource("3_wave")]([SubResource("wave_terminals_1"), SubResource("wave_terminals_2"), SubResource("wave_terminals_pressure"), SubResource("wave_terminals_stalker"), SubResource("wave_terminals_gunner")])
+beacon_ids = Array[StringName]([&"terminal_north", &"terminal_east"])
+checkpoint_id = &"cp_terminals"
+
+[sub_resource type="Resource" id="obj_defend"]
+script = ExtResource("2_objective")
+type = 4
+text = "Defenda o Núcleo de Zênite"
+alt_text = "Volte à zona do núcleo!"
+target_id = &"core_zone"
+duration_seconds = 60.0
+waves = Array[ExtResource("3_wave")]([SubResource("wave_defend_1"), SubResource("wave_defend_2"), SubResource("wave_defend_3"), SubResource("wave_defend_4"), SubResource("wave_defend_stalker"), SubResource("wave_defend_gunner")])
+beacon_ids = Array[StringName]([&"core"])
+checkpoint_id = &"cp_core"
+
+[sub_resource type="Resource" id="obj_boss"]
+script = ExtResource("2_objective")
+type = 1
+text = "Derrote o Colosso Guardião"
+alt_text = "Derrote a Guarda de Elite do Núcleo"
+target_id = &"warden_colossus"
+waves = Array[ExtResource("3_wave")]([SubResource("wave_boss"), SubResource("wave_boss_stand_in"), SubResource("wave_boss_support"), SubResource("wave_boss_gunner")])
+beacon_ids = Array[StringName]([&"boss_arena"])
+checkpoint_id = &"cp_core"
+
+[sub_resource type="Resource" id="obj_extract"]
+script = ExtResource("2_objective")
+type = 2
+text = "Extração: atravesse o portal norte"
+target_id = &"extraction"
+beacon_ids = Array[StringName]([&"extraction"])
+checkpoint_id = &"cp_core"
+
+[resource]
+script = ExtResource("1_mission")
+scene_id = &"assault_zenith_core"
+return_scene_id = &"main_menu"
+recommended_level = 1
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_infiltrate"), SubResource("obj_patrol"), SubResource("obj_terminals"), SubResource("obj_defend"), SubResource("obj_boss"), SubResource("obj_extract")])
+reward_xp = 1500
+reward_items = Array[StringName]([&"eclipse_glaive"])
+max_alive_enemies = 6
+objective_transition_seconds = 2.0
+id = &"assault_zenith_core"
+display_name = "Assalto: Núcleo de Zênite"
+description = "Infiltre-se na Arena Zênite, sobrecarregue os terminais, defenda o Núcleo e derrote o Colosso Guardião antes da extração."
+tags = Array[StringName]([&"assault", &"starter"])
