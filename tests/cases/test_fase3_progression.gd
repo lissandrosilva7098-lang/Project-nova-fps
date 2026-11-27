@@ -15,6 +15,24 @@ const STARWOLF_SET: Array[StringName] = [
 
 
 ## Instância própria do serviço, sem SaveManager e (por padrão) sem EventBus.
+## Com o autoload `PlayerData` registrado, o serviço global também escuta o EventBus.
+## Os testes que emitem sinais globais o desligam enquanto medem a instância do teste:
+## assim os números são só dela e o progresso/save reais não são alterados.
+func _set_global_listening(enabled: bool) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var global := tree.root.get_node_or_null(^"PlayerData") if tree != null else null
+	if global == null:
+		return
+	var pairs := [[EventBus.enemy_defeated, &"_on_enemy_defeated"], [EventBus.mission_completed, &"_on_mission_completed"]]
+	for pair: Array in pairs:
+		var sig: Signal = pair[0]
+		var callback := Callable(global, pair[1])
+		if enabled and not sig.is_connected(callback):
+			sig.connect(callback)
+		elif not enabled and sig.is_connected(callback):
+			sig.disconnect(callback)
+
+
 func _make_data(use_event_bus: bool = false) -> PlayerDataService:
 	var data := PlayerDataService.new()
 	data.register_save_sections = false
@@ -377,8 +395,10 @@ func test_enemy_defeat_grants_xp_and_loot_through_event_bus() -> void:
 	data.loot_granted.connect(func(grants: Array[Dictionary], _position: Vector3) -> void:
 		granted[0] += grants.size())
 	check(acquired.is_empty(), "kit inicial não gera aviso de item recebido")
+	_set_global_listening(false)
 	for _kill in 40:
 		EventBus.enemy_defeated.emit(&"crawler", Vector3(1.0, 0.0, 2.0), false)
+	_set_global_listening(true)
 	EventBus.item_acquired.disconnect(on_item)
 	EventBus.xp_gained.disconnect(on_xp)
 	check_eq(data.progression.get_total_xp(), 400, "40 Rastreadores = 400 xp")
@@ -421,7 +441,9 @@ func test_mission_rewards_apply_xp_and_items() -> void:
 	var levels: Array[int] = []
 	var on_level := func(new_level: int) -> void: levels.append(new_level)
 	EventBus.level_up.connect(on_level)
+	_set_global_listening(false)
 	EventBus.mission_completed.emit(&"assault_zenith_core", {"xp": 700.0, "items": [&"eclipse_glaive", "no_such_item", 42]})
+	_set_global_listening(true)
 	EventBus.level_up.disconnect(on_level)
 	check_eq(data.progression.get_total_xp(), 700, "xp da missão aplicada")
 	check_eq(data.get_level(), 4, "700 xp = nível 4")
