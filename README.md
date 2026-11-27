@@ -7,7 +7,7 @@ Looter-shooter offline com progressão de RPG para Android, feito em **Godot 4.7
 ## Como abrir
 1. Instale o Godot **4.7** (a mesma versão em editor e templates de exportação).
 2. Importe a pasta (`project.godot`) e rode. A cena inicial é `core/boot/boot.tscn`.
-3. Fluxo esperado: boot → menu principal → Novo jogo → Arena Zênite (andar, correr, pular, atirar, alternar 1ª/3ª pessoa, pausar, voltar ao menu).
+3. Fluxo esperado: boot → tela de entrada → ENTRAR → lobby 3D Bastião Órion (andar, falar com os NPCs, menu e painéis) → ATIVIDADES → Assalto ou Arena Zênite (andar, correr, pular, atirar, alternar 1ª/3ª pessoa, pausar, voltar ao Bastião).
 
 Em desktop (e no modo desktop do celular): WASD, Espaço, Shift (correr), mouse (olhar; esquerdo atira, direito mira), R (recarregar), E (interagir), V (câmera), Esc/P (pausa), F1 (opções). Com controle: analógicos, RT atira, LT mira, A pula, X recarrega, Y interage, L3 corre, R3 câmera, Start pausa. Mapeamento completo em `docs/ENTRADA.md`. Controles de toque aparecem automaticamente em aparelhos touch (ou em Configurações > Controles).
 
