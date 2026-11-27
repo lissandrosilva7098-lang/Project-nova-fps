@@ -17,7 +17,7 @@ const PARTS: Array[StringName] = [&"Helmet", &"Torso", &"Pauldron_L", &"Pauldron
 const ANIMATIONS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"jump", &"air", &"fall", &"aim", &"shoot", &"reload"]
 const LOOPS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"air", &"fall", &"aim"]
 const ONE_SHOTS: Array[StringName] = [&"jump", &"shoot", &"reload"]
-const MAX_TRIANGLES := 14000
+const MAX_TRIANGLES := 16000  # v3.1 (A3c): armadura segmentada; teto acordado (docs/PIPELINE_3D.md)
 const MAX_TEXTURE_SIZE := 1024
 const CAPE_COLUMNS: Array[String] = ["L", "C", "R"]
 

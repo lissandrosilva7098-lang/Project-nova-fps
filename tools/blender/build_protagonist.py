@@ -87,8 +87,8 @@ SOLE_HEIGHT = 0.035
 # costas reais do corpo em fit_cape_rows() (a capa fica atrás das placas e do capuz).
 CAPE_ROWS = [  # v3.1: até perto do chão (ref. 4)
     (1.45, -0.20), (1.12, -0.255), (0.79, -0.28), (0.46, -0.30), (0.13, -0.315)]
-CAPE_HALF_WIDTH = (0.24, 0.54)  # meia largura no topo e na barra
-CAPE_WRAP = 0.17                 # as laterais avançam (a capa abraça o corpo)
+CAPE_HALF_WIDTH = (0.24, 0.41)  # meia largura no topo e na barra
+CAPE_WRAP = 0.13                 # as laterais avançam (a capa abraça o corpo)
 # Pose de descanso (direções no mundo) para onde os braços/pernas da pose A do
 # MakeHuman são levados antes de virar o descanso do esqueleto.
 REST_DIRECTIONS = {
@@ -1210,8 +1210,9 @@ def build_hood():
     cy = neck_a.y - 0.004
     # perfil: (escala do raio, z na frente, z atrás) — sobe por fora, dobra na borda e desce por dentro
     # v3.1: rolo grosso em volta do pescoço (até a mandíbula), sem descer sobre o peito
-    profile = [(0.80, 1.462, 1.44), (0.78, 1.485, 1.475), (0.72, 1.515, 1.525), (0.66, 1.545, 1.575),
-               (0.63, 1.568, 1.615), (0.62, 1.583, 1.64), (0.56, 1.588, 1.645), (0.50, 1.572, 1.62),
+    # (rolo: nasce sob as placas, estufa para fora no meio e dobra para dentro no alto)
+    profile = [(0.58, 1.452, 1.44), (0.73, 1.474, 1.468), (0.80, 1.503, 1.508), (0.79, 1.533, 1.548),
+               (0.71, 1.558, 1.598), (0.64, 1.577, 1.633), (0.56, 1.585, 1.645), (0.50, 1.570, 1.62),
                (0.46, 1.535, 1.57)]
     base_rx, base_ry = 0.24, 0.195   # v3.1: cachecol mais grosso (volume)
     n = 18

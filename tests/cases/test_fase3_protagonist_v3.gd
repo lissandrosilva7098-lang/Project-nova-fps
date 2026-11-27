@@ -24,7 +24,7 @@ const BONES: Array[String] = ["hips", "spine", "chest", "neck", "head",
 	"cape.L.1", "cape.L.2", "cape.L.3", "cape.L.4", "cape.C.1", "cape.C.2", "cape.C.3", "cape.C.4",
 	"cape.R.1", "cape.R.2", "cape.R.3", "cape.R.4"]
 const ANIMATIONS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"jump", &"air", &"fall", &"aim", &"shoot", &"reload", &"idle_lobby"]
-const MAX_TRIANGLES := 14000
+const MAX_TRIANGLES := 16000  # v3.1 (A3c): armadura segmentada; teto acordado (docs/PIPELINE_3D.md)
 const MAX_FP_TRIANGLES := 6000
 ## Quadrado da íris no atlas da pele (build_protagonist.py: EYE_UV, já no UV do Godot).
 const EYE_UV_MIN := Vector2(0.875, 0.0)
