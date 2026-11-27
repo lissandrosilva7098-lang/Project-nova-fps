@@ -68,6 +68,19 @@ func _draw() -> void:
 	draw_arc(_to_view(PLAZA_CENTER), 13.0 * scale_factor, 0.0, TAU, 48, Color(LobbyStyle.ICE, 0.25), 1.0)
 	draw_circle(_to_view(Vector2(0, -27)), 4.0 * scale_factor, Color(LobbyStyle.ICE, 0.35))
 	var font := LobbyStyle.FONT_MEDIUM
+	# Rótulos sem sobreposição (L2): cada um tenta à direita, à esquerda, acima e abaixo
+	# do losango e fica na primeira posição livre (o "Você" e o "N" também contam).
+	var taken: Array[Rect2] = []
+	var north := Vector2(size.x - 34, 22)
+	taken.append(Rect2(north - Vector2(14, 16), Vector2(34, 34)))
+	var player_view := _to_view(_player_position) if _player_position != Vector2.INF else Vector2.INF
+	if player_view != Vector2.INF:
+		taken.append(Rect2(player_view - Vector2(14, 14), Vector2(28, 28)))
+		taken.append(Rect2(player_view + Vector2(10, -22), font.get_string_size("Você", HORIZONTAL_ALIGNMENT_LEFT, -1, 15) + Vector2(4, 4)))
+	for marker: Dictionary in _markers:
+		var p: Vector2 = marker["position"]
+		var v := _to_view(Vector2(clampf(p.x, WORLD_RECT.position.x + 1, WORLD_RECT.end.x - 1), clampf(p.y, WORLD_RECT.position.y + 1, WORLD_RECT.end.y - 1)))
+		taken.append(Rect2(v - Vector2(9, 9), Vector2(18, 18)))
 	for marker: Dictionary in _markers:
 		var p: Vector2 = marker["position"]
 		var clamped := Vector2(clampf(p.x, WORLD_RECT.position.x + 1, WORLD_RECT.end.x - 1), clampf(p.y, WORLD_RECT.position.y + 1, WORLD_RECT.end.y - 1))
@@ -75,12 +88,39 @@ func _draw() -> void:
 		var c: Color = marker["color"]
 		var diamond := PackedVector2Array([v + Vector2(0, -8), v + Vector2(8, 0), v + Vector2(0, 8), v + Vector2(-8, 0)])
 		draw_colored_polygon(diamond, c if marker["interactive"] else Color(c, 0.6))
-		draw_string(font, v + Vector2(12, 6), str(marker["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, LobbyStyle.TEXT)
-	if _player_position != Vector2.INF:
-		var v := _to_view(_player_position)
+		var text := str(marker["label"])
+		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+		var spot := _free_label_spot(v, text_size, taken)
+		taken.append(Rect2(spot - Vector2(0, text_size.y * 0.75), text_size))
+		draw_string_outline(font, spot, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.7))
+		draw_string(font, spot, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, LobbyStyle.TEXT)
+	if player_view != Vector2.INF:
+		var v := player_view
 		var forward := Vector2(-sin(_player_heading), -cos(_player_heading))
 		var side := Vector2(-forward.y, forward.x)
 		draw_colored_polygon(PackedVector2Array([v + forward * 13, v - forward * 8 + side * 8, v - forward * 4, v - forward * 8 - side * 8]),
 			LobbyStyle.GOLD)
 		draw_string(font, v + Vector2(12, -8), "Você", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, LobbyStyle.GOLD)
-	draw_string(font, Vector2(size.x * 0.5 - 6, 18), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, LobbyStyle.MUTED)
+	# Rosa dos ventos no canto (fora do caminho dos marcadores do norte).
+	draw_colored_polygon(PackedVector2Array([north + Vector2(0, -12), north + Vector2(6, 2), north + Vector2(-6, 2)]), LobbyStyle.MUTED)
+	draw_string(font, north + Vector2(-5, 18), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, LobbyStyle.MUTED)
+
+
+## Primeira posição livre para o texto (linha de base) em volta do losango em `v`.
+func _free_label_spot(v: Vector2, text_size: Vector2, taken: Array[Rect2]) -> Vector2:
+	var ascent := text_size.y * 0.75
+	var candidates := [v + Vector2(12, 6), v + Vector2(-12 - text_size.x, 6), v + Vector2(-text_size.x * 0.5, -14),
+		v + Vector2(-text_size.x * 0.5, 14 + ascent), v + Vector2(12, 24), v + Vector2(12, -12)]
+	for candidate: Vector2 in candidates:
+		var rect := Rect2(candidate - Vector2(0, ascent), text_size)
+		if rect.position.x < 0 or rect.end.x > size.x or rect.position.y < 0 or rect.end.y > size.y:
+			continue
+		var free := true
+		for other: Rect2 in taken:
+			# O próprio losango do marcador não conta (fica ao lado do texto).
+			if other.intersects(rect) and not other.has_point(v):
+				free = false
+				break
+		if free:
+			return candidate
+	return candidates[0]

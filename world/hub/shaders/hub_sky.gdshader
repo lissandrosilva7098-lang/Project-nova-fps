@@ -1,27 +1,41 @@
 shader_type sky;
-// Céu noturno do Bastião Órion: nebulosa (textura equirretangular gerada por
-// tools/generate_hub_textures.py), estrelas nítidas por hash e o planeta grande
-// iluminado de lado, com atmosfera. Sem TIME: o mapa de radiância é calculado uma
-// vez só (barato no celular).
+// Céu noturno do Bastião Órion (sem TIME: o mapa de radiância é calculado uma vez).
+// Camadas, de trás para a frente:
+//  - gradiente + nebulosa (textura equirretangular gerada por tools/generate_hub_textures.py);
+//  - estrelas nítidas por hash em duas grades (brilhantes e finas), mais densas na faixa
+//    da galáxia;
+//  - planeta Velaris: a face visível vem de planet_disc.png (1024 px no disco inteiro),
+//    iluminado de lado com terminador quente, brilho do oceano, luzes de cidades no lado
+//    noturno e atmosfera em halo (rim) dentro e fora do disco;
+//  - uma lua pequena;
+//  - duas camadas de cidade distante no horizonte (perfil em city_profile.png, janelas
+//    procedurais) envoltas na névoa: profundidade sem nenhuma geometria.
 
 uniform sampler2D nebula : source_color, filter_linear, repeat_enable;
-uniform sampler2D planet_albedo : source_color, filter_linear_mipmap, repeat_enable;
-uniform vec3 zenith_color : source_color = vec3(0.01, 0.014, 0.045);
-uniform vec3 horizon_color : source_color = vec3(0.09, 0.12, 0.3);
-uniform float nebula_energy = 1.4;
+uniform sampler2D planet_disc : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D city_profile : filter_linear, repeat_enable;
+uniform vec3 zenith_color : source_color = vec3(0.008, 0.012, 0.04);
+uniform vec3 horizon_color : source_color = vec3(0.12, 0.13, 0.32);
+uniform float nebula_energy = 1.5;
 /// Fração das células da grade de direções que têm estrela.
 uniform float star_density = 0.035;
-uniform float star_energy = 2.2;
+uniform float star_energy = 2.4;
 /// Direção (do observador) do centro do planeta.
-uniform vec3 planet_direction = vec3(-0.42, 0.42, -0.8);
+uniform vec3 planet_direction = vec3(-0.22, 0.42, -0.88);
 /// Meio-ângulo do disco do planeta, em graus.
-uniform float planet_radius_degrees = 21.0;
+uniform float planet_radius_degrees = 25.0;
 /// De onde vem a luz do "sol" que ilumina o planeta.
-uniform vec3 planet_light_direction = vec3(0.85, 0.35, 0.25);
-uniform vec3 atmosphere_color : source_color = vec3(0.35, 0.6, 1.0);
-uniform float planet_energy = 1.25;
-/// Giro da textura do planeta (graus de longitude).
-uniform float planet_spin_degrees = 40.0;
+uniform vec3 planet_light_direction = vec3(0.8, 0.35, 0.5);
+uniform vec3 atmosphere_color : source_color = vec3(0.36, 0.62, 1.0);
+uniform float planet_energy = 0.8;
+/// Lua pequena (direção e meio-ângulo em graus).
+uniform vec3 moon_direction = vec3(0.62, 0.5, -0.6);
+uniform float moon_radius_degrees = 2.6;
+/// Cidade distante no horizonte: alturas máximas (graus) das camadas longe e média.
+uniform vec2 city_heights_degrees = vec2(7.0, 10.0);
+uniform vec3 city_haze_color : source_color = vec3(0.16, 0.18, 0.4);
+uniform vec3 window_warm : source_color = vec3(1.0, 0.68, 0.34);
+uniform vec3 window_cold : source_color = vec3(0.5, 0.75, 1.0);
 
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -29,56 +43,131 @@ float hash3(vec3 p) {
 	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
 
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
 vec2 equirect(vec3 d) {
 	return vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.1415927);
+}
+
+vec3 stars(vec3 d, float grid, float density, float energy) {
+	vec3 cell = floor(d * grid);
+	float h = hash3(cell);
+	if (h >= density) {
+		return vec3(0.0);
+	}
+	vec3 jitter = vec3(hash3(cell + 1.7), hash3(cell + 3.1), hash3(cell + 5.3)) - 0.5;
+	vec3 center = (cell + 0.5 + jitter * 0.6) / grid;
+	float dist = length(d - normalize(center)) * grid;
+	float t = hash3(cell + 9.0);
+	vec3 tone = mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.86, 0.7), step(0.8, t));
+	return tone * energy * smoothstep(0.55, 0.0, dist) * (0.2 + t * t * 1.2);
+}
+
+// Camada de cidade: devolve (cor, cobertura). `layer` 0 = longe (R), 1 = média (G).
+vec4 city_layer(vec3 d, float u, float elevation_deg, float layer, float max_deg, float haze) {
+	vec4 profile = texture(city_profile, vec2(u * (layer > 0.5 ? 3.0 : 2.0) + layer * 0.37, 0.5));
+	float top = (layer > 0.5 ? profile.g : profile.r) * max_deg - 1.5;
+	float inside = smoothstep(top + 0.04, top - 0.04, elevation_deg);
+	if (inside <= 0.0) {
+		return vec4(0.0);
+	}
+	// Janelas: grade em (azimute, elevação), umas acesas, quentes ou frias.
+	vec2 cells = vec2(u * (layer > 0.5 ? 2600.0 : 4200.0), elevation_deg * (layer > 0.5 ? 5.0 : 7.0));
+	vec2 id = floor(cells);
+	vec2 f = fract(cells);
+	float lit = step(layer > 0.5 ? 0.8 : 0.84, hash2(id + layer * 13.0)) * step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
+	vec3 tone = mix(window_cold, window_warm, step(0.45, hash2(id * 1.37 + 5.0)));
+	// Base da cidade mais clara (luz refletida da névoa sobre as ruas).
+	float street = smoothstep(2.0, -1.5, elevation_deg);
+	vec3 body = mix(vec3(0.015, 0.02, 0.045), city_haze_color, haze + street * 0.35);
+	vec3 col = body + tone * lit * (1.0 - haze) * 1.6;
+	// Faixa luminosa no topo de alguns prédios.
+	col += tone * smoothstep(0.12, 0.0, abs(elevation_deg - top + 0.15)) * step(0.7, hash2(vec2(floor(u * 300.0), layer))) * 0.8;
+	return vec4(col, inside);
 }
 
 void sky() {
 	vec3 d = normalize(EYEDIR);
 	float up = clamp(d.y, -1.0, 1.0);
-	vec3 col = mix(horizon_color, zenith_color, smoothstep(-0.05, 0.6, up));
-	col += texture(nebula, equirect(d)).rgb * nebula_energy;
-	// Estrelas: uma por célula de uma grade densa de direções, brilho variado.
-	vec3 cell = floor(d * 380.0);
-	float h = hash3(cell);
-	if (h < star_density && up > -0.05) {
-		vec3 jitter = vec3(hash3(cell + 1.7), hash3(cell + 3.1), hash3(cell + 5.3)) - 0.5;
-		vec3 center = (cell + 0.5 + jitter * 0.6) / 380.0;
-		float dist = length(d - normalize(center)) * 380.0;
-		float twinkle = hash3(cell + 9.0);
-		col += vec3(0.8 + twinkle * 0.2, 0.85, 1.0) * star_energy * smoothstep(0.55, 0.0, dist) * (0.25 + twinkle * twinkle);
+	float elevation_deg = degrees(asin(up));
+	vec3 col = mix(horizon_color, zenith_color, smoothstep(-0.05, 0.55, up));
+	vec3 neb = texture(nebula, equirect(d)).rgb;
+	col += neb * nebula_energy;
+	// Estrelas: mais densas onde a nebulosa (faixa da galáxia) é mais clara.
+	float band = clamp(dot(neb, vec3(0.333)) * 6.0, 0.0, 1.0);
+	if (up > -0.05) {
+		col += stars(d, 380.0, star_density * (0.7 + band), star_energy);
+		col += stars(d, 900.0, 0.05 * (0.4 + band * 1.6), star_energy * 0.45);
 	}
+	vec3 light = normalize(planet_light_direction);
 	// Planeta.
 	vec3 pc = normalize(planet_direction);
 	float r = radians(planet_radius_degrees);
 	float ang = acos(clamp(dot(d, pc), -1.0, 1.0));
-	vec3 light = normalize(planet_light_direction);
-	if (ang < r * 1.12) {
+	if (ang < r * 1.25) {
 		vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), pc));
 		vec3 ty = cross(pc, tx);
 		vec2 q = vec2(dot(d, tx), dot(d, ty)) / sin(r);
 		float q2 = dot(q, q);
+		float halo_side = 0.25 + 0.75 * smoothstep(-0.5, 0.7, dot(normalize(d - pc), light));
 		if (q2 < 1.0) {
-			// Normal da esfera vista de longe (aproximação ortográfica do disco).
-			vec3 n = normalize(tx * q.x + ty * q.y - pc * sqrt(1.0 - q2));
-			vec3 local_n = vec3(dot(n, tx), dot(n, ty), dot(n, -pc));
-			float lon = atan(local_n.x, local_n.z) + radians(planet_spin_degrees);
-			float lat = asin(clamp(local_n.y, -1.0, 1.0));
-			vec3 albedo = texture(planet_albedo, vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927)).rgb;
+			float mu = sqrt(1.0 - q2);
+			vec3 n = normalize(tx * q.x + ty * q.y - pc * mu);
+			vec4 tex = texture(planet_disc, vec2(q.x, -q.y) * 0.5 + 0.5);
 			float lambert = dot(n, light);
-			float day = smoothstep(-0.12, 0.35, lambert);
-			float rim = pow(1.0 - sqrt(1.0 - q2), 3.0);
-			vec3 lit = albedo * (0.025 + day * 1.1) * planet_energy;
-			lit += atmosphere_color * rim * (0.25 + day * 0.9);
-			// Borda suave do disco (sem serrilhado).
-			float edge = smoothstep(1.0, 0.985, q2);
+			float day = smoothstep(-0.1, 0.45, lambert);
+			// Um pouco dessaturado (a atmosfera espalha a cor).
+			vec3 albedo = mix(vec3(dot(tex.rgb, vec3(0.3, 0.5, 0.2))), tex.rgb, 0.7);
+			vec3 lit = albedo * (0.012 + day * 1.05) * planet_energy;
+			// Brilho do sol no oceano.
+			vec3 refl = reflect(-light, n);
+			lit += vec3(1.0, 0.92, 0.8) * pow(max(dot(refl, -d), 0.0), 28.0) * (1.0 - tex.a) * day * 0.55;
+			// Terminador quente e luzes das cidades no lado noturno.
+			lit += vec3(1.0, 0.42, 0.22) * exp(-pow(lambert * 7.0, 2.0)) * 0.04;
+			float night = 1.0 - smoothstep(-0.25, 0.02, lambert);
+			float city = step(0.985, hash2(floor(q * 700.0))) * tex.a;
+			lit += vec3(1.0, 0.7, 0.4) * city * night * 0.5;
+			// Atmosfera: espalhamento na borda (rim), forte no lado iluminado.
+			float limb = pow(1.0 - mu, 2.2);
+			lit = mix(lit, atmosphere_color * (0.25 + day * 1.4), limb * (0.35 + 0.5 * day));
+			lit += atmosphere_color * pow(1.0 - mu, 6.0) * 1.2 * halo_side;
+			float edge = smoothstep(1.0, 0.992, q2);
 			col = mix(col, lit, edge);
-		} else {
-			// Halo da atmosfera fora do disco.
-			float halo = smoothstep(r * 1.12, r, ang);
-			float side = 0.3 + 0.7 * smoothstep(-0.4, 0.6, dot(normalize(d - pc), light));
-			col += atmosphere_color * halo * halo * 0.55 * side;
 		}
+		// Halo da atmosfera fora (e um pouco dentro) do disco.
+		float outside = max(ang - r, 0.0) / r;
+		float halo = exp(-outside * 38.0) * 0.9 + exp(-outside * 9.0) * 0.18;
+		col += atmosphere_color * halo * halo_side * step(1.0, q2 + 0.0);
+	}
+	// Lua pequena.
+	vec3 mc = normalize(moon_direction);
+	float mr = radians(moon_radius_degrees);
+	float mang = acos(clamp(dot(d, mc), -1.0, 1.0));
+	if (mang < mr * 2.5) {
+		vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), mc));
+		vec3 ty = cross(mc, tx);
+		vec2 q = vec2(dot(d, tx), dot(d, ty)) / sin(mr);
+		float q2 = dot(q, q);
+		if (q2 < 1.0) {
+			vec3 n = normalize(tx * q.x + ty * q.y - mc * sqrt(1.0 - q2));
+			float spots = texture(planet_disc, q * 0.22 + vec2(0.3, 0.62)).r;
+			vec3 albedo = vec3(0.55, 0.53, 0.56) * (0.7 + spots * 0.5);
+			col = mix(col, albedo * (0.015 + smoothstep(-0.05, 0.4, dot(n, light)) * 0.9), smoothstep(1.0, 0.97, q2));
+		} else {
+			col += vec3(0.4, 0.5, 0.8) * exp(-(mang - mr) / mr * 3.0) * 0.08;
+		}
+	}
+	// Cidade distante no horizonte (duas camadas na névoa).
+	if (elevation_deg < city_heights_degrees.y + 1.0 && elevation_deg > -12.0) {
+		float u = equirect(d).x;
+		vec4 far_city = city_layer(d, u, elevation_deg, 0.0, city_heights_degrees.x, 0.62);
+		col = mix(col, far_city.rgb, far_city.a);
+		vec4 mid_city = city_layer(d, u, elevation_deg, 1.0, city_heights_degrees.y, 0.38);
+		col = mix(col, mid_city.rgb, mid_city.a);
+		// Névoa baixa sobre o horizonte.
+		col += city_haze_color * exp(-abs(elevation_deg - 0.5) * 0.45) * 0.35;
 	}
 	COLOR = col;
 }

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/light_beam.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "hub_beam_halo"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color = Color(0.4, 0.6, 1, 1)
+shader_parameter/energy = 0.45
+shader_parameter/fade_power = 1.2

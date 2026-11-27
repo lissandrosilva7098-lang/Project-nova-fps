@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/screen.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "hub_screen_gold"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color = Color(1, 0.66, 0.3, 1)
+shader_parameter/energy = 1.0

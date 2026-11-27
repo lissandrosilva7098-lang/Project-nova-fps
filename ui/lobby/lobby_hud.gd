@@ -261,6 +261,12 @@ func _build() -> void:
 	_build_profile()
 	_build_top_right()
 	_build_bottom()
+	for blocker_name: String in ["TopLeft", "TopRight", "BottomBar"]:
+		var blocker := _hud.get_node_or_null(blocker_name) as Control
+		if blocker != null:
+			_markers.blockers.append(blocker)
+	if _activities_button != null:
+		_markers.blockers.append(_activities_button)
 	_build_prompt()
 	_build_toast()
 	_build_caption()

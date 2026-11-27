@@ -44,7 +44,9 @@ TERRACE_FRONT_Z = -16.0
 TERRACE_BACK_Z = -46.0
 STAIRS_BOTTOM_Z = -11.2
 TOWER_Z = -92.0
-TOWER_SCALE = 1.45
+TOWER_SCALE = 1.0
+# Altura do modelo do Farol (tools/blender/build_hub.py, tower(height=104)).
+TOWER_HEIGHT = 104.0
 HOLO_POS = (0.0, TERRACE_Y, -27.0)
 HOLO_SCALE = 1.3
 HOLO_SPHERE_LOCAL_Y = 7.6
@@ -178,8 +180,13 @@ MATERIALS = {
                                                 emission=(0.4, 0.66, 1.0), emission_energy=1.1),
     "hub_glow_red": lambda: standard_material("hub_glow_red", (0.2, 0.03, 0.04), roughness=0.3,
                                               emission=(1.0, 0.18, 0.16), emission_energy=3.0),
-    "hub_foliage_red": lambda: shader_material("hub_foliage_red", "foliage", {}, {"noise_texture": f"{HUB_TEX}/puddle_mask.png"}),
+    # Folhagem em cartões com alfa (árvores e floreiras) e sólida (pinheiros em cones).
+    "hub_foliage_red": lambda: shader_material("hub_foliage_red", "foliage", {}, {
+        "leaf_texture": f"{HUB_TEX}/foliage_cards.png", "noise_texture": f"{HUB_TEX}/puddle_mask.png"}),
     "hub_foliage_green": lambda: shader_material("hub_foliage_green", "foliage", {
+        "color_a": (0.06, 0.2, 0.12), "color_b": (0.2, 0.42, 0.24), "inner_color": (0.01, 0.05, 0.03), "glow": 0.04}, {
+        "leaf_texture": f"{HUB_TEX}/foliage_cards.png", "noise_texture": f"{HUB_TEX}/puddle_mask.png"}),
+    "hub_foliage_conifer": lambda: shader_material("hub_foliage_conifer", "foliage_solid", {
         "color_a": (0.05, 0.16, 0.11), "color_b": (0.16, 0.36, 0.22), "inner_color": (0.01, 0.04, 0.03), "glow": 0.05},
         {"noise_texture": f"{HUB_TEX}/puddle_mask.png"}),
     "hub_bark": lambda: standard_material("hub_bark", (0.16, 0.11, 0.09), roughness=0.95),
@@ -187,23 +194,33 @@ MATERIALS = {
                                            transparent=True, cull_disabled=True),
     "hub_ship_hull": lambda: standard_material("hub_ship_hull", (0.78, 0.8, 0.86), textures="tile_painted_gun_metal",
                                                uv_scale=0.6, metallic=0.9, roughness=0.6),
-    "hub_facade_windows": lambda: shader_material("hub_facade_windows", "city_windows", {
-        "body_color": (0.2, 0.22, 0.28), "metallic_amount": 0.25, "window_energy": 1.25, "lit_ratio": 0.32,
-        "cell_meters": (1.05, 1.5), "frame_x": (0.28, 0.72), "frame_y": (0.34, 0.68),
-        "warm_color": (1.0, 0.7, 0.36), "cold_color": (0.5, 0.74, 1.0)}),
-    "hub_city": lambda: shader_material("hub_city", "city_windows", {"window_energy": 2.0, "lit_ratio": 0.38,
-                                                                      "cell_meters": (1.8, 2.6)}),
+    # Vidro das fachadas (salas acesas por painel, alinhadas aos andares da malha) e as
+    # vitrines quentes das arcadas do térreo.
+    "hub_facade_glass": lambda: shader_material("hub_facade_glass", "glass_windows", {
+        "cell_meters": (1.5, 4.0), "lit_ratio": 0.4, "warm_ratio": 0.62, "window_energy": 1.35}),
+    "hub_shopfront": lambda: shader_material("hub_shopfront", "glass_windows", {
+        "cell_meters": (1.25, 6.0), "lit_ratio": 0.85, "warm_ratio": 0.85, "window_energy": 2.2,
+        "glass_color": (0.08, 0.05, 0.03), "frame_color": (0.12, 0.09, 0.06), "frame_width": 0.04}),
+    # Cidade ao fundo: janelas em FITAS (faixas por andar quebradas em trechos), não em
+    # quadradinhos; corpo escuro com costuras de painel.
+    "hub_city": lambda: shader_material("hub_city", "city_windows", {
+        "window_energy": 1.8, "lit_ratio": 0.34, "cell_meters": (2.4, 3.4), "frame_x": (0.03, 0.97), "frame_y": (0.38, 0.66)}),
     "hub_city_dense": lambda: shader_material("hub_city_dense", "city_windows", {
-        "window_energy": 2.4, "lit_ratio": 0.55, "cell_meters": (1.4, 2.2)}),
+        "window_energy": 2.1, "lit_ratio": 0.48, "cell_meters": (1.6, 3.0), "frame_x": (0.04, 0.96), "frame_y": (0.36, 0.64)}),
     "hub_hologram": lambda: shader_material("hub_hologram", "hologram", {
         "color": (0.38, 0.68, 1.0), "energy": 1.5, "grid_lines": 12.0}),
     "hub_holo_ring": lambda: shader_material("hub_holo_ring", "hologram", {
         "color": (0.45, 0.75, 1.0), "energy": 1.9, "sphere_mode": 0.0, "grid_lines": 40.0, "base_alpha": 0.35}),
     "hub_holo_npc": lambda: shader_material("hub_holo_npc", "hologram", {
         "color": (0.45, 0.85, 1.0), "energy": 1.45, "grid_lines": 30.0, "base_alpha": 0.24, "rim_power": 1.5}),
-    "hub_beam": lambda: shader_material("hub_beam", "light_beam", {"color": (0.55, 0.75, 1.0), "energy": 1.6}),
-    "hub_beam_core": lambda: shader_material("hub_beam_core", "light_beam", {"color": (0.85, 0.92, 1.0), "energy": 3.0,
-                                                                              "fade_power": 2.4}),
+    "hub_beam_halo": lambda: shader_material("hub_beam_halo", "light_beam", {"color": (0.4, 0.6, 1.0), "energy": 0.45,
+                                                                              "fade_power": 1.2}),
+    "hub_beam": lambda: shader_material("hub_beam", "light_beam", {"color": (0.55, 0.75, 1.0), "energy": 2.2}),
+    "hub_beam_core": lambda: shader_material("hub_beam_core", "light_beam", {"color": (0.9, 0.95, 1.0), "energy": 5.0,
+                                                                              "fade_power": 2.0}),
+    "hub_engine_trail": lambda: shader_material("hub_engine_trail", "light_beam", {"color": (0.5, 0.75, 1.0), "energy": 1.4,
+                                                                                    "fade_power": 1.5}),
+    "hub_flare": lambda: shader_material("hub_flare", "flare", {"color": (0.6, 0.8, 1.0), "energy": 2.4}),
     "hub_glint_gold": lambda: shader_material("hub_glint_gold", "floor_glint", {
         "color": (1.0, 0.62, 0.25), "energy": 0.55, "length_meters": 7.0, "width_meters": 0.9}),
     "hub_glint_ice": lambda: shader_material("hub_glint_ice", "floor_glint", {
@@ -214,6 +231,9 @@ MATERIALS = {
                                             {"banner_texture": f"{HUB_TEX}/banner_nova.png"}),
     "hub_banner_b": lambda: shader_material("hub_banner_b", "banner_cloth", {"phase": 2.1, "wave_amplitude": 0.16},
                                             {"banner_texture": f"{HUB_TEX}/banner_nova.png"}),
+    # Telas (balcão do Intendente e terminais): interface com brilho contido.
+    "hub_screen_gold": lambda: shader_material("hub_screen_gold", "screen", {"color": (1.0, 0.66, 0.3), "energy": 1.0}),
+    "hub_screen_ice": lambda: shader_material("hub_screen_ice", "screen", {"color": (0.45, 0.78, 1.0), "energy": 1.05}),
     "hub_mote": lambda: standard_material("hub_mote", (0.6, 0.8, 1.0), emission=(0.6, 0.85, 1.0), emission_energy=3.0),
     "hub_ember": lambda: standard_material("hub_ember", (1.0, 0.6, 0.3), emission=(1.0, 0.6, 0.25), emission_energy=3.0),
 }
@@ -320,22 +340,29 @@ def environment(h: Hub) -> None:
     sky_mat = h.sub("ShaderMaterial", "\n".join([
         f'shader = ExtResource("{h.res("Shader", "res://world/hub/shaders/hub_sky.gdshader")}")',
         f'shader_parameter/nebula = ExtResource("{h.res("Texture2D", HUB_TEX + "/sky_nebula.png")}")',
-        f'shader_parameter/planet_albedo = ExtResource("{h.res("Texture2D", HUB_TEX + "/planet_albedo.png")}")',
-        "shader_parameter/planet_direction = Vector3(-0.5, 0.36, -0.79)",
-        "shader_parameter/planet_radius_degrees = 22.0",
-        "shader_parameter/planet_light_direction = Vector3(0.9, 0.3, 0.1)",
+        f'shader_parameter/planet_disc = ExtResource("{h.res("Texture2D", HUB_TEX + "/planet_disc.png")}")',
+        f'shader_parameter/city_profile = ExtResource("{h.res("Texture2D", HUB_TEX + "/city_profile.png")}")',
+        # Planeta grande atrás da torre (a agulha e o feixe cortam o disco, como nos
+        # conceitos), iluminado de cima/direita (fase gibosa) com halo de atmosfera.
+        "shader_parameter/planet_direction = Vector3(-0.18, 0.47, -0.86)",
+        "shader_parameter/planet_radius_degrees = 21.0",
+        "shader_parameter/planet_light_direction = Vector3(0.8, 0.35, 0.5)",
     ]))
     sky = h.sub("Sky", f'sky_material = SubResource("{sky_mat}")\nprocess_mode = 1\nradiance_size = 2')
     env = h.sub("Environment", "\n".join([
         "background_mode = 2", f'sky = SubResource("{sky}")',
-        "ambient_light_source = 3", "ambient_light_color = Color(0.36, 0.42, 0.66, 1)", "ambient_light_energy = 1.35",
-        "ambient_light_sky_contribution = 0.45", "reflected_light_source = 2",
-        "tonemap_mode = 4", "tonemap_exposure = 1.15",
-        "glow_enabled = true", "glow_intensity = 0.6", "glow_strength = 1.0", "glow_bloom = 0.04",
-        "glow_hdr_threshold = 1.0", "glow_blend_mode = 1",
-        "fog_enabled = true", "fog_light_color = Color(0.1, 0.13, 0.26, 1)", "fog_light_energy = 0.9",
-        "fog_density = 0.0045", "fog_sky_affect = 0.0", "fog_aerial_perspective = 0.25",
-        "adjustment_enabled = true", "adjustment_contrast = 1.08", "adjustment_saturation = 1.1",
+        # Ambiente frio e mais baixo (contraste azul-frio x dourado dos balcões).
+        "ambient_light_source = 3", "ambient_light_color = Color(0.32, 0.35, 0.5, 1)", "ambient_light_energy = 0.9",
+        "ambient_light_sky_contribution = 0.4", "reflected_light_source = 2",
+        "tonemap_mode = 4", "tonemap_exposure = 1.2",
+        "glow_enabled = true", "glow_intensity = 0.75", "glow_strength = 1.05", "glow_bloom = 0.05",
+        "glow_hdr_threshold = 0.95", "glow_hdr_scale = 2.2", "glow_blend_mode = 1",
+        # Névoa de profundidade + de altura (barata; nada de névoa volumétrica): a cidade
+        # some aos poucos no azul-violeta e a cidade baixa fica numa bruma clara.
+        "fog_enabled = true", "fog_mode = 0", "fog_light_color = Color(0.16, 0.19, 0.4, 1)", "fog_light_energy = 1.0",
+        "fog_sun_scatter = 0.12", "fog_density = 0.011", "fog_sky_affect = 0.0", "fog_aerial_perspective = 0.35",
+        "fog_height = -4.0", "fog_height_density = 0.06",
+        "adjustment_enabled = true", "adjustment_contrast = 1.12", "adjustment_saturation = 1.12",
     ]))
     h.node("WorldEnvironment", "WorldEnvironment", ".", [f'environment = SubResource("{env}")'])
     # Lua: luz-chave fria, do lado do planeta; única luz com sombra.
@@ -452,12 +479,25 @@ def centerpiece(h: Hub) -> None:
     # Torre do Farol de Órion, feixe de luz e anel elevado ao fundo.
     tower = (0, -8, TOWER_Z)
     h.piece("Tower", g, tower, 0, "hub_tower", "hub_tower_metal", "hub_glow_ice", scale=TOWER_SCALE, shadow=False)
-    top = (62 * 0.55 + 6 + 7 + 62 * 0.32) * TOWER_SCALE - 8
-    for name, radius, material in (("Beam", 1.6, "hub_beam"), ("BeamCore", 0.45, "hub_beam_core")):
+    top = TOWER_HEIGHT * TOWER_SCALE - 8
+    # Feixe: halo largo e fraco + feixe médio + núcleo fino e intenso, da agulha ao céu.
+    for name, radius, material in (("BeamHalo", 4.2, "hub_beam_halo"), ("Beam", 1.5, "hub_beam"), ("BeamCore", 0.4, "hub_beam_core")):
         cyl = h.sub("CylinderMesh", f"top_radius = {radius}\nbottom_radius = {radius}\nheight = 340.0\nradial_segments = 16\n"
                                     "rings = 1\ncap_top = false\ncap_bottom = false")
-        h.node(name, "MeshInstance3D", "Animated", [f"transform = {xf((0, top - 6 + 170, TOWER_Z))}", f'mesh = SubResource("{cyl}")',
+        h.node(name, "MeshInstance3D", "Animated", [f"transform = {xf((0, top - 12 + 170, TOWER_Z))}", f'mesh = SubResource("{cyl}")',
                                                     "cast_shadow = 0", f'material_override = ExtResource("{h.mat(material)}")'])
+    # Clarão na ponta (cartão sempre de frente para a câmera).
+    flare = h.sub("QuadMesh", "size = Vector2(22, 22)")
+    h.node("BeamFlare", "MeshInstance3D", "Animated", [f"transform = {xf((0, top - 2, TOWER_Z))}", f'mesh = SubResource("{flare}")',
+                                                      "cast_shadow = 0", f'material_override = ExtResource("{h.mat("hub_flare")}")'])
+    # Anéis que orbitam o Farol (giram devagar, em sentidos opostos).
+    spinner = h.res("Script", "res://world/hub/hub_spinner.gd")
+    for k, (y, scale, speed, tilt) in enumerate(((36.0, 1.0, 2.4, 4.0), (58.0, 0.62, -3.6, -6.0))):
+        h.node(f"TowerHalo{k}", "Node3D", "Animated", [f"transform = {xf((0, y, TOWER_Z), pitch=tilt, scale=scale)}",
+                                                       f'script = ExtResource("{spinner}")',
+                                                       f"spin_degrees_per_second = Vector3(0, {speed}, 0)"])
+        h.mesh("Ring", f"Animated/TowerHalo{k}", xf((0, 0, 0)), "hub_tower_halo", "hub_tower_metal", shadow=False)
+        h.mesh("Glow", f"Animated/TowerHalo{k}", xf((0, 0, 0)), "hub_tower_halo_glow", "hub_glow_ice", shadow=False)
     h.piece("ArchRing", g, (0, -8, TOWER_Z), 0, "hub_arch_ring", "hub_facade_metal", "hub_glow_gold", scale=(0.75, 1.25, 0.75),
             shadow=False)
 
@@ -467,13 +507,20 @@ def flanks(h: Hub) -> None:
     # Prédios que emolduram a praça.
     for side in (-1, 1):
         for k, z in enumerate((16, 4, -8, -20, -32, -44)):
-            height_scale = 1.0 + 0.18 * ((k + (side > 0)) % 3)
-            h.piece(f"Facade{'W' if side < 0 else 'E'}{k}", g, (side * 27.5, 0, z), 90 * side, "hub_facade",
-                    "hub_facade_windows", "hub_glow_gold" if (k + (side > 0)) % 2 else "hub_glow_ice",
-                    scale=(1.0, height_scale, 1.0), shadow=k < 3)
+            variant_b = (k + (side > 0)) % 2 == 1
+            model = "hub_facade_b" if variant_b else "hub_facade"
+            # Recuo alternado (0,0/1,2 m): a rua deixa de ser um paredão liso.
+            x = side * (27.5 + (1.2 if k % 2 else 0.0))
+            h.piece(f"Facade{'W' if side < 0 else 'E'}{k}", g, (x, 0, z), 90 * side, model, "hub_facade_metal",
+                    "hub_glow_ice" if variant_b else "hub_glow_gold", shadow=k < 3,
+                    extra={"glass": "hub_facade_glass", "rail": "hub_glass", "shop": "hub_shopfront"})
+    # Passarela curva elevada entre os dois prédios do fundo (emoldura a esfera e a torre).
+    h.piece("Skybridge", g, (0, 15.5, -47.0), 180, "hub_skybridge", "hub_facade_metal", "hub_glow_ice", shadow=False,
+            extra={"rail": "hub_glass"})
     # Posto do Intendente (lado leste, luz quente).
     yaw = yaw_toward(KIOSK_POS, (0, 0, 10))
-    h.piece("Kiosk", g, KIOSK_POS, yaw, "hub_kiosk", "hub_painted_metal", "hub_glow_gold", layers=LAYER_WORLD | ZONE_PLAZA)
+    h.piece("Kiosk", g, KIOSK_POS, yaw, "hub_kiosk", "hub_painted_metal", "hub_glow_gold", layers=LAYER_WORLD | ZONE_PLAZA,
+            extra={"screen": "hub_screen_gold"})
     h.collider("KioskBody", "Colliders", local_to_world(KIOSK_POS, yaw, (0, 1.0, 0.4)), (9.0, 2.0, 3.8), yaw=yaw)
     for k, local in enumerate(((-3.6, 0.45, -3.2), (-2.5, 0.35, -3.4), (3.4, 0.4, -3.3), (3.6, 0.3, -2.4))):
         h.collider(f"KioskFrontCrate{k}", "Colliders", local_to_world(KIOSK_POS, yaw, local), (0.9, 0.9, 0.9), yaw=yaw + k * 17)
@@ -483,7 +530,7 @@ def flanks(h: Hub) -> None:
     h.glint("KioskGlint", local_to_world(KIOSK_POS, yaw, (0, 0.02, -3.2)), "hub_glint_gold")
     for k, local in enumerate(((-3.2, 0, -3.8), (3.0, 0, -3.6))):
         p = local_to_world(KIOSK_POS, yaw, local)
-        h.piece(f"KioskTerminal{k}", "Decor", p, yaw + (25 if k else -25), "hub_terminal", "arch_steel", "hub_glow_gold",
+        h.piece(f"KioskTerminal{k}", "Decor", p, yaw + (25 if k else -25), "hub_terminal", "arch_steel", "hub_glow_gold", extra={"screen": "hub_screen_gold"},
                 layers=LAYER_WORLD | ZONE_PLAZA)
         h.collider(f"KioskTerminalBody{k}", "Colliders", (p[0], 0.7, p[2]), (0.9, 1.4, 0.7), yaw=yaw + (25 if k else -25))
     for k, (local, model) in enumerate((((5.6, 0, -1.0), "crate_2"), ((6.2, 0, 1.2), "crate_1_5"), ((5.4, 2.0, -0.9), "crate_1_5"))):
@@ -503,7 +550,7 @@ def flanks(h: Hub) -> None:
     h.glint("PadGlint", (PAD_POS[0] + 4.0, 0.33, PAD_POS[2] + 4.5), "hub_glint_ice")
     # Terminais da Estrategista (projeção holográfica) e da Arquivista.
     for k, (pos, target) in enumerate((((-6.6, 0, -6.4), SPAWN), ((-4.2, 0, -7.6), SPAWN), ((9.5, TERRACE_Y, -22.5), (0, 0, -10)))):
-        h.piece(f"Terminal{k}", "Decor", pos, yaw_toward(pos, target), "hub_terminal", "arch_steel", "hub_glow_ice",
+        h.piece(f"Terminal{k}", "Decor", pos, yaw_toward(pos, target), "hub_terminal", "arch_steel", "hub_glow_ice", extra={"screen": "hub_screen_ice"},
                 layers=LAYER_WORLD | (ZONE_TERRACE if pos[1] > 1 else ZONE_PLAZA))
         h.collider(f"TerminalBody{k}", "Colliders", (pos[0], pos[1] + 0.7, pos[2]), (0.9, 1.4, 0.7), yaw=yaw_toward(pos, target))
     pad = h.sub("CylinderMesh", "top_radius = 0.9\nbottom_radius = 1.0\nheight = 0.12\nradial_segments = 24\nrings = 1")
@@ -530,11 +577,11 @@ def dressing(h: Hub) -> None:
     # Árvores (copa vermelha, como nos conceitos), pinheiros do terraço e floreiras.
     for k, (pos, yaw, scale) in enumerate((((20.6, 0, 3.5), 20, 1.2), ((-21.0, 0, 13.0), 140, 1.05),
                                            ((17.4, TERRACE_Y, -26.0), 70, 1.25), ((-17.4, TERRACE_Y, -27.0), 200, 1.2))):
-        h.piece(f"Tree{k}", d, pos, yaw, "hub_tree", "hub_bark", extra={"foliage": "hub_foliage_red"}, scale=scale,
+        h.piece(f"Tree{k}", d, pos, yaw, "hub_tree", "hub_bark", extra={"foliage": "hub_foliage_green" if k == 1 else "hub_foliage_red"}, scale=scale,
                 layers=LAYER_WORLD | (ZONE_TERRACE if pos[1] > 1 else ZONE_PLAZA))
         h.collider(f"TreeBody{k}", "Colliders", (pos[0], pos[1] + 1.5, pos[2]), (0.8, 3.0, 0.8))
     for k, pos in enumerate(((14.5, TERRACE_Y, -21.0), (-14.5, TERRACE_Y, -21.0), (14.5, TERRACE_Y, -31.0), (-14.5, TERRACE_Y, -31.0))):
-        h.piece(f"Conifer{k}", d, pos, k * 37, "hub_conifer", "arch_dark_metal", extra={"foliage": "hub_foliage_green"},
+        h.piece(f"Conifer{k}", d, pos, k * 37, "hub_conifer", "arch_dark_metal", extra={"foliage": "hub_foliage_conifer"},
                 layers=LAYER_WORLD | ZONE_TERRACE)
         h.collider(f"ConiferBody{k}", "Colliders", (pos[0], pos[1] + 1.0, pos[2]), (1.6, 2.0, 1.6))
     for k, (pos, yaw) in enumerate((((-13.3, TERRACE_Y, -17.2), 0), ((13.3, TERRACE_Y, -17.2), 0),
@@ -556,14 +603,14 @@ def skyline(h: Hub) -> None:
         rng_state[0] = (rng_state[0] * 1103515245 + 12345) & 0x7FFFFFFF
         return rng_state[0] / 0x7FFFFFFF
 
-    models = ["hub_skyline_a", "hub_skyline_b", "hub_skyline_c"]
+    models = ["hub_skyline_a", "hub_skyline_b", "hub_skyline_c", "hub_skyline_d"]
     count = 0
     for k in range(30):
         angle = -180 + k * 12 + (rnd() - 0.5) * 6
         a = math.radians(angle)
         radius = 88 + rnd() * 45
         pos = (math.sin(a) * radius, -14 - rnd() * 6, -20 - math.cos(a) * radius * 0.95)
-        model = models[k % 3]
+        model = models[k % 4]
         scale = 0.7 + rnd() * 0.6
         # Atrás da torre (norte) a cidade fica baixa e mais longe: a torre e o feixe
         # precisam do céu livre (silhueta dos conceitos).
@@ -574,17 +621,44 @@ def skyline(h: Hub) -> None:
         h.piece(f"City{count}", "Geometry", pos, rnd() * 90, model, "hub_city" if k % 2 else "hub_city_dense",
                 "hub_glow_red" if k % 4 == 0 else "hub_glow_gold", scale=(scale, scale * (0.8 + rnd() * 0.5), scale), shadow=False)
         count += 1
-    # Naves em voo (circuitos lentos ao fundo).
+    # Naves em voo (circuitos lentos ao fundo), cada uma com o rastro dos motores.
     flyer = h.res("Script", "res://world/hub/hub_flyer.gd")
-    for k, (center, radii, height, speed, scale, phase) in enumerate(((((0, 0, -60)), (70, 40), 42, 0.05, 1.4, 0.0),
-                                                                       (((-20, 0, -30)), (55, 30), 30, -0.07, 1.0, 2.0),
-                                                                       (((30, 0, -50)), (80, 55), 55, 0.04, 1.8, 4.0))):
+    trail = h.sub("CylinderMesh", "top_radius = 0.05\nbottom_radius = 0.45\nheight = 9.0\nradial_segments = 8\nrings = 1\n"
+                                 "cap_top = false\ncap_bottom = false")
+    for k, (center, radii, height, speed, scale, phase) in enumerate((((0, 0, -60), (70, 40), 42, 0.05, 1.4, 0.0),
+                                                                       ((-20, 0, -30), (55, 30), 30, -0.07, 1.0, 2.0),
+                                                                       ((30, 0, -50), (80, 55), 55, 0.04, 1.8, 4.0),
+                                                                       ((10, 0, -110), (120, 30), 70, -0.03, 2.6, 1.0),
+                                                                       ((-40, 0, -80), (45, 60), 24, 0.06, 0.8, 5.0))):
         h.node(f"Flyer{k}", "Node3D", "Animated", [f'script = ExtResource("{flyer}")', f"orbit_center = Vector3({center[0]}, {height}, {center[2]})",
                                                    f"orbit_radii = Vector2({radii[0]}, {radii[1]})", f"speed = {speed}",
                                                    f"phase = {phase}"])
         t = xf((0, -1.6 * scale, 0), 0, scale=scale)
         h.mesh("Hull", f"Animated/Flyer{k}", t, "hub_ship", "hub_ship_hull", shadow=False)
         h.mesh("Glow", f"Animated/Flyer{k}", t, "hub_ship_glow", "hub_glow_ice", shadow=False)
+        # Rastro: cone aditivo atrás dos motores (frente da nave = -Z).
+        h.node("Trail", "MeshInstance3D", f"Animated/Flyer{k}", [
+            f"transform = {xf((0, 0, 7.0 * scale + 4.5 * scale), pitch=90, scale=scale)}", f'mesh = SubResource("{trail}")',
+            "cast_shadow = 0", f'material_override = ExtResource("{h.mat("hub_engine_trail")}")'])
+
+
+def figurants(h: Hub) -> None:
+    """Figurantes ao fundo (não interativos): conversando no terraço, andando na praça
+    e perto da nave. Modelo leve próprio (tools/blender/build_hub_figurant.py)."""
+    script = h.res("Script", "res://world/hub/hub_figurant.gd")
+    t = TERRACE_Y
+    for name, pos, yaw, tint, accent, path in (
+            ("FigurantTerraceA", (-6.2, t, -36.5), 150, (0.58, 0.6, 0.68), (0.45, 0.7, 1.0), None),
+            ("FigurantTerraceB", (-4.8, t, -37.6), -40, (0.5, 0.18, 0.16), (1.0, 0.3, 0.2), None),
+            ("FigurantTerraceWalk", (-12.0, t, -41.0), 0, (0.62, 0.62, 0.6), (1.0, 0.7, 0.35), ((-12.0, t, -41.0), (12.0, t, -41.0))),
+            ("FigurantPlazaWalk", (-16.5, 0, 12.0), 0, (0.42, 0.45, 0.55), (0.45, 0.7, 1.0), ((-16.5, 0, 12.0), (-12.5, 0, -6.5))),
+            ("FigurantKiosk", (19.0, 0, -7.5), -120, (0.6, 0.55, 0.48), (1.0, 0.66, 0.3), None),
+            ("FigurantPad", (-10.6, 0, 6.2), -150, (0.36, 0.38, 0.44), (0.5, 0.8, 1.0), None)):
+        props = [f"transform = {xf(pos, yaw)}", f'script = ExtResource("{script}")', f"tint = {color(tint)}",
+                 f"accent = {color(accent)}"]
+        if path:
+            props.append("waypoints = PackedVector3Array(" + ", ".join(f"{v:g}" for point in path for v in point) + ")")
+        h.node(name, "Node3D", "Animated", props)
 
 
 def glint(self: Hub, name: str, pos, material: str) -> None:
@@ -657,6 +731,8 @@ def hud_and_tools(h: Hub) -> None:
     h.node("Arrival", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_arrival.gd")}")',
                                     'camera = NodePath("../ArrivalCamera")'], extra_header=' node_paths=PackedStringArray("camera")')
     h.instance("LobbyHud", ".", "res://ui/lobby/lobby_hud.tscn")
+    h.node("GlintBatcher", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_glint_batcher.gd")}")',
+                                         'source_root = NodePath("../Glints")'])
     h.node("StaticMeshBatcher", "Node", ".", [
         f'script = ExtResource("{h.res("Script", "res://world/static_mesh_batcher.gd")}")',
         'source_roots = Array[NodePath]([NodePath("../Geometry"), NodePath("../Decor")])'])
@@ -675,6 +751,7 @@ def build_scene() -> str:
     dressing(h)
     skyline(h)
     npcs_and_markers(h)
+    figurants(h)
     particles(h)
     hud_and_tools(h)
     return h.text()

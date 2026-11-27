@@ -1,105 +1,133 @@
-[gd_scene load_steps=133 format=3]
+[gd_scene load_steps=163 format=3]
 
 [ext_resource type="Script" path="res://world/hub/hub_world.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="r2"]
 [ext_resource type="Shader" path="res://world/hub/shaders/hub_sky.gdshader" id="r3"]
 [ext_resource type="Texture2D" path="res://assets/textures/hub/sky_nebula.png" id="r4"]
-[ext_resource type="Texture2D" path="res://assets/textures/hub/planet_albedo.png" id="r5"]
-[ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="r6"]
-[ext_resource type="Script" path="res://world/spawn/spawn_point.gd" id="r7"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_wet_floor.tres" id="r8"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_plaza_floor.obj" id="r9"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_plaza_floor_glow.obj" id="r10"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glow_inlay.tres" id="r11"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_facade_metal.tres" id="r12"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_wet_stone.tres" id="r13"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terrace_wall.obj" id="r14"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_stone.tres" id="r15"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terrace_wall_glow.obj" id="r16"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glow_gold.tres" id="r17"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_stairs.obj" id="r18"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_stairs_glow.obj" id="r19"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glow_ice.tres" id="r20"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_railing.obj" id="r21"]
-[ext_resource type="Material" path="res://assets/materials/arch_steel.tres" id="r22"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_railing_glow.obj" id="r23"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_railing_glass.obj" id="r24"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glass.tres" id="r25"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_holo_pedestal.obj" id="r26"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_painted_metal.tres" id="r27"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_holo_pedestal_glow.obj" id="r28"]
-[ext_resource type="Script" path="res://world/hub/hub_spinner.gd" id="r29"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_hologram.tres" id="r30"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_holo_ring.tres" id="r31"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glint_ice.tres" id="r32"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tower.obj" id="r33"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_tower_metal.tres" id="r34"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tower_glow.obj" id="r35"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_beam.tres" id="r36"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_beam_core.tres" id="r37"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_arch_ring.obj" id="r38"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_arch_ring_glow.obj" id="r39"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade.obj" id="r40"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_facade_windows.tres" id="r41"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_glow.obj" id="r42"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_kiosk.obj" id="r43"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_kiosk_glow.obj" id="r44"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glint_gold.tres" id="r45"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terminal.obj" id="r46"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terminal_glow.obj" id="r47"]
-[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_2.obj" id="r48"]
-[ext_resource type="Material" path="res://assets/materials/arena_platform.tres" id="r49"]
-[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_2_glow.obj" id="r50"]
-[ext_resource type="Material" path="res://assets/materials/nova_glow_amber.tres" id="r51"]
-[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5.obj" id="r52"]
-[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5_glow.obj" id="r53"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_landing_pad.obj" id="r54"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_landing_pad_glow.obj" id="r55"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_ship.obj" id="r56"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_ship_hull.tres" id="r57"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_ship_glow.obj" id="r58"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_lamp.obj" id="r59"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_lamp_glow.obj" id="r60"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glint_lamp.tres" id="r61"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_banner_pole.obj" id="r62"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_banner_pole_glow.obj" id="r63"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_banner_a.tres" id="r64"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_banner_b.tres" id="r65"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tree.obj" id="r66"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_bark.tres" id="r67"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tree_foliage.obj" id="r68"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_foliage_red.tres" id="r69"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_conifer.obj" id="r70"]
-[ext_resource type="Material" path="res://assets/materials/arch_dark_metal.tres" id="r71"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_conifer_foliage.obj" id="r72"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_foliage_green.tres" id="r73"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_planter.obj" id="r74"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_planter_foliage.obj" id="r75"]
-[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pillar.obj" id="r76"]
-[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pillar_glow.obj" id="r77"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_a.obj" id="r78"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_city_dense.tres" id="r79"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_a_glow.obj" id="r80"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_glow_red.tres" id="r81"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_b.obj" id="r82"]
-[ext_resource type="Material" path="res://world/hub/materials/hub_city.tres" id="r83"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_b_glow.obj" id="r84"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_c.obj" id="r85"]
-[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_c_glow.obj" id="r86"]
-[ext_resource type="Script" path="res://world/hub/hub_flyer.gd" id="r87"]
-[ext_resource type="Script" path="res://world/hub/npc/hub_npc.gd" id="r88"]
-[ext_resource type="Script" path="res://world/hub/hub_marker.gd" id="r89"]
-[ext_resource type="Script" path="res://world/hub/hub_arrival.gd" id="r90"]
-[ext_resource type="PackedScene" path="res://ui/lobby/lobby_hud.tscn" id="r91"]
-[ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="r92"]
+[ext_resource type="Texture2D" path="res://assets/textures/hub/planet_disc.png" id="r5"]
+[ext_resource type="Texture2D" path="res://assets/textures/hub/city_profile.png" id="r6"]
+[ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="r7"]
+[ext_resource type="Script" path="res://world/spawn/spawn_point.gd" id="r8"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_wet_floor.tres" id="r9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_plaza_floor.obj" id="r10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_plaza_floor_glow.obj" id="r11"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glow_inlay.tres" id="r12"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_facade_metal.tres" id="r13"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_wet_stone.tres" id="r14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terrace_wall.obj" id="r15"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_stone.tres" id="r16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terrace_wall_glow.obj" id="r17"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glow_gold.tres" id="r18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_stairs.obj" id="r19"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_stairs_glow.obj" id="r20"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glow_ice.tres" id="r21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_railing.obj" id="r22"]
+[ext_resource type="Material" path="res://assets/materials/arch_steel.tres" id="r23"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_railing_glow.obj" id="r24"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_railing_glass.obj" id="r25"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glass.tres" id="r26"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_holo_pedestal.obj" id="r27"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_painted_metal.tres" id="r28"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_holo_pedestal_glow.obj" id="r29"]
+[ext_resource type="Script" path="res://world/hub/hub_spinner.gd" id="r30"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_hologram.tres" id="r31"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_holo_ring.tres" id="r32"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glint_ice.tres" id="r33"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tower.obj" id="r34"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_tower_metal.tres" id="r35"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tower_glow.obj" id="r36"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_beam_halo.tres" id="r37"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_beam.tres" id="r38"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_beam_core.tres" id="r39"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_flare.tres" id="r40"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tower_halo.obj" id="r41"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tower_halo_glow.obj" id="r42"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_arch_ring.obj" id="r43"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_arch_ring_glow.obj" id="r44"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade.obj" id="r45"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_glow.obj" id="r46"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_glass.obj" id="r47"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_facade_glass.tres" id="r48"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_rail.obj" id="r49"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_shop.obj" id="r50"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_shopfront.tres" id="r51"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_b.obj" id="r52"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_b_glow.obj" id="r53"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_b_glass.obj" id="r54"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_b_rail.obj" id="r55"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_facade_b_shop.obj" id="r56"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skybridge.obj" id="r57"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skybridge_glow.obj" id="r58"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skybridge_rail.obj" id="r59"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_kiosk.obj" id="r60"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_kiosk_glow.obj" id="r61"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_kiosk_screen.obj" id="r62"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_screen_gold.tres" id="r63"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glint_gold.tres" id="r64"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terminal.obj" id="r65"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terminal_glow.obj" id="r66"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_terminal_screen.obj" id="r67"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_2.obj" id="r68"]
+[ext_resource type="Material" path="res://assets/materials/arena_platform.tres" id="r69"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_2_glow.obj" id="r70"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_amber.tres" id="r71"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5.obj" id="r72"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5_glow.obj" id="r73"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_landing_pad.obj" id="r74"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_landing_pad_glow.obj" id="r75"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_ship.obj" id="r76"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_ship_hull.tres" id="r77"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_ship_glow.obj" id="r78"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_screen_ice.tres" id="r79"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_lamp.obj" id="r80"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_lamp_glow.obj" id="r81"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glint_lamp.tres" id="r82"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_banner_pole.obj" id="r83"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_banner_pole_glow.obj" id="r84"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_banner_a.tres" id="r85"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_banner_b.tres" id="r86"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tree.obj" id="r87"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_bark.tres" id="r88"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_tree_foliage.obj" id="r89"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_foliage_red.tres" id="r90"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_foliage_green.tres" id="r91"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_conifer.obj" id="r92"]
+[ext_resource type="Material" path="res://assets/materials/arch_dark_metal.tres" id="r93"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_conifer_foliage.obj" id="r94"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_foliage_conifer.tres" id="r95"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_planter.obj" id="r96"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_planter_foliage.obj" id="r97"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pillar.obj" id="r98"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pillar_glow.obj" id="r99"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_a.obj" id="r100"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_city_dense.tres" id="r101"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_a_glow.obj" id="r102"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glow_red.tres" id="r103"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_b.obj" id="r104"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_city.tres" id="r105"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_b_glow.obj" id="r106"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_c.obj" id="r107"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_c_glow.obj" id="r108"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_d.obj" id="r109"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hub/hub_skyline_d_glow.obj" id="r110"]
+[ext_resource type="Script" path="res://world/hub/hub_flyer.gd" id="r111"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_engine_trail.tres" id="r112"]
+[ext_resource type="Script" path="res://world/hub/npc/hub_npc.gd" id="r113"]
+[ext_resource type="Script" path="res://world/hub/hub_marker.gd" id="r114"]
+[ext_resource type="Script" path="res://world/hub/hub_figurant.gd" id="r115"]
+[ext_resource type="Script" path="res://world/hub/hub_arrival.gd" id="r116"]
+[ext_resource type="PackedScene" path="res://ui/lobby/lobby_hud.tscn" id="r117"]
+[ext_resource type="Script" path="res://world/hub/hub_glint_batcher.gd" id="r118"]
+[ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="r119"]
 
 [sub_resource type="ShaderMaterial" id="s1"]
 shader = ExtResource("r3")
 shader_parameter/nebula = ExtResource("r4")
-shader_parameter/planet_albedo = ExtResource("r5")
-shader_parameter/planet_direction = Vector3(-0.5, 0.36, -0.79)
-shader_parameter/planet_radius_degrees = 22.0
-shader_parameter/planet_light_direction = Vector3(0.9, 0.3, 0.1)
+shader_parameter/planet_disc = ExtResource("r5")
+shader_parameter/city_profile = ExtResource("r6")
+shader_parameter/planet_direction = Vector3(-0.18, 0.47, -0.86)
+shader_parameter/planet_radius_degrees = 21.0
+shader_parameter/planet_light_direction = Vector3(0.8, 0.35, 0.5)
 
 [sub_resource type="Sky" id="s2"]
 sky_material = SubResource("s1")
@@ -110,27 +138,32 @@ radiance_size = 2
 background_mode = 2
 sky = SubResource("s2")
 ambient_light_source = 3
-ambient_light_color = Color(0.36, 0.42, 0.66, 1)
-ambient_light_energy = 1.35
-ambient_light_sky_contribution = 0.45
+ambient_light_color = Color(0.32, 0.35, 0.5, 1)
+ambient_light_energy = 0.9
+ambient_light_sky_contribution = 0.4
 reflected_light_source = 2
 tonemap_mode = 4
-tonemap_exposure = 1.15
+tonemap_exposure = 1.2
 glow_enabled = true
-glow_intensity = 0.6
-glow_strength = 1.0
-glow_bloom = 0.04
-glow_hdr_threshold = 1.0
+glow_intensity = 0.75
+glow_strength = 1.05
+glow_bloom = 0.05
+glow_hdr_threshold = 0.95
+glow_hdr_scale = 2.2
 glow_blend_mode = 1
 fog_enabled = true
-fog_light_color = Color(0.1, 0.13, 0.26, 1)
-fog_light_energy = 0.9
-fog_density = 0.0045
+fog_mode = 0
+fog_light_color = Color(0.16, 0.19, 0.4, 1)
+fog_light_energy = 1.0
+fog_sun_scatter = 0.12
+fog_density = 0.011
 fog_sky_affect = 0.0
-fog_aerial_perspective = 0.25
+fog_aerial_perspective = 0.35
+fog_height = -4.0
+fog_height_density = 0.06
 adjustment_enabled = true
-adjustment_contrast = 1.08
-adjustment_saturation = 1.1
+adjustment_contrast = 1.12
+adjustment_saturation = 1.12
 
 [sub_resource type="PlaneMesh" id="s4"]
 size = Vector2(56, 52)
@@ -199,8 +232,8 @@ ring_segments = 6
 size = Vector2(1, 1)
 
 [sub_resource type="CylinderMesh" id="s21"]
-top_radius = 1.6
-bottom_radius = 1.6
+top_radius = 4.2
+bottom_radius = 4.2
 height = 340.0
 radial_segments = 16
 rings = 1
@@ -208,58 +241,79 @@ cap_top = false
 cap_bottom = false
 
 [sub_resource type="CylinderMesh" id="s22"]
-top_radius = 0.45
-bottom_radius = 0.45
+top_radius = 1.5
+bottom_radius = 1.5
 height = 340.0
 radial_segments = 16
 rings = 1
 cap_top = false
 cap_bottom = false
 
-[sub_resource type="BoxShape3D" id="s23"]
-size = Vector3(9, 2, 3.8)
+[sub_resource type="CylinderMesh" id="s23"]
+top_radius = 0.4
+bottom_radius = 0.4
+height = 340.0
+radial_segments = 16
+rings = 1
+cap_top = false
+cap_bottom = false
 
-[sub_resource type="BoxShape3D" id="s24"]
-size = Vector3(0.9, 0.9, 0.9)
+[sub_resource type="QuadMesh" id="s24"]
+size = Vector2(22, 22)
 
 [sub_resource type="BoxShape3D" id="s25"]
-size = Vector3(0.9, 1.4, 0.7)
+size = Vector3(9, 2, 3.8)
 
 [sub_resource type="BoxShape3D" id="s26"]
-size = Vector3(6, 3.2, 13)
+size = Vector3(0.9, 0.9, 0.9)
 
 [sub_resource type="BoxShape3D" id="s27"]
+size = Vector3(0.9, 1.4, 0.7)
+
+[sub_resource type="BoxShape3D" id="s28"]
+size = Vector3(6, 3.2, 13)
+
+[sub_resource type="BoxShape3D" id="s29"]
 size = Vector3(9.5, 0.3, 9.5)
 
-[sub_resource type="CylinderMesh" id="s28"]
+[sub_resource type="CylinderMesh" id="s30"]
 top_radius = 0.9
 bottom_radius = 1.0
 height = 0.12
 radial_segments = 24
 rings = 1
 
-[sub_resource type="PlaneMesh" id="s29"]
+[sub_resource type="PlaneMesh" id="s31"]
 size = Vector2(2.2, 4.6)
 subdivide_width = 3
 subdivide_depth = 12
 orientation = 2
 
-[sub_resource type="BoxShape3D" id="s30"]
+[sub_resource type="BoxShape3D" id="s32"]
 size = Vector3(0.8, 3, 0.8)
 
-[sub_resource type="BoxShape3D" id="s31"]
+[sub_resource type="BoxShape3D" id="s33"]
 size = Vector3(1.6, 2, 1.6)
 
-[sub_resource type="BoxShape3D" id="s32"]
+[sub_resource type="BoxShape3D" id="s34"]
 size = Vector3(3, 0.8, 1.4)
 
-[sub_resource type="SphereShape3D" id="s33"]
+[sub_resource type="CylinderMesh" id="s35"]
+top_radius = 0.05
+bottom_radius = 0.45
+height = 9.0
+radial_segments = 8
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="SphereShape3D" id="s36"]
 radius = 2.2
 
-[sub_resource type="QuadMesh" id="s34"]
+[sub_resource type="QuadMesh" id="s37"]
 size = Vector2(0.06, 0.06)
 
-[sub_resource type="ParticleProcessMaterial" id="s35"]
+[sub_resource type="ParticleProcessMaterial" id="s38"]
 emission_shape = 3
 emission_box_extents = Vector3(6.0, 6.0, 6.0)
 direction = Vector3(0, 1, 0)
@@ -271,7 +325,7 @@ scale_min = 0.5
 scale_max = 1.4
 turbulence_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="s36"]
+[sub_resource type="StandardMaterial3D" id="s39"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
@@ -279,7 +333,7 @@ billboard_mode = 1
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.6, 0.85, 1, 0.9)
 
-[sub_resource type="ParticleProcessMaterial" id="s37"]
+[sub_resource type="ParticleProcessMaterial" id="s40"]
 emission_shape = 3
 emission_box_extents = Vector3(18.0, 2.5, 18.0)
 direction = Vector3(0, 1, 0)
@@ -291,7 +345,7 @@ scale_min = 0.5
 scale_max = 1.4
 turbulence_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="s38"]
+[sub_resource type="StandardMaterial3D" id="s41"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
@@ -299,7 +353,7 @@ billboard_mode = 1
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.6, 0.85, 1, 0.9)
 
-[sub_resource type="ParticleProcessMaterial" id="s39"]
+[sub_resource type="ParticleProcessMaterial" id="s42"]
 emission_shape = 3
 emission_box_extents = Vector3(4.0, 1.5, 3.0)
 direction = Vector3(0, 1, 0)
@@ -311,7 +365,7 @@ scale_min = 0.5
 scale_max = 1.4
 turbulence_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="s40"]
+[sub_resource type="StandardMaterial3D" id="s43"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
@@ -337,7 +391,7 @@ directional_shadow_mode = 1
 directional_shadow_max_distance = 50.0
 
 [node name="EnvironmentQualityAdapter" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment", "high_quality_lights")]
-script = ExtResource("r6")
+script = ExtResource("r7")
 sun = NodePath("../Moon")
 world_environment = NodePath("../WorldEnvironment")
 high_quality_lights = NodePath("../Lights/HighQuality")
@@ -353,7 +407,7 @@ intensity = 1.0
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 14)
-script = ExtResource("r7")
+script = ExtResource("r8")
 spawn_id = &"default"
 is_default = true
 
@@ -390,28 +444,28 @@ process_mode = 3
 [node name="Ground" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 4)
 mesh = SubResource("s4")
-material_override = ExtResource("r8")
+material_override = ExtResource("r9")
 layers = 1025
 cast_shadow = 0
 
 [node name="PlazaFloor" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
-mesh = ExtResource("r9")
-material_override = ExtResource("r8")
+mesh = ExtResource("r10")
+material_override = ExtResource("r9")
 layers = 1025
 cast_shadow = 0
 
 [node name="PlazaFloorGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
-mesh = ExtResource("r10")
-material_override = ExtResource("r11")
+mesh = ExtResource("r11")
+material_override = ExtResource("r12")
 layers = 1025
 cast_shadow = 0
 
 [node name="GroundCliff" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.06, 4)
 mesh = SubResource("s5")
-material_override = ExtResource("r12")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="GroundBody" type="StaticBody3D" parent="Colliders"]
@@ -425,7 +479,7 @@ shape = SubResource("s6")
 [node name="Terrace" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.8, -31)
 mesh = SubResource("s7")
-material_override = ExtResource("r13")
+material_override = ExtResource("r14")
 layers = 2049
 
 [node name="TerraceBody" type="StaticBody3D" parent="Colliders"]
@@ -438,118 +492,118 @@ shape = SubResource("s8")
 
 [node name="TerraceWallL" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-1.10909, 0, 1.22465e-16, 0, 1, 0, -1.35824e-16, 0, -1, -13.9, 0, -16)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceWallLGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-1.10909, 0, 1.22465e-16, 0, 1, 0, -1.35824e-16, 0, -1, -13.9, 0, -16)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceSideL0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, 1, 0, 1, 0, -0.909091, 0, 6.12323e-17, -20, 0, -21)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceSideL0Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, 1, 0, 1, 0, -0.909091, 0, 6.12323e-17, -20, 0, -21)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceSideL1" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, 1, 0, 1, 0, -0.909091, 0, 6.12323e-17, -20, 0, -31)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceSideL1Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, 1, 0, 1, 0, -0.909091, 0, 6.12323e-17, -20, 0, -31)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceSideL2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, 1, 0, 1, 0, -0.909091, 0, 6.12323e-17, -20, 0, -41)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceSideL2Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, 1, 0, 1, 0, -0.909091, 0, 6.12323e-17, -20, 0, -41)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceWallR" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-1.10909, 0, 1.22465e-16, 0, 1, 0, -1.35824e-16, 0, -1, 13.9, 0, -16)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceWallRGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-1.10909, 0, 1.22465e-16, 0, 1, 0, -1.35824e-16, 0, -1, 13.9, 0, -16)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceSideR0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, -1, 0, 1, 0, 0.909091, 0, 6.12323e-17, 20, 0, -21)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceSideR0Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, -1, 0, 1, 0, 0.909091, 0, 6.12323e-17, 20, 0, -21)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceSideR1" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, -1, 0, 1, 0, 0.909091, 0, 6.12323e-17, 20, 0, -31)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceSideR1Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, -1, 0, 1, 0, 0.909091, 0, 6.12323e-17, 20, 0, -31)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="TerraceSideR2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, -1, 0, 1, 0, 0.909091, 0, 6.12323e-17, 20, 0, -41)
-mesh = ExtResource("r14")
-material_override = ExtResource("r15")
+mesh = ExtResource("r15")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="TerraceSideR2Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(5.56658e-17, 0, -1, 0, 1, 0, 0.909091, 0, 6.12323e-17, 20, 0, -41)
-mesh = ExtResource("r16")
-material_override = ExtResource("r17")
+mesh = ExtResource("r17")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
 
 [node name="Stairs" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.2)
-mesh = ExtResource("r18")
-material_override = ExtResource("r15")
+mesh = ExtResource("r19")
+material_override = ExtResource("r16")
 layers = 2049
 
 [node name="StairsGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.2)
-mesh = ExtResource("r19")
-material_override = ExtResource("r20")
+mesh = ExtResource("r20")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
@@ -611,446 +665,446 @@ shape = SubResource("s12")
 
 [node name="RailSouth0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth0Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth0Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth1Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth1Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth2Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth2Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth3Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth3Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth4" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth4Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth4Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth5" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth5Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth5Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth6" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth6Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth6Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth7" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth7Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth7Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth8" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth8Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth8Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth9" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth9Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth9Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth10" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth10Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth10Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailSouth11" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 22)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 cast_shadow = 0
 
 [node name="RailSouth11Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 22)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="RailSouth11Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 22)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="RailNorth0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth0Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth0Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth1Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth1Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth2Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth2Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth3Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth3Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth4" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth4Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth4Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth5" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth5Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth5Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth6" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth6Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth6Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth7" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth7Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth7Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth8" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth8Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth8Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth9" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 2.4, -45.6)
-mesh = ExtResource("r21")
-material_override = ExtResource("r22")
+mesh = ExtResource("r22")
+material_override = ExtResource("r23")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth9Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 2.4, -45.6)
-mesh = ExtResource("r23")
-material_override = ExtResource("r20")
+mesh = ExtResource("r24")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
 [node name="RailNorth9Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
+mesh = ExtResource("r25")
+material_override = ExtResource("r26")
 layers = 2049
 cast_shadow = 0
 
 [node name="LowerCity" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, -110)
 mesh = SubResource("s13")
-material_override = ExtResource("r12")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="HoloPedestal" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 2.4, -27)
-mesh = ExtResource("r26")
-material_override = ExtResource("r27")
+mesh = ExtResource("r27")
+material_override = ExtResource("r28")
 layers = 2049
 
 [node name="HoloPedestalGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 2.4, -27)
-mesh = ExtResource("r28")
-material_override = ExtResource("r20")
+mesh = ExtResource("r29")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
 
@@ -1064,7 +1118,7 @@ shape = SubResource("s14")
 
 [node name="HoloSphere" type="Node3D" parent="Animated"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -27)
-script = ExtResource("r29")
+script = ExtResource("r30")
 spin_degrees_per_second = Vector3(0, 9, 0)
 bob_amplitude = 0.35
 bob_speed = 0.7
@@ -1072,42 +1126,42 @@ bob_speed = 0.7
 [node name="Shell" type="MeshInstance3D" parent="Animated/HoloSphere"]
 mesh = SubResource("s15")
 cast_shadow = 0
-material_override = ExtResource("r30")
+material_override = ExtResource("r31")
 
 [node name="Core" type="MeshInstance3D" parent="Animated/HoloSphere"]
 mesh = SubResource("s16")
 cast_shadow = 0
-material_override = ExtResource("r20")
+material_override = ExtResource("r21")
 
 [node name="Ring0" type="Node3D" parent="Animated/HoloSphere"]
 transform = Transform3D(1, 0, 0, 0, 0.374607, -0.927184, 0, 0.927184, 0.374607, 0, 0, 0)
-script = ExtResource("r29")
+script = ExtResource("r30")
 spin_degrees_per_second = Vector3(0, 22, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="Animated/HoloSphere/Ring0"]
 mesh = SubResource("s17")
 cast_shadow = 0
-material_override = ExtResource("r31")
+material_override = ExtResource("r32")
 
 [node name="Ring1" type="Node3D" parent="Animated/HoloSphere"]
 transform = Transform3D(0.753606, -0.259297, 0.604023, 0.538986, 0.769751, -0.34202, -0.376262, 0.583308, 0.719846, 0, 0, 0)
-script = ExtResource("r29")
+script = ExtResource("r30")
 spin_degrees_per_second = Vector3(0, -14, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="Animated/HoloSphere/Ring1"]
 mesh = SubResource("s18")
 cast_shadow = 0
-material_override = ExtResource("r31")
+material_override = ExtResource("r32")
 
 [node name="Ring2" type="Node3D" parent="Animated/HoloSphere"]
 transform = Transform3D(-0.617082, 0.744475, 0.254887, -0.198267, 0.166366, -0.965926, -0.761512, -0.646591, 0.0449435, 0, 0, 0)
-script = ExtResource("r29")
+script = ExtResource("r30")
 spin_degrees_per_second = Vector3(0, 9, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="Animated/HoloSphere/Ring2"]
 mesh = SubResource("s19")
 cast_shadow = 0
-material_override = ExtResource("r31")
+material_override = ExtResource("r32")
 
 [node name="HoloLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -23)
@@ -1120,203 +1174,471 @@ light_cull_mask = 2048
 [node name="HoloGlint" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.44, -20.5)
 mesh = SubResource("s20")
-material_override = ExtResource("r32")
+material_override = ExtResource("r33")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="HoloGlintPlaza" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, -9)
 mesh = SubResource("s20")
-material_override = ExtResource("r32")
+material_override = ExtResource("r33")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Tower" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 0, -8, -92)
-mesh = ExtResource("r33")
-material_override = ExtResource("r34")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, -92)
+mesh = ExtResource("r34")
+material_override = ExtResource("r35")
 cast_shadow = 0
 
 [node name="TowerGlow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 0, -8, -92)
-mesh = ExtResource("r35")
-material_override = ExtResource("r20")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, -92)
+mesh = ExtResource("r36")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
-[node name="Beam" type="MeshInstance3D" parent="Animated"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 253.063, -92)
+[node name="BeamHalo" type="MeshInstance3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 254, -92)
 mesh = SubResource("s21")
-cast_shadow = 0
-material_override = ExtResource("r36")
-
-[node name="BeamCore" type="MeshInstance3D" parent="Animated"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 253.063, -92)
-mesh = SubResource("s22")
 cast_shadow = 0
 material_override = ExtResource("r37")
 
+[node name="Beam" type="MeshInstance3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 254, -92)
+mesh = SubResource("s22")
+cast_shadow = 0
+material_override = ExtResource("r38")
+
+[node name="BeamCore" type="MeshInstance3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 254, -92)
+mesh = SubResource("s23")
+cast_shadow = 0
+material_override = ExtResource("r39")
+
+[node name="BeamFlare" type="MeshInstance3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 94, -92)
+mesh = SubResource("s24")
+cast_shadow = 0
+material_override = ExtResource("r40")
+
+[node name="TowerHalo0" type="Node3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 0.997564, -0.0697565, 0, 0.0697565, 0.997564, 0, 36, -92)
+script = ExtResource("r30")
+spin_degrees_per_second = Vector3(0, 2.4, 0)
+
+[node name="Ring" type="MeshInstance3D" parent="Animated/TowerHalo0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("r41")
+material_override = ExtResource("r35")
+cast_shadow = 0
+
+[node name="Glow" type="MeshInstance3D" parent="Animated/TowerHalo0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("r42")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="TowerHalo1" type="Node3D" parent="Animated"]
+transform = Transform3D(0.62, 0, 0, 0, 0.616604, 0.0648076, 0, -0.0648076, 0.616604, 0, 58, -92)
+script = ExtResource("r30")
+spin_degrees_per_second = Vector3(0, -3.6, 0)
+
+[node name="Ring" type="MeshInstance3D" parent="Animated/TowerHalo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("r41")
+material_override = ExtResource("r35")
+cast_shadow = 0
+
+[node name="Glow" type="MeshInstance3D" parent="Animated/TowerHalo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("r42")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
 [node name="ArchRing" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.75, 0, 0, 0, 1.25, 0, 0, 0, 0.75, 0, -8, -92)
-mesh = ExtResource("r38")
-material_override = ExtResource("r12")
+mesh = ExtResource("r43")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="ArchRingGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.75, 0, 0, 0, 1.25, 0, 0, 0, 0.75, 0, -8, -92)
-mesh = ExtResource("r39")
-material_override = ExtResource("r17")
+mesh = ExtResource("r44")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="FacadeW0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, 16)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+mesh = ExtResource("r45")
+material_override = ExtResource("r13")
 
 [node name="FacadeW0Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, 16)
-mesh = ExtResource("r42")
-material_override = ExtResource("r20")
+mesh = ExtResource("r46")
+material_override = ExtResource("r18")
 cast_shadow = 0
+
+[node name="FacadeW0Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, 16)
+mesh = ExtResource("r47")
+material_override = ExtResource("r48")
+
+[node name="FacadeW0Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, 16)
+mesh = ExtResource("r49")
+material_override = ExtResource("r26")
+
+[node name="FacadeW0Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, 16)
+mesh = ExtResource("r50")
+material_override = ExtResource("r51")
 
 [node name="FacadeW1" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.18, 0, 1, 0, 6.12323e-17, -27.5, 0, 4)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, 4)
+mesh = ExtResource("r52")
+material_override = ExtResource("r13")
 
 [node name="FacadeW1Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.18, 0, 1, 0, 6.12323e-17, -27.5, 0, 4)
-mesh = ExtResource("r42")
-material_override = ExtResource("r17")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, 4)
+mesh = ExtResource("r53")
+material_override = ExtResource("r21")
 cast_shadow = 0
+
+[node name="FacadeW1Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, 4)
+mesh = ExtResource("r54")
+material_override = ExtResource("r48")
+
+[node name="FacadeW1Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, 4)
+mesh = ExtResource("r55")
+material_override = ExtResource("r26")
+
+[node name="FacadeW1Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, 4)
+mesh = ExtResource("r56")
+material_override = ExtResource("r51")
 
 [node name="FacadeW2" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.36, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
+mesh = ExtResource("r45")
+material_override = ExtResource("r13")
 
 [node name="FacadeW2Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.36, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
-mesh = ExtResource("r42")
-material_override = ExtResource("r20")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
+mesh = ExtResource("r46")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
+[node name="FacadeW2Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
+mesh = ExtResource("r47")
+material_override = ExtResource("r48")
+
+[node name="FacadeW2Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
+mesh = ExtResource("r49")
+material_override = ExtResource("r26")
+
+[node name="FacadeW2Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -8)
+mesh = ExtResource("r50")
+material_override = ExtResource("r51")
+
 [node name="FacadeW3" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -20)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -20)
+mesh = ExtResource("r52")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="FacadeW3Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -20)
-mesh = ExtResource("r42")
-material_override = ExtResource("r17")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -20)
+mesh = ExtResource("r53")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="FacadeW3Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -20)
+mesh = ExtResource("r54")
+material_override = ExtResource("r48")
+cast_shadow = 0
+
+[node name="FacadeW3Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -20)
+mesh = ExtResource("r55")
+material_override = ExtResource("r26")
+cast_shadow = 0
+
+[node name="FacadeW3Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -20)
+mesh = ExtResource("r56")
+material_override = ExtResource("r51")
 cast_shadow = 0
 
 [node name="FacadeW4" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.18, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
+mesh = ExtResource("r45")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="FacadeW4Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.18, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
-mesh = ExtResource("r42")
-material_override = ExtResource("r20")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
+mesh = ExtResource("r46")
+material_override = ExtResource("r18")
+cast_shadow = 0
+
+[node name="FacadeW4Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
+mesh = ExtResource("r47")
+material_override = ExtResource("r48")
+cast_shadow = 0
+
+[node name="FacadeW4Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
+mesh = ExtResource("r49")
+material_override = ExtResource("r26")
+cast_shadow = 0
+
+[node name="FacadeW4Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -27.5, 0, -32)
+mesh = ExtResource("r50")
+material_override = ExtResource("r51")
 cast_shadow = 0
 
 [node name="FacadeW5" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.36, 0, 1, 0, 6.12323e-17, -27.5, 0, -44)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -44)
+mesh = ExtResource("r52")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="FacadeW5Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, -1, 0, 1.36, 0, 1, 0, 6.12323e-17, -27.5, 0, -44)
-mesh = ExtResource("r42")
-material_override = ExtResource("r17")
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -44)
+mesh = ExtResource("r53")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="FacadeW5Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -44)
+mesh = ExtResource("r54")
+material_override = ExtResource("r48")
+cast_shadow = 0
+
+[node name="FacadeW5Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -44)
+mesh = ExtResource("r55")
+material_override = ExtResource("r26")
+cast_shadow = 0
+
+[node name="FacadeW5Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -28.7, 0, -44)
+mesh = ExtResource("r56")
+material_override = ExtResource("r51")
 cast_shadow = 0
 
 [node name="FacadeE0" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.18, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
+mesh = ExtResource("r52")
+material_override = ExtResource("r13")
 
 [node name="FacadeE0Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.18, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
-mesh = ExtResource("r42")
-material_override = ExtResource("r17")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
+mesh = ExtResource("r53")
+material_override = ExtResource("r21")
 cast_shadow = 0
+
+[node name="FacadeE0Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
+mesh = ExtResource("r54")
+material_override = ExtResource("r48")
+
+[node name="FacadeE0Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
+mesh = ExtResource("r55")
+material_override = ExtResource("r26")
+
+[node name="FacadeE0Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, 16)
+mesh = ExtResource("r56")
+material_override = ExtResource("r51")
 
 [node name="FacadeE1" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.36, 0, -1, 0, 6.12323e-17, 27.5, 0, 4)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, 4)
+mesh = ExtResource("r45")
+material_override = ExtResource("r13")
 
 [node name="FacadeE1Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.36, 0, -1, 0, 6.12323e-17, 27.5, 0, 4)
-mesh = ExtResource("r42")
-material_override = ExtResource("r20")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, 4)
+mesh = ExtResource("r46")
+material_override = ExtResource("r18")
 cast_shadow = 0
+
+[node name="FacadeE1Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, 4)
+mesh = ExtResource("r47")
+material_override = ExtResource("r48")
+
+[node name="FacadeE1Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, 4)
+mesh = ExtResource("r49")
+material_override = ExtResource("r26")
+
+[node name="FacadeE1Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, 4)
+mesh = ExtResource("r50")
+material_override = ExtResource("r51")
 
 [node name="FacadeE2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -8)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+mesh = ExtResource("r52")
+material_override = ExtResource("r13")
 
 [node name="FacadeE2Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -8)
-mesh = ExtResource("r42")
-material_override = ExtResource("r17")
+mesh = ExtResource("r53")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
+[node name="FacadeE2Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -8)
+mesh = ExtResource("r54")
+material_override = ExtResource("r48")
+
+[node name="FacadeE2Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -8)
+mesh = ExtResource("r55")
+material_override = ExtResource("r26")
+
+[node name="FacadeE2Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -8)
+mesh = ExtResource("r56")
+material_override = ExtResource("r51")
+
 [node name="FacadeE3" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.18, 0, -1, 0, 6.12323e-17, 27.5, 0, -20)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -20)
+mesh = ExtResource("r45")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="FacadeE3Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.18, 0, -1, 0, 6.12323e-17, 27.5, 0, -20)
-mesh = ExtResource("r42")
-material_override = ExtResource("r20")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -20)
+mesh = ExtResource("r46")
+material_override = ExtResource("r18")
+cast_shadow = 0
+
+[node name="FacadeE3Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -20)
+mesh = ExtResource("r47")
+material_override = ExtResource("r48")
+cast_shadow = 0
+
+[node name="FacadeE3Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -20)
+mesh = ExtResource("r49")
+material_override = ExtResource("r26")
+cast_shadow = 0
+
+[node name="FacadeE3Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -20)
+mesh = ExtResource("r50")
+material_override = ExtResource("r51")
 cast_shadow = 0
 
 [node name="FacadeE4" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.36, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
+mesh = ExtResource("r52")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="FacadeE4Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1.36, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
-mesh = ExtResource("r42")
-material_override = ExtResource("r17")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
+mesh = ExtResource("r53")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="FacadeE4Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
+mesh = ExtResource("r54")
+material_override = ExtResource("r48")
+cast_shadow = 0
+
+[node name="FacadeE4Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
+mesh = ExtResource("r55")
+material_override = ExtResource("r26")
+cast_shadow = 0
+
+[node name="FacadeE4Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -32)
+mesh = ExtResource("r56")
+material_override = ExtResource("r51")
 cast_shadow = 0
 
 [node name="FacadeE5" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -44)
-mesh = ExtResource("r40")
-material_override = ExtResource("r41")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -44)
+mesh = ExtResource("r45")
+material_override = ExtResource("r13")
 cast_shadow = 0
 
 [node name="FacadeE5Glow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 27.5, 0, -44)
-mesh = ExtResource("r42")
-material_override = ExtResource("r20")
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -44)
+mesh = ExtResource("r46")
+material_override = ExtResource("r18")
+cast_shadow = 0
+
+[node name="FacadeE5Glass" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -44)
+mesh = ExtResource("r47")
+material_override = ExtResource("r48")
+cast_shadow = 0
+
+[node name="FacadeE5Rail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -44)
+mesh = ExtResource("r49")
+material_override = ExtResource("r26")
+cast_shadow = 0
+
+[node name="FacadeE5Shop" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 28.7, 0, -44)
+mesh = ExtResource("r50")
+material_override = ExtResource("r51")
+cast_shadow = 0
+
+[node name="Skybridge" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0, 15.5, -47)
+mesh = ExtResource("r57")
+material_override = ExtResource("r13")
+cast_shadow = 0
+
+[node name="SkybridgeGlow" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0, 15.5, -47)
+mesh = ExtResource("r58")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="SkybridgeRail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0, 15.5, -47)
+mesh = ExtResource("r59")
+material_override = ExtResource("r26")
 cast_shadow = 0
 
 [node name="Kiosk" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.5, 0, -2.5)
-mesh = ExtResource("r43")
-material_override = ExtResource("r27")
+mesh = ExtResource("r60")
+material_override = ExtResource("r28")
 layers = 1025
 
 [node name="KioskGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.5, 0, -2.5)
-mesh = ExtResource("r44")
-material_override = ExtResource("r17")
+mesh = ExtResource("r61")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
+
+[node name="KioskScreen" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.5, 0, -2.5)
+mesh = ExtResource("r62")
+material_override = ExtResource("r63")
+layers = 1025
 
 [node name="KioskBody" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.803, 1, -2.76118)
@@ -1324,7 +1646,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskBody"]
-shape = SubResource("s23")
+shape = SubResource("s25")
 
 [node name="KioskFrontCrate0" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.4269, 0.45, 2.31608)
@@ -1332,7 +1654,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate0"]
-shape = SubResource("s24")
+shape = SubResource("s26")
 
 [node name="KioskFrontCrate1" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.845855, 0, 0.533414, 0, 1, 0, -0.533414, 0, -0.845855, 13.5572, 0.35, 1.61352)
@@ -1340,7 +1662,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate1"]
-shape = SubResource("s24")
+shape = SubResource("s26")
 
 [node name="KioskFrontCrate2" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.96485, 0, 0.262802, 0, 1, 0, -0.262802, 0, -0.96485, 9.78055, 0.4, -2.92049)
@@ -1348,7 +1670,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate2"]
-shape = SubResource("s24")
+shape = SubResource("s26")
 
 [node name="KioskFrontCrate3" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.999526, 0, -0.0307759, 0, 1, 0, 0.0307759, 0, -0.999526, 10.3316, 0.3, -3.65962)
@@ -1356,7 +1678,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate3"]
-shape = SubResource("s24")
+shape = SubResource("s26")
 
 [node name="KioskLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6065, 3.3, -0.867651)
@@ -1369,22 +1691,28 @@ light_cull_mask = 1024
 [node name="KioskGlint" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0763, 0.04, -0.410593)
 mesh = SubResource("s20")
-material_override = ExtResource("r45")
+material_override = ExtResource("r64")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="KioskTerminal0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.271669, 0, 0.962391, 0, 1, 0, -0.962391, 0, -0.271669, 13.7112, 0, 2.40488)
-mesh = ExtResource("r46")
-material_override = ExtResource("r22")
+mesh = ExtResource("r65")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="KioskTerminal0Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.271669, 0, 0.962391, 0, 1, 0, -0.962391, 0, -0.271669, 13.7112, 0, 2.40488)
-mesh = ExtResource("r47")
-material_override = ExtResource("r17")
+mesh = ExtResource("r66")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
+
+[node name="KioskTerminal0Screen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(-0.271669, 0, 0.962391, 0, 1, 0, -0.962391, 0, -0.271669, 13.7112, 0, 2.40488)
+mesh = ExtResource("r67")
+material_override = ExtResource("r63")
+layers = 1025
 
 [node name="KioskTerminalBody0" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.271669, 0, 0.962391, 0, 1, 0, -0.962391, 0, -0.271669, 13.7112, 0.7, 2.40488)
@@ -1392,20 +1720,26 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskTerminalBody0"]
-shape = SubResource("s25")
+shape = SubResource("s27")
 
 [node name="KioskTerminal1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.91186, 0, 0.410502, 0, 1, 0, -0.410502, 0, -0.91186, 9.81451, 0, -2.42165)
-mesh = ExtResource("r46")
-material_override = ExtResource("r22")
+mesh = ExtResource("r65")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="KioskTerminal1Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.91186, 0, 0.410502, 0, 1, 0, -0.410502, 0, -0.91186, 9.81451, 0, -2.42165)
-mesh = ExtResource("r47")
-material_override = ExtResource("r17")
+mesh = ExtResource("r66")
+material_override = ExtResource("r18")
 layers = 1025
 cast_shadow = 0
+
+[node name="KioskTerminal1Screen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(-0.91186, 0, 0.410502, 0, 1, 0, -0.410502, 0, -0.91186, 9.81451, 0, -2.42165)
+mesh = ExtResource("r67")
+material_override = ExtResource("r63")
+layers = 1025
 
 [node name="KioskTerminalBody1" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.91186, 0, 0.410502, 0, 1, 0, -0.410502, 0, -0.91186, 9.81451, 0.7, -2.42165)
@@ -1413,70 +1747,70 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskTerminalBody1"]
-shape = SubResource("s25")
+shape = SubResource("s27")
 
 [node name="KioskCrate0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 10.0861, 1, -6.08856)
-mesh = ExtResource("r48")
-material_override = ExtResource("r49")
+mesh = ExtResource("r68")
+material_override = ExtResource("r69")
 layers = 1025
 
 [node name="KioskCrate0Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 10.0861, 1, -6.08856)
-mesh = ExtResource("r50")
-material_override = ExtResource("r51")
+mesh = ExtResource("r70")
+material_override = ExtResource("r71")
 layers = 1025
 cast_shadow = 0
 
 [node name="KioskCrate1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.796146, 0, 0.605105, 0, 1, 0, -0.605105, 0, -0.796146, 11.3607, 0.75, -7.97947)
-mesh = ExtResource("r52")
-material_override = ExtResource("r49")
+mesh = ExtResource("r72")
+material_override = ExtResource("r69")
 layers = 1025
 
 [node name="KioskCrate1Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.796146, 0, 0.605105, 0, 1, 0, -0.605105, 0, -0.796146, 11.3607, 0.75, -7.97947)
-mesh = ExtResource("r53")
-material_override = ExtResource("r51")
+mesh = ExtResource("r73")
+material_override = ExtResource("r71")
 layers = 1025
 cast_shadow = 0
 
 [node name="KioskCrate2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.904556, 0, 0.426354, 0, 1, 0, -0.426354, 0, -0.904556, 10.2925, 2.75, -6.00237)
-mesh = ExtResource("r52")
-material_override = ExtResource("r49")
+mesh = ExtResource("r72")
+material_override = ExtResource("r69")
 layers = 1025
 
 [node name="KioskCrate2Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.904556, 0, 0.426354, 0, 1, 0, -0.426354, 0, -0.904556, 10.2925, 2.75, -6.00237)
-mesh = ExtResource("r53")
-material_override = ExtResource("r51")
+mesh = ExtResource("r73")
+material_override = ExtResource("r71")
 layers = 1025
 cast_shadow = 0
 
 [node name="LandingPad" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0, -1)
-mesh = ExtResource("r54")
-material_override = ExtResource("r27")
+mesh = ExtResource("r74")
+material_override = ExtResource("r28")
 layers = 4097
 
 [node name="LandingPadGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0, -1)
-mesh = ExtResource("r55")
-material_override = ExtResource("r20")
+mesh = ExtResource("r75")
+material_override = ExtResource("r21")
 layers = 4097
 cast_shadow = 0
 
 [node name="ParkedShip" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, -0.906308, -15.5, 0.3, -1)
-mesh = ExtResource("r56")
-material_override = ExtResource("r57")
+mesh = ExtResource("r76")
+material_override = ExtResource("r77")
 layers = 4097
 
 [node name="ParkedShipGlow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(-0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, -0.906308, -15.5, 0.3, -1)
-mesh = ExtResource("r58")
-material_override = ExtResource("r20")
+mesh = ExtResource("r78")
+material_override = ExtResource("r21")
 layers = 4097
 cast_shadow = 0
 
@@ -1486,7 +1820,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ParkedShipBody"]
-shape = SubResource("s26")
+shape = SubResource("s28")
 
 [node name="LandingPadBody" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0.15, -1)
@@ -1494,7 +1828,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/LandingPadBody"]
-shape = SubResource("s27")
+shape = SubResource("s29")
 
 [node name="HangarLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 5.5, 2)
@@ -1507,22 +1841,28 @@ light_cull_mask = 4096
 [node name="PadGlint" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0.35, 3.5)
 mesh = SubResource("s20")
-material_override = ExtResource("r32")
+material_override = ExtResource("r33")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Terminal0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.951445, 0, -0.30782, 0, 1, 0, 0.30782, 0, -0.951445, -6.6, 0, -6.4)
-mesh = ExtResource("r46")
-material_override = ExtResource("r22")
+mesh = ExtResource("r65")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Terminal0Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.951445, 0, -0.30782, 0, 1, 0, 0.30782, 0, -0.951445, -6.6, 0, -6.4)
-mesh = ExtResource("r47")
-material_override = ExtResource("r20")
+mesh = ExtResource("r66")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
+
+[node name="Terminal0Screen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(-0.951445, 0, -0.30782, 0, 1, 0, 0.30782, 0, -0.951445, -6.6, 0, -6.4)
+mesh = ExtResource("r67")
+material_override = ExtResource("r79")
+layers = 1025
 
 [node name="TerminalBody0" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.951445, 0, -0.30782, 0, 1, 0, 0.30782, 0, -0.951445, -6.6, 0.7, -6.4)
@@ -1530,20 +1870,26 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TerminalBody0"]
-shape = SubResource("s25")
+shape = SubResource("s27")
 
 [node name="Terminal1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.981615, 0, -0.19087, 0, 1, 0, 0.19087, 0, -0.981615, -4.2, 0, -7.6)
-mesh = ExtResource("r46")
-material_override = ExtResource("r22")
+mesh = ExtResource("r65")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Terminal1Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.981615, 0, -0.19087, 0, 1, 0, 0.19087, 0, -0.981615, -4.2, 0, -7.6)
-mesh = ExtResource("r47")
-material_override = ExtResource("r20")
+mesh = ExtResource("r66")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
+
+[node name="Terminal1Screen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(-0.981615, 0, -0.19087, 0, 1, 0, 0.19087, 0, -0.981615, -4.2, 0, -7.6)
+mesh = ExtResource("r67")
+material_override = ExtResource("r79")
+layers = 1025
 
 [node name="TerminalBody1" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.981615, 0, -0.19087, 0, 1, 0, 0.19087, 0, -0.981615, -4.2, 0.7, -7.6)
@@ -1551,20 +1897,26 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TerminalBody1"]
-shape = SubResource("s25")
+shape = SubResource("s27")
 
 [node name="Terminal2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.796162, 0, 0.605083, 0, 1, 0, -0.605083, 0, -0.796162, 9.5, 2.4, -22.5)
-mesh = ExtResource("r46")
-material_override = ExtResource("r22")
+mesh = ExtResource("r65")
+material_override = ExtResource("r23")
 layers = 2049
 
 [node name="Terminal2Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.796162, 0, 0.605083, 0, 1, 0, -0.605083, 0, -0.796162, 9.5, 2.4, -22.5)
-mesh = ExtResource("r47")
-material_override = ExtResource("r20")
+mesh = ExtResource("r66")
+material_override = ExtResource("r21")
 layers = 2049
 cast_shadow = 0
+
+[node name="Terminal2Screen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(-0.796162, 0, 0.605083, 0, 1, 0, -0.605083, 0, -0.796162, 9.5, 2.4, -22.5)
+mesh = ExtResource("r67")
+material_override = ExtResource("r79")
+layers = 2049
 
 [node name="TerminalBody2" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.796162, 0, 0.605083, 0, 1, 0, -0.605083, 0, -0.796162, 9.5, 3.1, -22.5)
@@ -1572,320 +1924,320 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TerminalBody2"]
-shape = SubResource("s25")
+shape = SubResource("s27")
 
 [node name="ProjectorPad" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0.06, -9.2)
-mesh = SubResource("s28")
-material_override = ExtResource("r20")
+mesh = SubResource("s30")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
 [node name="Lamp0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.34202, 0, -0.939693, 0, 1, 0, 0.939693, 0, -0.34202, -17.4783, 0, -4.36157)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp0Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.34202, 0, -0.939693, 0, 1, 0, 0.939693, 0, -0.34202, -17.4783, 0, -4.36157)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint0" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6795, 0.04, -4.07086)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.743145, 0, -0.669131, 0, 1, 0, 0.669131, 0, -0.743145, -12.4458, 0, -11.8225)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp1Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.743145, 0, -0.669131, 0, 1, 0, 0.669131, 0, -0.743145, -12.4458, 0, -11.8225)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint1" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8771, 0.04, -11.1908)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, -0.970296, -4.49975, 0, -16.0475)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp2Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, -0.970296, -4.49975, 0, -16.0475)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint2" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.29411, 0.04, -15.2227)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, -0.970296, 4.49975, 0, -16.0475)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp3Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, -0.970296, 4.49975, 0, -16.0475)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint3" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.29411, 0.04, -15.2227)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp4" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, -0.743145, 12.4458, 0, -11.8225)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp4Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, -0.743145, 12.4458, 0, -11.8225)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint4" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8771, 0.04, -11.1908)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp5" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, -0.34202, 17.4783, 0, -4.36157)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp5Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, -0.34202, 17.4783, 0, -4.36157)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint5" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6795, 0.04, -4.07086)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp6" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 17.4783, 0, 8.36157)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp6Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 17.4783, 0, 8.36157)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint6" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6795, 0.04, 8.07086)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp7" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, 12.4458, 0, 15.8225)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp7Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, 12.4458, 0, 15.8225)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint7" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8771, 0.04, 15.1908)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp8" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.743145, 0, -0.669131, 0, 1, 0, 0.669131, 0, 0.743145, -12.4458, 0, 15.8225)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp8Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.743145, 0, -0.669131, 0, 1, 0, 0.669131, 0, 0.743145, -12.4458, 0, 15.8225)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint8" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8771, 0.04, 15.1908)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Lamp9" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.34202, 0, -0.939693, 0, 1, 0, 0.939693, 0, 0.34202, -17.4783, 0, 8.36157)
-mesh = ExtResource("r59")
-material_override = ExtResource("r22")
+mesh = ExtResource("r80")
+material_override = ExtResource("r23")
 layers = 1025
 
 [node name="Lamp9Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.34202, 0, -0.939693, 0, 1, 0, 0.939693, 0, 0.34202, -17.4783, 0, 8.36157)
-mesh = ExtResource("r60")
-material_override = ExtResource("r20")
+mesh = ExtResource("r81")
+material_override = ExtResource("r21")
 layers = 1025
 cast_shadow = 0
 
 [node name="LampGlint9" type="MeshInstance3D" parent="Glints" groups=["no_batch"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6795, 0.04, 8.07086)
 mesh = SubResource("s20")
-material_override = ExtResource("r61")
+material_override = ExtResource("r82")
 cast_shadow = 0
 extra_cull_margin = 12.0
 
 [node name="Banner0Pole" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.957826, 0, -0.287348, 0, 1, 0, 0.287348, 0, -0.957826, -9.6, 2.4, -18)
-mesh = ExtResource("r62")
-material_override = ExtResource("r22")
+mesh = ExtResource("r83")
+material_override = ExtResource("r23")
 
 [node name="Banner0PoleGlow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.957826, 0, -0.287348, 0, 1, 0, 0.287348, 0, -0.957826, -9.6, 2.4, -18)
-mesh = ExtResource("r63")
-material_override = ExtResource("r17")
+mesh = ExtResource("r84")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Banner0Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.957826, 0, 0.287348, 0, 1, 0, -0.287348, 0, 0.957826, -9.50805, 8.72, -17.6935)
-mesh = SubResource("s29")
-material_override = ExtResource("r64")
+mesh = SubResource("s31")
+material_override = ExtResource("r85")
 
 [node name="Banner1Pole" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.957826, 0, 0.287348, 0, 1, 0, -0.287348, 0, -0.957826, 9.6, 2.4, -18)
-mesh = ExtResource("r62")
-material_override = ExtResource("r22")
+mesh = ExtResource("r83")
+material_override = ExtResource("r23")
 
 [node name="Banner1PoleGlow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.957826, 0, 0.287348, 0, 1, 0, -0.287348, 0, -0.957826, 9.6, 2.4, -18)
-mesh = ExtResource("r63")
-material_override = ExtResource("r17")
+mesh = ExtResource("r84")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Banner1Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.957826, 0, -0.287348, 0, 1, 0, 0.287348, 0, 0.957826, 9.50805, 8.72, -17.6935)
-mesh = SubResource("s29")
-material_override = ExtResource("r65")
+mesh = SubResource("s31")
+material_override = ExtResource("r86")
 
 [node name="Banner2Pole" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.226513, 0, -0.974008, 0, 1, 0, 0.974008, 0, 0.226513, -21.5, 0, 9)
-mesh = ExtResource("r62")
-material_override = ExtResource("r22")
+mesh = ExtResource("r83")
+material_override = ExtResource("r23")
 
 [node name="Banner2PoleGlow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.226513, 0, -0.974008, 0, 1, 0, 0.974008, 0, 0.226513, -21.5, 0, 9)
-mesh = ExtResource("r63")
-material_override = ExtResource("r17")
+mesh = ExtResource("r84")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Banner2Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(-0.226513, 0, 0.974008, 0, 1, 0, -0.974008, 0, -0.226513, -21.1883, 6.32, 8.92752)
-mesh = SubResource("s29")
-material_override = ExtResource("r64")
+mesh = SubResource("s31")
+material_override = ExtResource("r85")
 
 [node name="Banner3Pole" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.226513, 0, 0.974008, 0, 1, 0, -0.974008, 0, 0.226513, 21.5, 0, 9)
-mesh = ExtResource("r62")
-material_override = ExtResource("r22")
+mesh = ExtResource("r83")
+material_override = ExtResource("r23")
 
 [node name="Banner3PoleGlow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.226513, 0, 0.974008, 0, 1, 0, -0.974008, 0, 0.226513, 21.5, 0, 9)
-mesh = ExtResource("r63")
-material_override = ExtResource("r17")
+mesh = ExtResource("r84")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Banner3Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(-0.226513, 0, -0.974008, 0, 1, 0, 0.974008, 0, -0.226513, 21.1883, 6.32, 8.92752)
-mesh = SubResource("s29")
-material_override = ExtResource("r65")
+mesh = SubResource("s31")
+material_override = ExtResource("r86")
 
 [node name="Banner4Pole" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.268799, 0, -0.963196, 0, 1, 0, 0.963196, 0, -0.268799, -21.5, 0, -6)
-mesh = ExtResource("r62")
-material_override = ExtResource("r22")
+mesh = ExtResource("r83")
+material_override = ExtResource("r23")
 
 [node name="Banner4PoleGlow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.268799, 0, -0.963196, 0, 1, 0, 0.963196, 0, -0.268799, -21.5, 0, -6)
-mesh = ExtResource("r63")
-material_override = ExtResource("r17")
+mesh = ExtResource("r84")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Banner4Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.268799, 0, 0.963196, 0, 1, 0, -0.963196, 0, 0.268799, -21.1918, 6.32, -5.91398)
-mesh = SubResource("s29")
-material_override = ExtResource("r64")
+mesh = SubResource("s31")
+material_override = ExtResource("r85")
 
 [node name="Banner5Pole" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.268799, 0, 0.963196, 0, 1, 0, -0.963196, 0, -0.268799, 21.5, 0, -6)
-mesh = ExtResource("r62")
-material_override = ExtResource("r22")
+mesh = ExtResource("r83")
+material_override = ExtResource("r23")
 
 [node name="Banner5PoleGlow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.268799, 0, 0.963196, 0, 1, 0, -0.963196, 0, -0.268799, 21.5, 0, -6)
-mesh = ExtResource("r63")
-material_override = ExtResource("r17")
+mesh = ExtResource("r84")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Banner5Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.268799, 0, -0.963196, 0, 1, 0, 0.963196, 0, 0.268799, 21.1918, 6.32, -5.91398)
-mesh = SubResource("s29")
-material_override = ExtResource("r65")
+mesh = SubResource("s31")
+material_override = ExtResource("r86")
 
 [node name="Tree0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1.12763, 0, 0.410424, 0, 1.2, 0, -0.410424, 0, 1.12763, 20.6, 0, 3.5)
-mesh = ExtResource("r66")
-material_override = ExtResource("r67")
+mesh = ExtResource("r87")
+material_override = ExtResource("r88")
 layers = 1025
 
 [node name="Tree0Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1.12763, 0, 0.410424, 0, 1.2, 0, -0.410424, 0, 1.12763, 20.6, 0, 3.5)
-mesh = ExtResource("r68")
-material_override = ExtResource("r69")
+mesh = ExtResource("r89")
+material_override = ExtResource("r90")
 layers = 1025
 
 [node name="TreeBody0" type="StaticBody3D" parent="Colliders"]
@@ -1894,18 +2246,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody0"]
-shape = SubResource("s30")
+shape = SubResource("s32")
 
 [node name="Tree1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.804347, 0, 0.674927, 0, 1.05, 0, -0.674927, 0, -0.804347, -21, 0, 13)
-mesh = ExtResource("r66")
-material_override = ExtResource("r67")
+mesh = ExtResource("r87")
+material_override = ExtResource("r88")
 layers = 1025
 
 [node name="Tree1Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.804347, 0, 0.674927, 0, 1.05, 0, -0.674927, 0, -0.804347, -21, 0, 13)
-mesh = ExtResource("r68")
-material_override = ExtResource("r69")
+mesh = ExtResource("r89")
+material_override = ExtResource("r91")
 layers = 1025
 
 [node name="TreeBody1" type="StaticBody3D" parent="Colliders"]
@@ -1914,18 +2266,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody1"]
-shape = SubResource("s30")
+shape = SubResource("s32")
 
 [node name="Tree2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.427525, 0, 1.17462, 0, 1.25, 0, -1.17462, 0, 0.427525, 17.4, 2.4, -26)
-mesh = ExtResource("r66")
-material_override = ExtResource("r67")
+mesh = ExtResource("r87")
+material_override = ExtResource("r88")
 layers = 2049
 
 [node name="Tree2Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.427525, 0, 1.17462, 0, 1.25, 0, -1.17462, 0, 0.427525, 17.4, 2.4, -26)
-mesh = ExtResource("r68")
-material_override = ExtResource("r69")
+mesh = ExtResource("r89")
+material_override = ExtResource("r90")
 layers = 2049
 
 [node name="TreeBody2" type="StaticBody3D" parent="Colliders"]
@@ -1934,18 +2286,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody2"]
-shape = SubResource("s30")
+shape = SubResource("s32")
 
 [node name="Tree3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-1.12763, 0, -0.410424, 0, 1.2, 0, 0.410424, 0, -1.12763, -17.4, 2.4, -27)
-mesh = ExtResource("r66")
-material_override = ExtResource("r67")
+mesh = ExtResource("r87")
+material_override = ExtResource("r88")
 layers = 2049
 
 [node name="Tree3Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-1.12763, 0, -0.410424, 0, 1.2, 0, 0.410424, 0, -1.12763, -17.4, 2.4, -27)
-mesh = ExtResource("r68")
-material_override = ExtResource("r69")
+mesh = ExtResource("r89")
+material_override = ExtResource("r90")
 layers = 2049
 
 [node name="TreeBody3" type="StaticBody3D" parent="Colliders"]
@@ -1954,18 +2306,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody3"]
-shape = SubResource("s30")
+shape = SubResource("s32")
 
 [node name="Conifer0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 2.4, -21)
-mesh = ExtResource("r70")
-material_override = ExtResource("r71")
+mesh = ExtResource("r92")
+material_override = ExtResource("r93")
 layers = 2049
 
 [node name="Conifer0Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 2.4, -21)
-mesh = ExtResource("r72")
-material_override = ExtResource("r73")
+mesh = ExtResource("r94")
+material_override = ExtResource("r95")
 layers = 2049
 
 [node name="ConiferBody0" type="StaticBody3D" parent="Colliders"]
@@ -1974,18 +2326,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody0"]
-shape = SubResource("s31")
+shape = SubResource("s33")
 
 [node name="Conifer1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.798636, 0, 0.601815, 0, 1, 0, -0.601815, 0, 0.798636, -14.5, 2.4, -21)
-mesh = ExtResource("r70")
-material_override = ExtResource("r71")
+mesh = ExtResource("r92")
+material_override = ExtResource("r93")
 layers = 2049
 
 [node name="Conifer1Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.798636, 0, 0.601815, 0, 1, 0, -0.601815, 0, 0.798636, -14.5, 2.4, -21)
-mesh = ExtResource("r72")
-material_override = ExtResource("r73")
+mesh = ExtResource("r94")
+material_override = ExtResource("r95")
 layers = 2049
 
 [node name="ConiferBody1" type="StaticBody3D" parent="Colliders"]
@@ -1994,18 +2346,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody1"]
-shape = SubResource("s31")
+shape = SubResource("s33")
 
 [node name="Conifer2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.275637, 0, 0.961262, 0, 1, 0, -0.961262, 0, 0.275637, 14.5, 2.4, -31)
-mesh = ExtResource("r70")
-material_override = ExtResource("r71")
+mesh = ExtResource("r92")
+material_override = ExtResource("r93")
 layers = 2049
 
 [node name="Conifer2Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.275637, 0, 0.961262, 0, 1, 0, -0.961262, 0, 0.275637, 14.5, 2.4, -31)
-mesh = ExtResource("r72")
-material_override = ExtResource("r73")
+mesh = ExtResource("r94")
+material_override = ExtResource("r95")
 layers = 2049
 
 [node name="ConiferBody2" type="StaticBody3D" parent="Colliders"]
@@ -2014,18 +2366,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody2"]
-shape = SubResource("s31")
+shape = SubResource("s33")
 
 [node name="Conifer3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.358368, 0, 0.93358, 0, 1, 0, -0.93358, 0, -0.358368, -14.5, 2.4, -31)
-mesh = ExtResource("r70")
-material_override = ExtResource("r71")
+mesh = ExtResource("r92")
+material_override = ExtResource("r93")
 layers = 2049
 
 [node name="Conifer3Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.358368, 0, 0.93358, 0, 1, 0, -0.93358, 0, -0.358368, -14.5, 2.4, -31)
-mesh = ExtResource("r72")
-material_override = ExtResource("r73")
+mesh = ExtResource("r94")
+material_override = ExtResource("r95")
 layers = 2049
 
 [node name="ConiferBody3" type="StaticBody3D" parent="Colliders"]
@@ -2034,18 +2386,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody3"]
-shape = SubResource("s31")
+shape = SubResource("s33")
 
 [node name="Planter0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 2.4, -17.2)
-mesh = ExtResource("r74")
-material_override = ExtResource("r15")
+mesh = ExtResource("r96")
+material_override = ExtResource("r16")
 layers = 2049
 
 [node name="Planter0Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 2.4, -17.2)
-mesh = ExtResource("r75")
-material_override = ExtResource("r73")
+mesh = ExtResource("r97")
+material_override = ExtResource("r91")
 layers = 2049
 
 [node name="PlanterBody0" type="StaticBody3D" parent="Colliders"]
@@ -2054,18 +2406,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody0"]
-shape = SubResource("s32")
+shape = SubResource("s34")
 
 [node name="Planter1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.3, 2.4, -17.2)
-mesh = ExtResource("r74")
-material_override = ExtResource("r15")
+mesh = ExtResource("r96")
+material_override = ExtResource("r16")
 layers = 2049
 
 [node name="Planter1Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.3, 2.4, -17.2)
-mesh = ExtResource("r75")
-material_override = ExtResource("r73")
+mesh = ExtResource("r97")
+material_override = ExtResource("r91")
 layers = 2049
 
 [node name="PlanterBody1" type="StaticBody3D" parent="Colliders"]
@@ -2074,18 +2426,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody1"]
-shape = SubResource("s32")
+shape = SubResource("s34")
 
 [node name="Planter2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 19.5)
-mesh = ExtResource("r74")
-material_override = ExtResource("r15")
+mesh = ExtResource("r96")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="Planter2Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 19.5)
-mesh = ExtResource("r75")
-material_override = ExtResource("r69")
+mesh = ExtResource("r97")
+material_override = ExtResource("r90")
 layers = 1025
 
 [node name="PlanterBody2" type="StaticBody3D" parent="Colliders"]
@@ -2094,18 +2446,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody2"]
-shape = SubResource("s32")
+shape = SubResource("s34")
 
 [node name="Planter3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 19.5)
-mesh = ExtResource("r74")
-material_override = ExtResource("r15")
+mesh = ExtResource("r96")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="Planter3Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 19.5)
-mesh = ExtResource("r75")
-material_override = ExtResource("r69")
+mesh = ExtResource("r97")
+material_override = ExtResource("r90")
 layers = 1025
 
 [node name="PlanterBody3" type="StaticBody3D" parent="Colliders"]
@@ -2114,18 +2466,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody3"]
-shape = SubResource("s32")
+shape = SubResource("s34")
 
 [node name="Planter4" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -21.8, 0, -14)
-mesh = ExtResource("r74")
-material_override = ExtResource("r15")
+mesh = ExtResource("r96")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="Planter4Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -21.8, 0, -14)
-mesh = ExtResource("r75")
-material_override = ExtResource("r69")
+mesh = ExtResource("r97")
+material_override = ExtResource("r90")
 layers = 1025
 
 [node name="PlanterBody4" type="StaticBody3D" parent="Colliders"]
@@ -2134,18 +2486,18 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody4"]
-shape = SubResource("s32")
+shape = SubResource("s34")
 
 [node name="Planter5" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 21.8, 0, -14)
-mesh = ExtResource("r74")
-material_override = ExtResource("r15")
+mesh = ExtResource("r96")
+material_override = ExtResource("r16")
 layers = 1025
 
 [node name="Planter5Foliage" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 21.8, 0, -14)
-mesh = ExtResource("r75")
-material_override = ExtResource("r69")
+mesh = ExtResource("r97")
+material_override = ExtResource("r90")
 layers = 1025
 
 [node name="PlanterBody5" type="StaticBody3D" parent="Colliders"]
@@ -2154,422 +2506,422 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody5"]
-shape = SubResource("s32")
+shape = SubResource("s34")
 
 [node name="TerracePillar00" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.4, -24)
-mesh = ExtResource("r76")
-material_override = ExtResource("r22")
+mesh = ExtResource("r98")
+material_override = ExtResource("r23")
 layers = 2049
 
 [node name="TerracePillar00Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.4, -24)
-mesh = ExtResource("r77")
-material_override = ExtResource("r17")
+mesh = ExtResource("r99")
+material_override = ExtResource("r18")
 layers = 2049
 cast_shadow = 0
 
 [node name="TerracePillar01" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.4, -34)
-mesh = ExtResource("r76")
-material_override = ExtResource("r22")
+mesh = ExtResource("r98")
+material_override = ExtResource("r23")
 layers = 2049
 
 [node name="TerracePillar01Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.4, -34)
-mesh = ExtResource("r77")
-material_override = ExtResource("r17")
+mesh = ExtResource("r99")
+material_override = ExtResource("r18")
 layers = 2049
 cast_shadow = 0
 
 [node name="TerracePillar10" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5.4, -24)
-mesh = ExtResource("r76")
-material_override = ExtResource("r22")
+mesh = ExtResource("r98")
+material_override = ExtResource("r23")
 layers = 2049
 
 [node name="TerracePillar10Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5.4, -24)
-mesh = ExtResource("r77")
-material_override = ExtResource("r17")
+mesh = ExtResource("r99")
+material_override = ExtResource("r18")
 layers = 2049
 cast_shadow = 0
 
 [node name="TerracePillar11" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5.4, -34)
-mesh = ExtResource("r76")
-material_override = ExtResource("r22")
+mesh = ExtResource("r98")
+material_override = ExtResource("r23")
 layers = 2049
 
 [node name="TerracePillar11Glow" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5.4, -34)
-mesh = ExtResource("r77")
-material_override = ExtResource("r17")
+mesh = ExtResource("r99")
+material_override = ExtResource("r18")
 layers = 2049
 cast_shadow = 0
 
 [node name="City0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.526025, 0, 0.554154, 0, 0.798316, 0, -0.554154, 0, 0.526025, -1.65259, -18.0498, 76.6181)
-mesh = ExtResource("r78")
-material_override = ExtResource("r79")
+mesh = ExtResource("r100")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City0Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.526025, 0, 0.554154, 0, 0.798316, 0, -0.554154, 0, 0.526025, -1.65259, -18.0498, 76.6181)
-mesh = ExtResource("r80")
-material_override = ExtResource("r81")
+mesh = ExtResource("r102")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City1" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.250131, 0, 0.890029, 0, 0.819448, 0, -0.890029, 0, 0.250131, -22.8547, -15.54, 77.0157)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City1Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.250131, 0, 0.890029, 0, 0.819448, 0, -0.890029, 0, 0.250131, -22.8547, -15.54, 77.0157)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.39836, 0, 1.22978, 0, 1.33422, 0, -1.22978, 0, 0.39836, -45.2987, -18.7379, 82.4389)
-mesh = ExtResource("r85")
-material_override = ExtResource("r79")
+mesh = ExtResource("r107")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City2Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.39836, 0, 1.22978, 0, 1.33422, 0, -1.22978, 0, 0.39836, -45.2987, -18.7379, 82.4389)
-mesh = ExtResource("r86")
-material_override = ExtResource("r17")
+mesh = ExtResource("r108")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City3" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.483786, 0, 1.01271, 0, 1.44754, 0, -1.01271, 0, 0.483786, -68.6528, -15.5, 69.0012)
-mesh = ExtResource("r78")
-material_override = ExtResource("r83")
+mesh = ExtResource("r109")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City3Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.483786, 0, 1.01271, 0, 1.44754, 0, -1.01271, 0, 0.483786, -68.6528, -15.5, 69.0012)
-mesh = ExtResource("r80")
-material_override = ExtResource("r17")
+mesh = ExtResource("r110")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City4" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.10206, 0, 0.306666, 0, 0.924132, 0, -0.306666, 0, 1.10206, -78.9863, -18.2504, 50.0365)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r100")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City4Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.10206, 0, 0.306666, 0, 0.924132, 0, -0.306666, 0, 1.10206, -78.9863, -18.2504, 50.0365)
-mesh = ExtResource("r84")
-material_override = ExtResource("r81")
+mesh = ExtResource("r102")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City5" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.543786, 0, 0.649935, 0, 0.896238, 0, -0.649935, 0, 0.543786, -79.1113, -17.5846, 20.4749)
-mesh = ExtResource("r85")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City5Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.543786, 0, 0.649935, 0, 0.896238, 0, -0.649935, 0, 0.543786, -79.1113, -17.5846, 20.4749)
-mesh = ExtResource("r86")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City6" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.00276, 0, 0.520776, 0, 1.45279, 0, -0.520776, 0, 1.00276, -91.1839, -17.8757, 9.1782)
-mesh = ExtResource("r78")
-material_override = ExtResource("r79")
+mesh = ExtResource("r107")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City6Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.00276, 0, 0.520776, 0, 1.45279, 0, -0.520776, 0, 1.00276, -91.1839, -17.8757, 9.1782)
-mesh = ExtResource("r80")
-material_override = ExtResource("r17")
+mesh = ExtResource("r108")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City7" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.448031, 0, 0.632751, 0, 0.8331, 0, -0.632751, 0, 0.448031, -105.298, -18.2292, -13.0176)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r109")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City7Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.448031, 0, 0.632751, 0, 0.8331, 0, -0.632751, 0, 0.448031, -105.298, -18.2292, -13.0176)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r110")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City8" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.676545, 0, 0.990362, 0, 0.969197, 0, -0.990362, 0, 0.676545, -127.665, -16.3812, -35.3199)
-mesh = ExtResource("r85")
-material_override = ExtResource("r79")
+mesh = ExtResource("r100")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City8Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.676545, 0, 0.990362, 0, 0.969197, 0, -0.990362, 0, 0.676545, -127.665, -16.3812, -35.3199)
-mesh = ExtResource("r86")
-material_override = ExtResource("r81")
+mesh = ExtResource("r102")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City9" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.896676, 0, 0.215079, 0, 1.10824, 0, -0.215079, 0, 0.896676, -88.7506, -17.3615, -46.1797)
-mesh = ExtResource("r78")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City9Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.896676, 0, 0.215079, 0, 1.10824, 0, -0.215079, 0, 0.896676, -88.7506, -17.3615, -46.1797)
-mesh = ExtResource("r80")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City10" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.805891, 0, 0.941111, 0, 1.29409, 0, -0.941111, 0, 0.805891, -81.5283, -15.1817, -60.2038)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r107")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City10Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.805891, 0, 0.941111, 0, 1.29409, 0, -0.941111, 0, 0.805891, -81.5283, -15.1817, -60.2038)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r108")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City11" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.734305, 0, 0.494134, 0, 0.762354, 0, -0.494134, 0, 0.734305, -69.5351, -16.7205, -77.9469)
-mesh = ExtResource("r85")
-material_override = ExtResource("r83")
+mesh = ExtResource("r109")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City11Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.734305, 0, 0.494134, 0, 0.762354, 0, -0.494134, 0, 0.734305, -69.5351, -16.7205, -77.9469)
-mesh = ExtResource("r86")
-material_override = ExtResource("r17")
+mesh = ExtResource("r110")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City12" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.03868, 0, 0.0344215, 0, 1.33037, 0, -0.0344215, 0, 1.03868, -81.5153, -46.6057, -143.139)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r104")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City12Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.03868, 0, 0.0344215, 0, 1.33037, 0, -0.0344215, 0, 1.03868, -81.5153, -46.6057, -143.139)
-mesh = ExtResource("r84")
-material_override = ExtResource("r81")
+mesh = ExtResource("r106")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City13" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.295171, 0, 1.09292, 0, 1.00928, 0, -1.09292, 0, 0.295171, -54.6367, -48.4921, -133.518)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City13Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.295171, 0, 1.09292, 0, 1.00928, 0, -1.09292, 0, 0.295171, -54.6367, -48.4921, -133.518)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City14" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.695614, 0, 0.179053, 0, 0.931803, 0, -0.179053, 0, 0.695614, -20.3323, -49.9473, -129.309)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r104")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City14Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.695614, 0, 0.179053, 0, 0.931803, 0, -0.179053, 0, 0.695614, -20.3323, -49.9473, -129.309)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City15" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.05038, 0, 0.266028, 0, 1.35936, 0, -0.266028, 0, 1.05038, 1.99257, -45.4486, -130.261)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City15Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.05038, 0, 0.266028, 0, 1.35936, 0, -0.266028, 0, 1.05038, 1.99257, -45.4486, -130.261)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City16" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.269275, 0, 0.751247, 0, 0.639918, 0, -0.751247, 0, 0.269275, 30.6831, -46.99, -162.989)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r104")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City16Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.269275, 0, 0.751247, 0, 0.639918, 0, -0.751247, 0, 0.269275, 30.6831, -46.99, -162.989)
-mesh = ExtResource("r84")
-material_override = ExtResource("r81")
+mesh = ExtResource("r106")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City17" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.631958, 0, 0.539418, 0, 0.76579, 0, -0.539418, 0, 0.631958, 52.8116, -44.7794, -131.565)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City17Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.631958, 0, 0.539418, 0, 0.76579, 0, -0.539418, 0, 0.631958, 52.8116, -44.7794, -131.565)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City18" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.40656, 0, 0.718779, 0, 0.908354, 0, -0.718779, 0, 0.40656, 87.6511, -45.691, -135.601)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r104")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City18Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.40656, 0, 0.718779, 0, 0.908354, 0, -0.718779, 0, 0.40656, 87.6511, -45.691, -135.601)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City19" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.0201365, 0, 1.03456, 0, 1.05104, 0, -1.03456, 0, 0.0201365, 75.1178, -14.8009, -79.2818)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r109")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City19Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.0201365, 0, 1.03456, 0, 1.05104, 0, -1.03456, 0, 0.0201365, 75.1178, -14.8009, -79.2818)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r110")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City20" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.06674, 0, 0.388433, 0, 1.10791, 0, -0.388433, 0, 1.06674, 77.9782, -15.7135, -64.0389)
-mesh = ExtResource("r85")
-material_override = ExtResource("r79")
+mesh = ExtResource("r100")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City20Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.06674, 0, 0.388433, 0, 1.10791, 0, -0.388433, 0, 1.06674, 77.9782, -15.7135, -64.0389)
-mesh = ExtResource("r86")
-material_override = ExtResource("r81")
+mesh = ExtResource("r102")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City21" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.684147, 0, 1.0432, 0, 1.29549, 0, -1.0432, 0, 0.684147, 99.6869, -18.7321, -51.606)
-mesh = ExtResource("r78")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City21Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.684147, 0, 1.0432, 0, 1.29549, 0, -1.0432, 0, 0.684147, 99.6869, -18.7321, -51.606)
-mesh = ExtResource("r80")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City22" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.999197, 0, 0.735953, 0, 1.21078, 0, -0.735953, 0, 0.999197, 115.51, -18.4937, -30.7199)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r107")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City22Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.999197, 0, 0.735953, 0, 1.21078, 0, -0.735953, 0, 0.999197, 115.51, -18.4937, -30.7199)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r108")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City23" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.414251, 0, 0.687759, 0, 1.01234, 0, -0.687759, 0, 0.414251, 107.502, -16.7254, -14.1136)
-mesh = ExtResource("r85")
-material_override = ExtResource("r83")
+mesh = ExtResource("r109")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City23Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.414251, 0, 0.687759, 0, 1.01234, 0, -0.687759, 0, 0.414251, 107.502, -16.7254, -14.1136)
-mesh = ExtResource("r86")
-material_override = ExtResource("r17")
+mesh = ExtResource("r110")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City24" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.640486, 0, 1.08449, 0, 1.32115, 0, -1.08449, 0, 0.640486, 123.044, -19.5304, 21.943)
-mesh = ExtResource("r78")
-material_override = ExtResource("r79")
+mesh = ExtResource("r100")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City24Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.640486, 0, 1.08449, 0, 1.32115, 0, -1.08449, 0, 0.640486, 123.044, -19.5304, 21.943)
-mesh = ExtResource("r80")
-material_override = ExtResource("r81")
+mesh = ExtResource("r102")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City25" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.629881, 0, 0.342726, 0, 0.792459, 0, -0.342726, 0, 0.629881, 113.12, -14.3374, 44.0185)
-mesh = ExtResource("r82")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City25Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.629881, 0, 0.342726, 0, 0.792459, 0, -0.342726, 0, 0.629881, 113.12, -14.3374, 44.0185)
-mesh = ExtResource("r84")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City26" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.455684, 0, 0.947535, 0, 1.31689, 0, -0.947535, 0, 0.455684, 68.3418, -17.5853, 40.3357)
-mesh = ExtResource("r85")
-material_override = ExtResource("r79")
+mesh = ExtResource("r107")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City26Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.455684, 0, 0.947535, 0, 1.31689, 0, -0.947535, 0, 0.455684, 68.3418, -17.5853, 40.3357)
-mesh = ExtResource("r86")
-material_override = ExtResource("r17")
+mesh = ExtResource("r108")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City27" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.139242, 0, 1.13668, 0, 1.25418, 0, -1.13668, 0, 0.139242, 56.3435, -14.6295, 59.1923)
-mesh = ExtResource("r78")
-material_override = ExtResource("r83")
+mesh = ExtResource("r109")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City27Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.139242, 0, 1.13668, 0, 1.25418, 0, -1.13668, 0, 0.139242, 56.3435, -14.6295, 59.1923)
-mesh = ExtResource("r80")
-material_override = ExtResource("r17")
+mesh = ExtResource("r110")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="City28" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.264497, 0, 1.04477, 0, 1.04351, 0, -1.04477, 0, 0.264497, 32.5235, -18.4801, 58.2178)
-mesh = ExtResource("r82")
-material_override = ExtResource("r79")
+mesh = ExtResource("r100")
+material_override = ExtResource("r101")
 cast_shadow = 0
 
 [node name="City28Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.264497, 0, 1.04477, 0, 1.04351, 0, -1.04477, 0, 0.264497, 32.5235, -18.4801, 58.2178)
-mesh = ExtResource("r84")
-material_override = ExtResource("r81")
+mesh = ExtResource("r102")
+material_override = ExtResource("r103")
 cast_shadow = 0
 
 [node name="City29" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.596769, 0, 1.08242, 0, 1.49015, 0, -1.08242, 0, 0.596769, 17.5051, -14.0847, 72.5862)
-mesh = ExtResource("r85")
-material_override = ExtResource("r83")
+mesh = ExtResource("r104")
+material_override = ExtResource("r105")
 cast_shadow = 0
 
 [node name="City29Glow" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(0.596769, 0, 1.08242, 0, 1.49015, 0, -1.08242, 0, 0.596769, 17.5051, -14.0847, 72.5862)
-mesh = ExtResource("r86")
-material_override = ExtResource("r17")
+mesh = ExtResource("r106")
+material_override = ExtResource("r18")
 cast_shadow = 0
 
 [node name="Flyer0" type="Node3D" parent="Animated"]
-script = ExtResource("r87")
+script = ExtResource("r111")
 orbit_center = Vector3(0, 42, -60)
 orbit_radii = Vector2(70, 40)
 speed = 0.05
@@ -2577,18 +2929,24 @@ phase = 0.0
 
 [node name="Hull" type="MeshInstance3D" parent="Animated/Flyer0"]
 transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, -2.24, 0)
-mesh = ExtResource("r56")
-material_override = ExtResource("r57")
+mesh = ExtResource("r76")
+material_override = ExtResource("r77")
 cast_shadow = 0
 
 [node name="Glow" type="MeshInstance3D" parent="Animated/Flyer0"]
 transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, -2.24, 0)
-mesh = ExtResource("r58")
-material_override = ExtResource("r20")
+mesh = ExtResource("r78")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
+[node name="Trail" type="MeshInstance3D" parent="Animated/Flyer0"]
+transform = Transform3D(1.4, 0, 0, 0, 8.57253e-17, -1.4, 0, 1.4, 8.57253e-17, 0, 0, 16.1)
+mesh = SubResource("s35")
+cast_shadow = 0
+material_override = ExtResource("r112")
+
 [node name="Flyer1" type="Node3D" parent="Animated"]
-script = ExtResource("r87")
+script = ExtResource("r111")
 orbit_center = Vector3(-20, 30, -30)
 orbit_radii = Vector2(55, 30)
 speed = -0.07
@@ -2596,18 +2954,24 @@ phase = 2.0
 
 [node name="Hull" type="MeshInstance3D" parent="Animated/Flyer1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, 0)
-mesh = ExtResource("r56")
-material_override = ExtResource("r57")
+mesh = ExtResource("r76")
+material_override = ExtResource("r77")
 cast_shadow = 0
 
 [node name="Glow" type="MeshInstance3D" parent="Animated/Flyer1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, 0)
-mesh = ExtResource("r58")
-material_override = ExtResource("r20")
+mesh = ExtResource("r78")
+material_override = ExtResource("r21")
 cast_shadow = 0
 
+[node name="Trail" type="MeshInstance3D" parent="Animated/Flyer1"]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, 0, 0, 11.5)
+mesh = SubResource("s35")
+cast_shadow = 0
+material_override = ExtResource("r112")
+
 [node name="Flyer2" type="Node3D" parent="Animated"]
-script = ExtResource("r87")
+script = ExtResource("r111")
 orbit_center = Vector3(30, 55, -50)
 orbit_radii = Vector2(80, 55)
 speed = 0.04
@@ -2615,53 +2979,147 @@ phase = 4.0
 
 [node name="Hull" type="MeshInstance3D" parent="Animated/Flyer2"]
 transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 0, -2.88, 0)
-mesh = ExtResource("r56")
-material_override = ExtResource("r57")
+mesh = ExtResource("r76")
+material_override = ExtResource("r77")
 cast_shadow = 0
 
 [node name="Glow" type="MeshInstance3D" parent="Animated/Flyer2"]
 transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 0, -2.88, 0)
-mesh = ExtResource("r58")
-material_override = ExtResource("r20")
+mesh = ExtResource("r78")
+material_override = ExtResource("r21")
 cast_shadow = 0
+
+[node name="Trail" type="MeshInstance3D" parent="Animated/Flyer2"]
+transform = Transform3D(1.8, 0, 0, 0, 1.10218e-16, -1.8, 0, 1.8, 1.10218e-16, 0, 0, 20.7)
+mesh = SubResource("s35")
+cast_shadow = 0
+material_override = ExtResource("r112")
+
+[node name="Flyer3" type="Node3D" parent="Animated"]
+script = ExtResource("r111")
+orbit_center = Vector3(10, 70, -110)
+orbit_radii = Vector2(120, 30)
+speed = -0.03
+phase = 1.0
+
+[node name="Hull" type="MeshInstance3D" parent="Animated/Flyer3"]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 0, -4.16, 0)
+mesh = ExtResource("r76")
+material_override = ExtResource("r77")
+cast_shadow = 0
+
+[node name="Glow" type="MeshInstance3D" parent="Animated/Flyer3"]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 0, -4.16, 0)
+mesh = ExtResource("r78")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="Trail" type="MeshInstance3D" parent="Animated/Flyer3"]
+transform = Transform3D(2.6, 0, 0, 0, 1.59204e-16, -2.6, 0, 2.6, 1.59204e-16, 0, 0, 29.9)
+mesh = SubResource("s35")
+cast_shadow = 0
+material_override = ExtResource("r112")
+
+[node name="Flyer4" type="Node3D" parent="Animated"]
+script = ExtResource("r111")
+orbit_center = Vector3(-40, 24, -80)
+orbit_radii = Vector2(45, 60)
+speed = 0.06
+phase = 5.0
+
+[node name="Hull" type="MeshInstance3D" parent="Animated/Flyer4"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, -1.28, 0)
+mesh = ExtResource("r76")
+material_override = ExtResource("r77")
+cast_shadow = 0
+
+[node name="Glow" type="MeshInstance3D" parent="Animated/Flyer4"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, -1.28, 0)
+mesh = ExtResource("r78")
+material_override = ExtResource("r21")
+cast_shadow = 0
+
+[node name="Trail" type="MeshInstance3D" parent="Animated/Flyer4"]
+transform = Transform3D(0.8, 0, 0, 0, 4.89859e-17, -0.8, 0, 0.8, 4.89859e-17, 0, 0, 9.2)
+mesh = SubResource("s35")
+cast_shadow = 0
+material_override = ExtResource("r112")
 
 [node name="Strategist" type="Area3D" parent="Npcs"]
 transform = Transform3D(-0.973965, 0, -0.226699, 0, 1, 0, 0.226699, 0, -0.973965, -5.4, 0.12, -9.2)
-script = ExtResource("r88")
+script = ExtResource("r113")
 npc_id = &"strategist_iara"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/Strategist"]
-shape = SubResource("s33")
+shape = SubResource("s36")
 
 [node name="Quartermaster" type="Area3D" parent="Npcs"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.803, 0.25, -2.76118)
-script = ExtResource("r88")
+script = ExtResource("r113")
 npc_id = &"quartermaster_brann"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/Quartermaster"]
-shape = SubResource("s33")
+shape = SubResource("s36")
 
 [node name="Archivist" type="Area3D" parent="Npcs"]
 transform = Transform3D(-0.887916, 0, 0.460005, 0, 1, 0, -0.460005, 0, -0.887916, 8.6, 2.4, -24.6)
-script = ExtResource("r88")
+script = ExtResource("r113")
 npc_id = &"archivist_oren"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/Archivist"]
-shape = SubResource("s33")
+shape = SubResource("s36")
 
 [node name="TowerMarker" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -92)
-script = ExtResource("r89")
+script = ExtResource("r114")
 label = "Farol de Órion"
 role = "Torre central"
 max_distance = 400.0
 
 [node name="HangarMarker" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 6, -1)
-script = ExtResource("r89")
+script = ExtResource("r114")
 label = "Plataforma de pouso"
 role = "Hangar oeste"
 max_distance = 60.0
+
+[node name="FigurantTerraceA" type="Node3D" parent="Animated"]
+transform = Transform3D(-0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866025, -6.2, 2.4, -36.5)
+script = ExtResource("r115")
+tint = Color(0.58, 0.6, 0.68, 1)
+accent = Color(0.45, 0.7, 1, 1)
+
+[node name="FigurantTerraceB" type="Node3D" parent="Animated"]
+transform = Transform3D(0.766044, 0, -0.642788, 0, 1, 0, 0.642788, 0, 0.766044, -4.8, 2.4, -37.6)
+script = ExtResource("r115")
+tint = Color(0.5, 0.18, 0.16, 1)
+accent = Color(1, 0.3, 0.2, 1)
+
+[node name="FigurantTerraceWalk" type="Node3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2.4, -41)
+script = ExtResource("r115")
+tint = Color(0.62, 0.62, 0.6, 1)
+accent = Color(1, 0.7, 0.35, 1)
+waypoints = PackedVector3Array(-12, 2.4, -41, 12, 2.4, -41)
+
+[node name="FigurantPlazaWalk" type="Node3D" parent="Animated"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.5, 0, 12)
+script = ExtResource("r115")
+tint = Color(0.42, 0.45, 0.55, 1)
+accent = Color(0.45, 0.7, 1, 1)
+waypoints = PackedVector3Array(-16.5, 0, 12, -12.5, 0, -6.5)
+
+[node name="FigurantKiosk" type="Node3D" parent="Animated"]
+transform = Transform3D(-0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, -0.5, 19, 0, -7.5)
+script = ExtResource("r115")
+tint = Color(0.6, 0.55, 0.48, 1)
+accent = Color(1, 0.66, 0.3, 1)
+
+[node name="FigurantPad" type="Node3D" parent="Animated"]
+transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, -10.6, 0, 6.2)
+script = ExtResource("r115")
+tint = Color(0.36, 0.38, 0.44, 1)
+accent = Color(0.5, 0.8, 1, 1)
 
 [node name="HoloMotes" type="GPUParticles3D" parent="Particles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.4, -27)
@@ -2669,9 +3127,9 @@ amount = 70
 lifetime = 7.0
 preprocess = 6.0
 visibility_aabb = AABB(-8.0, -8.0, -8.0, 16.0, 18.0, 16.0)
-process_material = SubResource("s35")
-draw_pass_1 = SubResource("s34")
-material_override = SubResource("s36")
+process_material = SubResource("s38")
+draw_pass_1 = SubResource("s37")
+material_override = SubResource("s39")
 cast_shadow = 0
 
 [node name="PlazaDust" type="GPUParticles3D" parent="Particles"]
@@ -2680,9 +3138,9 @@ amount = 90
 lifetime = 9.0
 preprocess = 6.0
 visibility_aabb = AABB(-20.0, -4.5, -20.0, 40.0, 11.0, 40.0)
-process_material = SubResource("s37")
-draw_pass_1 = SubResource("s34")
-material_override = SubResource("s38")
+process_material = SubResource("s40")
+draw_pass_1 = SubResource("s37")
+material_override = SubResource("s41")
 cast_shadow = 0
 
 [node name="KioskEmbers" type="GPUParticles3D" parent="Particles"]
@@ -2691,9 +3149,9 @@ amount = 30
 lifetime = 6.0
 preprocess = 6.0
 visibility_aabb = AABB(-6.0, -3.5, -5.0, 12.0, 9.0, 10.0)
-process_material = SubResource("s39")
-draw_pass_1 = SubResource("s34")
-material_override = SubResource("s40")
+process_material = SubResource("s42")
+draw_pass_1 = SubResource("s37")
+material_override = SubResource("s43")
 cast_shadow = 0
 
 [node name="ArrivalCamera" type="Camera3D" parent="."]
@@ -2703,12 +3161,16 @@ far = 900.0
 current = false
 
 [node name="Arrival" type="Node" parent="." node_paths=PackedStringArray("camera")]
-script = ExtResource("r90")
+script = ExtResource("r116")
 camera = NodePath("../ArrivalCamera")
 
-[node name="LobbyHud" parent="." instance=ExtResource("r91")]
+[node name="LobbyHud" parent="." instance=ExtResource("r117")]
 
+
+[node name="GlintBatcher" type="Node" parent="."]
+script = ExtResource("r118")
+source_root = NodePath("../Glints")
 
 [node name="StaticMeshBatcher" type="Node" parent="."]
-script = ExtResource("r92")
+script = ExtResource("r119")
 source_roots = Array[NodePath]([NodePath("../Geometry"), NodePath("../Decor")])

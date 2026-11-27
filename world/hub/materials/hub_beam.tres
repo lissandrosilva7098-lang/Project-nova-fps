@@ -7,4 +7,4 @@ resource_name = "hub_beam"
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/color = Color(0.55, 0.75, 1, 1)
-shader_parameter/energy = 1.6
+shader_parameter/energy = 2.2
