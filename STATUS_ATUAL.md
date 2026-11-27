@@ -29,7 +29,7 @@
 | Tripo (700 moedas) | Bloqueado pela rede — dono autorizou e enviou a chave (guardada só fora do repositório, `/tmp/claude-0/tripo/secret/key`, 600); `openapi.tripo3d.ai` bloqueado pelo proxy (`fetch failed`); a liberação do host foi recusada no aviso de permissão. Nada gasto | `docs/FASE3_PLANO.md` §6 |
 
 ## Testes (último resultado real)
-Suíte completa em `a859c73` (02.4 + A4 + A2 + A5), runner que reprova erro do motor: **352 testes, 0 falhas, 3808 verificações**. Pré-lançamentos: `docs/releases/` (`nova-v0.3.0-bloco2`, `nova-v0.3.1-entrada-assalto` — suíte 359/0/3907). CI: validação #44 verde; **APK #26 verde** (`0d3225d`): https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/45923515619
+Suíte completa em `a859c73` (02.4 + A4 + A2 + A5), runner que reprova erro do motor: **352 testes, 0 falhas, 3808 verificações**. Pré-lançamentos: `docs/releases/` (`nova-v0.3.0-bloco2`, `nova-v0.3.1-entrada-assalto`, `nova-v0.3.2-lobby` — suíte 359/0/3907). CI: validação #44 verde; **APK #26 verde** (`0d3225d`): https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/45923515619
 
 ## Agentes
 6 definidos e acionáveis (`.claude/agents/`): coordenador (sessão principal), arte-3d-assets, gameplay-combate, mundo-mapas-missoes, inimigos-ia-progressao, qualidade-otimizacao. +4 especializados carregados nesta sessão (2026-11-27): pesquisa-visual, animacao, vfx-efeitos, otimizacao-android (10 no total). Mapa de papéis: `docs/EQUIPE/RESPONSABILIDADES.md`.
@@ -49,7 +49,7 @@ Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar
 ## Próxima tarefa exata (checkpoint 2026-11-27 ~20h UTC)
 - **Integrado no branch:** L1 (lobby + entrada direta) e A3b (protagonista v3). Suíte completa local: **383 testes, 0 falhas, 4415 verificações**.
 - **Bloqueios do CI corrigidos nesta etapa:** (1) verificação do APK exigia `protagonist_helmet` (removido no v3) → lista atualizada + cenas do lobby exigidas no APK; (2) "1 resources still in use at exit" (StyleBox do tema preso por `PackedScene.pack()` em tempo de execução no teste do lobby) → teste usa `tests/fixtures/lobby_custom_panel.tscn`; (3) `--only` agora filtra também pelo nome do teste; (4) falha intermitente de RID ao reentrar no lobby (modelo do NPC carregado na thread principal durante o carregamento com sub-threads) → `NpcDefinition` carrega o modelo no boot e o mantém residente.
-- **Pré-lançamento `nova-v0.3.2-lobby`:** notas em `docs/releases/nova-v0.3.2-lobby.md`; a 1ª tentativa (execução 46040752599) falhou na verificação do APK (corrigido). Disparar de novo (workflow_dispatch `android-debug.yml`, versao=nova-v0.3.2-lobby) quando o CI do último commit estiver verde e o lobby passar 5 repetições seguidas.
+- **Pré-lançamento `nova-v0.3.2-lobby` PUBLICADO** (Pre-release, commit `3c67758`, APK 84 MB + SHA256SUMS): https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-v0.3.2-lobby — validação Godot #67 verde; suíte 383/0/4415 sem erros do motor. Não testado no aparelho.
 - **Agentes pausados pelo limite de uso (volta 21:40 UTC), trabalho salvo nos worktrees — retomar com SendMessage:**
   - L2 acabamento do lobby (mundo-mapas-missoes) — `.claude/worktrees/agent-a709c38df9d50c287`; parou em "atualizar o gerador: materiais, flancos, torre, passarela, árvores, horizonte".
   - A3c protagonista v3.1 (arte-3d-assets) — `.claude/worktrees/agent-abd845bdd594593c5`; parou em "montar os braços FP e capturar tudo".

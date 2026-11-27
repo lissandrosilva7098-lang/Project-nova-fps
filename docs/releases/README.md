@@ -13,3 +13,10 @@ Cada bloco de desenvolvimento integrado **e** validado (suíte completa sem falh
 
 ## Segurança
 Só o job `pre-lancamento` tem permissão de escrita (`contents: write`) e só roda em tag `nova-v*`. O APK é de depuração, assinado com o keystore de debug do CI (gerado no próprio CI, nunca versionado). Nenhuma chave de produção é usada.
+
+## Publicados
+| Tag | O que traz | Link |
+|---|---|---|
+| `nova-v0.3.0-bloco2` | HUD mobile, troca de arma, progressão | Releases do repositório |
+| `nova-v0.3.1-entrada-assalto` | Tela de entrada animada e Assalto jogável | Releases do repositório |
+| `nova-v0.3.2-lobby` | ENTRAR → lobby 3D Bastião Órion (menu intermediário removido) e protagonista v3 | https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-v0.3.2-lobby |
