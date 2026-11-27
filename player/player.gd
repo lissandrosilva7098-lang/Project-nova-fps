@@ -70,8 +70,9 @@ func _ready() -> void:
 	_body_animator.name = "BodyAnimator"
 	add_child(_body_animator)
 	_weapon.set_body_socket(_body_animator.setup(_body_mesh, _weapon, _rig.get_camera()))
-	_weapon.set_loadout(loadout_weapon_ids)
-	_weapon.equip_by_id(starting_weapon_id)
+	_weapon.set_loadout(_resolve_loadout())
+	var loadout := _weapon.get_loadout()
+	_weapon.equip_by_id(starting_weapon_id if loadout.is_empty() or loadout.has(starting_weapon_id) else loadout[0])
 	_interaction = PlayerInteraction.new()
 	_interaction.name = "Interaction"
 	add_child(_interaction)
@@ -116,6 +117,20 @@ func _input(event: InputEvent) -> void:
 		melee_requested.emit()
 	if event.is_action_pressed(InputActions.INTERACT):
 		_interaction.interact()
+
+
+## Loadout de armas de fogo: o do autoload `PlayerData` (ids [cinética, energia,
+## glaive], quando existir) ou `loadout_weapon_ids`. A glaive (onda B) não entra na
+## troca de armas de fogo; ids sem `WeaponDefinition` são ignorados pelo controlador.
+func _resolve_loadout() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	var data := get_node_or_null(^"/root/PlayerData")
+	if data != null and data.has_method(&"get_weapon_loadout"):
+		for value: Variant in data.call(&"get_weapon_loadout"):
+			var weapon_id := StringName(str(value))
+			if weapon_id != &"" and weapon_id != &"eclipse_glaive":
+				ids.append(weapon_id)
+	return ids if ids.size() >= 2 else loadout_weapon_ids
 
 
 ## Roda para baixo volta uma arma; o resto (roda para cima, D-pad, toque) avança.

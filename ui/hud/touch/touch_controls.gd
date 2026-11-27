@@ -1,14 +1,24 @@
 class_name TouchControls
 extends Control
-## Conjunto de controles na tela: analógico, área de olhar e botões.
+## Conjunto de controles na tela: analógico flutuante, área de olhar e botões.
 ##
 ## Aparece apenas quando `InputService` indica que os controles de toque
 ## estão ativos e o jogo não está pausado. Ao esconder, solta tudo para que
 ## nenhuma ação fique "presa".
 ##
-## Aparência: opacidade e tamanho vêm das configurações. Posição e tamanho de
-## cada elemento podem ser personalizados com `apply_layout()`; o formato do
-## dicionário já é o que uma futura tela de edição de layout irá gravar.
+## Layout (Fase 3): lado esquerdo = analógico flutuante (a `TouchMoveZone` repassa
+## os toques da metade esquerda), tiro secundário (opcional nas opções), correr,
+## câmera 1ª/3ª e pausa no canto inferior esquerdo; lado direito = cluster de
+## combate (tiro grande, mirar, pular, recarregar, trocar arma, golpe, habilidades 1
+## e 2 e "Usar", que só aparece com um interativo por perto).
+##
+## Escala por grupo: cada lado escala em torno do próprio canto (posições e
+## tamanhos juntos), então os botões nunca se sobrepõem entre si. A escala efetiva
+## = geral × grupo, limitada para o grupo caber na fração da tela reservada a ele
+## (`MAX_HEIGHT_FRACTION`/`MAX_WIDTH_FRACTION`): o "tamanho seguro".
+##
+## Personalização: `apply_layout({ id: { "offset": Vector2, "scale": float } })`;
+## o deslocamento é em unidades do viewport lógico, antes da escala do grupo.
 
 ## Elementos que a personalização pode mexer (analógico e botões).
 const ELEMENT_MOVE_STICK := &"move_stick"
@@ -18,6 +28,20 @@ const ELEMENT_RELOAD := &"reload"
 const ELEMENT_SPRINT := &"sprint"
 const ELEMENT_CAMERA := &"camera"
 const ELEMENT_PAUSE := &"pause"
+const ELEMENT_FIRE_LEFT := &"fire_left"
+const ELEMENT_AIM := &"aim"
+const ELEMENT_SWAP := &"weapon_swap"
+const ELEMENT_MELEE := &"melee"
+const ELEMENT_ABILITY_1 := &"ability_1"
+const ELEMENT_ABILITY_2 := &"ability_2"
+const ELEMENT_INTERACT := &"interact"
+
+## Grupos de escala.
+const GROUP_MOVE := &"move"
+const GROUP_COMBAT := &"combat"
+## Fração da área segura que cada grupo pode ocupar (altura e largura).
+const MAX_HEIGHT_FRACTION := {&"move": 0.68, &"combat": 0.72}
+const MAX_WIDTH_FRACTION := 0.45
 
 ## Chaves do dicionário de cada elemento em `apply_layout()`.
 const LAYOUT_OFFSET := "offset"
@@ -25,24 +49,39 @@ const LAYOUT_SCALE := "scale"
 
 var _is_paused: bool = false
 var _elements: Dictionary = {}
-## Margens originais de cada elemento: id -> Vector4(left, top, right, bottom).
-var _default_margins: Dictionary = {}
+var _groups: Dictionary = {}
+## Centro e meia-dimensão padrão de cada elemento (relativos ao canto da âncora).
+var _default_centers: Dictionary = {}
+var _half_sizes: Dictionary = {}
+## Retângulo (relativo ao canto) que cada grupo ocupa na escala 1.
+var _group_extents: Dictionary = {}
 var _layout: Dictionary = {}
+var _interaction: PlayerInteraction = null
 
 @onready var _stick: VirtualStick = %MoveStick
 @onready var _look_area: TouchLookArea = %LookArea
+@onready var _move_zone: TouchMoveZone = %MoveZone
 @onready var _buttons_root: Control = %Layout
 @onready var _buttons: Array[TouchButton] = [
-	%JumpButton, %SprintButton, %CameraButton, %PauseButton, %FireButton, %ReloadButton]
+	%JumpButton, %SprintButton, %CameraButton, %PauseButton, %FireButton, %ReloadButton,
+	%LeftFireButton, %AimButton, %SwapButton, %MeleeButton, %Ability1Button, %Ability2Button, %InteractButton]
 
 
 func _ready() -> void:
 	_register_elements()
+	_move_zone.stick = _stick
 	InputService.touch_controls_visibility_changed.connect(_on_visibility_requested)
 	EventBus.game_state_changed.connect(_on_game_state_changed)
+	EventBus.player_spawned.connect(_on_player_spawned)
+	EventBus.player_despawned.connect(_on_player_despawned)
 	GameSettings.setting_changed.connect(_on_setting_changed)
+	_buttons_root.resized.connect(_apply_appearance)
 	_apply_appearance()
+	_refresh_optional_elements()
 	_refresh()
+	var existing := get_tree().get_first_node_in_group(&"player") as Player
+	if existing != null:
+		_bind_player(existing)
 
 
 func _notification(what: int) -> void:
@@ -68,12 +107,34 @@ func get_elements() -> Dictionary:
 	return _elements
 
 
+## Grupo de escala de um elemento (`GROUP_MOVE` ou `GROUP_COMBAT`).
+func get_group_of(id: StringName) -> StringName:
+	return _groups.get(id, GROUP_COMBAT)
+
+
 ## Aplica uma personalização: `{ id: { "offset": Vector2, "scale": float } }`.
-## Elementos ausentes voltam ao padrão. O deslocamento é em pixels do
-## viewport lógico (1280x720), relativo à posição padrão.
+## Elementos ausentes voltam ao padrão.
 func apply_layout(layout: Dictionary) -> void:
 	_layout = layout.duplicate(true)
 	_apply_appearance()
+
+
+## Escala efetiva de um grupo agora (geral × grupo, limitada ao tamanho seguro).
+func get_group_scale(group: StringName) -> float:
+	var key := SettingKeys.CONTROLS_TOUCH_SCALE_MOVE if group == GROUP_MOVE else SettingKeys.CONTROLS_TOUCH_SCALE_COMBAT
+	var wanted := GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_SCALE) * GameSettings.get_float(key)
+	return minf(wanted, get_group_scale_limit(group))
+
+
+## Maior escala com que o grupo ainda cabe na fração da área segura reservada a ele.
+func get_group_scale_limit(group: StringName) -> float:
+	var area := _buttons_root.size
+	var extent: Rect2 = _group_extents.get(group, Rect2())
+	if area.x <= 0.0 or area.y <= 0.0 or extent.size.x <= 0.0 or extent.size.y <= 0.0:
+		return INF
+	var by_height := area.y * float(MAX_HEIGHT_FRACTION.get(group, 0.7)) / extent.size.y
+	var by_width := area.x * MAX_WIDTH_FRACTION / extent.size.x
+	return minf(by_height, by_width)
 
 
 func _register_elements() -> void:
@@ -85,26 +146,57 @@ func _register_elements() -> void:
 		ELEMENT_SPRINT: %SprintButton,
 		ELEMENT_CAMERA: %CameraButton,
 		ELEMENT_PAUSE: %PauseButton,
+		ELEMENT_FIRE_LEFT: %LeftFireButton,
+		ELEMENT_AIM: %AimButton,
+		ELEMENT_SWAP: %SwapButton,
+		ELEMENT_MELEE: %MeleeButton,
+		ELEMENT_ABILITY_1: %Ability1Button,
+		ELEMENT_ABILITY_2: %Ability2Button,
+		ELEMENT_INTERACT: %InteractButton,
 	}
 	for id: StringName in _elements:
 		var control: Control = _elements[id]
-		_default_margins[id] = Vector4(control.offset_left, control.offset_top, control.offset_right, control.offset_bottom)
+		var group := GROUP_MOVE if control.anchor_left < 0.5 else GROUP_COMBAT
+		_groups[id] = group
+		var rect := Rect2(control.offset_left, control.offset_top,
+			control.offset_right - control.offset_left, control.offset_bottom - control.offset_top)
+		_default_centers[id] = rect.get_center()
+		_half_sizes[id] = rect.size * 0.5
+		# A extensão inclui o canto (0,0): a distância até a borda também escala.
+		var extent: Rect2 = _group_extents.get(group, Rect2())
+		extent = extent.merge(rect) if _group_extents.has(group) else rect.merge(Rect2())
+		_group_extents[group] = extent
 
 
 func _apply_appearance() -> void:
 	_buttons_root.modulate.a = GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_OPACITY)
-	var global_scale := GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_SCALE)
+	var scales := {GROUP_MOVE: get_group_scale(GROUP_MOVE), GROUP_COMBAT: get_group_scale(GROUP_COMBAT)}
 	for id: StringName in _elements:
 		var control: Control = _elements[id]
-		var margins: Vector4 = _default_margins[id]
 		var entry: Dictionary = _layout.get(id, {})
 		var offset: Vector2 = entry.get(LAYOUT_OFFSET, Vector2.ZERO)
-		control.offset_left = margins.x + offset.x
-		control.offset_right = margins.z + offset.x
-		control.offset_top = margins.y + offset.y
-		control.offset_bottom = margins.w + offset.y
-		control.pivot_offset = control.size * 0.5
-		control.scale = Vector2.ONE * global_scale * float(entry.get(LAYOUT_SCALE, 1.0))
+		var group_scale: float = scales[_groups[id]]
+		var center: Vector2 = (_default_centers[id] + offset) * group_scale
+		var half: Vector2 = _half_sizes[id]
+		control.offset_left = center.x - half.x
+		control.offset_right = center.x + half.x
+		control.offset_top = center.y - half.y
+		control.offset_bottom = center.y + half.y
+		control.pivot_offset = half
+		control.scale = Vector2.ONE * group_scale * float(entry.get(LAYOUT_SCALE, 1.0))
+
+
+## Tiro à esquerda (opção) e "Usar" (só com um interativo em foco).
+func _refresh_optional_elements() -> void:
+	_set_element_shown(ELEMENT_FIRE_LEFT, GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE))
+	_set_element_shown(ELEMENT_INTERACT, _interaction != null and _interaction.has_focus())
+
+
+func _set_element_shown(id: StringName, shown: bool) -> void:
+	var control: Control = _elements[id]
+	if control.visible and not shown and control is TouchButton:
+		(control as TouchButton).release()
+	control.visible = shown
 
 
 func _refresh() -> void:
@@ -112,6 +204,29 @@ func _refresh() -> void:
 	if visible and not should_show:
 		release_all()
 	visible = should_show
+
+
+func _bind_player(player: Player) -> void:
+	if _interaction != null and _interaction.focus_changed.is_connected(_on_focus_changed):
+		_interaction.focus_changed.disconnect(_on_focus_changed)
+	_interaction = player.get_interaction()
+	if _interaction != null:
+		_interaction.focus_changed.connect(_on_focus_changed)
+	_refresh_optional_elements()
+
+
+func _on_player_spawned(player: Node3D) -> void:
+	if player is Player:
+		_bind_player(player as Player)
+
+
+func _on_player_despawned() -> void:
+	_interaction = null
+	_refresh_optional_elements()
+
+
+func _on_focus_changed(_target: Node) -> void:
+	_refresh_optional_elements()
 
 
 func _on_visibility_requested(_is_shown: bool) -> void:
@@ -124,5 +239,8 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
-	if key == SettingKeys.CONTROLS_TOUCH_OPACITY or key == SettingKeys.CONTROLS_TOUCH_SCALE:
+	if key in [SettingKeys.CONTROLS_TOUCH_OPACITY, SettingKeys.CONTROLS_TOUCH_SCALE,
+			SettingKeys.CONTROLS_TOUCH_SCALE_MOVE, SettingKeys.CONTROLS_TOUCH_SCALE_COMBAT]:
 		_apply_appearance()
+	elif key == SettingKeys.CONTROLS_TOUCH_LEFT_FIRE:
+		_refresh_optional_elements()
