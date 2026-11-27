@@ -256,7 +256,8 @@ def facade(width=12.0, height=22.0, depth=6.0):
         z = 6.0 + f * 4.0
         parts.append(nb.box(f"balcony{f}", (width * (0.55 if f % 2 else 0.8), 1.4, 0.3), (0.8 if f % 2 else 0, 0.6, z), bevel=0.04))
         parts.append(nb.box(f"parapet{f}", (width * (0.55 if f % 2 else 0.8), 0.12, 0.9), (0.8 if f % 2 else 0, 1.25, z + 0.55)))
-        glow.append(nb.box(f"window{f}", (width - 2.0, 0.05, 1.6), (0, 0.01, z + 1.9)))
+        # Friso fino de luz sob a sacada (as janelas vêm do shader da fachada).
+        glow.append(nb.box(f"window{f}", (width - 2.0, 0.05, 0.1), (0, 0.01, z - 0.32)))
         glow.append(nb.box(f"balc_glow{f}", (width * (0.55 if f % 2 else 0.8) - 0.3, 0.05, 0.05), (0.8 if f % 2 else 0, 1.32, z - 0.1)))
     parts.append(nb.box("cornice", (width + 0.6, depth + 0.6, 0.8), (0, -depth / 2, height + 0.4)))
     parts.append(nb.box("roof_unit", (width * 0.4, depth * 0.5, 2.0), (-1.5, -depth / 2, height + 1.8)))

@@ -59,15 +59,15 @@ func _run() -> void:
 	await _settle()
 	await _save(out_dir, prefix + "praca")
 	# Estrategista com marcador e aviso de interação.
-	_place(player, Vector3(-3.6, 0.1, -7.0), 39.0, 4.0)
+	_place(player, Vector3(-3.6, 0.1, -6.8), 58.0, 3.0)
 	await _settle()
 	await _save(out_dir, prefix + "npc")
 	# Posto do Intendente (luz quente).
-	_place(player, Vector3(6.5, 0.1, 5.5), -52.0, 3.0)
+	_place(player, Vector3(9.0, 0.1, 2.6), -24.0, 3.0)
 	await _settle()
 	await _save(out_dir, prefix + "intendente")
 	# Terraço: esfera holográfica de perto.
-	_place(player, Vector3(4.0, 2.5, -17.5), 12.0, 10.0)
+	_place(player, Vector3(2.0, 2.5, -19.0), 16.0, 9.0)
 	await _settle()
 	await _save(out_dir, prefix + "terraco")
 	# Menu do lobby e configurações.

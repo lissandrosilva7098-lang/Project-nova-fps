@@ -111,7 +111,7 @@ func _apply_materials() -> void:
 			tinted.albedo_color = tinted.albedo_color * definition.tint
 			tinted.emission_enabled = true
 			tinted.emission = definition.accent
-			tinted.emission_energy_multiplier = 0.35 if surface == 0 else 0.9
+			tinted.emission_energy_multiplier = 0.08 if surface == 0 else 0.5
 			tinted.rim_enabled = true
 			tinted.rim = 0.4
 			mesh.set_surface_override_material(surface, tinted)

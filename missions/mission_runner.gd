@@ -37,6 +37,10 @@ const _TAG := "MissionRunner"
 ## Onde procurar gatilhos, dispositivos, sinalizações e pontos de reaparecimento
 ## (vazio = a raiz da cena dona deste nó, ou o pai).
 @export var scope_path: NodePath = ^""
+## Depois de concluir, volta sozinho para `return_scene_id` da missão (o lobby) após
+## este tempo, com o painel de resultado à vista. 0 = não volta (o jogador sai pela
+## pausa). Só vale quando a missão é a cena ativa do `SceneManager`.
+@export_range(0.0, 60.0, 0.5) var return_delay_seconds: float = 10.0
 
 var mission: MissionDefinition = null
 var state: State = State.IDLE
@@ -48,6 +52,7 @@ var _spawner: EncounterSpawner = null
 var _objective_active: bool = false
 var _start_timer: float = -1.0
 var _transition_timer: float = -1.0
+var _return_timer: float = -1.0
 var _defend_elapsed: float = 0.0
 var _defend_inside: bool = false
 var _activated: Array[StringName] = []
@@ -77,6 +82,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _return_timer >= 0.0:
+		_return_timer -= delta
+		if _return_timer < 0.0:
+			_return_to_hub()
+		return
 	if _start_timer >= 0.0:
 		_start_timer -= delta
 		if _start_timer < 0.0:
@@ -262,6 +272,22 @@ func _finish_success() -> void:
 	_stop_encounters(true)
 	_set_state(State.COMPLETED)
 	EventBus.mission_completed.emit(mission.id, mission.get_rewards())
+	if return_delay_seconds > 0.0 and _is_active_scene_mission():
+		_return_timer = return_delay_seconds
+
+
+## Missão carregada como a cena ativa (não num teste/ferramenta que a instanciou à parte).
+func _is_active_scene_mission() -> bool:
+	var current := get_tree().current_scene
+	return current != null and (current == self or current.is_ancestor_of(self)) \
+		and mission.return_scene_id != &"" and DataRegistry.has_definition(SceneDefinition.CATEGORY, mission.return_scene_id)
+
+
+func _return_to_hub() -> void:
+	if not _is_active_scene_mission() or SceneManager.is_changing_scene():
+		return
+	GameManager.save_progress()
+	SceneManager.change_scene(mission.return_scene_id)
 
 
 func _tick_defend(objective: ObjectiveDefinition, delta: float) -> void:
