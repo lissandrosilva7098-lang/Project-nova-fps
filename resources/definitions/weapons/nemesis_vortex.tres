@@ -28,6 +28,7 @@ sound_set = SubResource("Resource_sounds")
 reload_insert_fraction = 0.68
 model_scene_path = "res://weapons/models/nemesis_vortex_model.tscn"
 id = &"nemesis_vortex"
+icon_path = "res://assets/ui/icons/weapon_nemesis_vortex.png"
 display_name = "Vórtice Nêmesis"
 description = "Fuzil de pulso exótico: cada toque dispara um pulso de energia do vórtice, mais lento e mais forte que o Pulso Zéfiro (semiautomático)."
 tags = Array[StringName]([&"starter", &"exotic"])

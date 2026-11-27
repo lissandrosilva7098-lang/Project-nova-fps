@@ -42,6 +42,10 @@ const GROUP_COMBAT := &"combat"
 ## Fração da área segura que cada grupo pode ocupar (altura e largura).
 const MAX_HEIGHT_FRACTION := {&"move": 0.68, &"combat": 0.72}
 const MAX_WIDTH_FRACTION := 0.45
+## Meia-dimensão da área central livre (com folga) e o passo da busca do limite.
+const CENTER_FREE_HALF := Vector2(140.0, 100.0)
+const MIN_SAFE_SCALE := 0.6
+const SCALE_SEARCH_STEP := 0.01
 
 ## Chaves do dicionário de cada elemento em `apply_layout()`.
 const LAYOUT_OFFSET := "offset"
@@ -134,7 +138,24 @@ func get_group_scale_limit(group: StringName) -> float:
 		return INF
 	var by_height := area.y * float(MAX_HEIGHT_FRACTION.get(group, 0.7)) / extent.size.y
 	var by_width := area.x * MAX_WIDTH_FRACTION / extent.size.x
-	return minf(by_height, by_width)
+	var limit := minf(by_height, by_width)
+	# Nenhum botão do grupo pode entrar na área central (mira e anel do dano).
+	var center_rect := Rect2(area * 0.5 - CENTER_FREE_HALF, CENTER_FREE_HALF * 2.0)
+	while limit > MIN_SAFE_SCALE and _group_hits(group, limit, center_rect, area):
+		limit -= SCALE_SEARCH_STEP
+	return limit
+
+
+func _group_hits(group: StringName, group_scale: float, rect: Rect2, area: Vector2) -> bool:
+	for id: StringName in _elements:
+		if _groups[id] != group:
+			continue
+		var corner := Vector2(area.x if group == GROUP_COMBAT else 0.0, area.y)
+		var center: Vector2 = corner + _default_centers[id] * group_scale
+		var half: Vector2 = _half_sizes[id] * group_scale
+		if Rect2(center - half, half * 2.0).intersects(rect):
+			return true
+	return false
 
 
 func _register_elements() -> void:

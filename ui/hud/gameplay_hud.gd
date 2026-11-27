@@ -491,8 +491,12 @@ func _on_boss_health_changed(boss_id: StringName, current: float, maximum: float
 	if boss_id != _boss_id:
 		return
 	var top := maxf(maximum, 0.001)
+	# Mudou a escala (primeiro aviso de vida): o rastro mantém a mesma fração.
+	if not is_equal_approx(_boss_trail.max_value, top):
+		var ratio := _boss_trail.value / maxf(_boss_trail.max_value, 0.001)
+		_boss_trail.max_value = top
+		_boss_trail.value = ratio * top
 	_boss_bar.max_value = top
-	_boss_trail.max_value = top
 	_boss_bar.value = clampf(current, 0.0, top)
 	if _boss_trail.value < _boss_bar.value:
 		_boss_trail.value = _boss_bar.value

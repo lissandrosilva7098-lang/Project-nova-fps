@@ -17,6 +17,7 @@ range_meters = 80.0
 tracer_color = Color(0.208, 0.839, 1, 1)
 model_scene_path = "res://weapons/models/zephyr_pulse_model.tscn"
 id = &"zephyr_pulse"
+icon_path = "res://assets/ui/icons/weapon_zephyr_pulse.png"
 display_name = "Pulso Zéfiro"
 description = "Fuzil de pulso compacto: semiautomático (um disparo por toque), estável e de alcance médio."
 tags = Array[StringName]([])
