@@ -20,7 +20,7 @@ Revisão v3 ("menos robótico"):
 
 `idle_lobby` (6 s, ciclo; em `CharacterVisual.loop_animations`): parado relaxado para o lobby —
 peso na perna direita (contrapposto), arma pendurada ao lado da perna, mão esquerda no cinto,
-respiração lenta, olhar passeando. Para usar: `visual.play(&"idle_lobby")` (o dono do lobby integra).
+respiração lenta, olhar passeando. v3.1: a mão direita segura a arma por `hold_gun` (cano para o chão, ao lado da coxa, visível de frente e de 3/4). Para usar: `visual.play(&"idle_lobby")` (o dono do lobby integra).
 
 ## Planejado
 Braços FP (`fp_idle`, `fp_fire`, `fp_reload`, `fp_equip`, `fp_sprint`, `fp_melee` — prontos), golpes

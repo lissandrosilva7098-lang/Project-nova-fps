@@ -10,8 +10,17 @@
   11 animações (as 10 do contrato + `idle_lobby`), capa com `SpringBoneSimulator3D`. Base humana
   MakeHuman CC0 (ver `ASSET_CREDITS.md`). Testes: `tests/cases/test_fase3_protagonist_v3.gd`,
   `test_fase02_4_protagonist.gd`. Capturas reais: `docs/capturas/fase3/protagonista_v3_*.jpg`.
-- Braços em 1ª pessoa: `nova_fp_arms.glb` (`build_fp_arms.py`), luvas pretas, manopla branca,
-  punho vermelho, luzes vermelhas (como o v3). Ainda com dedos em caixas chanfradas (ver pendências).
+- **v3.1 Testado (computador)** (A3c, revisão do coordenador): pele clara/oliva (difusa "wrap",
+  rim e backlight leves, sem emissão), olhos maiores (abertura das pálpebras, íris maior, esclera
+  menos branca, cílios), sobrancelhas grossas, nariz reto, mandíbula/maçãs mais fortes, barba curta
+  aparada no contorno, linha do cabelo mais baixa com volume no topo e laterais curtas (215 mechas
+  em camadas, raiz escura, borda da calota/barba com alfa suave), armadura com recortes/rebites/
+  lascas na textura, ombreiras maiores com 3 lâminas, placa vermelha no antebraço, frisos na
+  cintura e nos joelhos, cinto mais largo, cachecol em rolo, capa até perto do chão,
+  `idle_lobby` com a arma pendurada e a mão no cinto. **15 173 triângulos** (teto 16 000).
+- Braços em 1ª pessoa: `nova_fp_arms.glb` (`build_fp_arms.py`), luvas = MÃO HUMANA da mesma base
+  MakeHuman (ossos dos dedos nas juntas da mão), manopla branca com placa vermelha, punho vermelho,
+  luzes vermelhas. 5 739 triângulos (teto 6 000).
 
 ## Peças (malha → material)
 | Malha | O quê | Material |
@@ -36,6 +45,8 @@
 
 ## Pendências
 - Ver no aparelho: custo/ordem das transparências (capa + cabelo), nitidez do rosto, LOD.
-- Braços FP: trocar os dedos em caixas pela mão humana (mesma base) quando houver tempo.
+- v3.1 ainda longe da ilustração em: cabelo (ondas finas; ainda se nota o volume em blocos de
+  perto), pouco traje preto entre as placas (a ref. tem mais contraste), capa estreita vista de
+  frente (largura limitada a 0,85 m pelo teste de proporções), rosto escurece com luz de trás.
 - Itens "Elmo ..." do loadout descrevem capacetes que o v3 não mostra (decisão de design).
 - Variações de material por raridade; mão esquerda na arma (B3).

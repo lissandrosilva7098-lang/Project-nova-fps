@@ -129,6 +129,18 @@ belt` (tinta lascada), `protagonist_undersuit` (couro sintético em células), `
 `protagonist_core` (frisos vermelhos, emissão 2,2). Os v2 `protagonist_helmet`/`protagonist_visor`
 saíram (os braços FP usam `protagonist_core` nas luzes).
 
+### v3.1 (A3c) — o que mudou
+Pele: albedo claro/oliva, `diffuse_mode` Lambert Wrap, rim 0,18 (tinta 0,85), backlight
+(0,28; 0,15; 0,11), sem emissão. Rosto: `nova_human.open_eyes` (pálpebras escaladas em volta do
+olho), alvos com nariz reto e mandíbula/maçãs mais fortes. Cabelo/barba: `_fade_alpha` (alfa por
+vértice no contorno das cascas; o material multiplica a cor do vértice). Armadura: `_panel_layout`
+(sulcos de painéis, rebites, degraus) no normal/ORM/albedo `armor_*`. Capa: 5 nós até z = 0,13 m.
+Braços FP: `human_hand()` em `build_fp_arms.py` leva a mão do MakeHuman ao espaço da câmera.
+Orçamento medido: Helmet 2046 · Hair 2120 · Hood 464 · Torso 1722 · Pauldron 772 + 772 · Arms
+~2140 · Legs ~2730 · Belt ~900 · Undersuit 831 · Cape 504 · Core ~170 = **15 173** (teto 16 000,
+acordado com o coordenador; LOD automático do importador ligado). FP: **5 739** (teto 6 000).
+Texturas: mesmos nomes e tamanhos (1024/512 no APK; HD 2048 fora do git).
+
 ### Orçamento v3 (medido)
 | Malha | Triângulos |
 |---|---|
