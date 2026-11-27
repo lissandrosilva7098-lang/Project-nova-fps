@@ -7,18 +7,18 @@
 [resource]
 resource_name = "protagonist_pauldron"
 albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("1_armor_albedo")
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 metallic = 1.0
-roughness = 0.36
-albedo_texture = ExtResource("1_armor_albedo")
 metallic_texture = ExtResource("3_armor_orm")
 metallic_texture_channel = 2
+roughness = 0.92
 roughness_texture = ExtResource("3_armor_orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("2_armor_normal")
-normal_scale = 0.6
+normal_scale = 0.7
 ao_enabled = true
 ao_texture = ExtResource("3_armor_orm")
 ao_texture_channel = 0

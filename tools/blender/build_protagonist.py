@@ -1,22 +1,26 @@
-"""Protagonista do NOVA — guerreiro espacial de elite com elmo de lobo e capa.
+"""Protagonista do NOVA (v2, Fase 3) — armadura branca, macacão preto, detalhes vermelhos,
+luzes azuis, capacete fechado com orelhas de lobo e capa escura rasgada.
 
-Modelo ORIGINAL do Projeto NOVA, gerado inteiro por script no Blender (headless):
-geometria hard-surface com chanfros reais, esqueleto humanoide, pesos, cadeia de
-ossos da capa, 10 animações por keyframes e texturas procedurais próprias.
+Modelo ORIGINAL do Projeto NOVA, gerado inteiro por script no Blender (headless), a partir
+das folhas de referência do dono (docs/referencias/imagens/ref2_protagonista_folha.png,
+ref3_protagonista_vistas.png; silhueta da ref1_tela_entrada.png). A v1 (elmo de lobo com
+focinho, aço/bronze) foi a base: o esqueleto, os nomes e as animações são os mesmos.
 
 Uso (Blender como módulo Python, pacote bpy 5.2.4):
     /tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_protagonist.py
 Saídas:
-    assets/models/characters/nova_protagonist.glb (+ .glb.import: materiais externos e ciclos)
+    assets/models/characters/nova_protagonist.glb (+ .glb.import: materiais externos)
     assets/materials/protagonist_*.tres
-    assets/textures/protagonist/*.png (+ .png.import com compressão VRAM)
+    assets/textures/protagonist/*.png (+ .png.import com compressão VRAM; ≤ 1024 px)
+    assets/textures/protagonist/hd/*.png (2048 px, pacote HD futuro; pasta com .gdignore,
+        fora da importação e do APK; NÃO referenciadas pelos materiais)
 
 Convenções (contrato da Fase 02.4, ver docs/FASE02_4_PLANO.md):
   - Blender: metro, Z para cima, frente +Y (vira -Z no Godot), direita +X;
-  - pés na origem, altura ~1,85 m, sem escala no nó do Godot;
+  - pés na origem, altura ~1,85 m (1,87 m com as orelhas), sem escala no nó do Godot;
   - malhas Helmet, Torso, Pauldron_L, Pauldron_R, Arms, Legs, Cape, Core (+ Visor, Belt,
     Undersuit), um material por peça;
-  - ossos hand.R, hand.L, weapon.R (filho de hand.R; no Godot +Y = cima da arma,
+  - 32 ossos: hand.R, hand.L, weapon.R (filho de hand.R; no Godot +Y = cima da arma,
     -Z = cano), capa cape.L/C/R.1..4.
 """
 import math
@@ -37,39 +41,48 @@ ROOT = Path(__file__).resolve().parents[2]
 GLB = ROOT / "assets/models/characters/nova_protagonist.glb"
 MATERIALS = ROOT / "assets/materials"
 TEXTURES = ROOT / "assets/textures/protagonist"
+TEXTURES_HD = TEXTURES / "hd"
 FPS = 30
 
-# --- Paleta -------------------------------------------------------------------------
-# Valores como gravados na cor por vértice (bytes sRGB); os materiais do Godot usam
-# vertex_color_is_srgb = true e multiplicam pela textura de desgaste.
-GUNMETAL = (0.36, 0.375, 0.41, 1.0)     # aço escuro (placas principais)
-GRAPHITE = (0.19, 0.20, 0.22, 1.0)      # grafite (placas secundárias)
-BRONZE = (0.78, 0.58, 0.30, 1.0)        # dourado envelhecido / bronze
-BRONZE_DARK = (0.50, 0.36, 0.20, 1.0)
-IVORY = (0.80, 0.77, 0.70, 1.0)         # presas
-SUIT = (0.13, 0.135, 0.15, 1.0)         # traje por baixo da armadura
-SUIT_PANEL = (0.20, 0.205, 0.22, 1.0)
-CAPE = (0.30, 0.09, 0.21, 1.0)          # ameixa escura (magenta do NOVA, apagado)
-CAPE_HEM = (0.62, 0.45, 0.22, 1.0)
-CYAN = (0.55, 0.97, 1.0, 1.0)
+# --- Paleta (ref. 2/3) ------------------------------------------------------------
+# Valores como gravados na cor por vértice; no Godot os materiais usam
+# vertex_color_is_srgb = true (lidos como sRGB) e multiplicam pela textura de desgaste.
+WHITE = (0.84, 0.85, 0.86, 1.0)       # placas brancas foscas
+WHITE_2 = (0.66, 0.67, 0.69, 1.0)     # cinza-claro (placas secundárias, placa do rosto)
+DARK = (0.15, 0.155, 0.17, 1.0)       # placas pretas da armadura
+GREY = (0.30, 0.31, 0.33, 1.0)        # metal escuro: juntas, cinto, fivelas
+SUIT = (0.12, 0.122, 0.13, 1.0)       # macacão preto (tecido técnico)
+GLOVE = (0.17, 0.17, 0.18, 1.0)
+RED = (0.70, 0.09, 0.10, 1.0)         # vermelho NOVA
+RED_DARK = (0.45, 0.06, 0.07, 1.0)
+SOLE = (0.08, 0.08, 0.085, 1.0)
+CLOTH = (1.0, 1.0, 1.0, 1.0)          # capa: a cor vem da textura própria
+BLUE = (0.55, 0.85, 1.0, 1.0)         # luzes azuis (o material dá a emissão)
+LIGHT_RED = (1.0, 0.35, 0.30, 1.0)    # luzes vermelhas (malha Core)
+
+# Mãos na Vórtice Nêmesis (espaço do modelo no Godot: x direita, y cima, -z cano).
+# GRIP_LEFT é a GripLeft de weapons/models/nemesis_vortex_model.tscn (palma sob o trilho).
+GRIP_RIGHT_G = Vector((0.0, -0.105, 0.066))
+GRIP_LEFT_G = Vector((0.0, -0.022, -0.30))
 
 # --- Esqueleto (nome, cabeça, cauda, pai) ---------------------------------------
 CAPE_ROWS = [  # (z, y no centro) dos nós da cadeia da capa, de cima para baixo
-    (1.47, -0.180), (1.22, -0.255), (0.97, -0.275), (0.72, -0.290), (0.47, -0.305)]
-CAPE_HALF_WIDTH = (0.21, 0.34)  # meia largura no topo e na barra
-CAPE_WRAP = 0.10                # as laterais avançam (a capa abraça o corpo)
+    (1.465, -0.170), (1.17, -0.245), (0.875, -0.275), (0.58, -0.295), (0.285, -0.312)]
+CAPE_HALF_WIDTH = (0.205, 0.37)  # meia largura no topo e na barra
+CAPE_WRAP = 0.13                 # as laterais avançam (a capa abraça o corpo)
 
 
 def _side_bones(s, k):
-    """Ossos de um lado (k = +1 direita/.R, -1 esquerda/.L)."""
+    """Ossos de um lado (k = +1 direita/.R, -1 esquerda/.L). Braços com proporção
+    humana para 1,85 m (braço 0,305 m + antebraço 0,27 m; mão 0,10 m como na v1)."""
     return [
-        (f"shoulder.{s}", (0.03 * k, 0.0, 1.43), (0.18 * k, 0.0, 1.44), "chest"),
-        (f"upper_arm.{s}", (0.20 * k, 0.0, 1.42), (0.265 * k, 0.0, 1.14), f"shoulder.{s}"),
-        (f"forearm.{s}", (0.265 * k, 0.0, 1.14), (0.30 * k, 0.03, 0.89), f"upper_arm.{s}"),
-        (f"hand.{s}", (0.30 * k, 0.03, 0.89), (0.305 * k, 0.035, 0.79), f"forearm.{s}"),
-        (f"thigh.{s}", (0.10 * k, 0.0, 0.93), (0.115 * k, 0.005, 0.51), "hips"),
-        (f"shin.{s}", (0.115 * k, 0.005, 0.51), (0.12 * k, -0.02, 0.09), f"thigh.{s}"),
-        (f"foot.{s}", (0.12 * k, -0.02, 0.09), (0.12 * k, 0.13, 0.025), f"shin.{s}"),
+        (f"shoulder.{s}", (0.03 * k, 0.0, 1.45), (0.19 * k, 0.0, 1.46), "chest"),
+        (f"upper_arm.{s}", (0.205 * k, 0.0, 1.445), (0.26 * k, -0.005, 1.145), f"shoulder.{s}"),
+        (f"forearm.{s}", (0.26 * k, -0.005, 1.145), (0.29 * k, 0.03, 0.88), f"upper_arm.{s}"),
+        (f"hand.{s}", (0.29 * k, 0.03, 0.88), (0.295 * k, 0.035, 0.78), f"forearm.{s}"),
+        (f"thigh.{s}", (0.10 * k, 0.0, 0.95), (0.115 * k, 0.005, 0.52), "hips"),
+        (f"shin.{s}", (0.115 * k, 0.005, 0.52), (0.12 * k, -0.02, 0.10), f"thigh.{s}"),
+        (f"foot.{s}", (0.12 * k, -0.02, 0.10), (0.12 * k, 0.13, 0.025), f"shin.{s}"),
     ]
 
 
@@ -87,17 +100,16 @@ def cape_point(u, s):
 
 def bone_specs():
     bones = [
-        ("hips", (0, 0, 0.96), (0, 0, 1.08), None),
-        ("spine", (0, 0, 1.08), (0, 0, 1.24), "hips"),
-        ("chest", (0, 0, 1.24), (0, 0, 1.46), "spine"),
-        ("neck", (0, 0, 1.48), (0, 0.01, 1.58), "chest"),
-        ("head", (0, 0.01, 1.58), (0, 0.01, 1.78), "neck"),
+        ("hips", (0, 0, 0.98), (0, 0, 1.10), None),
+        ("spine", (0, 0, 1.10), (0, 0, 1.26), "hips"),
+        ("chest", (0, 0, 1.26), (0, 0, 1.47), "spine"),
+        ("neck", (0, 0, 1.49), (0, 0.01, 1.585), "chest"),
+        ("head", (0, 0.01, 1.585), (0, 0.01, 1.78), "neck"),
     ]
     bones += _side_bones("R", 1) + _side_bones("L", -1)
-    # weapon.R: no centro do punho fechado. Aponta para +Y do Blender com roll 0, o que no
-    # Godot dá +Y do osso = cima da arma e -Z = cano (na pose de descanso a arma fica
-    # apontada para baixo, ao longo do braço; nas animações a mão a aponta para a frente).
-    bones.append(("weapon.R", (0.303, 0.035, 0.835), (0.303, 0.135, 0.835), "hand.R"))
+    # weapon.R: no centro do punho fechado (55% da mão). Aponta para +Y do Blender com
+    # roll 0, o que no Godot dá +Y do osso = cima da arma e -Z = cano.
+    bones.append(("weapon.R", (0.2928, 0.0328, 0.825), (0.2928, 0.1328, 0.825), "hand.R"))
     for col, u in (("L", -1.0), ("C", 0.0), ("R", 1.0)):
         parent = "chest"
         for n in range(1, len(CAPE_ROWS)):
@@ -179,35 +191,6 @@ def place_along(obj, head, tail, t=0.5):
     return obj
 
 
-def spike(name, radius, height, location, rotation=(0, 0, 0), sides=4, scale=(1, 1, 1), twist=0.0):
-    """Cone pontudo (orelhas, presas, lâminas); `twist` gira a base no próprio eixo."""
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=sides, radius1=radius,
-                          radius2=0.0, depth=height)
-    bmesh.ops.translate(bm, vec=Vector((0, 0, height * 0.5)), verts=bm.verts)
-    if twist:
-        bmesh.ops.rotate(bm, cent=Vector(), matrix=Matrix.Rotation(math.radians(twist), 3, "Z"), verts=bm.verts)
-    bmesh.ops.scale(bm, vec=Vector(scale), verts=bm.verts)
-    obj = nb.mesh_object(name, bm)
-    obj.location = location
-    obj.rotation_euler = Euler([math.radians(a) for a in rotation])
-    return obj
-
-
-def spherize(obj, radii, factor):
-    """Aproxima a caixa de um elipsoide (placas abauladas)."""
-    rx, ry, rz = radii
-
-    def fn(v):
-        n = Vector((v.x / rx, v.y / ry, v.z / rz))
-        if n.length < 1e-6:
-            return v
-        s = n.normalized()
-        target = Vector((s.x * rx, s.y * ry, s.z * rz))
-        return v.lerp(target, factor)
-    return nb.deform(obj, fn)
-
-
 def rounded(name, size, location, rotation=(0, 0, 0), cuts=1, bevel=0.0, segments=1, angle=35.0):
     obj = nb.grid_box(name, size, location, rotation, cuts)
     if bevel > 0:
@@ -220,345 +203,512 @@ def bevel(obj, width, segments=1, angle=35.0):
     return obj
 
 
-def mirror_x(fn):
-    """Constrói uma peça para os dois lados: fn(k, s) com k = ±1, s = 'R'/'L'."""
-    return [fn(1, "R"), fn(-1, "L")]
+def spherize(obj, radii, factor):
+    """Aproxima a caixa de um elipsoide (placas abauladas)."""
+    rx, ry, rz = radii
+
+    def fn(v):
+        n = Vector((v.x / rx, v.y / ry, v.z / rz))
+        if n.length < 1e-6:
+            return v
+        s = n.normalized()
+        return v.lerp(Vector((s.x * rx, s.y * ry, s.z * rz)), factor)
+    return nb.deform(obj, fn)
+
+
+def surface_grid(name, fn, nu, nv, wrap=True, pole_start=None, pole_end=None, caps=False):
+    """Malha de uma camada de fn(u, v); com `wrap` fecha em u; polos/tampas opcionais."""
+    bm = bmesh.new()
+    count = nu if wrap else nu + 1
+    rows = [[bm.verts.new(Vector(fn(i / nu, j / nv))) for i in range(count)] for j in range(nv + 1)]
+    for j in range(nv):
+        for i in range(nu):
+            a, b = i, (i + 1) % count
+            bm.faces.new((rows[j][a], rows[j][b], rows[j + 1][b], rows[j + 1][a]))
+    for row, pole, reverse in ((rows[0], pole_start, True), (rows[-1], pole_end, False)):
+        if pole is not None:
+            c = bm.verts.new(Vector(pole))
+            for i in range(nu):
+                a, b = row[i], row[(i + 1) % count]
+                bm.faces.new((c, b, a) if reverse else (c, a, b))
+        elif caps and wrap:
+            bm.faces.new(list(reversed(row)) if reverse else row)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return nb.mesh_object(name, bm)
+
+
+def mirror_angles(angles, k):
+    """Ângulos de `limb_surface` (0 = +X) espelhados para o lado esquerdo (k = -1)."""
+    return angles if k > 0 else (180.0 - angles[0], 180.0 - angles[1])
+
+
+def limb_plate(name, bone, angles, span, radii, k, thickness=0.018, offset=0.0, nu=6, nv=4, extend=None):
+    """Placa curva em volta de um osso (antebraço, coxa, canela...)."""
+    a, b = BONE_SEGMENTS[bone]
+    fn = nb.limb_surface(a, b, radii, mirror_angles(angles, k), span, power=2.3)
+    return nb.shell(name, fn, nu, nv, thickness, inside=nb.axis_inside(a, b), offset=offset)
+
+
+def star(name, size, location, normal, depth=0.004, up=(0, 0, 1)):
+    """Emblema-estrela do NOVA em relevo."""
+    return nb.extrude_outline(name, nb.star_outline(), size, depth, location, normal, up)
+
+
+# --- Superfícies do corpo (o macacão e as placas compartilham a mesma forma) -------
+TORSO_PROFILE = [  # z, meia largura, meia profundidade, centro em y
+    (0.90, 0.150, 0.105, 0.0), (0.98, 0.148, 0.102, 0.0), (1.06, 0.130, 0.092, 0.006),
+    (1.14, 0.136, 0.094, 0.008), (1.24, 0.160, 0.108, 0.006), (1.34, 0.176, 0.117, 0.0),
+    (1.42, 0.176, 0.112, -0.008), (1.485, 0.118, 0.088, -0.012)]
+
+
+def torso_section(z):
+    pts = TORSO_PROFILE
+    if z <= pts[0][0]:
+        return pts[0][1:]
+    for (z0, *a), (z1, *b) in zip(pts, pts[1:]):
+        if z <= z1:
+            f = (z - z0) / (z1 - z0)
+            f = f * f * (3 - 2 * f)
+            return tuple(x * (1 - f) + y * f for x, y in zip(a, b))
+    return pts[-1][1:]
+
+
+def torso_point(theta, z, grow=0.0, power=2.5):
+    """Ponto do tronco: theta em graus (0 = +X direita, 90 = frente, 270 = costas)."""
+    rx, ry, cy = torso_section(z)
+    th = math.radians(theta)
+    e = 2.0 / power
+    c, s = math.cos(th), math.sin(th)
+    return Vector((math.copysign(abs(c) ** e, c) * (rx + grow), cy + math.copysign(abs(s) ** e, s) * (ry + grow), z))
+
+
+def torso_axis(p):
+    return Vector((0.0, torso_section(p.z)[2], p.z))
+
+
+def torso_plate(name, theta, z, thickness=0.02, offset=0.01, nu=6, nv=4):
+    """Placa do tronco: `theta` e `z` = (início, fim) ou funções de (u, v)."""
+    def fn(u, v):
+        th = theta(u, v) if callable(theta) else theta[0] + (theta[1] - theta[0]) * u
+        zz = z(u, v) if callable(z) else z[0] + (z[1] - z[0]) * v
+        return torso_point(th, zz)
+    return nb.shell(name, fn, nu, nv, thickness, inside=torso_axis, offset=offset)
+
+
+# Capacete: elipsoide deformado (queixo em V, topo achatado, base reta na nuca).
+HC = Vector((0.0, 0.014, 1.672))
+HR = (0.114, 0.128, 0.124)
+
+
+def helmet_point(phi, theta, grow=0.0):
+    """phi em graus (0 = +X, 90 = frente, 270 = nuca); theta 0 = topo, 180 = base."""
+    p, t = math.radians(phi), math.radians(theta)
+    d = Vector((math.sin(t) * math.cos(p), math.sin(t) * math.sin(p), math.cos(t)))
+    x, y, z = d.x * (HR[0] + grow), d.y * (HR[1] + grow), d.z * (HR[2] + grow)
+    front = max(0.0, d.y)
+    low = max(0.0, -d.z)
+    x *= 1.0 - 0.30 * front * low ** 1.1          # queixo estreito (placa frontal em V)
+    y += 0.02 * front * low                       # o queixo avança um pouco
+    y -= 0.012 * front * max(0.0, d.z) ** 2       # testa recua para a viseira inclinar
+    if d.z > 0:
+        z *= 0.93                                 # topo achatado
+    if d.z < -0.5:
+        z = -0.5 * (HR[2] + grow) + (z + 0.5 * (HR[2] + grow)) * 0.55
+    return HC + Vector((x, y, z))
+
+
+def helmet_plate(name, phi, theta, thickness=0.014, offset=0.003, nu=6, nv=4):
+    def fn(u, v):
+        ph = phi(u, v) if callable(phi) else phi[0] + (phi[1] - phi[0]) * u
+        th = theta(u, v) if callable(theta) else theta[0] + (theta[1] - theta[0]) * v
+        return helmet_point(ph, th)
+    return nb.shell(name, fn, nu, nv, thickness, inside=HC, offset=offset)
 
 
 # --- Peças -----------------------------------------------------------------------
 def build_helmet():
     head = {"head": 1.0}
-    hc = Vector((0.0, 0.02, 1.685))
-    cranium = rounded("cranium", (0.23, 0.26, 0.215), hc + Vector((0, -0.01, 0.01)), cuts=2)
-    spherize(cranium, (0.115, 0.13, 0.108), 0.72)
-    nb.deform(cranium, lambda v: Vector((v.x * (1.0 - 0.12 * max(0.0, -v.z) / 0.108), v.y, v.z)))
-    add("Helmet", bevel(cranium, 0.004), GUNMETAL, head)
-    # Testa em V (olhar agressivo) com friso de bronze.
-    brow = rounded("brow", (0.20, 0.05, 0.03), (0, 0.11, 1.738), (-18, 0, 0), cuts=2)
-    nb.deform(brow, lambda v: Vector((v.x, v.y + 0.012 * (1 - abs(v.x) / 0.1), v.z - 0.022 * (1 - abs(v.x) / 0.1))))
-    add("Helmet", bevel(brow, 0.005), GRAPHITE, head)
-    trim = rounded("brow_trim", (0.17, 0.016, 0.008), (0, 0.133, 1.724), (-18, 0, 0), cuts=2)
-    nb.deform(trim, lambda v: Vector((v.x, v.y + 0.012 * (1 - abs(v.x) / 0.085), v.z - 0.02 * (1 - abs(v.x) / 0.085))))
-    add("Helmet", trim, BRONZE, head)
-    # Focinho alongado em placas: dorso, laterais, ponta, mandíbula.
-    snout = rounded("snout", (0.12, 0.21, 0.085), (0, 0.205, 1.655), cuts=1)
+    dome = surface_grid("helmet_dome", lambda u, v: helmet_point(-90 + 360 * u, 6 + 166 * v), 22, 12,
+                        pole_start=helmet_point(0, 0), pole_end=helmet_point(0, 180))
+    add("Helmet", dome, DARK, head)
+    # Viseira: faixa preta inclinada que envolve a frente (a fenda azul vai na malha Visor).
+    add("Helmet", bevel(helmet_plate("visor_band", (36, 144), (74, 101), 0.012, 0.004, nu=8, nv=2), 0.003), DARK, head)
+    kink = lambda u: 3.2 * (2 * u - 1) ** 2  # noqa: E731 — as pontas da fenda sobem
+    slit = helmet_plate("visor_slit", (46, 134), lambda u, v: 85.5 - kink(u) + 4.0 * v, 0.004, 0.0165, nu=12, nv=1)
+    add("Visor", slit, BLUE, head)
+    # Testa: placa branca que afina para o topo.
+    add("Helmet", bevel(helmet_plate("brow", lambda u, v: 90 + (2 * u - 1) * (20 + 18 * v), (30, 70), 0.014, 0.004, nu=6, nv=4), 0.003), WHITE, head)
+    for k in (1, -1):
+        side = 0 if k > 0 else 180
 
-    def snout_shape(v):
-        t = (v.y + 0.105) / 0.21
-        z = v.z * (1 - 0.35 * t) - 0.022 * t if v.z > 0 else v.z * (1 - 0.15 * t)
-        return Vector((v.x * (1 - 0.48 * t), v.y, z))
-    add("Helmet", bevel(nb.deform(snout, snout_shape), 0.007), GUNMETAL, head)
-    ridge = rounded("nasal_ridge", (0.02, 0.27, 0.014), (0, 0.18, 1.703), (-10, 0, 0), cuts=1)
-    nb.deform(ridge, lambda v: Vector((v.x * (1 - 0.4 * (v.y + 0.12) / 0.24), v.y, v.z)))
-    add("Helmet", bevel(ridge, 0.003), BRONZE, head)
-    for k in (1, -1):
-        plate = rounded("snout_side", (0.012, 0.17, 0.05), (0.047 * k, 0.195, 1.668), (0, 0, -13 * k), cuts=1)
-        nb.deform(plate, lambda v: Vector((v.x, v.y, v.z * (1 - 0.45 * (v.y + 0.075) / 0.15))))
-        add("Helmet", bevel(plate, 0.003), GRAPHITE, head)
-    add("Helmet", bevel(nb.box("nose", (0.045, 0.03, 0.028), (0, 0.306, 1.664)), 0.008, 2), GRAPHITE, head)
-    jaw = rounded("jaw", (0.10, 0.19, 0.038), (0, 0.185, 1.593), (-8, 0, 0), cuts=1)
-    nb.deform(jaw, lambda v: Vector((v.x * (1 - 0.45 * (v.y + 0.095) / 0.19), v.y, v.z)))
-    add("Helmet", bevel(jaw, 0.006), GUNMETAL, head)
-    for k in (1, -1):  # presas de cima e de baixo
-        add("Helmet", spike("fang", 0.009, 0.03, (0.025 * k, 0.268, 1.62), (180, 0, 0)), IVORY, head)
-        add("Helmet", spike("fang_low", 0.007, 0.02, (0.021 * k, 0.25, 1.596), (0, 0, 0)), IVORY, head)
-    # Bochechas: placas laterais e lâminas que se abrem para trás (silhueta de juba).
-    for k in (1, -1):
-        cheek = rounded("cheek", (0.035, 0.13, 0.09), (0.098 * k, 0.07, 1.625), (0, 8 * k, 14 * k), cuts=1)
-        add("Helmet", bevel(cheek, 0.006), GRAPHITE, head)
-        # Juba: placas largas que saem de trás da bochecha, varridas para trás e para baixo.
-        for i, (z, ang, drop, length) in enumerate(((1.675, 16, 18, 0.13), (1.635, 12, 26, 0.14), (1.595, 8, 34, 0.12))):
-            blade = rounded("blade", (0.012, length, 0.045), (0.112 * k, -0.035, z), (drop, -10 * k, ang * k), cuts=1)
-            nb.deform(blade, lambda v, L=length: Vector((v.x, v.y, v.z * (0.15 + 0.85 * (v.y + L / 2) / L))))
-            add("Helmet", bevel(blade, 0.002), BRONZE if i == 1 else GUNMETAL, head)
-    # Orelhas angulares com placa interna de bronze.
-    for k in (1, -1):
-        ear = spike("ear", 0.05, 0.115, (0.072 * k, -0.02, 1.765), (16, 14 * k, 0), sides=4, scale=(1.0, 0.55, 1.0), twist=45)
-        add("Helmet", bevel(ear, 0.003), GUNMETAL, head)
-        inner = spike("ear_inner", 0.03, 0.08, (0.074 * k, -0.004, 1.77), (16, 14 * k, 0), sides=4, scale=(1.0, 0.35, 1.0), twist=45)
-        add("Helmet", inner, BRONZE_DARK, head)
-    # Crista de bronze no alto e guarda da nuca.
-    for i, (y, z, ang) in enumerate(((0.02, 1.80, -10), (-0.05, 1.795, 15), (-0.11, 1.765, 40))):
-        fin = nb.wedge("crest", (0.014, 0.075, 0.04), (0, y, z), (ang, 0, 180), taper=0.8)
-        add("Helmet", bevel(fin, 0.002), BRONZE, head)
-    nape = rounded("nape", (0.21, 0.06, 0.08), (0, -0.115, 1.6), (28, 0, 0), cuts=2)
-    nb.deform(nape, lambda v: Vector((v.x, v.y - 0.025 * (v.x / 0.105) ** 2, v.z)))
-    add("Helmet", bevel(nape, 0.005), GRAPHITE, head)
-    # Olhos (viseira) emissivos ciano: fendas inclinadas sobre a base do focinho.
-    for k in (1, -1):
-        eye = nb.box("eye", (0.05, 0.02, 0.012), (0.043 * k, 0.137, 1.71), (0, -20 * k, -18 * k))
-        add("Visor", bevel(eye, 0.003), CYAN, head)
+        def ph(a, k=k, side=side):
+            return side + a * k
+        # Têmpora/lateral: placa grande que corre para trás e sobe.
+        temple = helmet_plate("temple", lambda u, v, ph=ph: ph(-44 + 76 * u),
+                              lambda u, v: 56 + 6 * (1 - u) + (36 + 6 * u) * v, 0.014, 0.004, nu=5, nv=3)
+        add("Helmet", bevel(temple, 0.003), WHITE, head)
+        # Bochecha/mandíbula: placa que desce até o queixo, atrás da placa do rosto.
+        cheek = helmet_plate("cheek", lambda u, v, ph=ph: ph(14 + 42 * u),
+                             lambda u, v: 106 - 4 * u + (28 - 4 * u) * v, 0.014, 0.004, nu=4, nv=3)
+        add("Helmet", bevel(cheek, 0.003), WHITE, head)
+        # Recortes vermelhos laterais (como na ref.): filete na têmpora e na mandíbula.
+        add("Helmet", helmet_plate("side_red", lambda u, v, ph=ph: ph(-26 + 30 * u), (101, 106), 0.006, 0.006, nu=3, nv=1), RED, head)
+        add("Helmet", helmet_plate("jaw_red", lambda u, v, ph=ph: ph(50 + 10 * u), (118, 131), 0.006, 0.017, nu=2, nv=2), RED, head)
+        # Placas brancas da nuca, dos dois lados de um canal preto.
+        back = helmet_plate("back", lambda u, v, ph=ph: ph(-84 + 46 * u),
+                            (62, 114), 0.014, 0.004, nu=4, nv=3)
+        add("Helmet", bevel(back, 0.003), WHITE, head)
+        # Orelhas angulares (identidade de lobo, ref. 1): lâmina triangular inclinada para trás.
+        add("Helmet", ear(k, 0.0), WHITE, head)
+        add("Helmet", ear(k, 1.0), DARK, head)
+    # Placa do rosto: estreita, desce em V até o queixo; respiro escuro no meio.
+    face = helmet_plate("faceplate", lambda u, v: 90 + (2 * u - 1) * (34 - 22 * v), (101.5, 147), 0.016, 0.004, nu=6, nv=5)
+    add("Helmet", bevel(face, 0.003), WHITE_2, head)
+    add("Helmet", helmet_plate("vent", lambda u, v: 90 + (2 * u - 1) * 9, (117, 126), 0.006, 0.019, nu=2, nv=1), DARK, head)
+    # Luz vermelha no alto da nuca (ref. 3, capacete de trás) — malha Core (emissiva vermelha).
+    add("Core", helmet_plate("rear_light", (258, 282), (50, 57), 0.004, 0.006, nu=4, nv=1), LIGHT_RED, head)
 
 
-def chest_front(x, z):
-    """Superfície da frente do peitoral (para encaixar peças sobre ela)."""
-    zt = (z - 1.22) / 0.27
-    half = 0.20 * (0.78 + 0.22 * zt)
-    xn = max(-1.0, min(1.0, x / half))
-    return 0.12 + 0.035 * (1 - xn * xn) * math.sin(math.pi * (0.3 + 0.6 * zt)) - 0.02 * (1 - zt)
+def ear(k, inner):
+    """Orelha angular (identidade de lobo, ref. 1): pirâmide de base retangular com a ponta
+    para cima e para trás. inner = 1 devolve o miolo escuro da face da frente."""
+    root = helmet_point(10 if k > 0 else 170, 40)
+    tip = Vector((0.010 * k, -0.032, 0.118))
+    bm = bmesh.new()
+    if not inner:
+        base = [Vector((-0.024 * k, 0.036, -0.016)), Vector((0.026 * k, 0.036, -0.016)),
+                Vector((0.022 * k, -0.042, -0.016)), Vector((-0.020 * k, -0.042, -0.016))]
+        vb = [bm.verts.new(p) for p in base]
+        vt = bm.verts.new(tip)
+        bm.faces.new(list(reversed(vb)) if k > 0 else vb)
+        for i in range(4):
+            bm.faces.new((vb[i], vb[(i + 1) % 4], vt))
+    else:
+        # Triângulo da face da frente, encolhido para o centro e um pouco à frente.
+        a, b, c = Vector((-0.024 * k, 0.036, -0.016)), Vector((0.026 * k, 0.036, -0.016)), tip
+        n = (b - a).cross(c - a).normalized()
+        if n.y < 0:
+            n = -n
+        center = (a + b + c) / 3
+        pts = [center + (p - center) * 0.62 + n * 0.0015 for p in (a, b, c)]
+        lo = [bm.verts.new(p) for p in pts]
+        hi = [bm.verts.new(p + n * 0.003) for p in pts]
+        bm.faces.new(lo)
+        bm.faces.new(list(reversed(hi)))
+        for i in range(3):
+            j = (i + 1) % 3
+            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = nb.mesh_object("ear", bm)
+    obj.location = root
+    obj.rotation_euler = Euler((math.radians(6), math.radians(9 * k), 0))
+    if not inner:
+        bevel(obj, 0.0035)
+    return obj
 
 
 def build_torso():
     chest = {"chest": 1.0}
-    plate = rounded("chest_plate", (0.40, 0.15, 0.27), (0, 0.045, 1.355), cuts=2)
+    for k in (1, -1):
+        # Peitorais brancos: borda de baixo sobe para o lado; costura preta no meio.
+        def th(u, v, k=k):
+            return 90 - k * (10 + 67 * u)
 
-    def chest_shape(v):
-        z = v.z + 1.355
-        zt = (z - 1.22) / 0.27
-        x = v.x * (0.78 + 0.22 * zt)
-        y = v.y
-        front = chest_front(x, z) - 0.045
-        y = -0.075 + (v.y + 0.075) / 0.15 * (front + 0.075)
-        return Vector((x, y, v.z))
-    add("Torso", bevel(nb.deform(plate, chest_shape), 0.008, 2), GUNMETAL, chest)
-    back = rounded("back_plate", (0.38, 0.13, 0.26), (0, -0.08, 1.36), cuts=2)
-    nb.deform(back, lambda v: Vector((v.x * (0.82 + 0.18 * (v.z + 0.13) / 0.26), v.y - (0.02 * (1 - (v.x / 0.19) ** 2) if v.y < 0 else 0), v.z)))
-    add("Torso", bevel(back, 0.008, 1), GRAPHITE, chest)
-    # Peitorais: duas placas sobrepostas em V com friso de bronze.
+        def zz(u, v):
+            lo = 1.262 + 0.075 * u ** 1.4
+            hi = 1.452 - 0.03 * u
+            return lo + (hi - lo) * v
+        add("Torso", bevel(torso_plate("pec", th, zz, 0.024, 0.012, nu=6, nv=4), 0.005), WHITE, chest)
+        # Recorte vermelho no alto do peito, junto ao ombro (ref.).
+        add("Torso", torso_plate("pec_red", lambda u, v, k=k: 90 - k * (50 + 18 * u), (1.405, 1.44), 0.008, 0.036, nu=3, nv=1), RED, chest)
+        # Costelas: placa cinza-clara sob o braço.
+        add("Torso", torso_plate("ribs", lambda u, v, k=k: 90 - k * (66 + 28 * u), (1.17, 1.33), 0.018, 0.01, nu=4, nv=3), WHITE_2, chest)
+        # Placas das clavículas junto à gola.
+        add("Torso", torso_plate("clavicle", lambda u, v, k=k: 90 - k * (18 + 42 * u), (1.452, 1.478), 0.014, 0.012, nu=4, nv=1), WHITE, chest)
+    # Esterno preto com a estrela do NOVA em branco.
+    add("Torso", bevel(torso_plate("sternum", (79, 101), (1.262, 1.45), 0.02, 0.01, nu=2, nv=4), 0.003), DARK, chest)
+    front = torso_point(90, 1.385, 0.032)
+    add("Torso", star("chest_star", 0.017, front, (0, 1, 0)), WHITE, chest)
+    # Alojamento da luz vermelha sob o peito (a luz é a malha Core).
+    add("Torso", bevel(torso_plate("core_housing", (66, 114), (1.205, 1.258), 0.02, 0.012, nu=5, nv=2), 0.004), DARK, chest)
+    # Abdome em placas pretas segmentadas (esquerda/direita, três faixas).
+    for i, (z0, z1, wts) in enumerate(((1.160, 1.198, {"chest": 0.4, "spine": 0.6}), (1.118, 1.156, {"spine": 1.0}),
+                                       (1.076, 1.114, {"spine": 0.6, "hips": 0.4}))):
+        for k in (1, -1):
+            plate = torso_plate("abs", lambda u, v, k=k: 90 - k * (3 + 36 * u), (z0, z1), 0.016, 0.008, nu=3, nv=1)
+            add("Torso", plate, DARK, wts)
+    # Costas: placa preta com placas brancas laterais e quilha (fica sob a capa).
+    add("Torso", bevel(torso_plate("back", (208, 332), (1.22, 1.45), 0.024, 0.012, nu=8, nv=4), 0.005), DARK, chest)
     for k in (1, -1):
-        pec = rounded("pec", (0.15, 0.025, 0.10), (0.085 * k, chest_front(0.085, 1.43) - 0.002, 1.43), (8, 0, -10 * k), cuts=1)
-        nb.deform(pec, lambda v, k=k: Vector((v.x, v.y, v.z - 0.02 * (v.x * k + 0.075) / 0.15)))
-        add("Torso", bevel(pec, 0.006, 1), GUNMETAL, chest)
-        strip = nb.box("pec_trim", (0.14, 0.012, 0.012), (0.09 * k, chest_front(0.09, 1.385) + 0.01, 1.378), (8, 0, -10 * k - 0))
-        strip.rotation_euler.y = math.radians(-8 * k)
-        add("Torso", bevel(strip, 0.003), BRONZE, chest)
-    # Gola alta em volta do pescoço e presilhas da capa.
-    collar = nb.loft("collar", [(0, -0.01, 1.455), (0, -0.015, 1.53)], [(0.13, 0.11), (0.095, 0.085)], sides=12)
-    add("Torso", bevel(collar, 0.004), GRAPHITE, chest)
+        add("Torso", torso_plate("back_side", lambda u, v, k=k: 270 + k * (64 + 16 * u), (1.24, 1.42), 0.018, 0.02, nu=3, nv=3), WHITE, chest)
+    add("Torso", torso_plate("spine_ridge", (263, 277), (1.10, 1.44), 0.014, 0.03, nu=2, nv=5), GREY, chest)
+    add("Torso", torso_plate("lower_back", (218, 322), (1.10, 1.21), 0.018, 0.01, nu=6, nv=2), DARK, {"spine": 1.0})
+    # Gola alta preta em volta do pescoço.
+    collar = nb.loft("collar", [(0, -0.012, 1.45), (0, -0.014, 1.50), (0, -0.016, 1.538)],
+                     [(0.124, 0.102), (0.098, 0.086), (0.084, 0.078)], sides=14)
+    add("Torso", bevel(collar, 0.003), DARK, chest)
+    # LEDs azuis pequenos dos dois lados do peito (ref. 2).
     for k in (1, -1):
-        clasp = nb.cylinder("clasp", 0.028, 0.02, (0.15 * k, -0.135, 1.47), (60, 0, 0), sides=8, bevel=0.004)
-        add("Torso", clasp, BRONZE, chest)
-    # Alojamento do núcleo (anel hexagonal de bronze) no centro do peito.
-    yc = chest_front(0, 1.36)
-    housing = nb.cylinder("core_housing", 0.064, 0.03, (0, yc + 0.006, 1.36), (90, 0, 0), sides=6, bevel=0.006)
-    housing.rotation_euler.y = math.radians(30)
-    add("Torso", housing, BRONZE, chest)
-    for k in (1, -1):  # conduítes do núcleo para as laterais
-        pipe = nb.loft("conduit", [(0.05 * k, yc + 0.012, 1.33), (0.11 * k, chest_front(0.11, 1.29) + 0.006, 1.29),
-                                   (0.16 * k, chest_front(0.16, 1.27) - 0.01, 1.27)], [0.011, 0.011, 0.011], sides=6)
-        add("Torso", pipe, BRONZE_DARK, chest)
-    # Abdome em faixas (acompanha a coluna).
-    for i, (w, z, wts) in enumerate(((0.27, 1.205, {"chest": 0.3, "spine": 0.7}), (0.25, 1.15, {"spine": 1.0}),
-                                     (0.23, 1.095, {"spine": 0.6, "hips": 0.4}))):
-        band = rounded("abs", (w, 0.21 - i * 0.01, 0.05), (0, 0.012, z), cuts=1)
-        nb.deform(band, lambda v, w=w: Vector((v.x, v.y + (0.02 * (1 - (2 * v.x / w) ** 2) if v.y > 0 else 0), v.z)))
-        add("Torso", bevel(band, 0.008, 1), GRAPHITE if i == 1 else GUNMETAL, wts)
-    # Mochila de energia fina (não encosta na capa) com tubos de refrigeração.
-    pack = rounded("backpack", (0.22, 0.05, 0.22), (0, -0.165, 1.33), cuts=1)
-    add("Torso", bevel(pack, 0.008, 1), GRAPHITE, chest)
-    for k in (1, -1):
-        add("Torso", nb.cylinder("pack_tube", 0.018, 0.21, (0.085 * k, -0.18, 1.33), sides=8, bevel=0.003), BRONZE_DARK, chest)
-        add("Visor", nb.box("pack_light", (0.012, 0.008, 0.13), (0.035 * k, -0.192, 1.33)), CYAN, chest)
-    # Costelas laterais (respiros).
-    for k in (1, -1):
-        for j in range(3):
-            vent = nb.box("vent", (0.02, 0.08, 0.012), (0.185 * k, 0.01, 1.30 + j * 0.03), (0, 0, 0))
-            add("Torso", vent, GRAPHITE, chest)
+        p = torso_point(90 - k * 62, 1.33, 0.036)
+        add("Visor", nb.box("chest_led", (0.006, 0.006, 0.028), p), BLUE, chest)
 
 
 def build_core():
-    yc = chest_front(0, 1.36)
-    lens = nb.cylinder("core", 0.046, 0.024, (0, yc + 0.02, 1.36), (90, 0, 0), sides=12, bevel=0.008, segments=2)
-    add("Core", lens, (1.0, 1.0, 1.0, 1.0), {"chest": 1.0})
-    for k in (1, -1):  # pequenas fendas que "alimentam" o peito
-        slot = nb.box("core_slot", (0.05, 0.008, 0.008), (0.085 * k, chest_front(0.085, 1.36) + 0.002, 1.36))
-        add("Core", slot, (1.0, 1.0, 1.0, 1.0), {"chest": 1.0})
+    """Luz vermelha sob o peito (malha Core; a do capacete é acrescentada em build_helmet)."""
+    slot = torso_plate("core_slot", (78, 102), (1.221, 1.242), 0.006, 0.032, nu=4, nv=1)
+    add("Core", slot, LIGHT_RED, {"chest": 1.0})
+
+
+def pauldron_point(k, a, b, grow=0.0):
+    """Ombreira: calota de elipsoide sobre o ombro; a = 0 no topo → 90 na lateral,
+    b = frente (+) / trás (-)."""
+    c = Vector((0.232 * k, 0.0, 1.425))
+    rx, ry, rz = 0.122 + grow, 0.138 + grow, 0.112 + grow
+    ar, br = math.radians(a), math.radians(b)
+    return c + Vector((math.sin(ar) * math.cos(br) * rx * k, math.sin(br) * ry, math.cos(ar) * math.cos(br) * rz))
 
 
 def build_pauldron(k, s):
     group = f"Pauldron_{s}"
     w = {f"upper_arm.{s}": 0.6, f"shoulder.{s}": 0.4}
-    shell = rounded("pauldron_shell", (0.22, 0.27, 0.14), (0.262 * k, 0.0, 1.478), (0, 24 * k, 0), cuts=2)
-    spherize(shell, (0.11, 0.135, 0.07), 0.55)
-    nb.deform(shell, lambda v: Vector((v.x, v.y, v.z + 0.025 * (1 - (v.y / 0.135) ** 2) * (1 if v.z > 0 else 0.3))))
-    add(group, bevel(shell, 0.006, 2), GUNMETAL, w)
-    for i, (x, z, ang, size) in enumerate(((0.315, 1.392, 36, (0.17, 0.245, 0.035)), (0.338, 1.338, 48, (0.14, 0.22, 0.03)))):
-        lam = rounded("lamella", size, (x * k, 0.0, z), (0, ang * k, 0), cuts=1)
-        nb.deform(lam, lambda v, sy=size[1]: Vector((v.x, v.y, v.z + 0.012 * (1 - (2 * v.y / sy) ** 2))))
-        add(group, bevel(lam, 0.005), GRAPHITE if i == 0 else GUNMETAL, w)
-    trim = rounded("pauldron_trim", (0.022, 0.278, 0.03), (0.358 * k, 0.0, 1.43), (0, 24 * k, 0), cuts=1)
-    nb.deform(trim, lambda v: Vector((v.x, v.y, v.z + 0.02 * (1 - (v.y / 0.139) ** 2))))
-    add(group, bevel(trim, 0.004), BRONZE, w)
-    fin = nb.wedge("pauldron_fin", (0.022, 0.22, 0.05), (0.245 * k, 0.0, 1.565), (0, 24 * k, 0), taper=0.6)
-    add(group, bevel(fin, 0.003), BRONZE_DARK, w)
-    emblem = nb.cylinder("emblem", 0.035, 0.012, (0.352 * k, 0.0, 1.47), (0, 90 - 24, 0), sides=6, bevel=0.003)
-    emblem.rotation_euler = Euler((0, math.radians((90 - 24) * k), 0))
-    add(group, emblem, BRONZE, w)
+    center = Vector((0.232 * k, 0.0, 1.425))
+    main_color, trim_color = (RED, WHITE) if s == "L" else (WHITE, RED)
+
+    def cap(name, a, b, grow, thick, nu=8, nv=6):
+        fn = lambda u, v: pauldron_point(k, a[0] + (a[1] - a[0]) * u, b[0] + (b[1] - b[0]) * v, grow)  # noqa: E731
+        return nb.shell(name, fn, nu, nv, thick, inside=center)
+    add(group, bevel(cap("shell", (-28, 104), (-64, 64), 0.0, 0.026, 7, 5), 0.006), main_color, w)
+    # Lamelas sob a calota (alternam cor) e borda de contraste.
+    add(group, bevel(cap("lamella", (96, 124), (-56, 56), 0.012, 0.018, 3, 6), 0.004), trim_color if s == "L" else DARK, w)
+    add(group, cap("lamella2", (118, 140), (-50, 50), 0.004, 0.016, 2, 5), DARK, w)
+    for b in ((56, 66), (-66, -56)):
+        add(group, cap("edge", (-28, 104), b, 0.024, 0.008, 9, 1), trim_color, w)
+    # Emblema-estrela do NOVA na face externa (preto sobre o vermelho/branco).
+    p = pauldron_point(k, 58, 0, 0.026)
+    n = (p - center).normalized()
+    add(group, star("emblem", 0.05, p, n, 0.005), DARK, w)
 
 
 def build_arms():
     for k, s in ((1, "R"), (-1, "L")):
-        ua = BONE_SEGMENTS[f"upper_arm.{s}"]
-        fa = BONE_SEGMENTS[f"forearm.{s}"]
-        hd = BONE_SEGMENTS[f"hand.{s}"]
-        bracer = nb.cylinder("bracer", 0.058, 0.13, (0, 0, 0), sides=8, bevel=0.006)
-        place_along(bracer, ua[0], ua[1], 0.55)
-        add("Arms", bracer, GUNMETAL, {f"upper_arm.{s}": 1.0})
-        ring = nb.cylinder("bracer_ring", 0.061, 0.018, (0, 0, 0), sides=8)
-        place_along(ring, ua[0], ua[1], 0.78)
-        add("Arms", ring, BRONZE, {f"upper_arm.{s}": 1.0})
-        elbow = rounded("elbow", (0.075, 0.06, 0.07), fa[0] + Vector((0.012 * k, -0.035, 0.0)), cuts=1)
-        spherize(elbow, (0.037, 0.03, 0.035), 0.6)
-        add("Arms", bevel(elbow, 0.004), GRAPHITE, {f"forearm.{s}": 0.6, f"upper_arm.{s}": 0.4})
-        gaunt = nb.grid_box("gauntlet", (0.10, 0.105, 0.19), (0, 0, 0), cuts=1)
-        nb.deform(gaunt, lambda v: Vector((v.x * (0.85 + 0.15 * (0.5 - v.z / 0.19)), v.y * (0.8 + 0.3 * (0.5 - v.z / 0.19)), v.z)))
-        place_along(gaunt, fa[1], fa[0], 0.42)
-        add("Arms", bevel(gaunt, 0.01, 1), GUNMETAL, {f"forearm.{s}": 1.0})
-        cuff = nb.cylinder("cuff", 0.062, 0.022, (0, 0, 0), sides=8, bevel=0.003)
-        place_along(cuff, fa[1], fa[0], 0.12)
-        add("Arms", cuff, BRONZE, {f"forearm.{s}": 1.0})
-        light = nb.box("gauntlet_light", (0.012, 0.012, 0.11), (0, 0, 0))
-        place_along(light, fa[1], fa[0], 0.45)
-        d = (fa[1] - fa[0]).normalized()
-        light.location += Vector((0.054 * k, 0, 0)) - d * 0.0
-        add("Visor", light, CYAN, {f"forearm.{s}": 1.0})
-        # Punho fechado (agarra a empunhadura) com placa de nós dos dedos.
+        ua, fa, hd = BONE_SEGMENTS[f"upper_arm.{s}"], BONE_SEGMENTS[f"forearm.{s}"], BONE_SEGMENTS[f"hand.{s}"]
+        upper = {f"upper_arm.{s}": 1.0}
+        fore = {f"forearm.{s}": 1.0}
+        add("Arms", bevel(limb_plate("bicep", f"upper_arm.{s}", (-70, 128), (0.30, 0.88), lambda t: (0.06 - 0.006 * t, 0.058 - 0.006 * t), k, 0.018, 0.0, 5, 3), 0.004), WHITE, upper)
+        add("Arms", limb_plate("bicep_band", f"upper_arm.{s}", (-60, 120), (0.88, 0.94), (0.062, 0.06), k, 0.01, 0.0, 6, 1), DARK, upper)
+        elbow = nb.ellipsoid("elbow", (0.044, 0.04, 0.046), fa[0] + Vector((0.008 * k, -0.026, 0.0)), u_segments=8, v_segments=6)
+        add("Arms", elbow, DARK, {f"forearm.{s}": 0.6, f"upper_arm.{s}": 0.4})
+        # Antebraço: manopla branca que alarga para o punho; faixa vermelha e LED azul.
+        gaunt = lambda t: (0.047 + 0.012 * t, 0.045 + 0.01 * t)  # noqa: E731
+        add("Arms", bevel(limb_plate("gauntlet", f"forearm.{s}", (-100, 150), (0.16, 0.84), gaunt, k, 0.02, 0.004, 6, 3), 0.005), WHITE, fore)
+        add("Arms", limb_plate("gauntlet_under", f"forearm.{s}", (160, 250), (0.22, 0.80), gaunt, k, 0.012, 0.0, 3, 3), GREY, fore)
+        add("Arms", limb_plate("wrist_red", f"forearm.{s}", (-130, 175), (0.85, 0.94), (0.062, 0.058), k, 0.014, 0.004, 8, 1), RED, fore)
+        add("Visor", limb_plate("gauntlet_led", f"forearm.{s}", (-7, 7), (0.36, 0.66), gaunt, k, 0.004, 0.024, 1, 2), BLUE, fore)
+        # Punho fechado (agarra a empunhadura): palma, dedos separados, polegar e placa branca.
         grip = hd[0].lerp(hd[1], 0.55)
-        fist = rounded("fist", (0.06, 0.09, 0.085), grip, cuts=1)
-        add("Arms", bevel(fist, 0.014, 2), SUIT_PANEL, {f"hand.{s}": 1.0})
-        knuckles = rounded("knuckles", (0.02, 0.085, 0.05), grip + Vector((0.033 * k, 0.0, -0.01)), cuts=1)
-        add("Arms", bevel(knuckles, 0.005), GUNMETAL, {f"hand.{s}": 1.0})
-        thumb = rounded("thumb", (0.03, 0.03, 0.05), grip + Vector((-0.012 * k, 0.05, 0.012)), (-25, 0, 0), cuts=0)
-        add("Arms", bevel(thumb, 0.008), SUIT_PANEL, {f"hand.{s}": 1.0})
+        hand = {f"hand.{s}": 1.0}
+        add("Arms", bevel(rounded("palm", (0.056, 0.085, 0.08), grip + Vector((0.004 * k, 0, 0.006)), cuts=0), 0.012, 1), GLOVE, hand)
+        for i in range(4):
+            finger = rounded("finger", (0.02, 0.019, 0.034), grip + Vector((-0.024 * k, 0.032 - i * 0.021, -0.024)), cuts=0)
+            add("Arms", finger, GLOVE, hand)
+        add("Arms", bevel(rounded("knuckles", (0.016, 0.082, 0.046), grip + Vector((0.031 * k, 0.0, -0.008)), cuts=0), 0.004), WHITE, hand)
+        thumb = rounded("thumb", (0.026, 0.028, 0.048), grip + Vector((-0.012 * k, 0.048, 0.012)), (-25, 0, 0), cuts=0)
+        add("Arms", bevel(thumb, 0.007), GLOVE, hand)
 
 
 def build_belt():
     hips = {"hips": 1.0}
-    band = nb.loft("belt", [(0, 0.0, 0.965), (0, 0.0, 1.03)], [(0.175, 0.135), (0.17, 0.13)], sides=14)
-    add("Belt", bevel(band, 0.005), GRAPHITE, hips)
-    buckle = rounded("buckle", (0.09, 0.025, 0.065), (0, 0.137, 0.998), cuts=1)
-    add("Belt", bevel(buckle, 0.006, 2), BRONZE, hips)
-    add("Visor", nb.box("buckle_light", (0.04, 0.008, 0.012), (0, 0.152, 0.998)), CYAN, hips)
+    band = nb.loft("belt", [(0, 0.0, 0.962), (0, 0.0, 1.028)], [(0.168, 0.124), (0.164, 0.12)], sides=16)
+    add("Belt", bevel(band, 0.004), GREY, hips)
+    stripe = nb.loft("belt_red", [(0, 0.0, 1.03), (0, 0.0, 1.042)], [(0.162, 0.118), (0.16, 0.116)], sides=16)
+    add("Belt", stripe, RED, hips)
+    add("Belt", bevel(rounded("buckle", (0.075, 0.026, 0.058), (0, 0.128, 0.995), cuts=0), 0.006, 1), DARK, hips)
+    add("Visor", nb.box("buckle_led", (0.03, 0.006, 0.008), (0, 0.143, 0.995)), BLUE, hips)
+    # Bolsas e módulos: frente-lados, lados e costas (ref. 2: fileira de bolsas no cinto).
     for k in (1, -1):
-        pouch = rounded("pouch", (0.05, 0.07, 0.07), (0.16 * k, -0.07, 0.975), (0, 0, 25 * k), cuts=1)
-        add("Belt", bevel(pouch, 0.008), SUIT_PANEL, hips)
-    add("Belt", bevel(rounded("back_pouch", (0.13, 0.045, 0.065), (0, -0.142, 0.985), cuts=1), 0.008), SUIT_PANEL, hips)
-    cod = nb.wedge("codpiece", (0.11, 0.03, 0.12), (0, 0.118, 0.905), (180, 0, 0), taper=0.3)
-    add("Belt", bevel(cod, 0.006), GUNMETAL, hips)
+        for ang, size, color in ((30, (0.046, 0.034, 0.062), DARK), (60, (0.044, 0.036, 0.066), DARK),
+                                 (92, (0.05, 0.04, 0.07), SUIT), (142, (0.052, 0.034, 0.058), DARK)):
+            a = math.radians(ang)
+            normal = Vector((math.sin(a) / 0.168 * k, math.cos(a) / 0.124, 0)).normalized()
+            yaw = math.atan2(-normal.x, normal.y)
+            pos = Vector((0.17 * math.sin(a) * k, 0.126 * math.cos(a), 0.99)) + normal * (size[1] * 0.5)
+            pouch = rounded("pouch", size, pos, cuts=0)
+            pouch.rotation_euler = Euler((0, 0, yaw))
+            add("Belt", bevel(pouch, 0.006), color, hips)
+            flap = rounded("flap", (size[0] * 1.08, 0.01, size[2] * 0.42), pos + normal * (size[1] * 0.5 + 0.003) + Vector((0, 0, size[2] * 0.3)), cuts=0)
+            flap.rotation_euler = Euler((0, 0, yaw))
+            add("Belt", flap, GREY, hips)
+    cod = nb.wedge("codpiece", (0.10, 0.03, 0.10), (0, 0.112, 0.905), (180, 0, 0), taper=0.3)
+    add("Belt", bevel(cod, 0.006), DARK, hips)
 
 
 def build_legs():
     for k, s in ((1, "R"), (-1, "L")):
         thigh = {f"thigh.{s}": 1.0}
         shin = {f"shin.{s}": 1.0}
-        tasset = rounded("tasset", (0.035, 0.15, 0.17), (0.195 * k, 0.0, 0.89), (0, -9 * k, 0), cuts=1)
-        nb.deform(tasset, lambda v: Vector((v.x + 0.012 * k * (1 - (v.y / 0.075) ** 2), v.y, v.z)))
-        add("Legs", bevel(tasset, 0.006), GUNMETAL, {f"thigh.{s}": 0.5, "hips": 0.5})
-        front = rounded("tasset_front", (0.10, 0.03, 0.12), (0.095 * k, 0.12, 0.88), (-12, 0, 0), cuts=1)
-        add("Legs", bevel(front, 0.006), GRAPHITE, {f"thigh.{s}": 0.6, "hips": 0.4})
-        tp = rounded("thigh_plate", (0.13, 0.06, 0.23), (0.113 * k, 0.06, 0.70), (2, 0, 0), cuts=1)
-        nb.deform(tp, lambda v: Vector((v.x, v.y + (0.012 * (1 - (v.x / 0.065) ** 2) if v.y > 0 else 0), v.z)))
-        add("Legs", bevel(tp, 0.008, 1), GUNMETAL, thigh)
-        outer = rounded("thigh_outer", (0.03, 0.12, 0.2), (0.178 * k, 0.0, 0.73), cuts=1)
-        add("Legs", bevel(outer, 0.006), GRAPHITE, thigh)
-        knee = rounded("knee", (0.10, 0.07, 0.10), (0.118 * k, 0.07, 0.51), cuts=1)
-        spherize(knee, (0.05, 0.035, 0.05), 0.55)
-        add("Legs", bevel(knee, 0.004), GUNMETAL, {f"shin.{s}": 0.7, f"thigh.{s}": 0.3})
-        add("Legs", nb.cylinder("knee_stud", 0.022, 0.012, (0.118 * k, 0.108, 0.51), (90, 0, 0), sides=6, bevel=0.002), BRONZE, shin)
-        sg = rounded("shin_guard", (0.11, 0.06, 0.31), (0.12 * k, 0.045, 0.28), (-3, 0, 0), cuts=1)
-        nb.deform(sg, lambda v: Vector((v.x * (0.85 + 0.15 * (v.z + 0.155) / 0.31), v.y + (0.015 * (1 - (v.x / 0.055) ** 2) if v.y > 0 else 0), v.z)))
-        add("Legs", bevel(sg, 0.008, 1), GUNMETAL, shin)
-        calf = rounded("calf", (0.10, 0.05, 0.22), (0.12 * k, -0.06, 0.31), cuts=1)
-        add("Legs", bevel(calf, 0.007), GRAPHITE, shin)
-        add("Visor", nb.box("shin_light", (0.012, 0.01, 0.13), (0.12 * k, 0.082, 0.31), (-3, 0, 0)), CYAN, shin)
-        cuff = nb.cylinder("ankle", 0.062, 0.06, (0.12 * k, -0.01, 0.12), sides=8, bevel=0.004)
-        add("Legs", cuff, BRONZE_DARK, shin)
-        boot = rounded("boot", (0.11, 0.24, 0.085), (0.12 * k, 0.035, 0.0425), cuts=1)
-        nb.deform(boot, lambda v: Vector((v.x, v.y, v.z * (1 - 0.35 * max(0.0, v.y / 0.12)) - 0.015 * max(0.0, v.y / 0.12) * (1 if v.z > 0 else 0))))
-        add("Legs", bevel(boot, 0.01, 2), GRAPHITE, {f"foot.{s}": 0.85, f"shin.{s}": 0.15})
-        toe = rounded("toe_cap", (0.105, 0.06, 0.04), (0.12 * k, 0.135, 0.032), (-15, 0, 0), cuts=1)
-        add("Legs", bevel(toe, 0.008), GUNMETAL, {f"foot.{s}": 1.0})
-        sole = nb.box("sole", (0.115, 0.25, 0.02), (0.12 * k, 0.035, 0.01))
-        add("Legs", bevel(sole, 0.004), BRONZE_DARK, {f"foot.{s}": 0.85, f"shin.{s}": 0.15})
+        foot = {f"foot.{s}": 1.0}
+        tr = lambda t: (0.088 - 0.022 * t, 0.084 - 0.02 * t)  # noqa: E731
+        sr = lambda t: (0.064 - 0.016 * t, 0.062 - 0.018 * t)  # noqa: E731
+        # Coxa: placa branca frontal grande + placa lateral cinza-clara por cima.
+        add("Legs", bevel(limb_plate("thigh_front", f"thigh.{s}", (-12, 150), (0.12, 0.80), tr, k, 0.022, 0.008, 6, 4), 0.005), WHITE, thigh)
+        add("Legs", limb_plate("thigh_side", f"thigh.{s}", (-58, 18), (0.08, 0.58), tr, k, 0.016, 0.03, 4, 4), WHITE_2, thigh)
+        add("Legs", limb_plate("thigh_back", f"thigh.{s}", (200, 330), (0.16, 0.66), tr, k, 0.014, 0.004, 5, 3), DARK, thigh)
+        # Placas do quadril penduradas no cinto (lateral e frente).
+        add("Legs", limb_plate("tasset", f"thigh.{s}", (-46, 38), (-0.10, 0.20), (0.116, 0.108), k, 0.016, 0.0, 4, 3), WHITE, {f"thigh.{s}": 0.5, "hips": 0.5})
+        add("Legs", limb_plate("tasset_front", f"thigh.{s}", (62, 128), (-0.06, 0.10), (0.1, 0.098), k, 0.014, 0.0, 3, 2), WHITE, {f"thigh.{s}": 0.6, "hips": 0.4})
+        # Joelho: joelheira branca, faixa vermelha logo abaixo e recorte vermelho lateral.
+        add("Legs", bevel(limb_plate("knee", f"shin.{s}", (28, 152), (-0.10, 0.09), (0.072, 0.07), k, 0.026, 0.006, 5, 3), 0.006), WHITE, {f"shin.{s}": 0.7, f"thigh.{s}": 0.3})
+        add("Legs", limb_plate("knee_red", f"shin.{s}", (12, 168), (0.095, 0.135), sr, k, 0.014, 0.008, 7, 1), RED, shin)
+        add("Legs", limb_plate("knee_side", f"shin.{s}", (-22, 14), (-0.06, 0.09), (0.07, 0.068), k, 0.012, 0.006, 2, 2), RED, shin)
+        # Canela: caneleira branca em duas placas e panturrilha preta.
+        add("Legs", bevel(limb_plate("shin_guard", f"shin.{s}", (18, 162), (0.15, 0.50), sr, k, 0.022, 0.006, 5, 3), 0.005), WHITE, shin)
+        add("Legs", limb_plate("shin_guard2", f"shin.{s}", (22, 158), (0.52, 0.80), sr, k, 0.02, 0.006, 5, 2), WHITE, shin)
+        add("Legs", limb_plate("calf", f"shin.{s}", (196, 330), (0.12, 0.64), sr, k, 0.018, 0.004, 6, 3), DARK, shin)
+        add("Legs", limb_plate("shin_side", f"shin.{s}", (-26, 14), (0.2, 0.7), sr, k, 0.012, 0.004, 3, 3), WHITE_2, shin)
+        # Bota robusta: cano, corpo, biqueira e tornozeleira brancas, sola marcada.
+        cuff = nb.cylinder("ankle", 0.058, 0.07, (0.12 * k, -0.012, 0.13), sides=8)
+        add("Legs", cuff, DARK, shin)
+        boot = rounded("boot", (0.112, 0.25, 0.09), (0.12 * k, 0.035, 0.058), cuts=1)
+        nb.deform(boot, lambda v: Vector((v.x, v.y, v.z * (1 - 0.35 * max(0.0, v.y / 0.125)) - 0.016 * max(0.0, v.y / 0.125) * (1 if v.z > 0 else 0))))
+        add("Legs", bevel(boot, 0.012, 1), DARK, {f"foot.{s}": 0.85, f"shin.{s}": 0.15})
+        toe = rounded("toe_cap", (0.108, 0.07, 0.042), (0.12 * k, 0.128, 0.05), (-16, 0, 0), cuts=0)
+        add("Legs", bevel(toe, 0.009), WHITE, foot)
+        ankle = rounded("ankle_plate", (0.07, 0.03, 0.07), (0.12 * k, 0.05, 0.12), (-18, 0, 0), cuts=0)
+        add("Legs", bevel(ankle, 0.008), WHITE, {f"shin.{s}": 0.6, f"foot.{s}": 0.4})
+        add("Legs", nb.box("heel_red", (0.06, 0.012, 0.02), (0.12 * k, -0.092, 0.07), bevel=0.003, segments=1), RED, foot)
+        add("Legs", nb.box("midsole", (0.12, 0.262, 0.016), (0.12 * k, 0.036, 0.022)), GREY, {f"foot.{s}": 0.85, f"shin.{s}": 0.15})
+        add("Legs", nb.box("heel", (0.116, 0.085, 0.016), (0.12 * k, -0.05, 0.007)), SOLE, {f"foot.{s}": 0.6, f"shin.{s}": 0.4})
+        for i in range(3):  # sola marcada: travas da frente separadas por sulcos
+            add("Legs", nb.box("tread", (0.114, 0.034, 0.014), (0.12 * k, 0.05 + i * 0.044, 0.007)), SOLE, foot)
 
 
 def build_undersuit():
-    torso = nb.loft("suit_torso", [(0, 0, 0.90), (0, 0, 1.0), (0, 0.005, 1.10), (0, 0, 1.22), (0, 0, 1.35), (0, -0.01, 1.47)],
-                    [(0.155, 0.11), (0.15, 0.105), (0.135, 0.10), (0.15, 0.11), (0.165, 0.115), (0.12, 0.09)], sides=10)
+    torso = surface_grid("suit_torso", lambda u, v: torso_point(360 * u, 0.90 + 0.585 * v), 16, 8, caps=True)
     add("Undersuit", torso, SUIT, ["hips", "spine", "chest"])
-    neck = nb.loft("suit_neck", [(0, -0.005, 1.44), (0, 0.0, 1.52), (0, 0.01, 1.62)], [0.058, 0.056, 0.055], sides=8)
+    neck = nb.loft("suit_neck", [(0, -0.008, 1.45), (0, 0.0, 1.53), (0, 0.012, 1.62)], [0.06, 0.056, 0.055], sides=10)
     add("Undersuit", neck, SUIT, ["chest", "neck", "head"])
     for k, s in ((1, "R"), (-1, "L")):
-        sh = BONE_SEGMENTS[f"upper_arm.{s}"]
-        fa = BONE_SEGMENTS[f"forearm.{s}"]
-        pts = [Vector((0.15 * k, 0, 1.43)), sh[0], sh[0].lerp(sh[1], 0.5), sh[0].lerp(sh[1], 0.86), sh[1],
+        sh, fa = BONE_SEGMENTS[f"upper_arm.{s}"], BONE_SEGMENTS[f"forearm.{s}"]
+        pts = [Vector((0.15 * k, 0, 1.44)), sh[0], sh[0].lerp(sh[1], 0.5), sh[0].lerp(sh[1], 0.86), sh[1],
                fa[0].lerp(fa[1], 0.14), fa[0].lerp(fa[1], 0.5), fa[1]]
-        radii = [0.06, 0.058, 0.05, 0.045, 0.045, 0.043, 0.04, 0.034]
-        arm = nb.loft("suit_arm", pts, radii, sides=8)
-        add("Undersuit", arm, SUIT, [f"shoulder.{s}", f"upper_arm.{s}", f"forearm.{s}", f"hand.{s}"])
-        th = BONE_SEGMENTS[f"thigh.{s}"]
-        sn = BONE_SEGMENTS[f"shin.{s}"]
+        radii = [0.062, 0.06, 0.053, 0.047, 0.046, 0.045, 0.043, 0.036]
+        add("Undersuit", nb.loft("suit_arm", pts, radii, sides=10), SUIT, [f"shoulder.{s}", f"upper_arm.{s}", f"forearm.{s}", f"hand.{s}"])
+        th, sn = BONE_SEGMENTS[f"thigh.{s}"], BONE_SEGMENTS[f"shin.{s}"]
         pts = [th[0] + Vector((0, 0, 0.04)), th[0].lerp(th[1], 0.4), th[0].lerp(th[1], 0.86), th[1],
                sn[0].lerp(sn[1], 0.14), sn[0].lerp(sn[1], 0.55), sn[1] + Vector((0, 0, 0.02))]
-        radii = [0.09, 0.08, 0.065, 0.062, 0.058, 0.052, 0.048]
-        leg = nb.loft("suit_leg", pts, radii, sides=8)
-        add("Undersuit", leg, SUIT, ["hips", f"thigh.{s}", f"shin.{s}", f"foot.{s}"])
+        radii = [0.094, 0.084, 0.068, 0.064, 0.06, 0.052, 0.048]
+        add("Undersuit", nb.loft("suit_leg", pts, radii, sides=10), SUIT, ["hips", f"thigh.{s}", f"shin.{s}", f"foot.{s}"])
+
+
+CAPE_COLS, CAPE_SUBROWS = 14, 18
+CAPE_V = (0.02, 0.92)  # faixa de v da textura usada pelo pano (o resto é a barra rasgada)
+
+
+def _cape_weights(u, s):
+    """Pesos da capa: colunas L/C/R (largura) × elos 1..4 (altura); topo preso no peito."""
+    links = len(CAPE_ROWS) - 1
+    t = max(0.0, min(1.0, s)) * links
+    col_w = {"L": max(0.0, -u), "C": 1.0 - abs(u), "R": max(0.0, u)}
+    row_w = {}
+    if t < 0.5:
+        row_w["chest"] = 1.0 - t / 0.5
+        row_w[1] = t / 0.5
+    else:
+        c = t - 0.5
+        a = min(int(c), links - 1)
+        f = min(1.0, c - a)
+        row_w[a + 1] = 1.0 - f
+        if a + 2 <= links:
+            row_w[a + 2] = f
+        else:
+            row_w[a + 1] = 1.0
+    weights = {}
+    for col, cw in col_w.items():
+        for link, rw in row_w.items():
+            w = cw * rw
+            if w > 1e-4:
+                name = "chest" if link == "chest" else f"cape.{col}.{link}"
+                weights[name] = weights.get(name, 0.0) + w
+    top = sorted(weights.items(), key=lambda kv: -kv[1])[:4]
+    total = sum(w for _, w in top)
+    return {name: w / total for name, w in top}
 
 
 def build_cape():
-    cols, rows = 8, 12
+    """Pano longo (14 × 18 quadriláteros) com barra irregular, dobras e UV próprio
+    (a textura tem a faixa diagonal, o emblema e os rasgos em alfa), mais o capuz
+    dobrado em volta da gola."""
+    rng = np.random.default_rng(77)
     bm = bmesh.new()
-    grid = []
-    for j in range(rows + 1):
-        s = j / rows
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    grid, params = [], {}
+    jag = rng.uniform(-1.0, 1.0, CAPE_COLS + 1)
+    for j in range(CAPE_SUBROWS + 1):
+        s = j / CAPE_SUBROWS
         line = []
-        for i in range(cols + 1):
-            u = -1.0 + 2.0 * i / cols
+        for i in range(CAPE_COLS + 1):
+            u = -1.0 + 2.0 * i / CAPE_COLS
             p = cape_point(u, s)
-            if j == rows:  # barra em ponta: o centro desce mais
-                p.z -= 0.07 * (1 - abs(u))
-            line.append(bm.verts.new(p))
+            # Dobras verticais que aumentam para baixo (pano pesado caindo).
+            p.y -= 0.016 * math.sin(u * math.pi * 2.5 + 0.6) * s ** 0.8
+            p.x += 0.006 * math.cos(u * math.pi * 2.5) * s
+            ds = 0.0
+            if j == CAPE_SUBROWS:  # barra em pontas irregulares (o alfa recorta o resto)
+                ds = 0.045 * jag[i] + (0.04 if i % 3 == 1 else 0.0)
+            elif j == CAPE_SUBROWS - 1:
+                ds = 0.012 * jag[i]
+            p.z -= ds * (CAPE_ROWS[0][0] - CAPE_ROWS[-1][0])
+            vert = bm.verts.new(p)
+            params[vert] = (u, s + ds, (i / CAPE_COLS, CAPE_V[0] + (CAPE_V[1] - CAPE_V[0]) * (s + ds)))
+            line.append(vert)
         grid.append(line)
-    for j in range(rows):
-        for i in range(cols):
-            bm.faces.new((grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]))
+    for j in range(CAPE_SUBROWS):
+        for i in range(CAPE_COLS):
+            face = bm.faces.new((grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]))
+            for loop in face.loops:
+                loop[uv_layer].uv = params[loop.vert][2]
+    # Capuz: rolo de tecido atrás do pescoço e sobre os ombros (UV no canto liso da textura).
+    hood_pts, hood_radii = [], []
+    for n in range(11):
+        a = math.radians(-105 + 210 * n / 10)
+        hood_pts.append(Vector((math.sin(a) * 0.15, -math.cos(a) * 0.125 - 0.018, 1.468 + 0.03 * math.cos(a) ** 2)))
+        bunch = 1.0 + 0.18 * math.sin(n * 2.1)
+        hood_radii.append((0.048 * bunch * (0.75 + 0.25 * math.cos(a)), 0.036 * bunch))
+    sides = 8
+    rings = []
+    for n, c in enumerate(hood_pts):
+        t = (hood_pts[min(n + 1, 10)] - hood_pts[max(n - 1, 0)]).normalized()
+        side = t.cross(Vector((0, 0, 1))).normalized()
+        up = side.cross(t).normalized()
+        rx, ry = hood_radii[n]
+        ring = []
+        for q in range(sides):
+            a = 2 * math.pi * q / sides
+            v = bm.verts.new(c + side * math.cos(a) * rx + up * math.sin(a) * ry)
+            params[v] = (None, None, (0.86 + 0.11 * n / 10, 0.004 + 0.014 * q / sides))
+            ring.append(v)
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for q in range(sides):
+            face = bm.faces.new((r0[q], r0[(q + 1) % sides], r1[(q + 1) % sides], r1[q]))
+            for loop in face.loops:
+                loop[uv_layer].uv = params[loop.vert][2]
+    for ring in (rings[0], list(reversed(rings[-1]))):
+        face = bm.faces.new(ring)
+        for loop in face.loops:
+            loop[uv_layer].uv = params[loop.vert][2]
+    order = list(bm.verts)
+    bm.verts.index_update()
     obj = nb.mesh_object("cape", bm)
-    # Cores: barra de bronze, borda lateral e corpo ameixa.
-    mesh = obj.data
-    attr = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
-    mesh.color_attributes.active_color = attr
-    for poly in mesh.polygons:
-        j, i = divmod(poly.index, cols)
-        hem = j == rows - 1 or i in (0, cols - 1)
-        for li in poly.loop_indices:
-            attr.data[li].color = CAPE_HEM if hem else CAPE
-    # Pesos: colunas L/C/R (largura) × elos 1..4 (altura); topo preso no peito.
-    names = {"L": -1.0, "C": 0.0, "R": 1.0}
-    links = len(CAPE_ROWS) - 1
+    nb.set_color(obj, CLOTH)
     groups = {}
-    for v in mesh.vertices:
-        j, i = divmod(v.index, cols + 1)
-        u = -1.0 + 2.0 * i / cols
-        t = j / rows * links
-        col_w = {"L": max(0.0, -u), "C": 1.0 - abs(u), "R": max(0.0, u)}
-        row_w = {}
-        if t < 0.5:
-            row_w["chest"] = 1.0 - t / 0.5
-            row_w[1] = t / 0.5
-        else:
-            c = t - 0.5
-            a = min(int(c), links - 1)
-            f = min(1.0, c - a)
-            row_w[a + 1] = 1.0 - f
-            if a + 2 <= links:
-                row_w[a + 2] = f
-            else:
-                row_w[a + 1] = 1.0
-        weights = {}
-        for col, cw in col_w.items():
-            for link, rw in row_w.items():
-                w = cw * rw
-                if w <= 1e-4:
-                    continue
-                name = "chest" if link == "chest" else f"cape.{col}.{link}"
-                weights[name] = weights.get(name, 0.0) + w
-        top = sorted(weights.items(), key=lambda kv: -kv[1])[:4]
-        total = sum(w for _, w in top)
-        for name, w in top:
+    for index, vert in enumerate(order):
+        u, s, _ = params[vert]
+        weights = {"chest": 1.0} if u is None else _cape_weights(u, s)
+        for name, w in weights.items():
             if name not in groups:
                 groups[name] = obj.vertex_groups.new(name=name)
-            groups[name].add([v.index], w / total, "REPLACE")
-    del names
+            groups[name].add([index], w, "REPLACE")
     PARTS.setdefault("Cape", []).append(obj)
 
 
@@ -569,6 +719,7 @@ MESH_MATERIALS = {
     "Arms": "protagonist_arms", "Legs": "protagonist_legs", "Belt": "protagonist_belt",
     "Undersuit": "protagonist_undersuit", "Cape": "protagonist_cape",
 }
+KEEP_UV = {"Cape"}
 
 
 def blender_material(name):
@@ -576,13 +727,16 @@ def blender_material(name):
     return mat
 
 
-def assemble(armature):
+def assemble(armature, parts=None, materials=None):
     report = {}
-    for group, objs in PARTS.items():
+    for group, objs in (parts or PARTS).items():
         obj = nb.join(group, objs)
-        nb.finish(obj, smooth_angle=60.0 if group in ("Undersuit", "Cape") else 38.0)
+        if group in KEEP_UV:
+            nb.finish_keep_uv(obj, smooth_angle=70.0)
+        else:
+            nb.finish(obj, smooth_angle=60.0 if group in ("Undersuit",) else 38.0)
         obj.data.materials.clear()
-        obj.data.materials.append(blender_material(MESH_MATERIALS[group]))
+        obj.data.materials.append(blender_material((materials or MESH_MATERIALS)[group]))
         obj.parent = armature
         mod = obj.modifiers.new("Armature", "ARMATURE")
         mod.object = armature
@@ -658,8 +812,36 @@ def ik_arm(arm, s, wrist, pole):
     point_bone(arm, f"forearm.{s}", shoulder + direction * d)
 
 
-def hold_gun(arm, grip, pitch=0.0, yaw=0.0, roll=0.0, support=0.27, support_drop=0.02, left=True):
-    """Mão direita na empunhadura (weapon.R em `grip`, cano para a frente) e a esquerda no guarda-mão."""
+PALM_ERRORS: dict = {}  # animação -> maior distância palma esquerda → GripLeft (diagnóstico)
+CURRENT_ACTION = [""]
+
+
+def gun_offset(gun, offset_g):
+    """Vetor no espaço do modelo da arma (Godot: x direita, y cima, z trás) → mundo do Blender."""
+    return gun.col[0] * offset_g.x + gun.col[1] * offset_g.y + gun.col[2] * offset_g.z
+
+
+def left_palm_rotation(gun):
+    up, back, right = gun.col[1], gun.col[2], gun.col[0]
+    fingers = (-back * 0.35 + right * 0.75 + up * 0.2).normalized()
+    return _basis_from_y(fingers, -back)  # polegar para a frente, palma para cima
+
+
+def place_left_palm(arm, palm, rotation, up):
+    """Põe a palma esquerda (55% da mão ao longo do osso + 3 cm "para cima" da arma, a mesma
+    convenção do teste da 3ª pessoa) exatamente em `palm`."""
+    l_hand = pb(arm, "hand.L")
+    wrist = palm - rotation @ Vector((0, l_hand.bone.length * 0.55, 0)) - up * 0.03
+    ik_arm(arm, "L", wrist, palm + Vector((-0.5, -0.2, -0.4)))
+    set_world_rotation(arm, "hand.L", rotation)
+    head = pb(arm, "hand.L").matrix.translation
+    reached = head + rotation @ Vector((0, l_hand.bone.length * 0.55, 0)) + up * 0.03
+    return (reached - palm).length
+
+
+def hold_gun(arm, grip, pitch=0.0, yaw=0.0, roll=0.0, left=True):
+    """Mão direita na empunhadura (weapon.R em `grip` = GripRight, cano para a frente) e a
+    palma esquerda na GripLeft da Vórtice Nêmesis (sob o trilho do guarda-mão)."""
     gun = gun_basis(pitch, yaw, roll)
     hand = pb(arm, "hand.R")
     rel = hand.bone.matrix_local.inverted() @ pb(arm, "weapon.R").bone.matrix_local
@@ -669,15 +851,10 @@ def hold_gun(arm, grip, pitch=0.0, yaw=0.0, roll=0.0, support=0.27, support_drop
     set_world_rotation(arm, "hand.R", hand_rot)
     if not left:
         return
-    up, back = gun.col[1], gun.col[2]
-    target = Vector(grip) - back * support - up * support_drop
-    right = gun.col[0]
-    fingers = (-back * 0.35 + right * 0.75 + up * 0.2).normalized()
-    lrot = _basis_from_y(fingers, -back)  # polegar para a frente, palma para cima
-    l_hand = pb(arm, "hand.L")
-    wrist_l = target - lrot @ Vector((0, l_hand.bone.length * 0.55, 0)) - up * 0.03
-    ik_arm(arm, "L", wrist_l, target + Vector((-0.5, -0.2, -0.4)))
-    set_world_rotation(arm, "hand.L", lrot)
+    palm = Vector(grip) + gun_offset(gun, GRIP_LEFT_G - GRIP_RIGHT_G)
+    error = place_left_palm(arm, palm, left_palm_rotation(gun), gun.col[1])
+    name = CURRENT_ACTION[0]
+    PALM_ERRORS[name] = max(PALM_ERRORS.get(name, 0.0), error)
 
 
 def hand_at(arm, s, wrist, pole, fingers, palm):
@@ -781,9 +958,9 @@ def pose_idle_combat(arm, t, f):
     p = 2 * math.pi * t
     b = math.sin(p)
     legs_stand(arm, 9.0, 5.0)
-    ready_torso(arm, 22, -6, 1.0 * b)
+    ready_torso(arm, 32, -6, 1.0 * b)
     update()
-    hold_gun(arm, (0.13, 0.30, 1.13 + 0.004 * b), pitch=-28 + 1.0 * b, yaw=4)
+    hold_gun(arm, (0.11, 0.235, 1.16 + 0.004 * b), pitch=-24 + 1.0 * b, yaw=4)
     cape_pose(arm, 3.0, 1.5, p)
 
 
@@ -791,47 +968,57 @@ def pose_aim(arm, t, f):
     p = 2 * math.pi * t
     b = math.sin(p)
     legs_stand(arm, 8.0, 6.0)
-    ready_torso(arm, 30, -3, 0.6 * b)
-    rot(arm, "head", 6, 0, 22)
+    ready_torso(arm, 36, -3, 0.6 * b)
+    rot(arm, "head", 6, 0, 26)
     update()
-    hold_gun(arm, (0.13, 0.30, 1.30 + 0.002 * b), pitch=0.4 * b, yaw=0, support=0.25, support_drop=0.0)
+    hold_gun(arm, (0.12, 0.28, 1.30 + 0.002 * b), pitch=0.4 * b, yaw=0)
     cape_pose(arm, 3.0, 1.0, p)
 
 
 def pose_shoot(arm, t, f):
     k = t / 0.2 if t < 0.2 else (1.0 - (t - 0.2) / 0.8) ** 2  # coice rápido, volta suave
-    ready_torso(arm, 30, -3 + 3.0 * k, hip_share=0.0)
-    rot(arm, "head", 6 - 2 * k, 0, 22)
+    ready_torso(arm, 36, -3 + 3.0 * k, hip_share=0.0)
+    rot(arm, "head", 6 - 2 * k, 0, 26)
     update()
-    hold_gun(arm, (0.13, 0.30 - 0.035 * k, 1.30 + 0.012 * k), pitch=7.0 * k, yaw=0, support=0.25, support_drop=0.0)
+    hold_gun(arm, (0.12, 0.28 - 0.035 * k, 1.30 + 0.012 * k), pitch=7.0 * k, yaw=0)
+
+
+def _smooth(a, b, x):
+    x = max(0.0, min(1.0, (x - a) / (b - a)))
+    return x * x * (3 - 2 * x)
 
 
 def pose_reload(arm, t, f):
-    # 0–0,2 inclina a arma; 0,2–0,45 mão esquerda à cintura (carga nova); 0,45–0,7 encaixa;
-    # 0,7–1 volta ao guarda-mão.
+    """Mesma linha do tempo do carregador animado pela arma (weapon_model_animator.gd,
+    fração da duração): 0–0,1 a mão esquerda chega ao carregador; 0,1–0,3 puxa para baixo;
+    0,3–0,48 pega outro na cintura; 0,48–0,68 sobe e encaixa (som/sinal em 68%);
+    0,68–0,76 tranco; depois volta ao guarda-mão."""
     ready_torso(arm, 24, -6, hip_share=0.0)
-    tilt = math.sin(math.pi * min(1.0, t / 1.0)) * 28
+    tilt = math.sin(math.pi * t) * 24
     pitch = -12 * math.sin(math.pi * t)
     update()
-    grip = Vector((0.12, 0.28, 1.17))
+    grip = Vector((0.12, 0.27, 1.17))
     hold_gun(arm, grip, pitch=pitch, yaw=6, roll=tilt, left=False)
     gun = gun_basis(pitch, 6, tilt)
-    up, back = gun.col[1], gun.col[2]
-    foregrip = grip - back * 0.25 - up * 0.02
-    magwell = grip - back * 0.09 - up * 0.10
-    belt = Vector((-0.17, 0.06, 1.0))
-
-    def smooth(a, b, x):
-        x = max(0.0, min(1.0, (x - a) / (b - a)))
-        return x * x * (3 - 2 * x)
-    if t < 0.45:
-        target = foregrip.lerp(magwell, smooth(0.0, 0.15, t)).lerp(belt, smooth(0.15, 0.4, t))
-    elif t < 0.75:
-        target = belt.lerp(magwell, smooth(0.45, 0.65, t))
+    up = gun.col[1]
+    foregrip = grip + gun_offset(gun, GRIP_LEFT_G - GRIP_RIGHT_G)
+    magwell = grip + gun_offset(gun, Vector((0.0, -0.09, -0.17)))  # sob o carregador
+    pulled = magwell - up * 0.2
+    belt = Vector((-0.17, 0.07, 1.0))
+    if t < 0.1:
+        target = foregrip.lerp(magwell, _smooth(0.0, 0.1, t))
+    elif t < 0.3:
+        target = magwell.lerp(pulled, _smooth(0.1, 0.3, t))
+    elif t < 0.48:
+        target = pulled.lerp(belt, _smooth(0.3, 0.4, t)).lerp(pulled, _smooth(0.4, 0.48, t))
+    elif t < 0.68:
+        target = pulled.lerp(magwell, _smooth(0.48, 0.68, t))
+    elif t < 0.76:
+        target = magwell + up * (0.012 * math.sin(math.pi * (t - 0.68) / 0.08))
     else:
-        target = magwell.lerp(foregrip, smooth(0.75, 0.95, t))
-    hand_at(arm, "L", target - Vector((0, 0.03, -0.05)), target + Vector((-0.5, -0.2, -0.4)),
-            fingers=(0.4, 0.5, -0.2) if 0.15 < t < 0.75 else (0.7, 0.4, 0.0), palm=up)
+        target = magwell.lerp(foregrip, _smooth(0.76, 0.95, t))
+    rotation = left_palm_rotation(gun) if (t < 0.03 or t > 0.9) else _basis_from_y(Vector((0.4, 0.5, -0.2)).normalized(), up)
+    place_left_palm(arm, target, rotation, up)
 
 
 def walk_legs(arm, p, amp=24.0, knee=36.0, bob=0.018):
@@ -849,10 +1036,10 @@ def walk_legs(arm, p, amp=24.0, knee=36.0, bob=0.018):
 def pose_walk(arm, t, f):
     p = 2 * math.pi * t
     walk_legs(arm, p)
-    ready_torso(arm, 18, -6)
-    rot(arm, "spine", -3, 0, 4 * math.sin(p))
+    ready_torso(arm, 30, -6)
+    rot(arm, "spine", -3, 0, -10 + 4 * math.sin(p))
     update()
-    hold_gun(arm, (0.13, 0.30, 1.13 + 0.01 * math.cos(2 * p)), pitch=-26, yaw=4)
+    hold_gun(arm, (0.11, 0.235, 1.16 + 0.01 * math.cos(2 * p)), pitch=-22, yaw=4)
     cape_pose(arm, 9.0, 4.0, 2 * p, spread=3.0)
 
 
@@ -860,10 +1047,10 @@ def pose_run(arm, t, f):
     p = 2 * math.pi * t
     walk_legs(arm, p, amp=36.0, knee=80.0, bob=0.04)
     rot(arm, "spine", -9, 0, 6 * math.sin(p))
-    rot(arm, "chest", -5, 0, 4 * math.sin(p))
-    rot(arm, "head", 12, 0, -6 * math.sin(p))
+    rot(arm, "chest", -5, 0, -26 + 4 * math.sin(p))
+    rot(arm, "head", 12, 0, 22 - 6 * math.sin(p))
     update()
-    hold_gun(arm, (0.11, 0.30, 1.20 + 0.02 * math.cos(2 * p)), pitch=-18, yaw=8, roll=-10)
+    hold_gun(arm, (0.10, 0.25, 1.21 + 0.02 * math.cos(2 * p)), pitch=-16, yaw=8, roll=-10)
     cape_pose(arm, 28.0, 8.0, 2 * p, spread=6.0)
 
 
@@ -875,9 +1062,9 @@ def pose_jump(arm, t, f):
         rot(arm, f"shin.{s}", -72 * crouch - (30 * extend if s == "R" else 8 * extend), 0, 0)
         rot(arm, f"foot.{s}", 34 * crouch - 20 * extend, 0, 0)
     move(arm, "hips", (0, -0.02 * crouch, -0.16 * crouch + 0.03 * extend))
-    ready_torso(arm, 18, -10 * crouch - 4)
+    ready_torso(arm, 30, -10 * crouch - 4)
     update()
-    hold_gun(arm, (0.13, 0.30, 1.15 - 0.10 * crouch + 0.03 * extend), pitch=-24, yaw=4)
+    hold_gun(arm, (0.11, 0.235, 1.17 - 0.10 * crouch + 0.03 * extend), pitch=-20, yaw=4)
     cape_pose(arm, 6 + 18 * extend, 4 * extend, 6 * t)
 
 
@@ -889,9 +1076,9 @@ def pose_air(arm, t, f):
     rot(arm, "thigh.L", 10 - 4 * math.sin(p), 5, 0)
     rot(arm, "shin.L", -32, 0, 0)
     rot(arm, "foot.L", 12, 0, 0)
-    ready_torso(arm, 18, -6)
+    ready_torso(arm, 30, -6)
     update()
-    hold_gun(arm, (0.13, 0.30, 1.17 + 0.008 * math.sin(p)), pitch=-20, yaw=4)
+    hold_gun(arm, (0.11, 0.25, 1.19 + 0.008 * math.sin(p)), pitch=-18, yaw=4)
     cape_pose(arm, 30.0, 7.0, p, spread=8.0)
 
 
@@ -903,10 +1090,10 @@ def pose_fall(arm, t, f):
     rot(arm, "shin.L", -16, 0, 0)
     rot(arm, "foot.R", -8, 0, 0)
     rot(arm, "foot.L", -8, 0, 0)
-    ready_torso(arm, 14, 2)
-    rot(arm, "head", -8, 0, 6)
+    ready_torso(arm, 28, 2)
+    rot(arm, "head", -8, 0, 14)
     update()
-    hold_gun(arm, (0.15, 0.30, 1.24 + 0.01 * math.sin(p)), pitch=-10, yaw=4)
+    hold_gun(arm, (0.12, 0.26, 1.25 + 0.01 * math.sin(p)), pitch=-10, yaw=4)
     cape_pose(arm, 34.0, 8.0, 2 * p, spread=10.0)
 
 
@@ -927,6 +1114,7 @@ LOOPS = ["idle", "idle_combat", "walk", "run", "air", "fall", "aim"]
 
 def build_animations(arm):
     for name, frames, fn, bones in ANIMATIONS:
+        CURRENT_ACTION[0] = name
         make_action(arm, name, frames, fn, bones)
         for fc in _fcurves(arm.animation_data.action):
             for kp in fc.keyframe_points:
@@ -983,15 +1171,23 @@ def upper_only(path, keep):
     path.write_bytes(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
 
 
-# --- Texturas procedurais (originais do NOVA, 512 px, repetíveis) -----------------
-def _png(path, rgb):
-    h, w, _ = rgb.shape
-    raw = b"".join(b"\x00" + rgb[y].astype(np.uint8).tobytes() for y in range(h))
 
-    def chunk(tag, data):
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-                     + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+# --- Texturas procedurais (originais do NOVA) ----------------------------------------
+# Geradas em 2048 px (pacote HD, assets/textures/protagonist/hd/) e reduzidas por média
+# para a versão do jogo (≤ 1024 px): as duas são a MESMA textura em resoluções diferentes.
+HD_SIZE = 2048
+TEXTURE_SIZES = {"armor": 512, "fabric": 512, "cape": 1024}
+
+
+def _png(path, img):
+    h, w, c = img.shape
+    data = np.clip(img, 0, 255).astype(np.uint8)
+    raw = b"".join(b"\x00" + data[y].tobytes() for y in range(h))
+
+    def chunk(tag, payload):
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2 if c == 3 else 6, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
 def _noise(rng, size, falloff):
@@ -1015,39 +1211,161 @@ def _normal_from_height(h, strength):
     return (n * 0.5 + 0.5) * 255.0
 
 
-def build_textures(size=512):
-    TEXTURES.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(2402)
-    low = _noise(rng, size, 1.6)
-    fine = _noise(rng, size, 0.6)
-    scratches = np.zeros((size, size))
-    for _ in range(260):  # riscos curtos (desgaste), com volta pelas bordas
-        x, y = rng.integers(0, size, 2)
+def _down(img, factor):
+    if factor == 1:
+        return img
+    h, w = img.shape[:2]
+    return img.reshape(h // factor, factor, w // factor, factor, *img.shape[2:]).mean(axis=(1, 3))
+
+
+def _save(name, hd, kind):
+    size = TEXTURE_SIZES[kind]
+    _png(TEXTURES_HD / f"{name}.png", hd)
+    low = _down(hd, HD_SIZE // size)
+    if name.endswith("normal"):
+        n = low / 127.5 - 1.0
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        low = (n * 0.5 + 0.5) * 255.0
+    _png(TEXTURES / f"{name}.png", low)
+    _texture_import(TEXTURES / f"{name}.png", normal=name.endswith("normal"))
+
+
+def _scratches(rng, size, count, length, width):
+    mask = np.zeros((size, size))
+    for _ in range(count):
+        x, y = rng.uniform(0, size, 2)
         ang = rng.uniform(0, math.pi)
-        length = rng.integers(8, 48)
-        for s in range(length):
-            xi = int(x + math.cos(ang) * s) % size
-            yi = int(y + math.sin(ang) * s) % size
-            scratches[yi, xi] = 1.0
-    # Metal liso com riscos finos (o relevo grande vem da geometria, não do mapa normal).
-    height = 0.04 * low + 0.05 * fine - 0.6 * scratches
-    _png(TEXTURES / "armor_normal.png", _normal_from_height(height, 1.0))
-    rough = np.clip(0.82 + 0.12 * low + 0.05 * fine - 0.35 * scratches, 0.45, 1.0)
-    ao = np.clip(1.0 - 0.25 * scratches - 0.04 * np.clip(-low, 0, 3), 0.6, 1.0)
-    _png(TEXTURES / "armor_orm.png", np.stack([ao, rough, np.ones_like(ao)], axis=-1) * 255.0)
-    grime = np.clip(0.93 + 0.05 * low + 0.025 * fine + 0.12 * scratches, 0.75, 1.0)
-    _png(TEXTURES / "armor_albedo.png", np.stack([grime] * 3, axis=-1) * 255.0)
-    # Tecido: trama (período de 8 px, divide 512) + fibras.
+        dx, dy = math.cos(ang), math.sin(ang)
+        for s in range(int(rng.integers(*length))):
+            for w in range(-(width // 2), width // 2 + 1):
+                xi = int(x + dx * s - dy * w) % size
+                yi = int(y + dy * s + dx * w) % size
+                mask[yi, xi] = 1.0
+    return mask
+
+
+def _armor_textures(rng):
+    """Pintura fosca com desgaste leve: riscos finos e lascas onde aparece o metal."""
+    size = HD_SIZE
+    low, mid, fine = _noise(rng, size, 1.6), _noise(rng, size, 1.15), _noise(rng, size, 0.6)
+    scratch = _scratches(rng, size, 340, (30, 170), 3)
+    chips = np.clip((mid - 2.25) * 2.0, 0.0, 1.0)
+    bare = np.maximum(scratch, chips)
+    height = 0.05 * low + 0.03 * fine - 0.5 * scratch - 0.6 * chips
+    _save("armor_normal", _normal_from_height(height, 1.1), "armor")
+    rough = np.clip(0.68 + 0.07 * low + 0.03 * fine - 0.3 * bare, 0.3, 1.0)
+    metal = np.clip(0.03 + 0.97 * bare, 0.0, 1.0)  # tinta não metálica; metal só nas lascas
+    ao = np.clip(1.0 - 0.18 * scratch - 0.14 * chips - 0.03 * np.clip(-low, 0, 3), 0.6, 1.0)
+    _save("armor_orm", np.stack([ao, rough, metal], axis=-1) * 255.0, "armor")
+    albedo = np.clip(0.94 + 0.035 * low + 0.012 * fine - 0.16 * scratch - 0.32 * chips, 0.5, 1.0)
+    _save("armor_albedo", np.stack([albedo] * 3, axis=-1) * 255.0, "armor")
+    return fine
+
+
+def _fabric_textures(rng, fine):
+    """Tecido técnico (ripstop): trama fina + grade de fios grossos a cada 2 cm."""
+    size = HD_SIZE
+    low = _noise(rng, size, 1.5)
     yy, xx = np.mgrid[0:size, 0:size]
-    warp = np.sin(2 * np.pi * xx / 8.0) * (np.sin(2 * np.pi * yy / 16.0) > 0)
-    weft = np.sin(2 * np.pi * yy / 8.0) * (np.sin(2 * np.pi * yy / 16.0) <= 0)
+    warp = np.sin(2 * np.pi * xx / 32.0) * (np.sin(2 * np.pi * yy / 64.0) > 0)
+    weft = np.sin(2 * np.pi * yy / 32.0) * (np.sin(2 * np.pi * yy / 64.0) <= 0)
     weave = 0.5 * np.abs(warp) + 0.5 * np.abs(weft) + 0.15 * fine
-    _png(TEXTURES / "fabric_normal.png", _normal_from_height(weave, 0.9))
-    frough = np.clip(0.9 + 0.06 * fine - 0.05 * weave, 0.75, 1.0)
-    fao = np.clip(0.92 + 0.08 * weave, 0.8, 1.0)
-    _png(TEXTURES / "fabric_orm.png", np.stack([fao, frough, np.zeros_like(fao)], axis=-1) * 255.0)
-    for name in ("armor_normal", "armor_orm", "armor_albedo", "fabric_normal", "fabric_orm"):
-        _texture_import(TEXTURES / f"{name}.png", normal=name.endswith("normal"))
+    rip = (((xx % 256) < 7) | ((yy % 256) < 7)).astype(float)
+    _save("fabric_normal", _normal_from_height(weave + 0.9 * rip, 0.25), "fabric")
+    rough = np.clip(0.9 + 0.05 * fine - 0.05 * weave - 0.1 * rip, 0.6, 1.0)
+    ao = np.clip(0.9 + 0.08 * weave + 0.02 * rip, 0.8, 1.0)
+    _save("fabric_orm", np.stack([ao, rough, np.zeros_like(ao)], axis=-1) * 255.0, "fabric")
+    albedo = np.clip(0.9 + 0.05 * weave + 0.08 * rip + 0.03 * low, 0.7, 1.0)
+    _save("fabric_albedo", np.stack([albedo] * 3, axis=-1) * 255.0, "fabric")
+
+
+def _inside_polygon(px, py, poly):
+    inside = np.zeros(px.shape, dtype=bool)
+    n = len(poly)
+    for i in range(n):
+        x0, y0 = poly[i]
+        x1, y1 = poly[(i + 1) % n]
+        cond = (y0 > py) != (y1 > py)
+        xs = (x1 - x0) * (py - y0) / ((y1 - y0) if y1 != y0 else 1e-9) + x0
+        inside ^= cond & (px < xs)
+    return inside
+
+
+def _curve(rng, count, smooth, size):
+    """Ruído 1D suave em [−1, 1] amostrado em `size` pontos."""
+    pts = rng.uniform(-1, 1, count)
+    x = np.linspace(0, count - 1, size)
+    c = np.interp(x, np.arange(count), pts)
+    k = np.ones(smooth) / smooth
+    return np.convolve(np.pad(c, smooth, mode="edge"), k, mode="same")[smooth:-smooth]
+
+
+def _cape_textures(rng):
+    """Capa (UV próprio, não repete): tecido escuro gasto, faixa diagonal branca e vermelha,
+    emblema-estrela nas costas, barra rasgada (alfa recortado), furos e sujeira avermelhada."""
+    size = HD_SIZE
+    low, mid, fine = _noise(rng, size, 1.7), _noise(rng, size, 1.2), _noise(rng, size, 0.7)
+    yy, xx = np.mgrid[0:size, 0:size]
+    u, v = (xx + 0.5) / size, (yy + 0.5) / size
+    base = np.array([0.15, 0.15, 0.165])
+    color = base[None, None, :] * (1.0 + 0.16 * low + 0.05 * fine)[..., None]
+    # Faixa diagonal (de cima à esquerda para baixo à direita, vista de costas).
+    p0, p1 = np.array([0.02, -0.05]), np.array([1.0, 0.98])
+    d = (p1 - p0) / np.linalg.norm(p1 - p0)
+    n = np.array([-d[1], d[0]])
+    dist = (u - p0[0]) * n[0] + (v - p0[1]) * n[1]
+    worn = np.clip(1.0 - np.clip(mid - 1.0, 0, 1) * 0.7 - np.clip(fine - 2.0, 0, 1), 0.0, 1.0)
+    white = (np.abs(dist) < 0.10) | ((dist < -0.18) & (dist > -0.196))
+    red = (dist < -0.115) & (dist > -0.165)
+    paint = np.zeros((size, size, 3))
+    paint[white] = (0.78, 0.78, 0.76)
+    paint[red] = (0.55, 0.06, 0.07)
+    painted = (white | red).astype(float) * worn
+    # Emblema-estrela escuro sobre a faixa branca (escala que compensa o UV esticado).
+    cx, cy, sx, sy = 0.40, 0.33, 0.15, 0.062
+    star_poly = [(cx + x * sx, cy - y * sy) for x, y in nb.star_outline()]
+    star_mask = _inside_polygon(u, v, star_poly)
+    ring = np.abs(np.sqrt(((u - cx) / sx) ** 2 + ((v - cy) / sy) ** 2) - 1.05) < 0.06
+    emblem = (star_mask | ring).astype(float) * worn
+    paint[star_mask | ring] = (0.07, 0.07, 0.08)
+    painted = np.maximum(painted, emblem)
+    color = color * (1 - painted[..., None]) + paint * painted[..., None]
+    # Barra rasgada: borda irregular + entalhes em V + rasgos laterais na metade de baixo.
+    edge = 0.915 + 0.03 * _curve(rng, 40, 25, size)[None, :]
+    for _ in range(16):
+        ui, w, depth = rng.uniform(0, 1), rng.uniform(0.008, 0.03), rng.uniform(0.80, 0.88)
+        edge = np.minimum(edge, depth + np.abs(u - ui) / w * (0.92 - depth))
+    side = 0.012 + 0.01 * _curve(rng, 30, 20, size)[:, None] + 0.03 * np.clip((v - 0.55) / 0.4, 0, 1)
+    alpha = (v < edge) & (u > side) & (u < 1.0 - side)
+    for _ in range(9):
+        hx, hy = rng.uniform(0.05, 0.95), rng.uniform(0.70, 0.88)
+        rx, ry = rng.uniform(0.006, 0.018), rng.uniform(0.006, 0.016)
+        alpha &= ((u - hx) / rx) ** 2 + ((v - hy) / ry) ** 2 > 1.0
+    gap = np.minimum(edge - v, np.minimum(u - side, 1.0 - side - u))
+    fray = np.clip(1.0 - gap / 0.05, 0.0, 1.0) * (0.6 + 0.4 * np.clip(fine, -1, 1))
+    grime = np.clip((v - 0.6) / 0.35, 0, 1) * (0.5 + 0.5 * np.clip(mid, -1, 1))
+    dirt = np.array([0.34, 0.12, 0.08])
+    mix = np.clip(0.55 * fray + 0.35 * grime, 0, 0.8)[..., None]
+    color = color * (1 - mix) + dirt * mix * (0.7 + 0.3 * low[..., None])
+    rgba = np.concatenate([np.clip(color, 0, 1), alpha[..., None].astype(float)], axis=-1) * 255.0
+    _save("cape_albedo", rgba, "cape")
+    weave = 0.5 * np.abs(np.sin(2 * np.pi * xx / 12.0)) + 0.5 * np.abs(np.sin(2 * np.pi * yy / 12.0)) + 0.2 * fine
+    height = 0.25 * weave + 3.0 * low * 0.05 + 0.4 * painted
+    _save("cape_normal", _normal_from_height(height, 0.35), "cape")
+    rough = np.clip(0.93 + 0.04 * fine - 0.12 * painted, 0.6, 1.0)
+    ao = np.clip(1.0 - 0.12 * fray - 0.05 * np.clip(-low, 0, 2), 0.7, 1.0)
+    _save("cape_orm", np.stack([ao, rough, np.zeros_like(ao)], axis=-1) * 255.0, "cape")
+
+
+def build_textures():
+    TEXTURES.mkdir(parents=True, exist_ok=True)
+    TEXTURES_HD.mkdir(parents=True, exist_ok=True)
+    # As versões HD ficam fora da importação (e do APK) até o pacote HD existir.
+    (TEXTURES_HD / ".gdignore").write_text("")
+    rng = np.random.default_rng(2402)
+    fine = _armor_textures(rng)
+    _fabric_textures(rng, fine)
+    _cape_textures(rng)
 
 
 def _texture_import(path, normal):
@@ -1103,32 +1421,33 @@ detect_3d/compress_to=1
 
 
 # --- Materiais do Godot (.tres) ---------------------------------------------------
+# Armadura: o metálico do material é 1 e o mapa ORM decide (tinta 0,03; lascas 1,0).
 MATERIAL_SPECS = {
     # nome: (conjunto de textura, metálico, rugosidade, escala UV, extras)
-    "protagonist_helmet": ("armor", 1.0, 0.40, 3.0, {}),
-    "protagonist_torso": ("armor", 1.0, 0.48, 3.0, {}),
-    "protagonist_pauldron": ("armor", 1.0, 0.36, 3.0, {}),
-    "protagonist_arms": ("armor", 1.0, 0.52, 3.0, {}),
-    "protagonist_legs": ("armor", 1.0, 0.55, 3.0, {}),
-    "protagonist_belt": ("armor", 0.75, 0.62, 3.0, {}),
-    "protagonist_undersuit": ("fabric", 0.0, 0.85, 6.0, {}),
-    "protagonist_cape": ("fabric", 0.0, 0.92, 4.0, {"cull_mode": "2"}),
-    "protagonist_visor": (None, 0.0, 0.3, 1.0, {"emission": (0.25, 0.95, 1.0), "energy": 3.5}),
-    "protagonist_core": (None, 0.0, 0.2, 1.0, {"emission": (0.45, 0.98, 1.0), "energy": 4.0}),  # teto de test_visuals
+    "protagonist_helmet": ("armor", 1.0, 0.9, 3.0, {}),
+    "protagonist_torso": ("armor", 1.0, 1.0, 3.0, {}),
+    "protagonist_pauldron": ("armor", 1.0, 0.92, 3.0, {}),
+    "protagonist_arms": ("armor", 1.0, 1.0, 3.0, {}),
+    "protagonist_legs": ("armor", 1.0, 1.0, 3.0, {}),
+    "protagonist_belt": ("armor", 1.0, 1.0, 3.0, {}),
+    "protagonist_undersuit": ("fabric", 0.0, 1.0, 6.0, {}),
+    "protagonist_cape": ("cape", 0.0, 1.0, 1.0, {"cull_mode": "2", "alpha_scissor": 0.5}),
+    "protagonist_visor": (None, 0.0, 0.3, 1.0, {"emission": (0.30, 0.74, 1.0), "energy": 3.2}),
+    "protagonist_core": (None, 0.0, 0.3, 1.0, {"emission": (1.0, 0.16, 0.12), "energy": 3.0}),  # teto de test_visuals: 4
 }
+TEXTURE_SETS = {"armor": ("armor_albedo", "armor_normal", "armor_orm"),
+                "fabric": ("fabric_albedo", "fabric_normal", "fabric_orm"),
+                "cape": ("cape_albedo", "cape_normal", "cape_orm")}
 
 
 def write_materials():
     MATERIALS.mkdir(parents=True, exist_ok=True)
     for name, (tex, metal, rough, uv, extra) in MATERIAL_SPECS.items():
-        lines = []
         ext = []
-        if tex:
-            files = {"armor": ("armor_albedo", "armor_normal", "armor_orm"),
-                     "fabric": (None, "fabric_normal", "fabric_orm")}[tex]
+        files = TEXTURE_SETS.get(tex)
+        if files:
             for i, f in enumerate(files):
-                if f:
-                    ext.append(f'[ext_resource type="Texture2D" path="res://assets/textures/protagonist/{f}.png" id="{i + 1}_{f}"]')
+                ext.append(f'[ext_resource type="Texture2D" path="res://assets/textures/protagonist/{f}.png" id="{i + 1}_{f}"]')
         head = f'[gd_resource type="StandardMaterial3D" load_steps={len(ext) + 1} format=3]\n\n'
         body = ["[resource]", f'resource_name = "{name}"']
         if "emission" in extra:
@@ -1137,20 +1456,20 @@ def write_materials():
                      f"roughness = {rough}", "emission_enabled = true", f"emission = Color({r}, {g}, {b}, 1)",
                      f"emission_energy_multiplier = {extra['energy']}"]
         else:
-            body += ["albedo_color = Color(1, 1, 1, 1)", "vertex_color_use_as_albedo = true", "vertex_color_is_srgb = true",
-                     f"metallic = {metal}", f"roughness = {rough}"]
             albedo, normal, orm = files
-            if albedo:
-                body.append(f'albedo_texture = ExtResource("1_{albedo}")')
-            body += [f'metallic_texture = ExtResource("3_{orm}")', "metallic_texture_channel = 2",
-                     f'roughness_texture = ExtResource("3_{orm}")', "roughness_texture_channel = 1",
-                     "normal_enabled = true", f'normal_texture = ExtResource("2_{normal}")', "normal_scale = 0.6",
+            if "alpha_scissor" in extra:
+                body += ["transparency = 2", f"alpha_scissor_threshold = {extra['alpha_scissor']}", "alpha_antialiasing_mode = 0"]
+            body += ["albedo_color = Color(1, 1, 1, 1)", f'albedo_texture = ExtResource("1_{albedo}")',
+                     "vertex_color_use_as_albedo = true", "vertex_color_is_srgb = true",
+                     f"metallic = {metal}", f'metallic_texture = ExtResource("3_{orm}")', "metallic_texture_channel = 2",
+                     f"roughness = {rough}", f'roughness_texture = ExtResource("3_{orm}")', "roughness_texture_channel = 1",
+                     "normal_enabled = true", f'normal_texture = ExtResource("2_{normal}")', "normal_scale = 0.7",
                      "ao_enabled = true", f'ao_texture = ExtResource("3_{orm}")', "ao_texture_channel = 0",
                      f"uv1_scale = Vector3({uv}, {uv}, {uv})", "texture_filter = 5"]
             if "cull_mode" in extra:
                 body.append(f"cull_mode = {extra['cull_mode']}")
-        lines = head + "\n".join(ext) + ("\n\n" if ext else "") + "\n".join(body) + "\n"
-        (MATERIALS / f"{name}.tres").write_text(lines)
+        text = head + "\n".join(ext) + ("\n\n" if ext else "") + "\n".join(body) + "\n"
+        (MATERIALS / f"{name}.tres").write_text(text)
 
 
 GLB_IMPORT = """[remap]
@@ -1161,7 +1480,7 @@ type="PackedScene"
 
 [deps]
 
-source_file="res://assets/models/characters/nova_protagonist.glb"
+source_file="@SOURCE@"
 
 [params]
 
@@ -1198,18 +1517,19 @@ gltf/texture_map_mode=1
 """
 
 
-def write_glb_import():
-    """Materiais do GLB ligados aos .tres externos. Os ciclos (LOOPS) são marcados pelo
+def write_glb_import(glb=GLB, materials=None):
+    """Materiais do GLB ligados aos .tres externos. Os ciclos são marcados pelo
     CharacterVisual: pôr as animações aqui faz o Godot expandir o .import para ~700 KB."""
     mats = ",\n".join(
         f'"{m}": {{\n"use_external/enabled": true,\n"use_external/path": "res://assets/materials/{m}.tres"\n}}'
-        for m in sorted(set(MESH_MATERIALS.values())))
+        for m in sorted(set((materials or MESH_MATERIALS).values())))
     sub = "{\n\"materials\": {\n" + mats + "\n}\n}"
-    GLB.with_name(GLB.name + ".import").write_text(GLB_IMPORT.replace("@SUB@", sub))
+    text = GLB_IMPORT.replace("@SUB@", sub).replace("@SOURCE@", "res://" + str(glb.relative_to(ROOT)))
+    glb.with_name(glb.name + ".import").write_text(text)
 
 
 # --- Principal ----------------------------------------------------------------------
-def build():
+def build(textures=True):
     nb.reset()
     bpy.context.scene.render.fps = FPS
     armature = build_armature()
@@ -1232,16 +1552,19 @@ def build():
     # O exportador grava todos os ossos; upper_only() tira depois os que shoot/reload não animam.
     nb.export_glb(GLB, export_force_sampling=False)
     upper_only(GLB, {name: bones for name, _, _, bones in ANIMATIONS if bones == UPPER})
-    build_textures()
+    if textures:
+        build_textures()
     write_materials()
     write_glb_import()
     total = sum(report.values())
     for name, tris in sorted(report.items()):
         print(f"  {name:12s} {tris:6d} triângulos")
+    for name, err in sorted(PALM_ERRORS.items()):
+        print(f"  palma esquerda → GripLeft em '{name}': até {err * 100:.1f} cm")
     print(f"PROTAGONISTA {total} triângulos, {len(report)} malhas, {len(armature.data.bones)} ossos, "
           f"{len(ANIMATIONS)} animações -> {GLB.relative_to(ROOT)}")
     return report
 
 
 if __name__ == "__main__":
-    build()
+    build(textures="--no-textures" not in sys.argv)
