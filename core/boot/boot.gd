@@ -3,7 +3,8 @@ extends Control
 ##
 ## Quando esta cena fica pronta todos os autoloads já foram inicializados, na
 ## ordem declarada em Project Settings > Autoload. O boot apenas confere se o
-## mínimo necessário existe e entrega o controle ao `GameManager`.
+## mínimo necessário existe e abre a tela de entrada (`TitleScreen`), que leva
+## ao menu principal. Sem a definição da tela de entrada, vai direto ao menu.
 
 const _MIN_SPLASH_SECONDS := 0.8
 const _TAG := "Boot"
@@ -22,7 +23,10 @@ func _ready() -> void:
 			Log.error(_TAG, problem)
 		_status_label.text = "Falha na inicialização:\n%s" % "\n".join(problems)
 		return
-	GameManager.enter_main_menu()
+	if DataRegistry.has_definition(SceneDefinition.CATEGORY, TitleScreen.SCENE_ID):
+		SceneManager.change_scene(TitleScreen.SCENE_ID)
+	else:
+		GameManager.enter_main_menu()
 
 
 ## Problemas que impedem o jogo de continuar. Vazio quando está tudo certo.
