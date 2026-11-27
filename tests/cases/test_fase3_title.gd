@@ -1,17 +1,21 @@
 extends TestCase
-## Fase 3 (A1): tela de entrada animada e identidade do menu principal.
+## Fase 3 (A1): tela de entrada animada; ENTRAR leva direto ao lobby (L1).
 ##
 ## Cobre: a cena carrega com o fundo, as máscaras e o logotipo; a versão vem do
 ## ProjectSettings; o texto muda com o esquema de controle; a arte preenche 20:9,
 ## 16:9 e 4:3 cortando, sem distorcer, com logotipo/texto/versão dentro da tela;
-## nenhuma textura passa de 2048 px; e o fluxo real boot -> entrada -> menu por
-## toque, clique e botão do controle (eventos simulados pelo `Input`).
+## nenhuma textura passa de 2048 px; e o fluxo real boot -> entrada -> lobby por
+## toque, clique e botão do controle (eventos simulados pelo `Input`), sem o menu
+## intermediário (removido a pedido do dono).
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const BOOT_SCENE := "res://core/boot/boot.tscn"
 const TITLE_ASSETS := "res://assets/ui/title"
 const MAX_TEXTURE_SIDE := 2048
 const FLOW_TIMEOUT_FRAMES := 900
+## Cena do menu intermediário removido (montada por partes: o validador estático
+## reprova caminhos inexistentes, e aqui a ausência é justamente o que se confere).
+const REMOVED_MENU_SCENE := "res:/" + "/ui/main_menu/main_menu.tscn"
 const ASPECTS := [Vector2(2400, 1080), Vector2(1920, 1080), Vector2(1440, 1080)]
 
 var _original_scheme: int = -1
@@ -188,12 +192,22 @@ func _wait_title() -> TitleScreen:
 	return tree.current_scene as TitleScreen if arrived else null
 
 
-func _wait_menu(how: String) -> bool:
+## ENTRAR leva DIRETO ao lobby: a cena ativa vira o Bastião Órion em GAMEPLAY e a
+## única troca de cena depois da entrada é para o lobby (o menu intermediário não
+## existe mais).
+func _wait_lobby(how: String, visited: Array[StringName]) -> bool:
 	var arrived := await wait_until(func() -> bool:
-		return SceneManager.get_current_scene_id() == SceneIds.MAIN_MENU and not SceneManager.is_changing_scene() \
-			and GameManager.state == GameState.Id.MAIN_MENU, FLOW_TIMEOUT_FRAMES)
-	check(arrived, "%s leva ao menu principal" % how)
+		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \
+			and GameManager.state == GameState.Id.GAMEPLAY, FLOW_TIMEOUT_FRAMES)
+	check(arrived, "%s leva ao lobby (Bastião Órion)" % how)
+	check(visited.size() == 1 and visited[0] == SceneIds.LOBBY, "%s vai direto ao lobby, sem menu intermediário (trocas: %s)" % [how, visited])
 	return arrived
+
+
+func _track_scene_changes() -> Array[StringName]:
+	var visited: Array[StringName] = []
+	EventBus.scene_change_started.connect(func(scene_id: StringName) -> void: visited.append(scene_id))
+	return visited
 
 
 func _run_flow(event: InputEvent, how: String) -> void:
@@ -206,13 +220,15 @@ func _run_flow(event: InputEvent, how: String) -> void:
 	check(title.is_ready_for_input(), "%s durante a abertura a adianta" % how)
 	check(not title.is_leaving(), "%s durante a abertura não sai da tela" % how)
 	await wait_frames(int(TitleScreen.ACCEPT_DEBOUNCE_MSEC / 16.0) + 6)
+	var visited := _track_scene_changes()
 	await _send(event.duplicate())
 	check(title.is_leaving(), "%s com a tela pronta inicia a transição" % how)
-	await _wait_menu(how)
+	await _wait_lobby(how, visited)
 
 
-func test_zz_flow_boot_title_menu_by_touch_click_and_gamepad() -> void:
+func test_zz_flow_boot_title_lobby_by_touch_click_and_gamepad() -> void:
 	_remember_scheme()
+	var saved := LobbyTestSupport.backup()
 	# Boot real: depois das conferências, abre a tela de entrada.
 	add_node((load(BOOT_SCENE) as PackedScene).instantiate())
 	var title := await _wait_title()
@@ -220,26 +236,31 @@ func test_zz_flow_boot_title_menu_by_touch_click_and_gamepad() -> void:
 	check(GameManager.state == GameState.Id.MAIN_MENU, "a entrada é uma tela de menu (fora do gameplay)")
 	if title != null:
 		title.skip_intro()
+		var visited := _track_scene_changes()
 		await _send(_touch())
-		await _wait_menu("o toque")
+		await _wait_lobby("o toque", visited)
 	await _run_flow(_click(), "o clique")
 	await _run_flow(_gamepad_button(), "o botão do controle")
-	# Menu: botões mantidos, assalto e foco visível com controle.
-	var menu := tree.current_scene
-	if menu != null and SceneManager.get_current_scene_id() == SceneIds.MAIN_MENU:
-		for button_name: String in ["%NewGameButton", "%SettingsButton", "%QuitButton", "%CopyButton", "%AssaultButton"]:
-			check(menu.get_node_or_null(button_name) is Button, "o menu tem %s" % button_name)
-		check(menu.get_node("Background") is TitleBackdrop, "o menu usa o fundo da entrada")
-		check((menu.get_node("Background") as TitleBackdrop).menu_mode, "o fundo do menu está no modo desfocado")
-		check(menu.get_node("%Logo") is TitleLogo, "o menu mostra o logotipo")
+	check(not ResourceLoader.exists(REMOVED_MENU_SCENE), "o menu principal intermediário foi removido")
+	check(not DataRegistry.has_definition(SceneDefinition.CATEGORY, &"main_menu"), "não há cena 'main_menu' registrada")
+	# Lobby: o menu do lobby (pausa do hub) tem o que o menu antigo oferecia, com foco visível no controle.
+	var hud := tree.get_first_node_in_group(LobbyHud.GROUP) as LobbyHud
+	check(hud != null, "o lobby tem a interface do lobby")
+	if hud != null and SceneManager.get_current_scene_id() == SceneIds.LOBBY:
+		InputService.call(&"_set_scheme", InputService.Scheme.GAMEPAD)
+		hud.open_menu()
+		await wait_frames(3)
+		check(hud.is_menu_open(), "o menu do lobby abre")
+		for button_name: StringName in [&"ResumeButton", &"ActivitiesButton", &"SettingsButton", &"NewGameButton", &"InfoButton", &"QuitButton"]:
+			check(hud.get_menu().get_button(button_name) is Button, "o menu do lobby tem %s" % button_name)
 		var focus := tree.root.gui_get_focus_owner()
 		check(focus is Button, "com controle, um botão do menu recebe o foco")
 		if focus is Button:
 			check((focus as Button).has_theme_stylebox(&"focus"), "o foco tem estilo visível")
+		hud.close_menu()
+		await wait_frames(2)
 	_restore_scheme()
 	# Os testes seguintes rodam sem cena atual (como antes deste arquivo).
-	var current := tree.current_scene
-	if current != null:
-		tree.root.remove_child(current)
-		current.queue_free()
+	LobbyTestSupport.leave_current_scene(tree)
 	await wait_frames(2)
+	LobbyTestSupport.restore(saved)

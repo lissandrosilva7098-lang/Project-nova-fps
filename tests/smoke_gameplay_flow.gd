@@ -16,18 +16,41 @@ var checks: int = 0
 
 
 ## Roda o caminho inteiro; o lançador já abriu a cena principal.
+## Fluxo real: boot -> tela de entrada -> ENTRAR -> lobby (Bastião Órion) ->
+## Atividades -> Arena Zênite (combate) -> volta ao lobby -> tela de entrada.
 func run(scene_tree: SceneTree) -> void:
 	tree = scene_tree
-	var at_menu := await _wait_until(func() -> bool: return GameManager.state == GameState.Id.MAIN_MENU, TIMEOUT_FRAMES)
-	_check(at_menu, "o boot chega ao menu principal")
-	if not at_menu:
+	var at_title := await _wait_until(func() -> bool:
+		return GameManager.state == GameState.Id.MAIN_MENU and SceneManager.get_current_scene_id() == SceneIds.TITLE \
+			and not SceneManager.is_changing_scene(), TIMEOUT_FRAMES)
+	_check(at_title, "o boot chega à tela de entrada")
+	if not at_title:
 		return
+	var title := tree.current_scene as TitleScreen
+	title.skip_intro()
+	title.proceed()
+	var in_lobby := await _wait_lobby()
+	_check(in_lobby, "ENTRAR leva direto ao lobby (Bastião Órion)")
+	if not in_lobby:
+		return
+	var lobby_player := tree.get_first_node_in_group(&"player") as Player
+	_check(lobby_player != null and not lobby_player.is_combat_enabled(), "no lobby o protagonista anda sem combate")
 	await _enter_arena()
-	# Volta ao menu (descarrega a arena antes de sair: sem vazamentos no fim).
-	GameManager.return_to_main_menu()
-	var back := await _wait_until(func() -> bool: return GameManager.state == GameState.Id.MAIN_MENU, TIMEOUT_FRAMES)
-	_check(back, "volta ao menu principal no fim")
+	# Volta ao lobby pela pausa ("Voltar ao Bastião Órion") e depois à entrada
+	# (descarrega os mundos antes de sair: sem vazamentos no fim).
+	GameManager.return_to_lobby()
+	_check(await _wait_lobby(), "volta ao lobby no fim")
+	GameManager.return_to_title()
+	var back := await _wait_until(func() -> bool:
+		return GameManager.state == GameState.Id.MAIN_MENU and not SceneManager.is_changing_scene(), TIMEOUT_FRAMES)
+	_check(back, "volta à tela de entrada no fim")
 	await _wait_physics(10)
+
+
+func _wait_lobby() -> bool:
+	return await _wait_until(func() -> bool:
+		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \
+			and GameManager.state == GameState.Id.GAMEPLAY, TIMEOUT_FRAMES)
 
 
 func _check(condition: bool, message: String) -> void:
@@ -67,16 +90,22 @@ func _tap_action(action: StringName) -> void:
 
 func _enter_arena() -> void:
 	await _wait_physics(10)
-	var new_game := tree.current_scene.find_child("NewGameButton", true, false) as Button
-	_check(new_game != null, "o menu tem o botão Novo jogo")
-	if new_game == null:
+	# Atividades do lobby -> treino na Arena Zênite.
+	var hud := tree.get_first_node_in_group(LobbyHud.GROUP) as LobbyHud
+	_check(hud != null, "o lobby tem a interface do lobby")
+	if hud == null:
 		return
-	new_game.pressed.emit()
-	# Com save existente o primeiro toque só pede confirmação.
-	if GameManager.state == GameState.Id.MAIN_MENU:
-		new_game.pressed.emit()
-	var in_game := await _wait_until(func() -> bool: return GameManager.state == GameState.Id.GAMEPLAY, TIMEOUT_FRAMES)
-	_check(in_game, "Novo jogo entra em GAMEPLAY")
+	hud.open_panel(LobbyPanels.ACTIVITIES)
+	await _wait_physics(3)
+	var training := hud.get_open_panel().find_child("Start_training", true, false) as Button if hud.get_open_panel() != null else null
+	_check(training != null, "as Atividades oferecem o treino na Arena Zênite")
+	if training == null:
+		return
+	training.pressed.emit()
+	var in_game := await _wait_until(func() -> bool:
+		return SceneManager.get_current_scene_id() == SceneIds.DEFAULT_WORLD and not SceneManager.is_changing_scene() \
+			and GameManager.state == GameState.Id.GAMEPLAY, TIMEOUT_FRAMES)
+	_check(in_game, "as Atividades levam à arena em GAMEPLAY")
 	var player := tree.get_first_node_in_group(&"player") as Player
 	_check(player != null, "o jogador existe na arena")
 	if not in_game or player == null:

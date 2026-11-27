@@ -17,7 +17,10 @@ extends SceneTree
 ## qualquer teste (entre arquivos, ao carregar um caso) também contam.
 
 const CASES_DIR := "res://tests/cases"
-const WATCHDOG_SECONDS := 300.0
+## Tempo máximo da suíte inteira (trava = falha). Subiu de 300 para 600 s na Fase 3/L1:
+## os fluxos do lobby carregam o hub 3D várias vezes (a suíte passou de ~5 min no
+## computador). Continua abaixo do limite de 900 s do passo no CI.
+const WATCHDOG_SECONDS := 600.0
 const ONLY_PREFIX := "--only="
 const CASES_DIR_PREFIX := "--cases-dir="
 const EXIT_FAILED := 1

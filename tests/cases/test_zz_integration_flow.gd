@@ -1,6 +1,7 @@
 extends TestCase
 ## Fluxo completo pelo jogo real (serviços de cena e de estado): entrar na
-## Arena Zênite, jogar, pausar pelo botão de toque, retomar e voltar ao menu.
+## Arena Zênite, jogar, pausar pelo botão de toque, retomar e voltar ao lobby
+## ("Voltar ao Bastião Órion" na pausa; o menu principal intermediário foi removido).
 ## Roda por último (prefixo `zz`) porque troca a cena atual.
 
 const ENTER_TIMEOUT_FRAMES := 900
@@ -19,7 +20,8 @@ func _find_in_scene(root: Node, node_class: String) -> Node:
 	return found[0] if not found.is_empty() else null
 
 
-func test_full_flow_enter_arena_fight_pause_and_return_to_menu() -> void:
+func test_full_flow_enter_arena_fight_pause_and_return_to_lobby() -> void:
+	var saved := LobbyTestSupport.backup()
 	# --- Entrar na arena pelo SceneManager.
 	SceneManager.change_scene(SceneIds.DEFAULT_WORLD)
 	var entered := await wait_until(func() -> bool: return GameManager.state == GameState.Id.GAMEPLAY, ENTER_TIMEOUT_FRAMES)
@@ -91,14 +93,23 @@ func test_full_flow_enter_arena_fight_pause_and_return_to_menu() -> void:
 		check(not tree.paused, "a árvore volta a rodar")
 		check(not pause_menu.visible, "o menu de pausa some")
 
-	# --- Voltar ao menu principal pela opção do menu de pausa.
+	# --- Voltar ao lobby pela opção do menu de pausa.
 	GameManager.set_paused(true)
 	await wait_frames(2)
 	if pause_menu != null:
-		(pause_menu.get_node("%MainMenuButton") as Button).pressed.emit()
-	var at_menu := await wait_until(func() -> bool: return GameManager.state == GameState.Id.MAIN_MENU, ENTER_TIMEOUT_FRAMES)
-	check(at_menu, "voltou ao menu principal")
-	check_eq(SceneManager.get_current_scene_id(), SceneIds.MAIN_MENU, "a cena ativa é o menu principal")
+		var lobby_button := pause_menu.get_node("%LobbyButton") as Button
+		check(lobby_button != null and lobby_button.text.contains("Bastião"), "a pausa oferece voltar ao Bastião Órion")
+		lobby_button.pressed.emit()
+	var at_lobby := await wait_until(func() -> bool:
+		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \
+			and GameManager.state == GameState.Id.GAMEPLAY, ENTER_TIMEOUT_FRAMES)
+	check(at_lobby, "voltou ao lobby")
+	check_eq(SceneManager.get_current_scene_id(), SceneIds.LOBBY, "a cena ativa é o lobby")
 	await wait_physics_frames(5)
-	check(tree.get_first_node_in_group(&"player") == null, "o jogador foi descarregado")
+	var players := tree.get_nodes_in_group(&"player")
+	check_eq(players.size(), 1, "só o protagonista do lobby existe (o da arena foi descarregado)")
+	check(players.size() == 1 and not (players[0] as Player).is_combat_enabled(), "o jogador ativo é o do lobby, sem combate")
 	check(not tree.paused, "a árvore não ficou pausada")
+	LobbyTestSupport.leave_current_scene(tree)
+	await wait_frames(2)
+	LobbyTestSupport.restore(saved)

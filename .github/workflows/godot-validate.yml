@@ -288,7 +288,7 @@ jobs:
             exit 1
           fi
 
-      - name: Fumaça do jogo real - boot, menu, arena, andar, atirar, recarregar, câmera, pausa (tests/smoke_gameplay.gd)
+      - name: Fumaça do jogo real - boot, entrada, lobby, arena, andar, atirar, recarregar, câmera, pausa (tests/smoke_gameplay.gd)
         id: smoke_gameplay
         continue-on-error: true
         run: |
