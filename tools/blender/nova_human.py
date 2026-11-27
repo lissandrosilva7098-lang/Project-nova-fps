@@ -26,29 +26,30 @@ TARGETS = {
     "male-young-maxmuscle-averageweight-idealproportions": 0.9,
     # Rosto (alvos de detalhe do MakeHuman): mandíbula quadrada e marcada, queixo
     # forte, maçãs altas, sobrancelha baixa e saliente, nariz reto e mais largo.
-    "head-square": 0.3,
+    "head-square": 0.45,
     "head-rectangular": 0.2,
-    "chin-prominent-incr": 0.45,
-    "chin-width-incr": 0.2,
-    "chin-bones-incr": 0.7,
+    "chin-prominent-incr": 0.5,
+    "chin-width-incr": 0.35,
+    "chin-bones-incr": 0.9,
     "chin-height-incr": 0.15,
-    "l-cheek-bones-incr": 0.7,
-    "r-cheek-bones-incr": 0.7,
+    "l-cheek-bones-incr": 0.85,
+    "r-cheek-bones-incr": 0.85,
     "l-cheek-inner-decr": 0.5,
     "r-cheek-inner-decr": 0.5,
     "eyebrows-trans-forward": 0.6,
     "eyebrows-trans-down": 0.35,
     "forehead-temple-decr": 0.3,
     "nose-width1-incr": 0.3,
-    "nose-hump-incr": 0.25,
+    "nose-hump-incr": 0.0,     # v3.1: nariz reto (ref. 4)
     "nose-scale-depth-incr": 0.2,
     "nose-point-width-incr": 0.25,
     "mouth-scale-horiz-incr": 0.2,
     "mouth-upperlip-volume-decr": 0.25,
     "neck-scale-horiz-incr": 0.35,
     "neck-scale-depth-incr": 0.4,
-    "l-eye-height2-decr": 0.35,
-    "r-eye-height2-decr": 0.35,
+    # v3.1: os olhos ficaram pequenos/apertados — sem reduzir a abertura (ver open_eyes).
+    "l-eye-height2-decr": 0.0,
+    "r-eye-height2-decr": 0.0,
     "head-age-decr": 0.0,
 }
 
@@ -113,6 +114,30 @@ def shaped(base, targets=None):
     return V
 
 
+# Abertura dos olhos (v3.1): escala das pálpebras em volta do centro de cada olho
+# (largura, altura) e raio de influência (dm, espaço do MakeHuman).
+EYE_OPEN = (1.10, 1.32)
+EYE_OPEN_RADIUS = 0.32
+
+
+def open_eyes(base, V):
+    """Olhos maiores e mais abertos: afasta do centro do olho (no plano do rosto) as
+    pálpebras e o contorno, com queda suave. Só geometria (mesmos vértices/UV)."""
+    body = np.array(base.group_verts("body"))
+    for g in ("helper-r-eye", "helper-l-eye"):
+        c = V[base.group_verts(g)].mean(axis=0)
+        P = V[body]
+        d = P - c
+        dist = np.sqrt(d[:, 0] ** 2 + d[:, 1] ** 2 + (0.5 * d[:, 2]) ** 2)
+        w = np.clip(1.0 - dist / EYE_OPEN_RADIUS, 0.0, 1.0) ** 2
+        w = w * w * (3 - 2 * w)
+        sx, sy = EYE_OPEN
+        P[:, 0] = c[0] + d[:, 0] * (1 + (sx - 1) * w)
+        P[:, 1] = c[1] + d[:, 1] * (1 + (sy - 1) * w)
+        V[body] = P
+    return V
+
+
 def to_blender(P):
     """MakeHuman (x = esquerda do personagem, y cima, z frente; dm) → NOVA no Blender
     (x = direita, y frente, z cima; ainda em dm). Rotação própria (determinante +1)."""
@@ -124,7 +149,7 @@ def human(height=1.80, sole=0.0):
     """Corpo pronto: dict com V (m, Blender), faces, UV, grupos e juntas.
     `height` = topo da cabeça; `sole` = altura da planta do pé acima do chão."""
     base = Base()
-    V = to_blender(shaped(base))
+    V = to_blender(open_eyes(base, shaped(base)))
     body = base.group_verts("body")
     lo, hi = V[body][:, 2].min(), V[body][:, 2].max()
     scale = (height - sole) / (hi - lo)

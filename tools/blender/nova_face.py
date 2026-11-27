@@ -18,7 +18,7 @@ NOSE_TIP = np.array([0.0, 0.169, 1.656])
 MOUTH = np.array([0.0, 0.158, 1.627])     # entre os lábios
 CHIN = np.array([0.0, 0.150, 1.592])
 BROW_Z = 1.718
-HAIRLINE_Z = 1.771                        # linha do cabelo na testa (centro)
+HAIRLINE_Z = 1.757                        # linha do cabelo na testa (centro; v3.1: 1,4 cm mais baixa)
 HEAD_CENTER = np.array([0.0, 0.055, 1.70])
 
 
@@ -134,8 +134,9 @@ def masks(P, N):
     cheek_line = 1.650 - 0.018 * smoothstep(0.028, 0.05, ax) + 0.05 * smoothstep(0.05, 0.078, ax)
     cheek_line = cheek_line - 0.008 * smoothstep(0.02, 0.0, ax)  # bigode rente ao nariz
     upper = smoothstep(cheek_line + 0.004, cheek_line - 0.008, z)
-    neck_line = 1.565 + 0.012 * smoothstep(0.02, 0.07, ax) + 0.02 * smoothstep(0.09, 0.03, y)
-    lower = smoothstep(neck_line - 0.012, neck_line + 0.006, z)
+    # v3.1: barba curta APARADA no contorno da mandíbula (não desce pelo pescoço).
+    neck_line = 1.578 + 0.010 * smoothstep(0.02, 0.07, ax) + 0.026 * smoothstep(0.10, 0.035, y)
+    lower = smoothstep(neck_line - 0.004, neck_line + 0.004, z)
     sideburn = smoothstep(0.055, 0.07, ax) * smoothstep(0.075, 0.03, y) * smoothstep(1.71, 1.66, z)
     beard = np.maximum(upper * lower, sideburn * smoothstep(1.60, 1.63, z))
     beard *= smoothstep(-0.01, 0.03, y)
@@ -147,11 +148,14 @@ def masks(P, N):
     # Sobrancelhas: faixa curva acima de cada olho.
     bx = ax - 0.033
     brow_c = BROW_Z + 0.004 - 0.25 * bx ** 2 * 40 + 0.002 * smoothstep(0.0, 0.02, bx)
-    m["brow"] = (smoothstep(0.0075, 0.0035, np.abs(z - brow_c)) * smoothstep(0.052, 0.045, np.abs(bx + 0.002))
+    thick = 0.0062 - 0.0022 * smoothstep(0.0, 0.03, bx)  # v3.1: grossas, afinando para fora
+    m["brow"] = (smoothstep(thick + 0.003, thick - 0.001, np.abs(z - brow_c)) * smoothstep(0.054, 0.046, np.abs(bx + 0.002))
                  * smoothstep(0.012, 0.018, ax) * smoothstep(0.1, 0.13, y))
     # Olhos (contorno das pálpebras), nariz, maçãs, orelhas.
-    eye_d = np.sqrt(((ax - 0.031) / 0.017) ** 2 + ((z - 1.693) / 0.009) ** 2)
+    eye_d = np.sqrt(((ax - 0.031) / 0.0175) ** 2 + ((z - 1.693) / 0.0105) ** 2)
     m["lid"] = smoothstep(1.4, 0.9, eye_d) * smoothstep(0.13, 0.15, y)
+    m["lash"] = smoothstep(0.22, 0.0, np.abs(eye_d - 1.0)) * smoothstep(1.689, 1.696, z) * smoothstep(0.13, 0.15, y)
+    m["crease"] = smoothstep(0.12, 0.0, np.abs(np.sqrt(((ax - 0.031) / 0.019) ** 2 + ((z - 1.697) / 0.011) ** 2) - 1.0)) * smoothstep(1.698, 1.703, z) * smoothstep(0.12, 0.14, y)
     m["socket"] = smoothstep(2.2, 1.0, np.sqrt(((ax - 0.031) / 0.022) ** 2 + ((z - 1.697) / 0.016) ** 2))
     m["nose"] = smoothstep(0.03, 0.0, np.sqrt(x ** 2 + ((z - 1.66) * 0.7) ** 2)) * smoothstep(0.14, 0.16, y)
     m["cheek"] = smoothstep(0.03, 0.0, np.sqrt((ax - 0.045) ** 2 + (z - 1.668) ** 2 + (y - 0.125) ** 2))
@@ -167,38 +171,44 @@ def skin_textures(P, N, tag, size, seed=11):
     noise2 = Noise3(seed + 1)
     m = masks(P, N)
     covered = tag >= 0
-    # Tom base: pele morena clara (bronzeada), com variação suave.
-    base = np.array([212.0, 156.0, 118.0])
+    # Tom base (v3.1): pele clara/oliva com leve bronzeado (ref. 4) — a v3 saiu escura demais.
+    base = np.array([232.0, 184.0, 138.0])
     var = noise.fbm(P, 18.0, 3) - 0.5
-    alb = base[None, None, :] * (1.0 + 0.16 * var[..., None])
+    alb = base[None, None, :] * (1.0 + 0.10 * var[..., None])
     blotch = noise2.fbm(P, 60.0, 3) - 0.5
     alb *= 1.0 + 0.08 * blotch[..., None]
     # Rubor: nariz, maçãs, orelhas, pálpebras.
     red = np.clip(0.6 * m["nose"] + 0.45 * m["cheek"] + 0.5 * m["ear"] + 0.35 * m["lid"], 0, 1)
-    alb = alb * (1 - 0.14 * red[..., None]) + np.array([170.0, 92.0, 78.0]) * 0.14 * red[..., None]
+    alb = alb * (1 - 0.12 * red[..., None]) + np.array([214.0, 128.0, 110.0]) * 0.12 * red[..., None]
     # Lábios.
-    alb = alb * (1 - 0.5 * m["lips"][..., None]) + np.array([128.0, 76.0, 66.0]) * 0.5 * m["lips"][..., None]
+    alb = alb * (1 - 0.45 * m["lips"][..., None]) + np.array([170.0, 108.0, 96.0]) * 0.45 * m["lips"][..., None]
+    # Boca fechada, expressão séria: linha escura entre os lábios (sem brilho de dente).
+    seam = smoothstep(0.0018, 0.0004, np.abs(P[..., 2] - MOUTH[2])) * smoothstep(0.026, 0.018, np.abs(P[..., 0])) * smoothstep(0.13, 0.145, P[..., 1])
+    alb = alb * (1 - 0.75 * seam[..., None]) + np.array([60.0, 34.0, 30.0]) * 0.75 * seam[..., None]
     # Barba curta: sombra azulada/marrom + pontos dos fios (densos).
     dots = noise(P, 2200.0)
     dots2 = noise2(P, 1500.0)
     stubble = np.clip((dots * 0.6 + dots2 * 0.4 - 0.35) * 3.0, 0, 1)
     beard = m["beard"]
-    shadow = beard * 0.6
-    alb = alb * (1 - shadow[..., None]) + np.array([86.0, 64.0, 54.0]) * shadow[..., None]
-    alb = alb * (1 - (beard * stubble * 0.7)[..., None]) + np.array([40.0, 30.0, 25.0]) * (beard * stubble * 0.7)[..., None]
+    shadow = beard * 0.55
+    alb = alb * (1 - shadow[..., None]) + np.array([92.0, 76.0, 68.0]) * shadow[..., None]
+    alb = alb * (1 - (beard * stubble * 0.75)[..., None]) + np.array([26.0, 21.0, 18.0]) * (beard * stubble * 0.75)[..., None]
     # Sobrancelhas: traços de pelo inclinados (para fora e para cima).
     ax = np.abs(P[..., 0])
     # fios na direção de dentro para fora (ruído esticado ao longo do pelo)
     along = ax * 140.0
     across = (P[..., 2] - 0.3 * ax) * 1600.0
     streak = noise(np.stack([along, across, P[..., 1] * 140.0], axis=-1), 1.0)
-    brow = m["brow"] * np.clip(0.55 + 0.9 * (streak - 0.5), 0.25, 1.0)
-    alb = alb * (1 - 0.85 * brow[..., None]) + np.array([42.0, 31.0, 26.0]) * 0.85 * brow[..., None]
+    brow = m["brow"] * np.clip(0.75 + 0.8 * (streak - 0.5), 0.45, 1.0)
+    alb = alb * (1 - 0.93 * brow[..., None]) + np.array([24.0, 18.0, 15.0]) * 0.93 * brow[..., None]
     # Couro cabeludo escuro (os vãos entre as mechas não mostram pele clara).
     sc = m["scalp"]
     alb = alb * (1 - 0.85 * sc[..., None]) + np.array([52.0, 39.0, 31.0]) * 0.85 * sc[..., None]
     # Contorno das pálpebras e cavidade dos olhos um pouco mais escuros.
-    alb *= 1.0 - 0.22 * (m["lid"] * smoothstep(0.6, 1.0, m["lid"]))[..., None] - 0.08 * m["socket"][..., None]
+    alb *= 1.0 - 0.16 * (m["lid"] * smoothstep(0.6, 1.0, m["lid"]))[..., None] - 0.10 * m["socket"][..., None]
+    # Cílios (linha escura na borda da pálpebra de cima) e prega da pálpebra.
+    alb = alb * (1 - 0.85 * m["lash"][..., None]) + np.array([20.0, 15.0, 13.0]) * 0.85 * m["lash"][..., None]
+    alb *= 1.0 - 0.18 * m["crease"][..., None]
     # Pintas/sardas muito discretas e cicatriz pequena na sobrancelha (vivido, não boneco).
     freck = np.clip((noise2(P, 900.0) - 0.82) * 6.0, 0, 1) * (1 - beard) * (1 - sc)
     alb *= 1.0 - 0.18 * freck[..., None]
@@ -214,8 +224,9 @@ def skin_textures(P, N, tag, size, seed=11):
     height += 0.06 * crow * np.sin((P[..., 2] - 1.694) * 2 * math.pi / 0.004)
     height += 0.6 * beard * stubble
     height += 0.5 * brow
+    height -= 0.25 * m["crease"]
     # Rugosidade: pele 0,55; zona T e lábios mais lisos; barba e couro mais foscos.
-    rough = 0.70 + 0.06 * (noise2.fbm(P, 30.0, 2) - 0.5)
+    rough = 0.60 + 0.06 * (noise2.fbm(P, 30.0, 2) - 0.5)
     rough = rough - 0.10 * m["tzone"] - 0.06 * m["lips"] + 0.18 * beard + 0.25 * sc
     alb = np.where(covered[..., None], alb, base[None, None, :])
     return np.clip(alb, 0, 255), height, np.clip(rough, 0.25, 0.95), m
@@ -230,20 +241,20 @@ def iris_texture(size, seed=3):
     v = (ys + 0.5) / size * 2 - 1
     r = np.sqrt(u * u + v * v)
     a = np.arctan2(v, u)
-    sclera = np.array([214.0, 200.0, 190.0])
+    sclera = np.array([196.0, 182.0, 172.0])  # v3.1: menos branca (olho vivo, não boneco)
     img = np.ones((size, size, 3)) * sclera
     veins = np.clip(np.sin(a * 23 + rng.uniform(0, 6)) * np.sin(a * 41) - 0.6, 0, 1) * smoothstep(0.6, 1.0, r)
     img = img * (1 - 0.25 * veins[..., None]) + np.array([170.0, 70.0, 60.0]) * 0.25 * veins[..., None]
-    img *= (1 - 0.25 * smoothstep(0.6, 1.0, r))[..., None]
-    R_IRIS = 0.46
+    img *= (1 - 0.35 * smoothstep(0.55, 1.0, r))[..., None]
+    R_IRIS = 0.50
     fib = 0.5 + 0.5 * np.sin(a * 60 + 3 * np.sin(a * 7)) * np.sin(a * 37 + r * 20)
-    iris_col = np.array([104.0, 76.0, 44.0]) * (0.75 + 0.45 * fib[..., None])
+    iris_col = np.array([92.0, 64.0, 38.0]) * (0.7 + 0.45 * fib[..., None])
     iris_col = iris_col * (1 - smoothstep(0.25, 0.08, r)[..., None] * 0.0) + np.array([40.0, 22.0, 0.0]) * smoothstep(0.3, 0.15, r)[..., None]
     inner = smoothstep(R_IRIS, R_IRIS - 0.02, r)
     img = img * (1 - inner[..., None]) + iris_col * inner[..., None]
     ring = smoothstep(0.05, 0.0, np.abs(r - R_IRIS + 0.015))
     img = img * (1 - 0.7 * ring[..., None]) + np.array([30.0, 22.0, 16.0]) * 0.7 * ring[..., None]
-    pupil = smoothstep(0.17, 0.15, r)
+    pupil = smoothstep(0.19, 0.17, r)
     img = img * (1 - pupil[..., None]) + np.array([8.0, 7.0, 7.0]) * pupil[..., None]
     rough = np.full((size, size), 0.06)
     return img, rough
@@ -260,8 +271,8 @@ def hair_atlas(size, seed=21):
     rng = np.random.default_rng(seed)
     img = np.zeros((size, size, 4))
     height = np.zeros((size, size))
-    dark = np.array([40.0, 30.0, 24.0])
-    light = np.array([118.0, 86.0, 62.0])
+    dark = np.array([22.0, 17.0, 14.0])   # v3.1: castanho quase preto (ref. 4)
+    light = np.array([78.0, 58.0, 44.0])
 
     def strands(w, h, count, length, wave, width, taper=True, alpha_base=0.0):
         col = np.zeros((h, w, 3))
@@ -305,10 +316,15 @@ def hair_atlas(size, seed=21):
     ys = (np.arange(half) + 0.5) / half
     tip = np.clip((1.0 - ys) / 0.35, 0.0, 1.0) ** 0.7
     shape = np.clip(prof[None, :] * 1.25 - (1.0 - tip[:, None]) * (0.35 + 0.65 * np.abs(xs)[None, :]), 0.0, 1.0)
-    img[:half, :, :3], img[:half, :, 3], height[:half] = col, np.clip(alpha * shape, 0, 1) * 255, hgt * shape
+    # v3.1: raiz mais escura (sombra dentro do volume), ponta um pouco mais clara; borda
+    # da mecha com alfa bem suave (o cartão não pode mostrar a borda reta).
+    root = (0.45 + 0.55 * np.clip(ys / 0.4, 0.0, 1.0) ** 0.8)[:, None, None]
+    soft = np.clip(1.0 - np.abs(xs) ** 1.5, 0.0, 1.0) ** 1.4
+    shape = shape * soft[None, :]
+    img[:half, :, :3], img[:half, :, 3], height[:half] = col * root, np.clip(alpha * shape, 0, 1) * 255, hgt * shape
     # Calota densa (embaixo à esquerda): base escura opaca + fios.
     col, alpha, hgt = strands(half, half, int(1.6 * size), (0.3, 0.7), 0.02, max(2, size // 512), False, 0.0)
-    base = dark * 0.9
+    base = dark * 0.7
     a = np.clip(alpha, 0, 1)[..., None]
     img[half:, :half, :3] = base * (1 - a) + col * a
     img[half:, :half, 3] = 255.0
@@ -323,7 +339,7 @@ def hair_atlas(size, seed=21):
         ang = rng.uniform(-0.6, 0.6) + math.pi / 2
         ln = rng.uniform(0.012, 0.03) * q
         curl = rng.uniform(-0.05, 0.05)
-        shade = rng.uniform(0, 0.7)
+        shade = rng.uniform(0, 0.4)
         c = dark * (1 - shade) + light * shade
         for t in range(int(ln)):
             xx = int(x0 + math.cos(ang + curl * t) * t) % q

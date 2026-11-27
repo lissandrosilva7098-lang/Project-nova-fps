@@ -68,7 +68,7 @@ GLOVE = (0.15, 0.15, 0.16, 1.0)
 RED = (0.86, 0.09, 0.11, 1.0)         # vermelho NOVA (ombreiras, joelhos, canelas)
 RED_DARK = (0.42, 0.05, 0.06, 1.0)
 SOLE = (0.07, 0.07, 0.075, 1.0)
-LEATHER = (0.24, 0.17, 0.13, 1.0)     # cinto e bolsas (couro marrom-escuro)
+LEATHER = (0.30, 0.21, 0.15, 1.0)     # cinto e bolsas (couro marrom-escuro)
 BRASS = (0.62, 0.50, 0.30, 1.0)       # fivelas e rebites
 CLOTH = (1.0, 1.0, 1.0, 1.0)          # capa/pele/cabelo: a cor vem da textura própria
 HOOD = (0.17, 0.165, 0.17, 1.0)       # capuz/cachecol (tecido grosso escuro)
@@ -85,10 +85,10 @@ HEAD_TOP = 1.80
 SOLE_HEIGHT = 0.035
 # Capa: (z, y no centro) dos nós da cadeia, de cima para baixo. O y é recalculado pelas
 # costas reais do corpo em fit_cape_rows() (a capa fica atrás das placas e do capuz).
-CAPE_ROWS = [
-    (1.45, -0.20), (1.15, -0.255), (0.86, -0.28), (0.57, -0.30), (0.27, -0.315)]
-CAPE_HALF_WIDTH = (0.23, 0.40)  # meia largura no topo e na barra
-CAPE_WRAP = 0.13                 # as laterais avançam (a capa abraça o corpo)
+CAPE_ROWS = [  # v3.1: até perto do chão (ref. 4)
+    (1.45, -0.20), (1.12, -0.255), (0.79, -0.28), (0.46, -0.30), (0.13, -0.315)]
+CAPE_HALF_WIDTH = (0.24, 0.54)  # meia largura no topo e na barra
+CAPE_WRAP = 0.17                 # as laterais avançam (a capa abraça o corpo)
 # Pose de descanso (direções no mundo) para onde os braços/pernas da pose A do
 # MakeHuman são levados antes de virar o descanso do esqueleto.
 REST_DIRECTIONS = {
@@ -807,11 +807,19 @@ def build_pauldron(k, s):
         fn = sphere_fn(center, lift, None, k)
         return slab(name, plate_fn(fn, az, el, **shape), nu, nv, thick, center, 0.0, edge, closed=True)
     w = {f"shoulder.{s}": 0.5, f"upper_arm.{s}": 0.5}
-    armor(group, cap("shell", (-82, 94), (-24, 84), 0.058, 0.024, 8, 5, chamfer=(0.18, 0.22, 0.0, 0.0)), RED, w)
-    armor(group, cap("band", (-70, 84), (-46, -20), 0.05, 0.016, 7, 1, chamfer=(0.2, 0.2, 0.0, 0.0)), RED, w)
-    armor(group, cap("low", (-58, 74), (-66, -42), 0.04, 0.014, 6, 1, chamfer=(0.3, 0.3, 0.0, 0.0)), WHITE, w)
-    armor(group, cap("ridge", (-38, 58), (22, 74), 0.082, 0.010, 4, 3, chamfer=(0.3, 0.3, 0.25, 0.25)), RED_DARK, w)
-    armor(group, cap("panel", (-20, 30), (-8, 18), 0.078, 0.006, 3, 2, chamfer=(0.3, 0.3, 0.3, 0.3)), WHITE_2, w)
+    # v3.1: maiores e com mais lâminas sobrepostas (casco + 3 lâminas descendo pelo braço).
+    armor(group, cap("shell", (-88, 98), (-26, 86), 0.064, 0.026, 9, 5, chamfer=(0.18, 0.22, 0.0, 0.0)), RED, w)
+    armor(group, cap("band", (-78, 90), (-50, -22), 0.06, 0.018, 8, 1, chamfer=(0.2, 0.2, 0.0, 0.0)), RED, w)
+    armor(group, cap("band2", (-70, 82), (-68, -46), 0.052, 0.016, 7, 1, chamfer=(0.22, 0.22, 0.0, 0.0)), RED, w)
+    armor(group, cap("low", (-60, 72), (-80, -64), 0.044, 0.014, 6, 1, chamfer=(0.3, 0.3, 0.0, 0.0)), WHITE, w)
+    armor(group, cap("ridge", (-40, 60), (24, 76), 0.094, 0.012, 4, 3, chamfer=(0.3, 0.3, 0.25, 0.25)), RED_DARK, w)
+    armor(group, cap("panel", (-22, 32), (-10, 18), 0.09, 0.006, 3, 2, chamfer=(0.3, 0.3, 0.3, 0.3)), WHITE_2, w)
+    # parafusos da lâmina (metal escuro)
+    fn = sphere_fn(center, 0.06 + 0.02, None, k)
+    for az in (-40, 10, 60):
+        p = fn(az, -36)
+        n = (p - center).normalized()
+        armor(group, nb.box("bolt", (0.011, 0.011, 0.006), p, tuple(math.degrees(a) for a in n.to_track_quat("Z", "Y").to_euler())), GREY, w)
 
 
 def build_arms():
@@ -831,8 +839,12 @@ def build_arms():
         armor("Arms", plate("wrist_red", fore, (-120, 220), (0.80, 0.95), 0.014, 0.012, 8, 1, k,
                             chamfer=(0.0, 0.0, 0.0, 0.0)), RED)
         armor("Core", plate("gauntlet_light", fore, (2, 12), (0.30, 0.62), 0.004, 0.032, 1, 3, k, bev=0.0), LIGHT_RED)
-        armor("Arms", plate("hand_back", hand, (-50, 50), (0.10, 0.80), 0.008, 0.004, 4, 3, k,
-                            chamfer=(0.3, 0.3, 0.2, 0.2)), WHITE_2)
+        armor("Arms", plate("gauntlet_red", fore, (-46, 62), (0.04, 0.17), 0.012, 0.03, 4, 1, k,
+                            chamfer=(0.0, 0.0, 0.3, 0.3)), RED)  # v3.1: placa vermelha no antebraço
+        armor("Arms", plate("hand_back", hand, (-50, 50), (0.10, 0.62), 0.008, 0.004, 4, 2, k,
+                            chamfer=(0.3, 0.3, 0.2, 0.2)), GREY)    # luva preta articulada: placas escuras
+        armor("Arms", plate("knuckles", hand, (-55, 55), (0.68, 0.98), 0.007, 0.004, 4, 1, k,
+                            chamfer=(0.2, 0.2, 0.2, 0.2)), DARK)
     gloves = HUMAN["hands_obj"]
     _decimate(gloves, 0.10, keep_uv=False)
     add_skinned("Arms", gloves, GLOVE)
@@ -840,7 +852,7 @@ def build_arms():
 
 def build_belt():
     hips = None
-    armor("Belt", plate("band", "torso", (-90, 270), (0.96, 1.045), 0.014, 0.014, 22, 1, 1,
+    armor("Belt", plate("band", "torso", (-90, 270), (0.95, 1.058), 0.016, 0.014, 22, 1, 1,
                         chamfer=(0.0, 0.0, 0.0, 0.0), bev=0.003), LEATHER, hips)
     p, n = on_surface("torso", 90, 1.0)
     side = Vector((0, 0, 1)).cross(n).normalized()
@@ -859,6 +871,12 @@ def build_belt():
             armor("Belt", pouch, LEATHER, hips)
             flap = nb.box("flap", (wid + 0.004, depth + 0.006, 0.022), p + n * (depth * 0.5 + 0.02) + Vector((0, 0, 0.026)), r)
             armor("Belt", flap, (0.30, 0.22, 0.17, 1.0), hips)
+            snap = nb.box("snap", (0.012, 0.004, 0.010), p + n * (depth + 0.024) + Vector((0, 0, 0.018)), r)
+            armor("Belt", snap, BRASS, hips)
+        # frisos vermelhos luminosos na cintura, dos dois lados da fivela (ref. 4)
+        p, n = on_surface("torso", 72, 1.004, k)
+        armor("Core", nb.box("waist_light", (0.03, 0.004, 0.006), p + n * 0.032,
+                             (0, 0, math.degrees(math.atan2(n.y, n.x)) - 90)), LIGHT_RED, hips)
     armor("Belt", plate("cod", "torso", (70, 110), (0.86, 0.962), 0.016, 0.014, 4, 3, 1,
                         chamfer=(0.0, 0.0, 0.0, 0.0), point=(0.25, 0.0), taper=(0.55, 1.0)), WHITE)
 
@@ -866,9 +884,9 @@ def build_belt():
 def build_legs():
     for s, k in (("R", 1), ("L", -1)):
         thigh, shin, foot = f"thigh.{s}", f"shin.{s}", f"foot.{s}"
-        armor("Legs", plate("thigh_front", thigh, (40, 146), (0.36, 0.76), 0.02, 0.012, 5, 3, k,
+        armor("Legs", plate("thigh_front", thigh, (44, 142), (0.39, 0.76), 0.02, 0.012, 5, 3, k,
                             chamfer=(0.3, 0.2, 0.25, 0.3), point=(0.07, 0.0)), WHITE)
-        armor("Legs", plate("thigh_upper", thigh, (50, 140), (0.10, 0.33), 0.018, 0.01, 4, 2, k,
+        armor("Legs", plate("thigh_upper", thigh, (54, 136), (0.10, 0.31), 0.018, 0.01, 4, 2, k,
                             chamfer=(0.3, 0.3, 0.1, 0.1)), WHITE_2)
         armor("Legs", plate("thigh_side", thigh, (-44, 18), (0.08, 0.58), 0.016, 0.008, 3, 3, k,
                             chamfer=(0.3, 0.3, 0.0, 0.3)), WHITE_2)
@@ -882,6 +900,7 @@ def build_legs():
                             chamfer=(0.35, 0.35, 0.35, 0.35), point=(0.15, 0.1)), WHITE)
         armor("Legs", plate("knee_red", shin, (34, 146), (0.105, 0.165), 0.014, 0.012, 4, 1, k,
                             chamfer=(0.2, 0.2, 0.0, 0.0)), RED)
+        armor("Core", plate("knee_light", shin, (78, 102), (-0.035, -0.01), 0.003, 0.04, 2, 1, k, bev=0.0), LIGHT_RED)
         armor("Legs", plate("shin_red", shin, (30, 150), (0.17, 0.42), 0.02, 0.01, 4, 2, k,
                             chamfer=(0.0, 0.0, 0.0, 0.0), point=(0.32, 0.0), taper=(0.5, 1.0)), RED)
         armor("Legs", plate("shin_guard", shin, (18, 162), (0.30, 0.86), 0.022, 0.007, 5, 3, k,
@@ -1028,7 +1047,27 @@ def _skin_job(tris):
     return job
 
 
-HAIR_ROOTS = 150
+HAIR_ROOTS = 215
+
+
+def _fade_alpha(obj, edge_alpha=0.0, ring_alpha=0.75):
+    """Alfa por vértice (cor do vértice; o material multiplica) que some na BORDA da
+    casca (vértices do contorno e o anel seguinte): sem borda dura na linha do cabelo
+    nem no contorno da barba."""
+    mesh = obj.data
+    col = mesh.color_attributes.get("Color")
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    edge = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+    ring = {o.index for e in bm.edges if e.is_boundary for v in e.verts for le in v.link_edges
+            for o in le.verts if o.index not in edge}
+    bm.free()
+    for poly in mesh.polygons:
+        for li in poly.loop_indices:
+            vi = mesh.loops[li].vertex_index
+            a = edge_alpha if vi in edge else (ring_alpha if vi in ring else 1.0)
+            c = col.data[li].color
+            col.data[li].color = (c[0], c[1], c[2], a)
 
 
 def _shell_from_head(name, keep, offset_fn, uv_fn, ratio):
@@ -1074,20 +1113,26 @@ def build_hair():
     centre = Vector(nf.HEAD_CENTER)
 
     def cap_offset(co):
+        # v3.1: o volume cresce A PARTIR da linha do cabelo (sem degrau de "capacete" na
+        # testa): rampa de 4 cm acima da linha na frente.
         top = max(0.0, min(1.0, (co.z - 1.70) / 0.10))
         front = max(0.0, min(1.0, (co.y - 0.02) / 0.10))
-        return 0.005 + 0.026 * top + 0.012 * top * front
+        ramp = max(0.0, min(1.0, (co.z - nf.HAIRLINE_Z + 0.004) / 0.045))
+        ramp = 1.0 - front * (1.0 - ramp * ramp * (3 - 2 * ramp))
+        return 0.004 + (0.026 * top + 0.012 * top * front) * ramp
 
     def cap_uv(co):
         d = co - centre
         az = (math.atan2(d.x, -d.y) / (2 * math.pi)) % 1.0  # emenda atrás da cabeça
         pol = math.acos(max(-1.0, min(1.0, d.z / max(d.length, 1e-6)))) / math.pi
         return (0.01 + 0.48 * az, 0.02 + 0.44 * (1.0 - min(1.0, pol * 1.6)))  # longe da borda da região (mipmap)
-    _shell_from_head("hair_cap", scalp, cap_offset, cap_uv, 0.06)
+    cap = _shell_from_head("hair_cap", scalp, cap_offset, cap_uv, 0.3)
+    _fade_alpha(cap, 0.25, 1.0)
 
     def beard_uv(co):
         return (0.52 + 0.46 * ((co.x + 0.11) / 0.22), 0.02 + 0.46 * ((co.z - 1.54) / 0.2))
-    _shell_from_head("beard", beard, lambda co: 0.0028, beard_uv, 0.18)
+    beard_obj = _shell_from_head("beard", beard, lambda co: 0.0022, beard_uv, 0.2)
+    _fade_alpha(beard_obj, 0.2, 1.0)
 
     # Mechas: raízes na calota (mais na frente e no alto), direção para fora da coroa,
     # sobem um pouco (volume), ondulam e caem rente à cabeça.
@@ -1103,19 +1148,21 @@ def build_hair():
         n = Vector(N[r]).normalized()
         top = max(0.0, min(1.0, (p.z - 1.70) / 0.07))
         front = max(0.0, min(1.0, p.y / 0.12))
+        inner = rng.random() < 0.35   # camada de baixo: rente, mais larga (enche o volume)
         # Penteado para trás e para cima na frente (volume), para trás e para baixo nos
         # lados e na nuca; um pouco para fora (abre o volume).
-        d = Vector((0.0, -0.55, -0.85)).lerp(Vector((0.0, -1.0, 0.35)), top) + Vector((p.x * 2.5, 0.0, 0.0))
+        d = Vector((0.0, -0.55, -0.85)).lerp(Vector((0.0, -1.0, 0.35)), top) + Vector((p.x * 2.5 * top, 0.0, 0.0))
         d = d - n * d.dot(n)
         if d.length < 1e-4:
             d = Vector((0, -1, 0))
         d.normalize()
         d = Quaternion(n, rng.uniform(-0.35, 0.35)) @ d
-        length = rng.uniform(0.04, 0.055) + 0.045 * top * (0.4 + 0.6 * front)
-        width = rng.uniform(0.026, 0.040)
-        segs = 4
-        lift = 0.005 + 0.010 * top + 0.010 * top * front
-        wave = rng.uniform(0.25, 0.55) * rng.choice([-1, 1])
+        # v3.1: laterais e nuca curtas; topo longo, levantado e ondulado (ref. 4).
+        length = rng.uniform(0.026, 0.038) * (1.0 - top) + rng.uniform(0.06, 0.09) * top * (0.75 + 0.35 * front)
+        width = rng.uniform(0.020, 0.032) * (1.25 if inner else 1.0)
+        segs = 4 if top > 0.3 else 3
+        lift = (0.0015 + 0.014 * top * top + 0.014 * top * front) * (0.45 if inner else 1.0)
+        wave = rng.uniform(0.35, 0.8) * rng.choice([-1, 1])
         u0 = int(rng.integers(0, nf.LOCK_COLUMNS)) / nf.LOCK_COLUMNS
         tilt = rng.uniform(-0.15, 0.15)
         rows = []
@@ -1162,11 +1209,12 @@ def build_hood():
     neck_a, neck_b = (Vector(x) for x in BONE_SEGMENTS["neck"])
     cy = neck_a.y - 0.004
     # perfil: (escala do raio, z na frente, z atrás) — sobe por fora, dobra na borda e desce por dentro
-    profile = [(1.00, 1.425, 1.43), (0.86, 1.46, 1.475), (0.70, 1.50, 1.525), (0.60, 1.535, 1.575),
-               (0.585, 1.56, 1.615), (0.60, 1.575, 1.64), (0.55, 1.58, 1.645), (0.50, 1.565, 1.62),
-               (0.47, 1.53, 1.57)]
-    base_rx, base_ry = 0.225, 0.18
-    n = 15
+    # v3.1: rolo grosso em volta do pescoço (até a mandíbula), sem descer sobre o peito
+    profile = [(0.80, 1.462, 1.44), (0.78, 1.485, 1.475), (0.72, 1.515, 1.525), (0.66, 1.545, 1.575),
+               (0.63, 1.568, 1.615), (0.62, 1.583, 1.64), (0.56, 1.588, 1.645), (0.50, 1.572, 1.62),
+               (0.46, 1.535, 1.57)]
+    base_rx, base_ry = 0.24, 0.195   # v3.1: cachecol mais grosso (volume)
+    n = 18
     bm = bmesh.new()
     phase = rng.uniform(0, 6.28, 3)
     rings = []
@@ -1175,7 +1223,7 @@ def build_hood():
         for i in range(n):
             th = 2 * math.pi * i / n
             c, sn = math.cos(th), math.sin(th)
-            fold = 1.0 + 0.10 * math.sin(5 * th + phase[0] + j * 0.7) + 0.06 * math.sin(9 * th + phase[1] + j * 0.3)
+            fold = 1.0 + 0.12 * math.sin(5 * th + phase[0] + j * 0.7) + 0.07 * math.sin(9 * th + phase[1] + j * 0.3)
             back = max(0.0, -sn)
             rr = r * fold
             x = c * base_rx * rr
@@ -1192,7 +1240,7 @@ def build_hood():
     cowl = nb.mesh_object("cowl", bm)
     armor("Hood", cowl, HOOD)
     # O capuz embolado atrás do pescoço (massa de pano com dobras).
-    bunch = nb.ellipsoid("hood_bunch", (0.15, 0.085, 0.085), (0, cy - 0.125, 1.53), u_segments=12, v_segments=7)
+    bunch = nb.ellipsoid("hood_bunch", (0.17, 0.10, 0.10), (0, cy - 0.135, 1.53), u_segments=12, v_segments=7)
 
     def lumpy(v):
         th = math.atan2(v.y, v.x)
@@ -1647,11 +1695,12 @@ def pose_idle_lobby(arm, t, f):
     rot(arm, "neck", -0.4 * breath, 1.5 * side, 6.0 * look)
     rot(arm, "head", -2.0 - 0.5 * breath + 2.0 * math.sin(2 * p + 1.4), 2.0 * side, 8.0 * look)
     lag = math.sin(p - 0.8)
-    rot(arm, "upper_arm.R", 1.5 + 1.0 * lag + 0.5 * breath, 4.0, 0)
-    rot(arm, "forearm.R", 10 + 1.5 * math.sin(p - 1.2), 0, 0)
-    rot(arm, "hand.R", 62 + 2.0 * math.sin(p - 1.6), 0, 0)  # cano apontando para o chão
     update()
-    belt = Vector((-0.15, 0.10, 1.02))
+    # v3.1: arma PENDURADA ao lado da perna direita (braço quase esticado, cano para o
+    # chão e um pouco à frente), bem visível no lobby; balança de leve com a respiração.
+    grip = Vector((0.262 + 0.003 * lag, 0.075, 0.905 + 0.004 * breath))
+    hold_gun(arm, grip, pitch=-76 + 1.5 * math.sin(p - 1.2), yaw=8, roll=-6, left=False)
+    belt = Vector((-0.165, 0.075, 1.015))  # mão esquerda apoiada no cinto, no quadril
     hand_at(arm, "L", belt + Vector((0, 0, 0.004 * breath)), belt + Vector((-0.4, -0.5, 0.2)),
             Vector((0.35, 0.25, -0.9)), Vector((-0.9, 0.2, 0.0)))
     cape_pose(arm, 1.5 + 0.6 * breath, 1.6, p)
@@ -1974,31 +2023,84 @@ def _scratches(rng, size, count, length, width):
     return mask
 
 
+def _panel_layout(rng, size, cells=3):
+    """Recortes da armadura (v3.1, ref. 4): cada placa vira várias placas menores — vãos
+    (sulcos) em retângulos irregulares que se repetem sem emenda, rebites perto dos
+    cantos e "degraus" (um painel um pouco mais alto que o vizinho). Devolve sulco (0..1),
+    rebites (0..1), altura dos painéis e a borda interna dos painéis (desgaste)."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64)
+    groove = np.zeros((size, size))
+    panel_h = np.zeros((size, size))
+    inner_edge = np.zeros((size, size))
+    rivets = np.zeros((size, size))
+    step = size / cells
+    w = max(2.0, size / 170.0)            # sulco ~1/170 do ladrilho (~2 mm com uv_scale 3)
+    cols = [0.0]
+    while cols[-1] < size - step * 0.6:
+        cols.append(cols[-1] + step * rng.uniform(0.7, 1.3))
+    cols[-1] = size
+    for c0, c1 in zip(cols, cols[1:]):
+        band = (xx >= c0) & (xx < c1)
+        rows = [0.0]
+        while rows[-1] < size - step * 0.5:
+            rows.append(rows[-1] + step * rng.uniform(0.5, 1.6))
+        rows[-1] = size
+        off = rng.uniform(0, size)
+        for r0, r1 in zip(rows, rows[1:]):
+            yy_s = (yy - off) % size
+            cell = band & (yy_s >= r0) & (yy_s < r1)
+            dx = np.minimum(xx - c0, c1 - xx)
+            dy = np.minimum(yy_s - r0, r1 - yy_s)
+            # canto chanfrado do painel (recorte em 45°)
+            ch = step * rng.uniform(0.04, 0.09)
+            d = np.minimum(np.minimum(dx, dy), np.maximum((dx + dy - ch) / 1.4142, -w))
+            g = np.clip(1.0 - np.abs(d) / w, 0.0, 1.0)
+            groove = np.where(cell, np.maximum(groove, g), groove)
+            lvl = rng.uniform(-1.0, 1.0)
+            bevel = np.clip(d / (w * 2.5), 0.0, 1.0)
+            panel_h = np.where(cell, lvl * bevel, panel_h)
+            inner_edge = np.where(cell, np.clip(1.0 - np.abs(d - w * 1.6) / (w * 1.2), 0.0, 1.0), inner_edge)
+            # rebites em dois cantos opostos (alguns painéis sem)
+            if rng.random() < 0.7:
+                for (cx, cy) in ((c0 + 3.2 * w + ch * 0.4, r0 + 3.2 * w + ch * 0.4), (c1 - 3.2 * w - ch * 0.4, r1 - 3.2 * w - ch * 0.4)):
+                    rr = np.sqrt((xx - cx) ** 2 + ((yy_s - cy)) ** 2)
+                    rivets = np.where(cell, np.maximum(rivets, np.clip(1.0 - rr / (w * 1.4), 0.0, 1.0)), rivets)
+    return groove, rivets, panel_h, inner_edge
+
+
 def _armor_textures(rng):
     """Tinta fosca da ref. 4 com desgaste pesado: lascas (tinta saltada mostrando primer
     escuro e ferrugem nas bordas), riscos, sujeira em manchas. Multiplica a cor por vértice
-    (branco, vermelho, preto), então as lascas aparecem em todas as placas."""
+    (branco, vermelho, preto), então as lascas aparecem em todas as placas.
+    v3.1: recortes (sulcos de painéis), rebites e lascas maiores, visíveis à distância."""
     size = HD_SIZE
     low, mid, fine = _noise(rng, size, 1.6), _noise(rng, size, 1.15), _noise(rng, size, 0.6)
     micro = _noise(rng, size, 0.25)
-    scratch = _scratches(rng, size, 420, (20, 160), 3)
-    chip_field = fine * 0.55 + mid * 0.45 + 0.25 * micro
-    chips = np.clip((chip_field - 1.75) * 4.0, 0.0, 1.0)
-    halo = np.clip((chip_field - 1.45) * 3.0, 0.0, 1.0) - chips
-    height = 0.05 * low + 0.03 * fine + 0.02 * micro - 0.45 * scratch - 0.7 * chips - 0.15 * halo
+    scratch = _scratches(rng, size, 240, (12, 110), 3)
+    groove, rivets, panel_h, inner = _panel_layout(np.random.default_rng(404), size)
+    # Lascas: mais nas bordas dos painéis (onde a tinta sofre impacto) e em manchas.
+    chip_field = fine * 0.5 + mid * 0.5 + 0.25 * micro + 1.1 * inner * np.clip(mid + 0.6, 0, 2)
+    chips = np.clip((chip_field - 1.6) * 3.5, 0.0, 1.0) * (1.0 - groove)
+    halo = np.clip((chip_field - 1.3) * 3.0, 0.0, 1.0) - chips
+    height = (0.05 * low + 0.03 * fine + 0.02 * micro - 0.45 * scratch - 0.7 * chips - 0.15 * halo
+              - 1.6 * groove + 0.35 * panel_h + 0.9 * rivets ** 0.5)
     _save("armor_normal", _normal_from_height(height, 1.1), "armor")
-    bare = np.maximum(scratch, chips)
-    rough = np.clip(0.66 + 0.08 * low + 0.04 * fine + 0.12 * chips - 0.2 * scratch, 0.3, 1.0)
+    rough = np.clip(0.66 + 0.08 * low + 0.04 * fine + 0.12 * chips - 0.2 * scratch + 0.1 * groove - 0.25 * rivets, 0.3, 1.0)
     metal = np.zeros_like(rough)
-    ao = np.clip(1.0 - 0.15 * scratch - 0.2 * chips - 0.03 * np.clip(-low, 0, 3), 0.6, 1.0)
+    ao = np.clip(1.0 - 0.15 * scratch - 0.2 * chips - 0.03 * np.clip(-low, 0, 3) - 0.55 * groove, 0.35, 1.0)
     _save("armor_orm", np.stack([ao, rough, metal], axis=-1) * 255.0, "armor")
-    grime = np.clip(0.94 + 0.05 * low + 0.02 * fine, 0.82, 1.0)
+    grime = np.clip(0.94 + 0.05 * low + 0.02 * fine - 0.08 * inner * np.clip(-low + 0.5, 0, 1), 0.78, 1.0)
     albedo = np.stack([grime] * 3, axis=-1)
-    primer = np.array([0.24, 0.22, 0.21])
-    rust = np.array([0.52, 0.36, 0.26])
+    primer = np.array([0.20, 0.17, 0.15])
+    rust = np.array([0.48, 0.32, 0.22])
     albedo = albedo * (1 - halo[..., None] * 0.55) + rust * halo[..., None] * 0.55
     albedo = albedo * (1 - chips[..., None]) + primer * chips[..., None]
-    albedo = albedo * (1 - 0.45 * scratch[..., None]) + np.array([0.55, 0.55, 0.56]) * 0.45 * scratch[..., None]
+    albedo = albedo * (1 - 0.3 * scratch[..., None]) + np.array([0.55, 0.55, 0.56]) * 0.3 * scratch[..., None]
+    # Sulco escuro (sujeira no vão) e rebite de metal escovado.
+    albedo = albedo * (1 - 0.85 * groove[..., None]) + np.array([0.07, 0.065, 0.07]) * 0.85 * groove[..., None]
+    ring = np.clip(rivets * (1.0 - rivets) * 4.0, 0.0, 1.0)  # contorno escuro do rebite
+    albedo = albedo * (1 - 0.6 * ring[..., None]) + np.array([0.12, 0.11, 0.10]) * 0.6 * ring[..., None]
+    albedo = albedo * (1 - 0.8 * (rivets > 0.5)[..., None]) + np.array([0.46, 0.43, 0.40]) * 0.8 * (rivets > 0.5)[..., None]
     _save("armor_albedo", np.clip(albedo, 0, 1) * 255.0, "armor")
     return fine
 
@@ -2097,8 +2199,8 @@ def _cape_textures(rng):
     color *= (1.0 + 0.05 * np.sin(2 * np.pi * xx / 10.0) * np.sin(2 * np.pi * yy / 160.0 + 3 * low))[..., None]
     # Barra vermelha: sobe das pontas e pelas laterais, com manchas irregulares.
     edge_dist = np.minimum(np.minimum(u, 1.0 - u) * 1.6, 1.0 - v)
-    red_amt = np.clip((0.16 + 0.07 * low + 0.05 * mid - edge_dist) / 0.08, 0.0, 1.0)
-    red_amt *= np.clip((v - 0.30) / 0.25, 0.0, 1.0)  # só da metade para baixo
+    red_amt = np.clip((0.22 + 0.08 * low + 0.06 * mid - edge_dist) / 0.08, 0.0, 1.0)
+    red_amt *= np.clip((v - 0.22) / 0.25, 0.0, 1.0)  # só da metade para baixo
     red_amt = np.clip(red_amt * (0.75 + 0.5 * np.clip(fine, -1, 1)), 0, 1)
     red = np.array([0.42, 0.045, 0.05]) * (0.8 + 0.35 * low[..., None])
     color = color * (1 - red_amt[..., None]) + red * red_amt[..., None]
@@ -2210,7 +2312,11 @@ detect_3d/compress_to=1
 # O desgaste fica no albedo, na rugosidade e no normal.
 MATERIAL_SPECS = {
     # nome: (conjunto de textura, metálico, rugosidade, escala UV, extras)
-    "protagonist_skin": ("skin", 0.0, 1.0, 1.0, {"normal_scale": 0.8, "rim": 0.12, "specular": 0.35}),
+    # Pele v3.1: difusa com "wrap" (a luz contorna o rosto: preenchimento suave no lado
+    # da sombra, como a pele real espalha a luz), borda (rim) e translucidez leve
+    # (backlight: orelhas/nariz contra a luz). SEM emissão.
+    "protagonist_skin": ("skin", 0.0, 1.0, 1.0, {"normal_scale": 0.7, "rim": 0.18, "rim_tint": 0.85, "specular": 0.42,
+                                                  "diffuse": 1, "backlight": (0.28, 0.15, 0.11)}),
     "protagonist_hair": ("hair", 0.0, 1.0, 1.0, {"cull_mode": "2", "scissor": 0.42, "normal_scale": 0.5, "specular": 0.25}),
     "protagonist_hood": ("cloth", 0.0, 1.0, 4.0, {"backlight": (0.25, 0.22, 0.22)}),
     "protagonist_torso": ("armor", 0.0, 1.0, 3.0, {}),
@@ -2270,7 +2376,9 @@ def write_materials():
             if "specular" in extra:
                 body.append(f"metallic_specular = {extra['specular']}")
             if "rim" in extra:  # pele: leve brilho de borda (luz rasante no rosto)
-                body += ["rim_enabled = true", f"rim = {extra['rim']}", "rim_tint = 0.6"]
+                body += ["rim_enabled = true", f"rim = {extra['rim']}", f"rim_tint = {extra.get('rim_tint', 0.6)}"]
+            if "diffuse" in extra:  # 1 = Lambert Wrap
+                body.append(f"diffuse_mode = {extra['diffuse']}")
             if "backlight" in extra:  # tecido fino: a luz do outro lado atravessa (capa vista de costas)
                 r, g, b = extra["backlight"]
                 body += ["backlight_enabled = true", f"backlight = Color({r}, {g}, {b}, 1)"]
