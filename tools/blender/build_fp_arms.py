@@ -1,8 +1,10 @@
-"""Braços em 1ª pessoa do protagonista v2 (antebraços + luvas com dedos articulados).
+"""Braços em 1ª pessoa do protagonista (antebraços + luvas com dedos articulados).
 
-Modelo ORIGINAL do Projeto NOVA, gerado por script no Blender (headless), com as mesmas
-peças/paleta/materiais do protagonista v2 (build_protagonist.py): manopla branca, faixa
-vermelha no punho, LED azul, luva preta com placas nos nós dos dedos.
+Modelo do Projeto NOVA gerado por script no Blender (headless), com as mesmas
+peças/paleta/materiais do protagonista (build_protagonist.py): manopla branca, faixa
+vermelha no punho, frisos vermelhos, luva preta. v3.1: a luva é a MÃO HUMANA da mesma base
+do corpo (MakeHuman hm08, CC0 — ver ASSET_CREDITS.md), não mais dedos em caixas; os
+ossos dos dedos nascem nas juntas da própria mão; placas escuras nos nós dos dedos.
 
 Uso (Blender como módulo Python, pacote bpy 5.2.4):
     /tmp/claude-0/tools/blenv/bin/python -I tools/blender/build_fp_arms.py
@@ -18,7 +20,7 @@ Contrato (Godot):
   - animações fp_idle (ciclo), fp_fire, fp_reload (1,8 s; a mão esquerda tira o
     carregador e o encaixa em 68%, na mesma curva do weapon_model_animator.gd),
     fp_equip, fp_sprint (ciclo), fp_melee;
-  - malhas Armor (protagonist_arms), Suit (protagonist_undersuit) e Lights (protagonist_visor).
+  - malhas Armor (protagonist_arms), Suit (protagonist_undersuit) e Lights (protagonist_core).
 """
 import math
 import sys
@@ -28,7 +30,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_protagonist as bp  # noqa: E402
 import nova_bpy as nb  # noqa: E402
+import nova_human as nh  # noqa: E402
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 ROOT = bp.ROOT
@@ -41,11 +46,6 @@ MESH_MATERIALS = {"Armor": "protagonist_arms", "Suit": "protagonist_undersuit", 
 GRIP_IDLE = Vector((0.205, 0.44, -0.255))
 SHOULDER = {"R": Vector((0.25, -0.03, -0.36)), "L": Vector((-0.06, 0.31, -0.38))}
 UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.09
-FINGERS = [  # nome, deslocamento lateral (para o lado do polegar = -), comprimentos
-    ("index", -0.027, (0.046, 0.042)), ("middle", -0.009, (0.05, 0.045)),
-    ("ring", 0.009, (0.047, 0.042)), ("pinky", 0.026, (0.038, 0.034))]
-THUMB = ((-0.032, 0.018, -0.014), (-0.62, 0.78, -0.1), (0.042, 0.036))
-
 # Mão direita na empunhadura: eixos da mão no espaço da arma (direita, cima, trás).
 # y = punho → nós dos dedos (para a frente e para baixo, ao longo da empunhadura);
 # z = costas da mão (para a direita da arma); a palma fica 3 cm para o lado da arma.
@@ -54,6 +54,69 @@ _Z = Vector((1.0, 0.0, 0.0))
 HAND_IN_GUN_R = Matrix((_Y.cross(_Z), _Y, _Z)).transposed()
 PALM_R = Vector((0.0, 0.05, -0.03))     # palma no espaço da mão (GripRight)
 PALM_L = Vector((0.0, 0.05, -0.026))    # palma esquerda (lado -z = palma)
+
+
+# --- Mão humana (v3.1) ----------------------------------------------------------------
+# A luva é a MÃO da mesma base humana do corpo (MakeHuman hm08, CC0 — ver ASSET_CREDITS.md),
+# levada ao espaço da câmera: punho na cabeça do osso hand.*, dedos para +Y, costas da mão
+# para +Z. Os ossos dos dedos nascem nas juntas do próprio MakeHuman (falange 1 = junta 1→2,
+# falange 2 = junta 2→ponta), então a luva dobra onde a mão dobra.
+MH_FINGERS = {"thumb": 1, "index": 2, "middle": 3, "ring": 4, "pinky": 5}
+HAND: dict = {}
+
+
+def _wrist(s):
+    return SHOULDER[s] + Vector((0, UPPER_LEN + FORE_LEN, 0))
+
+
+def human_hand(s):
+    """(vértices, faces, juntas) da mão `s` do MakeHuman no espaço da câmera (cache)."""
+    if s in HAND:
+        return HAND[s]
+    if "h" not in HAND:
+        HAND["h"] = nh.human(bp.HEAD_TOP, bp.SOLE_HEIGHT)
+    h = HAND["h"]
+    V, J, base = h["V"], {k: np.array(v) for k, v in h["joints"].items()}, h["base"]
+    m, k = s.lower(), (1 if s == "R" else -1)
+    O = J[f"{m}-hand"]
+    y = J[f"{m}-finger-3-1"] - O
+    length = np.linalg.norm(y)
+    y /= length
+    x = k * (J[f"{m}-finger-5-1"] - J[f"{m}-finger-2-1"])
+    x -= y * x.dot(y)
+    x /= np.linalg.norm(x)
+    z = np.cross(x, y)
+    R = np.stack([x, y, z])                       # linhas: eixos da mão
+    scale = HAND_LEN / length
+    wrist = np.array(_wrist(s))
+
+    pad = np.array([GLOVE_PAD, 1.0, GLOVE_PAD])  # luva acolchoada: mais larga/grossa que a mão nua
+
+    def to_fp(P):
+        return wrist + ((np.asarray(P) - O) @ R.T) * scale * pad
+    arm = (O - J[f"{m}-elbow"]) / np.linalg.norm(O - J[f"{m}-elbow"])
+    faces = base.group_faces("body")
+    keep = {v for f in faces for v in base.faces[f] if (V[v] - O).dot(arm) > -0.012 and np.linalg.norm(V[v] - O) < 0.26}
+    faces = [base.faces[f] for f in faces if all(v in keep for v in base.faces[f])]
+    used = sorted({v for f in faces for v in f})
+    remap = {v: i for i, v in enumerate(used)}
+    verts = to_fp(V[used])
+    joints = {name: to_fp(J[name]) for name in J if name.startswith(f"{m}-finger") or name == f"{m}-hand"}
+    HAND[s] = (verts, [[remap[v] for v in f] for f in faces], joints)
+    return HAND[s]
+
+
+def finger_bones(s):
+    _, _, J = human_hand(s)
+    m = s.lower()
+    out = []
+    for name, f in MH_FINGERS.items():
+        pts = [Vector(J[f"{m}-finger-{f}-{i}"]) for i in range(1, 5)]
+        tip = pts[3] + (pts[3] - pts[2]) * 0.8
+        a, b = (pts[1], pts[2]) if name == "thumb" else (pts[0], pts[1])
+        out.append((f"{name}.01.{s}", a, b, f"hand.{s}"))
+        out.append((f"{name}.02.{s}", b, tip, f"{name}.01.{s}"))
+    return out
 
 
 def bone_layout():
@@ -66,14 +129,7 @@ def bone_layout():
         knuckle = wrist + Vector((0, HAND_LEN, 0))
         bones += [(f"upperarm.{s}", sh, elbow, "fp_root"), (f"forearm.{s}", elbow, wrist, f"upperarm.{s}"),
                   (f"hand.{s}", wrist, knuckle, f"forearm.{s}")]
-        for name, side, (l1, l2) in FINGERS:
-            base = knuckle + Vector((side * k, 0.0, -0.004))
-            mid = base + Vector((0, l1, 0))
-            bones += [(f"{name}.01.{s}", base, mid, f"hand.{s}"), (f"{name}.02.{s}", mid, mid + Vector((0, l2, 0)), f"{name}.01.{s}")]
-        off, direction, (l1, l2) = THUMB
-        base = wrist + Vector((off[0] * k, off[1], off[2]))
-        d = Vector((direction[0] * k, direction[1], direction[2])).normalized()
-        bones += [(f"thumb.01.{s}", base, base + d * l1, f"hand.{s}"), (f"thumb.02.{s}", base + d * l1, base + d * (l1 + l2), f"thumb.01.{s}")]
+        bones += finger_bones(s)
     return bones
 
 
@@ -103,7 +159,8 @@ def build_armature():
     return obj
 
 
-DEFORM_BONES = [b[0] for b in bone_layout() if b[0] != "fp_root"]
+DEFORM_BONES = ([f"{p}.{s}" for s in ("R", "L") for p in ("upperarm", "forearm", "hand")]
+                + [f"{n}.0{i}.{s}" for s in ("R", "L") for n in MH_FINGERS for i in (1, 2)])
 
 
 # --- Malhas ----------------------------------------------------------------------
@@ -111,17 +168,6 @@ def plate(name, bone, angles, span, radii, k, thick, offset=0.0, nu=6, nv=4):
     a, b = bp.BONE_SEGMENTS[bone]
     fn = nb.limb_surface(a, b, radii, bp.mirror_angles(angles, k), span, hint=(0.0, 0.0, 1.0), power=2.3)
     return nb.shell(name, fn, nu, nv, thick, inside=nb.axis_inside(a, b), offset=offset)
-
-
-def segment_box(name, bone, width, thick, extend=0.006, drop=0.0):
-    """Falange: caixa chanfrada ao longo do osso (passa um pouco da junta)."""
-    a, b = bp.BONE_SEGMENTS[bone]
-    length = (b - a).length + extend
-    obj = bp.rounded(name, (width, length, thick), (0, 0, 0), cuts=0)
-    obj.location = a.lerp(b, 0.5) + Vector((0, 0, drop))
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = Vector((0, 1, 0)).rotation_difference((b - a).normalized())
-    return obj
 
 
 def build_meshes():
@@ -142,27 +188,49 @@ def build_meshes():
         bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.84), gaunt, k, 0.018, 0.004, 9, 5), 0.005), bp.WHITE, {fore: 1.0})
         bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.74), gaunt, k, 0.008, 0.022, 3, 3), 0.003), bp.WHITE_2, {fore: 1.0})
         bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.8), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
+        # v3.1: placa vermelha no antebraço, perto do cotovelo (como o corpo)
+        bp.add("Armor", bp.bevel(plate("gauntlet_red", fore, (-30, 100), (0.03, 0.13), gaunt, k, 0.012, 0.016, 5, 1), 0.003), bp.RED, {fore: 1.0})
         bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.85, 0.95), (0.06, 0.056), k, 0.012, 0.004, 10, 1), 0.003), bp.RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
         cuff = nb.loft("cuff", [fa[1] - Vector((0, 0.012, 0)), fa[1] + Vector((0, 0.016, 0))], [(0.041, 0.034), (0.039, 0.031)], sides=12, up=(0, 0, 1))
         bp.add("Suit", cuff, bp.DARK, {hand: 0.5, fore: 0.5})
-        palm = bp.rounded("palm", (0.084, 0.094, 0.03), hd[0] + Vector((0.002 * k, 0.046, -0.004)), cuts=0)
-        bp.add("Suit", bp.bevel(palm, 0.009, 2), bp.GLOVE, {hand: 1.0})
-        back = bp.rounded("hand_plate", (0.066, 0.062, 0.01), hd[0] + Vector((0.004 * k, 0.05, 0.015)), cuts=0)
-        bp.add("Armor", bp.bevel(back, 0.004, 1), bp.WHITE, {hand: 1.0})
-        bp.add("Lights", nb.box("hand_led", (0.012, 0.012, 0.004), hd[0] + Vector((0.02 * k, 0.035, 0.021))), bp.LIGHT_RED, {hand: 1.0})
-        for name, _, _ in FINGERS + [("thumb", 0, 0)]:
-            for n in (1, 2):
-                bone = f"{name}.0{n}.{s}"
-                width = 0.021 if name != "pinky" else 0.018
-                seg = segment_box("finger", bone, width, 0.021 if n == 1 else 0.019)
-                bp.add("Suit", bp.bevel(seg, 0.0065, 2), bp.GLOVE, {bone: 1.0})
-                if n == 1 and name != "thumb":
-                    a, b = bp.BONE_SEGMENTS[bone]
-                    knuckle = nb.box("knuckle", (width * 0.8, 0.022, 0.006), a.lerp(b, 0.42) + Vector((0, 0, 0.012)))
-                    bp.add("Armor", bp.bevel(knuckle, 0.002, 1), bp.WHITE_2, {bone: 1.0})
+        # Luva = mão humana (MakeHuman CC0) reduzida, com pesos pelos ossos da mão/dedos.
+        verts, faces, _ = human_hand(s)
+        glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho
+        bp._decimate(glove, GLOVE_RATIO, keep_uv=False)
+        fingers_b = [f"{n}.0{i}.{s}" for n in MH_FINGERS for i in (1, 2)]
+        bp.add("Suit", glove, bp.GLOVE, [fore, hand] + fingers_b)
+        top = max(v[2] for v in verts if 0.03 < v[1] - hd[0].y < 0.075)
+        back = bp.rounded("hand_plate", (0.058, 0.05, 0.008), Vector((hd[0].x + 0.004 * k, hd[0].y + 0.052, top + 0.002)), cuts=0)
+        bp.add("Armor", bp.bevel(back, 0.003, 1), bp.GREY, {hand: 1.0})
+        bp.add("Lights", nb.box("hand_led", (0.010, 0.010, 0.003), Vector((hd[0].x + 0.018 * k, hd[0].y + 0.04, top + 0.0065))), bp.LIGHT_RED, {hand: 1.0})
+        for name in ("index", "middle", "ring", "pinky"):
+            bone = f"{name}.01.{s}"
+            a, b = bp.BONE_SEGMENTS[bone]
+            mid = a.lerp(b, 0.45)
+            near = [v for v in verts if (Vector(v) - mid).length < 0.014]
+            ztop = max(v[2] for v in near) if near else mid.z + 0.009
+            knuckle = nb.box("knuckle", (0.014, 0.018, 0.004), Vector((mid.x, mid.y, ztop + 0.0015)))
+            bp.add("Armor", bp.bevel(knuckle, 0.0015, 1), bp.DARK, {bone: 1.0})
+
+
+GLOVE_RATIO = 0.36
+GLOVE_PAD = 1.2
+
+
+def _mesh_from(name, verts, faces):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([tuple(v) for v in verts], [], faces)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    return obj
 
 
 # --- Poses ------------------------------------------------------------------------
@@ -205,7 +273,7 @@ def set_hand(arm, s, wrist, rotation, pole):
 
 def fingers(arm, s, curl1, curl2, index=None, thumb=(-20.0, 25.0, -25.0)):
     """Dobra os dedos em volta do eixo X local (negativo = fecha para a palma)."""
-    for name, _, _ in FINGERS:
+    for name in ("index", "middle", "ring", "pinky"):
         c1, c2 = (index if (index and name == "index") else (curl1, curl2))
         pb(arm, f"{name}.01.{s}").rotation_quaternion = Quaternion((1, 0, 0), math.radians(c1))
         pb(arm, f"{name}.02.{s}").rotation_quaternion = Quaternion((1, 0, 0), math.radians(c2))
