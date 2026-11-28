@@ -481,7 +481,22 @@ jobs:
           rel="$RUNNER_TEMP/release"
           mkdir -p "$rel"
           cp "$out/projeto-nova-debug.apk" "$rel/projeto-${tag}.apk"
-          cp "$out/SHA256SUMS.txt" "$rel/SHA256SUMS.txt"
+          # ZIP completo do projeto (git archive do commit validado, já conferido em
+          # "Montar os pacotes": project.godot presente e nenhum keystore/segredo).
+          # Aqui ganha o nome da versão e é conferido de novo antes de ir para a Release.
+          zip_name="projeto-${tag}-projeto-completo.zip"
+          cp "$out/projeto-nova-fase02-4-projeto-completo.zip" "$rel/$zip_name"
+          unzip -tq "$rel/$zip_name"
+          # Listagem em arquivo (não em pipe): com pipefail, `grep -q` fecharia o pipe cedo e o unzip falharia por SIGPIPE.
+          unzip -Z1 "$rel/$zip_name" > "$RUNNER_TEMP/zip-listagem.txt"
+          grep -qx 'projeto-nova/project.godot' "$RUNNER_TEMP/zip-listagem.txt" || { echo "ERRO: o ZIP não tem project.godot."; exit 1; }
+          if grep -Ei '\.keystore$|senha|\.jks$|\.env$' "$RUNNER_TEMP/zip-listagem.txt"; then
+            echo "ERRO: o ZIP do projeto contém arquivo sensível."; exit 1
+          fi
+          cmp -s "$out/projeto-nova-fase02-4-projeto-completo.zip" "$rel/$zip_name"
+          # Hashes da Release: nomes relativos dos arquivos anexados (APK e ZIP), conferíveis
+          # com `sha256sum -c SHA256SUMS.txt` na pasta de download.
+          (cd "$rel" && sha256sum "projeto-${tag}.apk" "$zip_name" > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
           notes="docs/releases/${tag}.md"
           {
             if [ -f "$notes" ]; then cat "$notes"; else echo "Versão de teste ${tag}."; fi
@@ -489,10 +504,11 @@ jobs:
             echo "---"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Execução: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- **ZIP completo do projeto** (\`projeto-${tag}-projeto-completo.zip\`): código-fonte do commit acima, sem keystore nem segredos; confira com \`sha256sum -c SHA256SUMS.txt\`."
             echo "- APK de **depuração** (assinatura de debug): instale pelo celular; pode ser preciso permitir 'fontes desconhecidas'."
             echo "- Validado em computador (testes automáticos e build). Desempenho, controles físicos e visual na GPU só o teste no aparelho confirma."
           } > "$rel/NOTAS.md"
-          (cd "$rel" && sha256sum "projeto-${tag}.apk")
+          ls -la "$rel"
 
       - name: Guardar o pacote do pré-lançamento
         if: startsWith(github.ref, 'refs/tags/nova-v') || startsWith(inputs.versao, 'nova-v')
@@ -545,9 +561,9 @@ jobs:
           case "$tag" in nova-v*) ;; *) echo "Tag inválida: $tag"; exit 1 ;; esac
           ls -la release
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" release/*.apk release/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$tag" release/*.apk release/*.zip release/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" release/*.apk release/SHA256SUMS.txt \
+            gh release create "$tag" release/*.apk release/*.zip release/SHA256SUMS.txt \
               --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
               --title "NOVA ${tag} (versão de teste)" --notes-file release/NOTAS.md
           fi
