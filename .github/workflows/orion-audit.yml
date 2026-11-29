@@ -1,46 +1,35 @@
-name: Inspecionar pacotes do Bastião
+name: Preparar materiais selecionados
 on:
   push:
     branches: [nova/auditoria-visual-orion]
+    paths: ['.github/workflows/orion-audit.yml','tools/prepare_orion_assets.py']
 permissions:
   contents: write
 jobs:
-  inventario:
+  integrar:
     runs-on: ubuntu-24.04
     steps:
-      - name: Verificar arquivos do envio privado
+      - uses: actions/checkout@v4
+      - name: Preparar derivados dos ZIPs verificados
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash {0}
         run: |
           set -eu
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803042912 > 803042912.zip
-          echo 'ae7bbd8168dca47c286f776f24f190fdaea68f22a66453fc879bcbb4a0e64772  803042912.zip' | sha256sum -c -
-          echo 'PACK 5_free_sci-fi_spaceship_station_textures_godot.zip'
-          unzip -Z1 803042912.zip | head -90
-          unzip -Z1 803042912.zip | grep -Ei 'licen|readme|copyright|terms' | head -12 | while IFS= read -r f; do echo "$f"; unzip -p 803042912.zip "$f" | head -c 2000; echo; done
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803016889 > 803016889.zip
-          echo '8171665faf1a45c4fa68f49c4bb52444591816093430b23c72ad32b377011a77  803016889.zip' | sha256sum -c -
-          echo 'PACK APOLLO_Collection01_1.0_Godot.zip'
-          unzip -Z1 803016889.zip | head -90
-          unzip -Z1 803016889.zip | grep -Ei 'licen|readme|copyright|terms' | head -12 | while IFS= read -r f; do echo "$f"; unzip -p 803016889.zip "$f" | head -c 2000; echo; done
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803042345 > 803042345.zip
-          echo '19fd33660839a003263ae35b808011d39982be43207a24a30d3dc309547bb3de  803042345.zip' | sha256sum -c -
-          echo 'PACK DaySkyHDRI054A_4K.zip'
-          unzip -Z1 803042345.zip | head -90
-          unzip -Z1 803042345.zip | grep -Ei 'licen|readme|copyright|terms' | head -12 | while IFS= read -r f; do echo "$f"; unzip -p 803042345.zip "$f" | head -c 2000; echo; done
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803038478 > 803038478.zip
-          echo '6fae60cf5189e44dff0bd91097f094a765acc6d57d64a85a0cc0dd56e03035e3  803038478.zip' | sha256sum -c -
-          echo 'PACK Modular_SciFi_MegaKitStandard.zip'
-          unzip -Z1 803038478.zip | head -90
-          unzip -Z1 803038478.zip | grep -Ei 'licen|readme|copyright|terms' | head -12 | while IFS= read -r f; do echo "$f"; unzip -p 803038478.zip "$f" | head -c 2000; echo; done
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803039046 > 803039046.zip
-          echo 'dea7d2e4625bfdc1a9649f6aa2ec5cb2a4c88432e3d86b3bd0b21f59bc61afc9  803039046.zip' | sha256sum -c -
-          echo 'PACK Scifi_Starter_Kit_-_Godot-3.zip'
-          unzip -Z1 803039046.zip | head -90
-          unzip -Z1 803039046.zip | grep -Ei 'licen|readme|copyright|terms' | head -12 | while IFS= read -r f; do echo "$f"; unzip -p 803039046.zip "$f" | head -c 2000; echo; done
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803040861 > 803040861.zip
-          echo 'ba307b66fe29e85073d5330d47ed8b80f7beb4844bbd956b832dbd8bfccfab52  803040861.zip' | sha256sum -c -
-          echo 'PACK Vefects_Invisible_VFX_Godot_v1.0.3_GodotAssetStore.zip'
-          unzip -Z1 803040861.zip | head -90
-          unzip -Z1 803040861.zip | grep -Ei 'licen|readme|copyright|terms' | head -12 | while IFS= read -r f; do echo "$f"; unzip -p 803040861.zip "$f" | head -c 2000; echo; done
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803042912 > /tmp/803042912.zip
+          echo 'ae7bbd8168dca47c286f776f24f190fdaea68f22a66453fc879bcbb4a0e64772  /tmp/803042912.zip' | sha256sum -c -
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803016889 > /tmp/803016889.zip
+          echo '8171665faf1a45c4fa68f49c4bb52444591816093430b23c72ad32b377011a77  /tmp/803016889.zip' | sha256sum -c -
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803042345 > /tmp/803042345.zip
+          echo '19fd33660839a003263ae35b808011d39982be43207a24a30d3dc309547bb3de  /tmp/803042345.zip' | sha256sum -c -
+          /usr/bin/python3 tools/prepare_orion_assets.py
+          mkdir -p assets/thirdparty/orion/polyhaven
+          for suffix in diff nor_gl arm; do
+            file="metal_plate_02_${suffix}_1k.jpg"
+            curl -fLsS --retry 3 "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/$file" -o "assets/thirdparty/orion/polyhaven/$file"
+            identify "assets/thirdparty/orion/polyhaven/$file"
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/thirdparty/orion
+          git commit -m 'Preparar texturas de estação, céu, aço e modelos APOLLO para o Bastião'
+          git push
