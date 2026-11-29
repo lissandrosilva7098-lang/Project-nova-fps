@@ -179,10 +179,10 @@ func advance(delta: float) -> void:
 		if _reload_remaining <= 0.0:
 			_finish_reload()
 		return
-	# Semiautomática: um disparo por toque. Automática: enquanto segurar (e um
-	# toque curto ainda vale um disparo).
+	# No modo contínuo, segurar repete na cadência da arma; cada disparo
+	# mantém seus projéteis, dano e consumo de munição. Toque curto ainda vale.
 	var wants_to_fire := _buffered_press_seconds > 0.0
-	if definition.fire_mode == WeaponDefinition.FireMode.FULL_AUTO:
+	if definition.fire_mode == WeaponDefinition.FireMode.FULL_AUTO or GameSettings.get_bool(SettingKeys.CONTROLS_AUTO_FIRE):
 		wants_to_fire = wants_to_fire or _trigger_down
 	if not wants_to_fire:
 		return
@@ -196,7 +196,7 @@ func advance(delta: float) -> void:
 		_cooldown += interval
 		shots += 1
 		_buffered_press_seconds = 0.0
-		if definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO or not _trigger_down:
+		if (definition.fire_mode == WeaponDefinition.FireMode.SEMI_AUTO and not GameSettings.get_bool(SettingKeys.CONTROLS_AUTO_FIRE)) or not _trigger_down:
 			break
 
 
