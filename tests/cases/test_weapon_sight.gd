@@ -57,7 +57,9 @@ func test_empty_hides_sight_until_an_actual_shot_after_reload() -> void:
 	check(player.should_show_weapon_sight(), "recarga cancelada com balas retorna")
 	weapon.magazine = 1
 	weapon.set_trigger(true)
-	weapon.advance(0.3)
+	for tick in 20:
+		weapon.advance(1.0 / 60.0)
+	check_eq(weapon.magazine, 0, "a última munição foi disparada")
 	check(not player.should_show_weapon_sight(), "última bala oculta imediatamente")
 
 func test_hud_uses_equipped_weapon_sight_and_hides_on_empty() -> void:

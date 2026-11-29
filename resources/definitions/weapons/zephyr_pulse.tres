@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
 
 [resource]
+script = ExtResource("1_weapon")
 sight_style = 1
 sight_color = Color(0.208, 0.839, 1, 1)
-script = ExtResource("1_weapon")
 weapon_category = 2
 fire_mode = 0
 damage = 12.0
