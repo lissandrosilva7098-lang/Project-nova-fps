@@ -1,0 +1,40 @@
+name: Fotografar Bastião Órion
+on:
+  push:
+    branches: [nova/revisao-da-praca]
+permissions:
+  contents: write
+jobs:
+  captura:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abrir a praça pelo caminho do jogo
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/godot"
+          mkdir -p "$dest"
+          cd "$dest"
+          zip=Godot_v4.7-stable_linux.x86_64.zip
+          url=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSLO "$url/$zip"
+          curl -fsSLO "$url/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          cd "$GITHUB_WORKSPACE"
+          godot="$dest/Godot_v4.7-stable_linux.x86_64"
+          "$godot" --headless --import > "$RUNNER_TEMP/import.log" 2>&1
+          if grep -E '(SCRIPT ERROR|Parse Error|ERROR):' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y xvfb mesa-vulkan-drivers xauth
+          xvfb-run -a -s "-screen 0 1366x768x24" "$godot" --audio-driver Dummy --rendering-method mobile --resolution 1280x720 --fixed-fps 30 --script res://tools/orion_capture.gd -- "$RUNNER_TEMP/fotos" 2>&1 | tee "$RUNNER_TEMP/vis.log"
+          test -s "$RUNNER_TEMP/fotos/orion_ultra.jpg"
+          if grep -E '(SCRIPT ERROR|SHADER ERROR|Parse Error):' "$RUNNER_TEMP/vis.log"; then exit 1; fi
+          mkdir -p docs/capturas/orion
+          cp "$RUNNER_TEMP/fotos"/orion_*.jpg docs/capturas/orion
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f docs/capturas/orion/*.jpg
+          git commit -m 'Registrar a entrada real do jogador com texturas padrão e Ultra HD'
+          git push

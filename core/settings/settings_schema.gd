@@ -29,6 +29,8 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 	var specs: Array[SettingSpec] = []
 
 	# --- Gráficos ---
+	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES,
+		"Texturas Ultra HD (praça 2K e céu 4K)", false))
 	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_PRESET,
 		"Qualidade gráfica", "medium", _build_preset_options(graphics_presets)))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_RENDER_SCALE,

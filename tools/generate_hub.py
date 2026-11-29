@@ -44,7 +44,7 @@ TERRACE_FRONT_Z = -16.0
 TERRACE_BACK_Z = -46.0
 STAIRS_BOTTOM_Z = -11.2
 TOWER_Z = -92.0
-TOWER_SCALE = 1.0
+TOWER_SCALE = 0.72
 # Altura do modelo do Farol (tools/blender/build_hub.py, tower(height=104)).
 TOWER_HEIGHT = 104.0
 HOLO_POS = (0.0, TERRACE_Y, -27.0)
@@ -245,7 +245,12 @@ MATERIALS = {
 
 def write_materials() -> None:
     MATERIAL_DIR.mkdir(parents=True, exist_ok=True)
+    # Estes recursos passaram a ser editados diretamente na curadoria PBR.
+    curated = {"hub_wet_floor", "hub_wet_stone", "hub_stone", "hub_facade_metal",
+               "hub_painted_metal", "hub_tower_metal", "hub_ship_hull"}
     for name, build in MATERIALS.items():
+        if name in curated:
+            continue
         (MATERIAL_DIR / f"{name}.tres").write_text(build(), encoding="utf-8")
 
 
@@ -346,39 +351,44 @@ def environment(h: Hub) -> None:
         f'shader_parameter/nebula = ExtResource("{h.res("Texture2D", HUB_TEX + "/sky_nebula.png")}")',
         f'shader_parameter/planet_disc = ExtResource("{h.res("Texture2D", HUB_TEX + "/planet_disc.png")}")',
         f'shader_parameter/city_profile = ExtResource("{h.res("Texture2D", HUB_TEX + "/city_profile.png")}")',
+        f'shader_parameter/cloud_panorama = ExtResource("{h.res("Texture2D", "res://assets/thirdparty/orion/clouds_2048.jpg")}")',
         # Planeta grande atrás da torre (a agulha e o feixe cortam o disco, como nos
         # conceitos), iluminado de cima/direita (fase gibosa) com halo de atmosfera.
-        "shader_parameter/planet_direction = Vector3(-0.18, 0.47, -0.86)",
-        "shader_parameter/planet_radius_degrees = 21.0",
+        "shader_parameter/planet_direction = Vector3(-0.10, 0.37, -0.92)",
+        "shader_parameter/planet_radius_degrees = 22.0",
         "shader_parameter/planet_light_direction = Vector3(0.8, 0.35, 0.5)",
     ]))
     sky = h.sub("Sky", f'sky_material = SubResource("{sky_mat}")\nprocess_mode = 1\nradiance_size = 2')
     env = h.sub("Environment", "\n".join([
         "background_mode = 2", f'sky = SubResource("{sky}")',
         # Ambiente frio e mais baixo (contraste azul-frio x dourado dos balcões).
-        "ambient_light_source = 3", "ambient_light_color = Color(0.32, 0.35, 0.5, 1)", "ambient_light_energy = 0.9",
-        "ambient_light_sky_contribution = 0.4", "reflected_light_source = 2",
+        "ambient_light_source = 2", "ambient_light_color = Color(0.57, 0.56, 0.55, 1)", "ambient_light_energy = 0.9",
+        "ambient_light_sky_contribution = 0.24", "reflected_light_source = 2",
         "tonemap_mode = 4", "tonemap_exposure = 1.2",
-        "glow_enabled = true", "glow_intensity = 0.75", "glow_strength = 1.05", "glow_bloom = 0.05",
+        "glow_enabled = true", "glow_intensity = 0.75", "glow_strength = 1.05", "glow_bloom = 0.01",
         "glow_hdr_threshold = 0.95", "glow_hdr_scale = 2.2", "glow_blend_mode = 1",
         # Névoa de profundidade + de altura (barata; nada de névoa volumétrica): a cidade
         # some aos poucos no azul-violeta e a cidade baixa fica numa bruma clara.
-        "fog_enabled = true", "fog_mode = 0", "fog_light_color = Color(0.16, 0.19, 0.4, 1)", "fog_light_energy = 1.0",
-        "fog_sun_scatter = 0.12", "fog_density = 0.011", "fog_sky_affect = 0.0", "fog_aerial_perspective = 0.35",
+        "fog_enabled = true", "fog_mode = 0", "fog_light_color = Color(0.33, 0.30, 0.31, 1)", "fog_light_energy = 1.0",
+        "fog_sun_scatter = 0.12", "fog_density = 0.0045", "fog_sky_affect = 0.0", "fog_aerial_perspective = 0.35",
         "fog_height = -4.0", "fog_height_density = 0.06",
-        "adjustment_enabled = true", "adjustment_contrast = 1.12", "adjustment_saturation = 1.12",
+        "adjustment_enabled = true", "adjustment_contrast = 1.05", "adjustment_saturation = 1.02",
     ]))
     h.node("WorldEnvironment", "WorldEnvironment", ".", [f'environment = SubResource("{env}")'])
     # Lua: luz-chave fria, do lado do planeta; única luz com sombra.
     h.node("Moon", "DirectionalLight3D", ".", [
-        f"transform = {xf((0, 30, 0), yaw=-35, pitch=-42)}", "light_color = Color(0.62, 0.72, 1, 1)",
-        "light_energy = 0.95", "shadow_enabled = true", "shadow_bias = 0.04", "shadow_normal_bias = 1.2",
+        f"transform = {xf((0, 30, 0), yaw=-35, pitch=-42)}", "light_color = Color(1, 0.89, 0.76, 1)",
+        "light_energy = 1.65", "shadow_enabled = true", "shadow_bias = 0.04", "shadow_normal_bias = 1.2",
         "directional_shadow_mode = 1", "directional_shadow_max_distance = 50.0"])
     h.node("EnvironmentQualityAdapter", "Node", ".", [
         f'script = ExtResource("{h.res("Script", "res://world/environment/environment_quality_adapter.gd")}")',
         'sun = NodePath("../Moon")', 'world_environment = NodePath("../WorldEnvironment")',
         'high_quality_lights = NodePath("../Lights/HighQuality")'],
         extra_header=' node_paths=PackedStringArray("sun", "world_environment", "high_quality_lights")')
+    h.node("SurfaceQuality", "Node", ".", [
+        f'script = ExtResource("{h.res("Script", "res://world/environment/orion_surface_quality.gd")}")',
+        'station_surfaces = true', 'world_environment = NodePath("../WorldEnvironment")'],
+        extra_header=' node_paths=PackedStringArray("world_environment")')
     h.node("ReflectionProbe", "ReflectionProbe", ".", [
         f"transform = {xf((0, 5, -6))}", "update_mode = 0", "size = Vector3(56, 22, 84)", "box_projection = true",
         "max_distance = 160.0", "ambient_mode = 0", "intensity = 1.0"])
@@ -563,6 +573,27 @@ def flanks(h: Hub) -> None:
                                                        "cast_shadow = 0"])
 
 
+def apollo_landmarks(h: Hub) -> None:
+    # Cúpulas nas alas, abaixo da linha do Farol. O trajeto de interação fica livre.
+    def panel(name, mesh, material, pos, yaw=0, scale=1.0):
+        asset = h.res("ArrayMesh", f"res://assets/thirdparty/orion/apollo/{mesh}.obj")
+        h.node(name, "MeshInstance3D", "Decor", [
+            f"transform = {xf(pos, yaw, scale=scale)}", f'mesh = ExtResource("{asset}")',
+            f'material_override = ExtResource("{h.mat(material)}")', "cast_shadow = 0"])
+
+    for side, height in [(-1, 12.8), (1, 14.0)]:
+        pos = (side * 28.2, height, -15.5)
+        panel(f"Observatory{side}Frame", "cupola_body", "hub_tower_metal", pos, scale=1.2)
+        panel(f"Observatory{side}Glass", "cupola_accent", "hub_glass", pos, scale=1.2)
+    pos = (7.7, TERRACE_Y, -24.4)
+    panel("ChartTerminal", "navigation_body", "hub_facade_metal", pos, 18)
+    panel("ChartDisplay", "navigation_accent", "hub_screen_gold", pos, 18)
+    h.collider("ChartTerminalBody", "Colliders", (pos[0], pos[1] + 0.75, pos[2]), (1.4, 1.5, 0.8), yaw=18)
+    pos = (-20.2, 0.0, -4.0)
+    panel("DockCargo", "cargo_body", "hub_tower_metal", pos, -17)
+    h.collider("DockCargoBody", "Colliders", (pos[0], 0.76, pos[2]), (2.4, 1.52, 2.0), yaw=-17)
+
+
 def dressing(h: Hub) -> None:
     d = "Decor"
     # Postes de luz em volta da praça (cabeça virada para o centro) + rastro no piso.
@@ -680,8 +711,8 @@ def glint(self: Hub, name: str, pos, material: str) -> None:
 def banner(self: Hub, name: str, pos, yaw: float, material: str) -> None:
     self.piece(f"{name}Pole", "Decor", pos, yaw, "hub_banner_pole", "arch_steel", "hub_glow_gold")
     if not hasattr(self, "_banner_mesh"):
-        self._banner_mesh = self.sub("PlaneMesh", "size = Vector2(2.2, 4.6)\nsubdivide_width = 3\nsubdivide_depth = 12\norientation = 2")
-    cloth = local_to_world(pos, yaw, (0, 9.0 - 0.3 - 0.08 - 2.3, -0.32))
+        self._banner_mesh = self.sub("PlaneMesh", "size = Vector2(2.7, 6.0)\nsubdivide_width = 3\nsubdivide_depth = 12\norientation = 2")
+    cloth = local_to_world(pos, yaw, (0, 9.0 - 0.3 - 0.08 - 3.0, -0.32))
     self.nodes.append(f'[node name="{name}Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]\n'
                       f"transform = {xf(cloth, yaw + 180)}\n" + f'mesh = SubResource("{self._banner_mesh}")\n'
                       f'material_override = ExtResource("{self.mat(material)}")\n')
@@ -761,6 +792,7 @@ def build_scene() -> str:
     centerpiece(h)
     flanks(h)
     dressing(h)
+    apollo_landmarks(h)
     skyline(h)
     npcs_and_markers(h)
     figurants(h)

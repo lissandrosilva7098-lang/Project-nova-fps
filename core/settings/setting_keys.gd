@@ -7,6 +7,7 @@ extends RefCounted
 ## `SettingsSchema`.
 
 # --- Gráficos ---
+const GRAPHICS_ULTRA_TEXTURES := &"graphics/ultra_textures"
 const GRAPHICS_PRESET := &"graphics/quality_preset"
 const GRAPHICS_RENDER_SCALE := &"graphics/render_scale"
 const GRAPHICS_UPSCALER := &"graphics/upscaler"
