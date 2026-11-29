@@ -298,24 +298,6 @@ jobs:
           echo "Arquivos no pacote: $(find "$stage" -type f | wc -l)"
           echo "PACKAGE_DIR=$stage" >> "$GITHUB_ENV"
 
-      - name: Publicar o projeto completo (artefato projeto-nova-fase02)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: projeto-nova-fase02
-          path: ${{ env.PACKAGE_DIR }}
-          include-hidden-files: true
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Publicar logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-validacao-godot
-          path: ${{ runner.temp }}/logs
-          if-no-files-found: warn
-
       - name: Resumo e conclusão
         if: always()
         run: |
