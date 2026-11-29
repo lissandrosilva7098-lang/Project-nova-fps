@@ -15,11 +15,14 @@ extends Control
 @export_range(0.0, 1.0, 0.01) var sprint_threshold: float = 0.0
 ## Quanto do eixo "frente" é exigido para a corrida automática.
 const _SPRINT_FORWARD_MINIMUM := 0.4
+## Passar do topo do círculo ativa a trava até soltar o analógico.
+const _SPRINT_LOCK_DISTANCE := 1.15
 
 var _touch_index: int = -1
 var _origin: Vector2 = Vector2.ZERO
 var _value: Vector2 = Vector2.ZERO
 var _is_auto_sprinting: bool = false
+var _sprint_locked: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +53,7 @@ func release() -> void:
 	_touch_index = -1
 	_value = Vector2.ZERO
 	_send_actions()
+	_sprint_locked = false
 	_update_auto_sprint(false)
 	queue_redraw()
 
@@ -67,7 +71,11 @@ func _update_value(local_position: Vector2) -> void:
 		offset = Vector2.ZERO
 	_value = offset
 	_send_actions()
-	_update_auto_sprint(sprint_threshold > 0.0 and offset.length() >= sprint_threshold and -offset.y >= _SPRINT_FORWARD_MINIMUM)
+	if -((local_position - _origin).y / radius) >= _SPRINT_LOCK_DISTANCE:
+		_sprint_locked = true
+	elif -offset.y < _SPRINT_FORWARD_MINIMUM:
+		_sprint_locked = false
+	_update_auto_sprint(_sprint_locked or (sprint_threshold > 0.0 and offset.length() >= sprint_threshold and -offset.y >= _SPRINT_FORWARD_MINIMUM))
 	queue_redraw()
 
 
@@ -104,3 +112,9 @@ func _draw() -> void:
 	draw_circle(center, radius, Color(accent, 0.10))
 	draw_arc(center, radius, 0.0, TAU, 48, Color(accent, 0.45), 2.0, true)
 	draw_circle(center + _value * radius, radius * 0.38, Color(accent, 0.55 if _touch_index != -1 else 0.3))
+	if _touch_index != -1 and _value.y < -_SPRINT_FORWARD_MINIMUM:
+		var label := "CORRIDA TRAVADA" if _sprint_locked else "↑ TRAVAR CORRIDA"
+		var font := get_theme_default_font()
+		var font_size := 16
+		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		draw_string(font, Vector2(center.x - width * 0.5, center.y - radius - 8.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
