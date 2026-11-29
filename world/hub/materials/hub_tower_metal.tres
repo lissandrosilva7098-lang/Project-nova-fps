@@ -6,12 +6,12 @@
 
 [resource]
 resource_name = "hub_tower_metal"
-albedo_color = Color(0.78, 0.82, 0.95, 1)
+albedo_color = Color(0.82, 0.86, 0.94, 1)
 albedo_texture = ExtResource("1_albedo")
-metallic = 0.4
+metallic = 0.75
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
-roughness = 0.7
+roughness = 0.72
 roughness_texture = ExtResource("3_orm")
 roughness_texture_channel = 1
 normal_enabled = true
@@ -24,3 +24,5 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 uv1_triplanar_sharpness = 6.0
 texture_filter = 5
+
+normal_scale = 0.65

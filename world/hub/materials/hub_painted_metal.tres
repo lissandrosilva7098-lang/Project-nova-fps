@@ -6,12 +6,12 @@
 
 [resource]
 resource_name = "hub_painted_metal"
-albedo_color = Color(1.05, 1, 0.95, 1)
+albedo_color = Color(0.87, 0.9, 0.95, 1)
 albedo_texture = ExtResource("1_albedo")
-metallic = 0.35
+metallic = 0.65
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
-roughness = 0.75
+roughness = 0.72
 roughness_texture = ExtResource("3_orm")
 roughness_texture_channel = 1
 normal_enabled = true

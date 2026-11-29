@@ -356,8 +356,11 @@ static func icon_for(definition: GameDefinition) -> Texture2D:
 func _update_crosshair(delta: float) -> void:
 	_fire_bloom = maxf(_fire_bloom - FIRE_BLOOM_DECAY * delta, 0.0)
 	if _weapon == null or _weapon.definition == null or _player == null:
+		_crosshair.set_weapon_sight(null, false)
 		_crosshair.set_spread_pixels(_fire_bloom)
 		return
+	_crosshair.visible = _player.should_show_crosshair()
+	_crosshair.set_weapon_sight(_weapon.definition, _player.should_show_weapon_sight())
 	_crosshair.set_spread_pixels(compute_spread_pixels())
 
 

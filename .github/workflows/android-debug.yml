@@ -450,10 +450,10 @@ jobs:
           set -euo pipefail
           tag="nova-android-${GITHUB_SHA:0:12}"
           out="$RUNNER_TEMP/apk"
-          printf 'NOVA 0.3.4: lobby Bastião Órion, entrada animada, protagonista v3.1, Nêmesis e Zéfiro restaurados. Disparo contínuo, arrasto de mira no tiro, corrida travada após soltar e ícone NOVA. Commit %s. Teste físico Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
+          printf 'NOVA 0.3.5: materiais PBR revisados, concreto CC0 Poly Haven, mira por arma e opção Atirar e mirar junto. Conteúdo completo do lobby, entrada e protagonista preservado. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
           gh release create "$tag" "$out/projeto-nova-debug.apk" "$out/projeto-nova-fase02-4-projeto-completo.zip" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "NOVA 0.3.4 - conteúdo completo e controles" --notes-file "$RUNNER_TEMP/notas.txt"
+            --title "NOVA 0.3.5 - conteúdo completo e controles" --notes-file "$RUNNER_TEMP/notas.txt"
 
       - name: Resumo
         if: always()

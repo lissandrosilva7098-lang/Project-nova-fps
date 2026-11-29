@@ -90,3 +90,8 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 ## Ícone NOVA — 29/11/2026
 
 Imagem fornecida pelo dono no chat (1000115461.png); integrada a pedido dele em assets/ui/app/nova_app_icon.png. Uso como ícone Android e do projeto; dimensões de exportação ajustadas pelo Godot. Não é um asset obtido de biblioteca externa.
+
+
+## Curadoria de materiais — 29/11/2026
+
+Concrete (diffuse, normal OpenGL e ARM, 1024 px JPEG), Rob Tuytel / Poly Haven, https://polyhaven.com/a/concrete . CC0 1.0, conferida em https://polyhaven.com/license . Originais sem alteração em assets/thirdparty/polyhaven/concrete/ (hashes no README). Usado em world/hub/materials/hub_stone.tres e hub_wet_stone.tres. Metais da TPS Demo já registrados acima reaplicados com rugosidade e relevo moderados em estruturas/naves/armas. Sem novos modelos 3D ou gastos nesta entrega.

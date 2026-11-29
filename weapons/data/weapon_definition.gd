@@ -17,6 +17,11 @@ enum FireMode {
 	FULL_AUTO,
 }
 
+enum SightStyle { HOLOGRAPHIC_RING, CHEVRON }
+
+@export var sight_style: SightStyle = SightStyle.HOLOGRAPHIC_RING
+@export var sight_color: Color = Color(0.208, 0.839, 1.0, 1.0)
+
 @export var weapon_category: Category = Category.PULSE_RIFLE
 @export var fire_mode: FireMode = FireMode.FULL_AUTO
 ## Dano de cada projétil.

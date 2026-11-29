@@ -6,9 +6,9 @@
 
 [resource]
 resource_name = "hub_ship_hull"
-albedo_color = Color(0.78, 0.8, 0.86, 1)
+albedo_color = Color(0.9, 0.91, 0.95, 1)
 albedo_texture = ExtResource("1_albedo")
-metallic = 0.9
+metallic = 0.7
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
 roughness = 0.6
@@ -21,3 +21,5 @@ ao_texture = ExtResource("3_orm")
 ao_texture_channel = 0
 uv1_scale = Vector3(0.6, 0.6, 0.6)
 texture_filter = 5
+
+normal_scale = 0.6

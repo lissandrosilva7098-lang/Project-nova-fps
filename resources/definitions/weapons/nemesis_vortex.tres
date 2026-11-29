@@ -10,6 +10,8 @@ volume_offset_db = 0.0
 energy_layer_on_every_shot = true
 
 [resource]
+sight_style = 0
+sight_color = Color(0.72, 0.46, 1, 1)
 script = ExtResource("1_weapon")
 weapon_category = 2
 fire_mode = 0

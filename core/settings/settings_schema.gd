@@ -100,6 +100,8 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Zona morta dos analógicos (controle)", 0.2, 0.05, 0.5, 0.05, true))
 	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_VIBRATION,
 		"Vibração do controle", true))
+	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_FIRE_AIM,
+		"Atirar e mirar junto", false))
 	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_AUTO_FIRE,
 		"Disparo contínuo ao segurar (todas as armas)", true))
 	specs.append(SettingSpec.create_option(SettingKeys.CONTROLS_AIM_MODE,

@@ -1,9 +1,9 @@
 [gd_resource type="ShaderMaterial" load_steps=6 format=3]
 
 [ext_resource type="Shader" path="res://world/hub/shaders/wet_floor.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/thirdparty/tps_demo/surfaces/tile_scifi_floor_panel_albedo.png" id="tex_0"]
-[ext_resource type="Texture2D" path="res://assets/thirdparty/tps_demo/surfaces/tile_scifi_floor_panel_normal.png" id="tex_1"]
-[ext_resource type="Texture2D" path="res://assets/thirdparty/tps_demo/surfaces/tile_scifi_floor_panel_orm.png" id="tex_2"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/polyhaven/concrete/concrete_diff_1k.jpg" id="tex_0"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/polyhaven/concrete/concrete_nor_gl_1k.jpg" id="tex_1"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/polyhaven/concrete/concrete_arm_1k.jpg" id="tex_2"]
 [ext_resource type="Texture2D" path="res://assets/textures/hub/puddle_mask.png" id="tex_3"]
 
 [resource]
@@ -14,8 +14,8 @@ shader_parameter/albedo_texture = ExtResource("tex_0")
 shader_parameter/normal_texture = ExtResource("tex_1")
 shader_parameter/orm_texture = ExtResource("tex_2")
 shader_parameter/puddle_mask = ExtResource("tex_3")
-shader_parameter/tint = Color(0.5, 0.53, 0.62, 1)
+shader_parameter/tint = Color(0.78, 0.8, 0.86, 1)
 shader_parameter/tile_meters = 4.0
 shader_parameter/puddle_meters = 11.0
 shader_parameter/min_wetness = 0.2
-shader_parameter/wet_darken = 0.6
+shader_parameter/wet_darken = 0.78

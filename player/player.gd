@@ -46,6 +46,8 @@ var _is_dead: bool = false
 var _is_aiming: bool = false
 ## No modo "alternar", o estado da mira muda a cada clique (ou gatilho) novo.
 var _aim_toggled: bool = false
+## Pente vazio esconde a mira até o próximo disparo real, inclusive após recarregar.
+var _sight_suppressed: bool = false
 var _respawn_timer: float = 0.0
 ## Combate ligado (disparo, mira, recarga, troca de arma, golpe). O lobby
 ## (Bastião Órion) desliga: o protagonista anda com a arma baixada, sem atirar.
@@ -67,6 +69,9 @@ func _ready() -> void:
 	_health.setup(MAX_HEALTH)
 	_health.died.connect(_on_health_died)
 	_health.damaged.connect(func(_info: DamageInfo, _applied: float) -> void: _body_mesh.flash(0.55, 0.15))
+	_weapon.ammo_changed.connect(_on_sight_ammo_changed)
+	_weapon.fired.connect(_on_sight_fired)
+	_weapon.weapon_equipped.connect(_on_sight_weapon_equipped)
 	_weapon.setup(self, _rig.get_camera(), _rig.get_view_socket())
 	# Corpo em 3ª pessoa: camadas de animação e a arma presa ao osso `weapon.R`.
 	_body_animator = PlayerBodyAnimator.new()
@@ -293,7 +298,10 @@ func _apply_weapon_input() -> void:
 		_weapon.request_reload()
 	# Mirar e mexer a câmera são independentes: o estado da mira só depende do botão
 	# (ou do gatilho), nunca do movimento do mouse ou do analógico.
-	_is_aiming = _aim_toggled if _is_aim_toggle_mode() else Input.is_action_pressed(InputActions.AIM)
+	var manual_aim := _aim_toggled if _is_aim_toggle_mode() else Input.is_action_pressed(InputActions.AIM)
+	var fire_aim := GameSettings.get_bool(SettingKeys.CONTROLS_FIRE_AIM) and Input.is_action_pressed(InputActions.FIRE) \
+		and _weapon.magazine > 0 and not _weapon.is_reloading() and not _weapon.is_swapping()
+	_is_aiming = manual_aim or fire_aim
 	_rig.set_aiming(_is_aiming)
 
 
@@ -322,3 +330,26 @@ func _process_death(delta: float) -> void:
 	respawn()
 	respawned.emit()
 	EventBus.player_respawned.emit()
+
+
+func _on_sight_ammo_changed(magazine: int, _reserve: int) -> void:
+	if magazine <= 0:
+		_sight_suppressed = true
+
+
+func _on_sight_fired(_definition: WeaponDefinition) -> void:
+	if _weapon.magazine > 0:
+		_sight_suppressed = false
+
+
+func _on_sight_weapon_equipped(_definition: WeaponDefinition) -> void:
+	_sight_suppressed = false
+
+
+func should_show_crosshair() -> bool:
+	return _combat_enabled and not _is_dead and not _sight_suppressed \
+		and _weapon.magazine > 0 and not _weapon.is_reloading() and not _weapon.is_swapping()
+
+
+func should_show_weapon_sight() -> bool:
+	return is_aiming() and should_show_crosshair()

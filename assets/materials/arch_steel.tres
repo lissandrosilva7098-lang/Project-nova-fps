@@ -6,17 +6,17 @@
 
 [resource]
 resource_name = "arch_steel"
-albedo_color = Color(0.7, 0.74, 0.82, 1)
+albedo_color = Color(0.85, 0.89, 0.96, 1)
 albedo_texture = ExtResource("1_albedo")
 metallic = 1.0
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
-roughness = 1.0
+roughness = 0.65
 roughness_texture = ExtResource("3_orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("2_normal")
-normal_scale = 1.0
+normal_scale = 0.6
 ao_enabled = true
 ao_texture = ExtResource("3_orm")
 ao_texture_channel = 0
