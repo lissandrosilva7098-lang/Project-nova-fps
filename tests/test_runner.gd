@@ -79,7 +79,7 @@ func _run_case_file(path: String, filter: String) -> void:
 
 func _run_test(case_object: TestCase, path: String, method_name: String) -> void:
 	# A suíte histórica verifica o gatilho nativo; testes do modo contínuo ligam a opção explicitamente.
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
+	root.get_node("GameSettings").set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	var label := "%s::%s" % [path.get_file().get_basename(), method_name]
 	case_object.current_test = label
 	var failures_before := case_object.failures.size()
