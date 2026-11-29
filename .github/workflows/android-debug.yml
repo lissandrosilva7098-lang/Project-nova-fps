@@ -22,7 +22,6 @@ on:
       - "nova-v*"
     paths-ignore:
       - "docs/**"
-      - "tests/**"
       - "tools/**"
       - "**.md"
   workflow_dispatch:
