@@ -4,7 +4,7 @@
 
 ## ENTREGA EM VALIDAÇÃO — 29/11/2026
 
-ChatGPT adicionou em Controles a opção persistida de disparo contínuo ao segurar para armas semiautomáticas, mantendo cadência, projéteis, dano e munição; também adicionou trava de corrida ao arrastar o analógico acima do círculo. Arquivos: `core/settings/setting_keys.gd`, `core/settings/settings_schema.gd`, `weapons/weapon_controller.gd`, `ui/hud/touch/virtual_stick.gd`, `tests/cases/test_weapon.gd`, `tests/cases/test_touch_controls.gd`. Testes novos adicionados; aguardando CI da cabeça da branch e teste físico Android. Próximo responsável: conferir CI e validar toque real no aparelho.
+ChatGPT adicionou em Controles a opção persistida de disparo contínuo ao segurar para armas semiautomáticas, mantendo cadência, projéteis, dano e munição; também adicionou trava de corrida ao arrastar o analógico acima do círculo. Arquivos: `core/settings/setting_keys.gd`, `core/settings/settings_schema.gd`, `weapons/weapon_controller.gd`, `ui/hud/touch/virtual_stick.gd`, `tests/cases/test_weapon.gd`, `tests/cases/test_touch_controls.gd`. CI do commit `1e89895`: validador, importação, carregamento e testes de comportamento aprovados (231 testes, 1.656 verificações, 0 falhas); workflow geral vermelho porque o armazenamento de artefatos do GitHub atingiu a cota. Teste físico Android ainda pendente. Próximo responsável: validar toque real no aparelho e resolver a cota de artefatos antes do próximo APK.
 
 ## ÚLTIMA TAREFA CONCLUÍDA
 
