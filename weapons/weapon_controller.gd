@@ -113,6 +113,7 @@ var _socket: Node3D = null
 var _body_socket: Node3D = null
 var _third_person: bool = false
 ## Modelo da 1ª pessoa (socket da câmera) e o da 3ª pessoa (mão do corpo).
+var _models_visible := true
 var _view_model: Node3D = null
 var _body_model: Node3D = null
 var _view_muzzle: Node3D = null
@@ -198,12 +199,17 @@ func _uses_body_model() -> bool:
 	return _third_person and _body_model != null
 
 
+func set_models_visible(enabled: bool) -> void:
+	_models_visible = enabled
+	_apply_perspective()
+
+
 func _apply_perspective() -> void:
 	var body := _uses_body_model()
 	if _view_model != null:
-		_view_model.visible = not body
+		_view_model.visible = _models_visible and not body
 	if _body_model != null:
-		_body_model.visible = body
+		_body_model.visible = _models_visible and body
 	# O clarão do modelo que saiu de cena não pode ficar aceso.
 	var active_flash := get_muzzle_flash()
 	for flash: Node3D in [_view_flash, _body_flash]:

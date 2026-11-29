@@ -1,4 +1,5 @@
 shader_type sky;
+#include "res://world/environment/shaders/orion_clouds.gdshaderinc"
 // Céu noturno do Bastião Órion (sem TIME: o mapa de radiância é calculado uma vez).
 // Camadas, de trás para a frente:
 //  - gradiente + nebulosa (textura equirretangular gerada por tools/generate_hub_textures.py);
@@ -15,7 +16,7 @@ uniform sampler2D nebula : source_color, filter_linear, repeat_enable;
 uniform sampler2D planet_disc : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D city_profile : filter_linear, repeat_enable;
 uniform vec3 zenith_color : source_color = vec3(0.008, 0.012, 0.04);
-uniform vec3 horizon_color : source_color = vec3(0.12, 0.13, 0.32);
+uniform vec3 horizon_color : source_color = vec3(0.26, 0.23, 0.29);
 uniform float nebula_energy = 1.5;
 /// Fração das células da grade de direções que têm estrela.
 uniform float star_density = 0.035;
@@ -31,9 +32,10 @@ uniform float planet_energy = 0.8;
 /// Lua pequena (direção e meio-ângulo em graus).
 uniform vec3 moon_direction = vec3(0.62, 0.5, -0.6);
 uniform float moon_radius_degrees = 2.6;
-/// Cidade distante no horizonte: alturas máximas (graus) das camadas longe e média.
+/col = orion_cloudscape(col, d, 0.65);
+	// Cidade distante no horizonte: alturas máximas (graus) das camadas longe e média.
 uniform vec2 city_heights_degrees = vec2(7.0, 10.0);
-uniform vec3 city_haze_color : source_color = vec3(0.16, 0.18, 0.4);
+uniform vec3 city_haze_color : source_color = vec3(0.27, 0.25, 0.30);
 uniform vec3 window_warm : source_color = vec3(1.0, 0.68, 0.34);
 uniform vec3 window_cold : source_color = vec3(0.5, 0.75, 1.0);
 
@@ -160,6 +162,7 @@ void sky() {
 			col += vec3(0.4, 0.5, 0.8) * exp(-(mang - mr) / mr * 3.0) * 0.08;
 		}
 	}
+	col = orion_cloudscape(col, d, 0.65);
 	// Cidade distante no horizonte (duas camadas na névoa).
 	if (elevation_deg < city_heights_degrees.y + 1.0 && elevation_deg > -12.0) {
 		float u = equirect(d).x;

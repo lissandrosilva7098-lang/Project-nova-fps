@@ -1,3 +1,17 @@
+## Bastião Órion 0.3.6 — revisão visual
+
+Responsável anterior: ChatGPT. Base de referência: 019fedec30b2f533fdcd7fa48d24ddd6b27d9618, branch ccr-8c2eba1e-5sc3c5.
+
+Última tarefa concluída: seis ZIPs localizados na release de auditoria, identificados pelo SHA-256 e inventariados. O pacote de estação, o APOLLO e o céu ambientCG foram extraídos e adaptados. Detalhes e licenças em ASSET_CREDITS.md.
+
+Estado atual: praça, fachadas, naves, Farol, cúpulas, terminal e carga usam a nova seleção de materiais. Luz principal quente, névoa reduzida, arma guardada no lobby, céu fotográfico com camada volumétrica opcional no lobby e na arena. Configurações → Gráficos → Texturas Ultra HD troca a resolução durante a sessão.
+
+Arquivos alterados: geradores do hub e arena, cenas, materiais e shaders de ambiente, controle de qualidade, apresentação da arma, esquema de configurações, teste do lobby, presets de exportação e workflow Android.
+
+Próxima tarefa: avaliar a composição no RedMagic, registrar desempenho padrão/Ultra e obter aprovação visual. Após esta etapa, retomar as referências do HUD e das armas. A fila inclui mapa funcional no canto superior direito, slots abaixo do mapa, ADS pela mira física em primeira pessoa, menu de personagem/builds, duas moedas (cristal roxo e moeda básica amarela), tela de entrada única, inimigos, animações e munição derrubada.
+
+Problemas pendentes: percepção de escala, iluminação e custo térmico precisam de teste físico. Licenças dos dois FBXs ainda não identificadas.
+
 # Entrega validada em CI — NOVA 0.3.5 — 29/11/2026
 
 Responsável: ChatGPT. Commit de código/build: a57462a4dbe0a2305ea4a21bf6217f3413a36b0d. Branch: ccr-8c2eba1e-5sc3c5.

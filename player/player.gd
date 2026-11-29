@@ -186,6 +186,7 @@ func respawn() -> void:
 ## a mira e a recarga; movimento, câmera e interação continuam.
 func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
+	_weapon.set_models_visible(enabled)
 	if not enabled:
 		_weapon.set_trigger(false)
 		_weapon.cancel_reload()

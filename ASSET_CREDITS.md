@@ -1,3 +1,16 @@
+## Bastião Órion 0.3.6
+
+| Origem | Aplicação no jogo | Adaptação e licença |
+| --- | --- | --- |
+| AssetSmithy, [5 Free Sci-Fi Spaceship & Station Textures](https://assetsmithy.itch.io/5-free-sci-fi-spaceship-station-textures-stylized-seamless-pbr-sampler) | Painted Hull Panels nas naves, Corridor Wall Panels nas fachadas, Metal Floor Plates na praça, hangar e pedestal | Mapas OpenGL, cor e ORM em JPG 1K/2K. Arte assistida por IA segundo o autor. A licença permite uso comercial no jogo e veda compartilhar os mapas avulsos. O ZIP de fontes da Release omite a pasta station. |
+| RBGamedesign (2026), APOLLO — Modular Space Station Collection, Collection 01, [autor](https://rbgamedesign.itch.io/) | Cúpulas dos observatórios, terminal de navegação e contêiner do cais | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Originais da edição Godot. Geometria reunida, simplificada e redimensionada para metros, com materiais próprios da cena. Licença em assets/thirdparty/orion/apollo/LICENSE.txt. |
+| ambientCG, [Day Sky HDRI 054 A](https://ambientcg.com/view?id=DaySkyHDRI054A) | Céu do lobby e da Arena Zênite | CC0. Panorama tonemapped do ZIP 4K, reamostrado para duas resoluções. O shader combina luz, nuvens e, no Ultra, integração em oito amostras de densidade. |
+| Rob Tuytel / Poly Haven, [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Aço do Farol, armação das cúpulas e carga | [CC0](https://polyhaven.com/license). Download externo dos mapas 1K de cor, normal GL e ARM. |
+
+Os três primeiros vieram dos anexos 803042912, 803016889 e 803042345 da release em rascunho 461264983. A auditoria verificou SHA-256 dos seis ZIPs. Para restaurar o ZIP de fontes da Release, instale Pillow e rode `python tools/restore_station_maps.py caminho/do/pacote-godot.zip`. O checkout da equipe já contém os derivados. A versão Android inclui os recursos importados no jogo.
+
+Modular SciFi MegaKit, Sci-Fi Starter Kit e Vefects foram inventariados e reservados para curadoria posterior. Knighty.fbx e WW.fbx foram localizados nos anexos e aguardam identificação de autoria, licença e adequação.
+
 # Créditos de recursos externos — Projeto NOVA
 
 Registro obrigatório de todo recurso de terceiros usado no projeto (ver `docs/DIRETRIZES_PERMANENTES.md`).

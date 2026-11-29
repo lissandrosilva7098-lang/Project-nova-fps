@@ -437,7 +437,7 @@ jobs:
           out="$RUNNER_TEMP/apk"
           (cd "$out" && zip -q -j "projeto-nova-fase02-4-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt launcher-deskpad.txt)
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
-          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD -- . ':(exclude)assets/thirdparty/orion/station/**'
           unzip -tq "$out/projeto-nova-fase02-4-apk.zip"
           unzip -tq "$out/projeto-nova-fase02-4-projeto-completo.zip"
           unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
@@ -454,10 +454,10 @@ jobs:
           set -euo pipefail
           tag="nova-android-${GITHUB_SHA:0:12}"
           out="$RUNNER_TEMP/apk"
-          printf 'NOVA 0.3.5: materiais PBR revisados, concreto CC0 Poly Haven, mira por arma e opção Atirar e mirar junto. Conteúdo completo do lobby, entrada e protagonista preservado. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
+          printf 'NOVA 0.3.6 — Bastião Órion, materiais dos ZIPs, cúpulas APOLLO e céu Ultra HD. O ZIP de fontes omite mapas restritos da AssetSmithy; veja ASSET_CREDITS.md. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
           gh release create "$tag" "$out/projeto-nova-debug.apk" "$out/projeto-nova-fase02-4-projeto-completo.zip" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "NOVA 0.3.5 - conteúdo completo e controles" --notes-file "$RUNNER_TEMP/notas.txt"
+            --title "NOVA 0.3.6 — Bastião Órion" --notes-file "$RUNNER_TEMP/notas.txt"
 
       - name: Resumo
         if: always()
