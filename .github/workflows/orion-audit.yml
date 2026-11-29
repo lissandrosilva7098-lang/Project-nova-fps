@@ -3,7 +3,7 @@ on:
   push:
     branches: [nova/auditoria-visual-orion]
 permissions:
-  contents: read
+  contents: write
 jobs:
   inventario:
     runs-on: ubuntu-24.04
