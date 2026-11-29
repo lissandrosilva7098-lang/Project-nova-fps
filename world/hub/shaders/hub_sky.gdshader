@@ -32,8 +32,7 @@ uniform float planet_energy = 0.8;
 /// Lua pequena (direção e meio-ângulo em graus).
 uniform vec3 moon_direction = vec3(0.62, 0.5, -0.6);
 uniform float moon_radius_degrees = 2.6;
-/col = orion_cloudscape(col, d, 0.65);
-	// Cidade distante no horizonte: alturas máximas (graus) das camadas longe e média.
+/// Cidade distante no horizonte: alturas máximas (graus) das camadas longe e média.
 uniform vec2 city_heights_degrees = vec2(7.0, 10.0);
 uniform vec3 city_haze_color : source_color = vec3(0.27, 0.25, 0.30);
 uniform vec3 window_warm : source_color = vec3(1.0, 0.68, 0.34);
