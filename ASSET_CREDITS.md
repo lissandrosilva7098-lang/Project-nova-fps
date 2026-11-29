@@ -85,3 +85,8 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 ## Tela de entrada e menu (Fase 3, A1)
 - **Montserrat (fonte variável, subconjunto latino)** — The Montserrat Project Authors, https://github.com/JulietaUla/Montserrat, obtida de https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf em 2026-11-26. Licença: **SIL Open Font License 1.1** (uso comercial e modificação permitidos; sem nome reservado). Arquivos: `assets/ui/title/fonts/Montserrat-Latin.ttf` e `OFL.txt`. Uso: tela de entrada e menu.
 - **Arte de fundo da tela de entrada** — derivada da arte do próprio dono do projeto (`docs/referencias/imagens/ref1_tela_entrada.png`): textos gravados removidos por inpainting, ampliação, recortes e máscaras por `tools/ui/build_title_assets.py`. Logotipo NOVA, estrela, órbita, emblema e ruído: originais, gerados por script.
+
+
+## Ícone NOVA — 29/11/2026
+
+Imagem fornecida pelo dono no chat (1000115461.png); integrada a pedido dele em assets/ui/app/nova_app_icon.png. Uso como ícone Android e do projeto; dimensões de exportação ajustadas pelo Godot. Não é um asset obtido de biblioteca externa.
