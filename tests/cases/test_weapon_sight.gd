@@ -55,6 +55,8 @@ func test_empty_hides_sight_until_an_actual_shot_after_reload() -> void:
 	check(not player.should_show_weapon_sight(), "recarga oculta")
 	weapon.cancel_reload()
 	check(player.should_show_weapon_sight(), "recarga cancelada com balas retorna")
+	# Deixa a cadência anterior terminar com o gatilho solto.
+	weapon.advance(1.0)
 	weapon.magazine = 1
 	weapon.set_trigger(true)
 	for tick in 20:
