@@ -1,36 +1,20 @@
-name: Preparar materiais selecionados
+name: Preparar malhas mobile APOLLO
 on:
   push:
     branches: [nova/auditoria-visual-orion]
-    paths: ['.github/workflows/orion-audit.yml','tools/prepare_orion_assets.py']
+    paths: ['tools/orion_meshes.py']
 permissions:
   contents: write
 jobs:
-  integrar:
+  modelos:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Preparar derivados dos ZIPs verificados
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803042912 > /tmp/803042912.zip
-          echo 'ae7bbd8168dca47c286f776f24f190fdaea68f22a66453fc879bcbb4a0e64772  /tmp/803042912.zip' | sha256sum -c -
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803016889 > /tmp/803016889.zip
-          echo '8171665faf1a45c4fa68f49c4bb52444591816093430b23c72ad32b377011a77  /tmp/803016889.zip' | sha256sum -c -
-          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803042345 > /tmp/803042345.zip
-          echo '19fd33660839a003263ae35b808011d39982be43207a24a30d3dc309547bb3de  /tmp/803042345.zip' | sha256sum -c -
-          python -m pip install Pillow
-          python tools/prepare_orion_assets.py
-          mkdir -p assets/thirdparty/orion/polyhaven
-          for suffix in diff nor_gl arm; do
-            file="metal_plate_02_${suffix}_1k.jpg"
-            curl -fLsS --retry 3 "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/$file" -o "assets/thirdparty/orion/polyhaven/$file"
-            file "assets/thirdparty/orion/polyhaven/$file"
-          done
+      - run: |
+          python -m pip install trimesh fast-simplification pillow scipy
+          python tools/orion_meshes.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets/thirdparty/orion
-          git commit -m 'Preparar texturas de estação, céu, aço e modelos APOLLO para o Bastião'
+          git add 'assets/thirdparty/orion/apollo/*.obj'
+          git commit -m 'Gerar malhas APOLLO simplificadas e dimensionadas para a praça'
           git push
