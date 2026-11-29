@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-debug-${{ github.ref }}
@@ -386,37 +386,25 @@ jobs:
           ls -la "$out"
           sha256sum "$out"/*.apk "$out"/*.zip | tee "$out/SHA256SUMS.txt"
 
-      - name: Publicar o APK debug (arquivo direto)
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ runner.temp }}/apk/projeto-nova-debug.apk
-          archive: false
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Publicar o ZIP do APK com instruções (arquivo direto)
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-3-apk.zip
-          archive: false
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Publicar o ZIP do projeto completo (arquivo direto)
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ runner.temp }}/apk/projeto-nova-fase02-3-projeto-completo.zip
-          archive: false
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Publicar os logs da exportação
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-exportacao-android
-          path: ${{ runner.temp }}/logs
-          if-no-files-found: warn
+      - name: Publicar APK verificado em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="nova-android-${GITHUB_SHA:0:12}"
+          out="$RUNNER_TEMP/apk"
+          test -s "$out/projeto-nova-debug.apk"
+          test -s "$out/verificacao-apk.txt"
+          printf 'Build Android de teste (debug), commit %s.\n\nO APK foi exportado e verificado no CI. Jogabilidade e desempenho no RedMagic ainda exigem teste físico.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/release-notes.txt"
+          gh release create "$tag" \
+            "$out/projeto-nova-debug.apk" \
+            "$out/INSTALAR.txt" \
+            "$out/verificacao-apk.txt" \
+            "$out/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "NOVA Android teste - ${GITHUB_SHA:0:12}" \
+            --notes-file "$RUNNER_TEMP/release-notes.txt" --prerelease
+          echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/projeto-nova-debug.apk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Resumo
         if: always()
