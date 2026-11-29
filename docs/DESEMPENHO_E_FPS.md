@@ -45,3 +45,15 @@ O número que você viu (60 FPS) tem uma causa **certa** e causas **possíveis**
 | Medição de CPU/GPU só com o painel ligado | Sem custo para quem não mede | Código |
 
 Sem perda arbitrária de qualidade: nenhum preset foi rebaixado. Quanto isso melhora o FPS/VRAM **no RedMagic** só o painel de desempenho no aparelho dirá.
+
+## Fase 02.4: contagens com o protagonista, a Vórtice Nêmesis e a luz por zonas
+
+Medidas com `tools/measure_arena.gd` no mesmo ambiente para os três commits. O renderizador é por software (Vulkan lavapipe, "Forward Mobile"), então só as contagens valem.
+
+| Enquadramento | Fase 02.3 | Final 02.4 | Final sem o jogador |
+|---|---|---|---|
+| entrada_3p (draw calls / primitivas) | 92 / 169 mil | 115 / 193 mil | 93 / 148 mil |
+| centro_1p | 70 / 116 mil | 75 / 118 mil | 65 / 110 mil |
+| canto_1p | 38 / 78 mil | 42 / 79 mil | 32 / 71 mil |
+
+Em 3ª pessoa o personagem custa ~22 draw calls, porque cada peça tem material próprio e também desenha na passada de sombra. Se o FPS cair no aparelho, esse é o primeiro alvo: juntar materiais do corpo ou tirar a sombra das peças pequenas. Detalhes e comparação com o meio da fase estão em `docs/RELATORIO_VALIDACAO.md`. O FPS real e o calor só se medem no aparelho (F10).

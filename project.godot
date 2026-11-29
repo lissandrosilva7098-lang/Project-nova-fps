@@ -12,13 +12,13 @@ config_version=5
 
 config/name="Nova"
 config/description="Looter shooter com progressão RPG, offline, para Android. Projeto Nova — fundação."
-config/version="0.1.0"
+config/version="0.3.1"
 run/main_scene="res://core/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/quit_on_go_back=false
 boot_splash/bg_color=Color(0.02, 0.027, 0.047, 1)
 boot_splash/show_image=false
-config/icon="res://icon.svg"
+config/icon="res://assets/ui/app/nova_app_icon.png"
 
 [audio]
 
@@ -34,6 +34,7 @@ InputService="*res://core/input/input_service.gd"
 AudioManager="*res://audio/audio_manager.gd"
 SceneManager="*res://core/scenes/scene_manager.gd"
 GameManager="*res://core/game/game_manager.gd"
+PlayerData="*res://progression/player_data.gd"
 LoadingScreen="*res://ui/loading/loading_screen.tscn"
 PerformanceOverlay="*res://ui/debug/performance_overlay.tscn"
 InputDiagnostics="*res://ui/debug/input_diagnostics.tscn"

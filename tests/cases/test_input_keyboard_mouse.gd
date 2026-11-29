@@ -71,7 +71,10 @@ func test_every_keyboard_binding_triggers_its_action() -> void:
 		KEY_LEFT: InputActions.MOVE_LEFT, KEY_RIGHT: InputActions.MOVE_RIGHT,
 		KEY_SHIFT: InputActions.SPRINT, KEY_SPACE: InputActions.JUMP,
 		KEY_R: InputActions.RELOAD, KEY_E: InputActions.INTERACT,
-		KEY_V: InputActions.TOGGLE_CAMERA, KEY_P: InputActions.PAUSE, KEY_F1: InputActions.OPTIONS,
+		# Fase 3: V = corpo a corpo (contrato); a câmera 1ª/3ª passou para C.
+		KEY_C: InputActions.TOGGLE_CAMERA, KEY_V: InputActions.MELEE,
+		KEY_1: InputActions.WEAPON_SLOT_1, KEY_2: InputActions.WEAPON_SLOT_2,
+		KEY_P: InputActions.PAUSE, KEY_F1: InputActions.OPTIONS,
 	}
 	for code: Key in bindings:
 		var action: StringName = bindings[code]
@@ -154,20 +157,22 @@ func test_space_makes_the_player_jump() -> void:
 	check(peak - start_y > 1.2, "Espaço pula (%.2f m)" % (peak - start_y))
 
 
-func test_v_key_toggles_first_and_third_person() -> void:
+## Fase 3: a tecla da câmera mudou de V para C (V é o corpo a corpo); o teste
+## continua provando o mesmo comportamento (uma tecla alterna e volta).
+func test_c_key_toggles_first_and_third_person() -> void:
 	var player := await _spawn_player()
 	var rig := player.get_camera_rig()
 	var before := rig.perspective
-	Input.parse_input_event(_key(KEY_V, true))
+	Input.parse_input_event(_key(KEY_C, true))
 	await wait_frames(2)
-	Input.parse_input_event(_key(KEY_V, false))
+	Input.parse_input_event(_key(KEY_C, false))
 	await wait_frames(2)
-	check(rig.perspective != before, "a tecla V alterna a perspectiva")
-	Input.parse_input_event(_key(KEY_V, true))
+	check(rig.perspective != before, "a tecla C alterna a perspectiva")
+	Input.parse_input_event(_key(KEY_C, true))
 	await wait_frames(2)
-	Input.parse_input_event(_key(KEY_V, false))
+	Input.parse_input_event(_key(KEY_C, false))
 	await wait_frames(2)
-	check_eq(rig.perspective, before, "V de novo volta à perspectiva anterior")
+	check_eq(rig.perspective, before, "C de novo volta à perspectiva anterior")
 
 
 func test_mouse_look_only_works_in_gameplay_with_keyboard_and_mouse() -> void:

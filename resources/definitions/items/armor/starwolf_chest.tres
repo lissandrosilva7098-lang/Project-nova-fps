@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"rare"
+slot = &"chest"
+stats = Dictionary[StringName, int]({
+&"resilience": 8,
+&"strength": 4,
+&"recovery": 4
+})
+required_level = 3
+droppable = true
+visual_part = &"protagonist_chest"
+material_variant = &"starwolf_graphite_blue"
+id = &"starwolf_chest"
+display_name = "Couraça Lobo Estelar"
+description = "Série Lobo Estelar: blindagem grafite de caçador, leve e veloz, com filetes azuis."
+tags = Array[StringName]([&"armor", &"set_starwolf"])

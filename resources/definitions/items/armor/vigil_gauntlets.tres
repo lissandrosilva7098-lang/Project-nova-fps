@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"common"
+slot = &"arms"
+stats = Dictionary[StringName, int]({
+&"strength": 4,
+&"recovery": 2
+})
+required_level = 1
+droppable = false
+visual_part = &"protagonist_arms"
+material_variant = &"vigil_white_red"
+id = &"vigil_gauntlets"
+display_name = "Manoplas Vigia"
+description = "Série Vigia: placas brancas e pretas com detalhes vermelhos, padrão dos guardiões de Órion."
+tags = Array[StringName]([&"starter", &"armor", &"set_vigil"])

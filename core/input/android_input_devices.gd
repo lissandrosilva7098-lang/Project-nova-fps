@@ -118,12 +118,15 @@ static func _describe_device(id: int, device: Object) -> Dictionary:
 		"virtual": bool(_safe_call(device, "isVirtual", false)),
 		"keyboard_type": int(_safe_call(device, "getKeyboardType", 0)),
 		"axes": _list_axes(device),
+		"joystick_axes": _list_axes(device, true),
 	}
 	info["godot_registers"] = godot_would_register(info)
 	return info
 
 
-static func _list_axes(device: Object) -> PackedInt32Array:
+## Eixos do dispositivo. Com `only_game_sources`, só os de fonte JOYSTICK/GAMEPAD,
+## como o Godot faz ao numerar os eixos (`GodotInputHandler.onInputDeviceAdded`).
+static func _list_axes(device: Object, only_game_sources: bool = false) -> PackedInt32Array:
 	var axes := PackedInt32Array()
 	var ranges: Variant = _safe_call(device, "getMotionRanges", null)
 	if not ranges is Object:
@@ -132,6 +135,9 @@ static func _list_axes(device: Object) -> PackedInt32Array:
 	for index in count:
 		var motion_range: Variant = _safe_call(ranges, "get", null, [index])
 		if motion_range is Object:
+			if only_game_sources and not bool(_safe_call(motion_range, "isFromSource", false, [SOURCE_JOYSTICK])) \
+					and not bool(_safe_call(motion_range, "isFromSource", false, [SOURCE_GAMEPAD])):
+				continue
 			var axis := int(_safe_call(motion_range, "getAxis", -1))
 			if axis >= 0 and not axes.has(axis):
 				axes.append(axis)

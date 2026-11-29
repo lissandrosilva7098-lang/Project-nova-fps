@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"common"
+max_stack = 999
+droppable = false
+id = &"ion_shard"
+display_name = "Fragmento Iônico"
+description = "Energia condensada de núcleos inimigos. Vem de drops e de equipamento repetido; reservado para aprimoramentos no Bastião Órion."
+tags = Array[StringName]([&"material"])

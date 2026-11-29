@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/rarity_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+tier = 1
+color = Color(0.33, 0.78, 0.48, 1)
+drop_weight = 25.0
+stat_total_min = 8
+stat_total_max = 14
+duplicate_salvage = 2
+id = &"uncommon"
+display_name = "Incomum"
+description = "Equipamento reforçado."

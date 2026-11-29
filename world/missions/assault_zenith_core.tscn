@@ -1,0 +1,1588 @@
+[gd_scene load_steps=119 format=3]
+
+[ext_resource type="Script" path="res://world/world_root.gd" id="1_world"]
+[ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="2_adapter"]
+[ext_resource type="Script" path="res://world/spawn/spawn_point.gd" id="3_spawn"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="5_hud"]
+[ext_resource type="Material" path="res://assets/materials/arena_floor.tres" id="arena_floor"]
+[ext_resource type="Material" path="res://assets/materials/arena_floor_panel.tres" id="arena_floor_panel"]
+[ext_resource type="Material" path="res://assets/materials/arena_grate.tres" id="arena_grate"]
+[ext_resource type="Material" path="res://assets/materials/arena_wall.tres" id="arena_wall"]
+[ext_resource type="Material" path="res://assets/materials/arena_wall_rivet.tres" id="arena_wall_rivet"]
+[ext_resource type="Material" path="res://assets/materials/arena_platform.tres" id="arena_platform"]
+[ext_resource type="Material" path="res://assets/materials/arch_dark_metal.tres" id="arch_dark_metal"]
+[ext_resource type="Material" path="res://assets/materials/arch_steel.tres" id="arch_steel"]
+[ext_resource type="Material" path="res://assets/materials/arch_rivet.tres" id="arch_rivet"]
+[ext_resource type="Material" path="res://assets/materials/arch_trim.tres" id="arch_trim"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_cyan.tres" id="nova_glow_cyan"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_violet.tres" id="nova_glow_violet"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_amber.tres" id="nova_glow_amber"]
+[ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="10_batcher"]
+[ext_resource type="Script" path="res://missions/mission_runner.gd" id="20_runner"]
+[ext_resource type="Script" path="res://missions/encounter_spawner.gd" id="21_encounter"]
+[ext_resource type="Script" path="res://missions/encounter_marker.gd" id="22_marker"]
+[ext_resource type="Script" path="res://missions/objective_beacon.gd" id="23_beacon"]
+[ext_resource type="Script" path="res://world/interaction/mission_trigger.gd" id="24_trigger"]
+[ext_resource type="PackedScene" path="res://world/interaction/mission_terminal.tscn" id="25_terminal"]
+[ext_resource type="Material" path="res://assets/materials/nova_glow_red.tres" id="nova_glow_red"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x0.5x3.obj" id="obj_block_3x0.5x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x0.5x3_glow.obj" id="obj_block_3x0.5x3_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x1x3.obj" id="obj_block_3x1x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x1x3_glow.obj" id="obj_block_3x1x3_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x1.4x3.obj" id="obj_block_3x1.4x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x1.4x3_glow.obj" id="obj_block_3x1.4x3_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_6x1.4x12.obj" id="obj_block_6x1.4x12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/block_6x1.4x12_glow.obj" id="obj_block_6x1.4x12_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/cover_barrier_6.obj" id="obj_cover_barrier_6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/cover_barrier_6_glow.obj" id="obj_cover_barrier_6_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/cover_barrier_7.obj" id="obj_cover_barrier_7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/cover_barrier_7_glow.obj" id="obj_cover_barrier_7_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/cover_barrier_side_6.obj" id="obj_cover_barrier_side_6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/cover_barrier_side_6_glow.obj" id="obj_cover_barrier_side_6_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_2.obj" id="obj_crate_2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_2_glow.obj" id="obj_crate_2_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5.obj" id="obj_crate_1_5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/crate_1_5_glow.obj" id="obj_crate_1_5_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pillar.obj" id="obj_arch_pillar"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pillar_glow.obj" id="obj_arch_pillar_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_gate.obj" id="obj_arch_gate"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_gate_glow.obj" id="obj_arch_gate_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pylon.obj" id="obj_arch_pylon"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_pylon_glow.obj" id="obj_arch_pylon_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_buttress.obj" id="obj_arch_buttress"]
+[ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_buttress_glow.obj" id="obj_arch_buttress_glow"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.045, 0.07, 0.17, 1)
+sky_horizon_color = Color(0.46, 0.4, 0.56, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.03, 0.035, 0.05, 1)
+ground_horizon_color = Color(0.3, 0.28, 0.38, 1)
+sun_angle_max = 25.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.42, 0.46, 0.62, 1)
+ambient_light_energy = 1.1
+ambient_light_sky_contribution = 0.5
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.1
+glow_enabled = true
+glow_intensity = 0.45
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_light_color = Color(0.24, 0.22, 0.34, 1)
+fog_light_energy = 0.7
+fog_density = 0.007
+fog_sky_affect = 0.2
+fog_aerial_perspective = 0.35
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.04
+
+[sub_resource type="BoxShape3D" id="shape_1"]
+size = Vector3(64, 1, 64)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = ExtResource("arena_floor")
+size = Vector3(32, 1, 32)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = ExtResource("arena_floor_panel")
+size = Vector3(3.2, 0.024, 19)
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+material = ExtResource("arena_floor_panel")
+size = Vector3(3.2, 0.024, 17)
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+material = ExtResource("arena_floor_panel")
+size = Vector3(17, 0.024, 3.2)
+
+[sub_resource type="BoxMesh" id="mesh_6"]
+material = ExtResource("arena_grate")
+size = Vector3(5, 0.02, 5)
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+material = ExtResource("arena_grate")
+size = Vector3(10, 0.02, 3.4)
+
+[sub_resource type="BoxShape3D" id="shape_8"]
+size = Vector3(68, 8, 2)
+
+[sub_resource type="BoxMesh" id="mesh_9"]
+material = ExtResource("arena_wall")
+size = Vector3(68, 8, 2)
+
+[sub_resource type="BoxShape3D" id="shape_10"]
+size = Vector3(2, 8, 64)
+
+[sub_resource type="BoxMesh" id="mesh_11"]
+material = ExtResource("arena_wall")
+size = Vector3(2, 8, 64)
+
+[sub_resource type="BoxMesh" id="mesh_12"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(64, 0.5, 0.3)
+
+[sub_resource type="BoxMesh" id="mesh_13"]
+material = ExtResource("arch_trim")
+size = Vector3(64.6, 0.3, 0.72)
+
+[sub_resource type="BoxMesh" id="mesh_14"]
+material = ExtResource("nova_glow_cyan")
+size = Vector3(64, 0.06, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_15"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(0.3, 0.5, 64)
+
+[sub_resource type="BoxMesh" id="mesh_16"]
+material = ExtResource("arch_trim")
+size = Vector3(0.72, 0.3, 64.6)
+
+[sub_resource type="BoxMesh" id="mesh_17"]
+material = ExtResource("nova_glow_violet")
+size = Vector3(0.3, 0.06, 25.6)
+
+[sub_resource type="BoxShape3D" id="shape_18"]
+size = Vector3(12, 1.2, 12)
+
+[sub_resource type="BoxMesh" id="mesh_19"]
+material = ExtResource("arena_platform")
+size = Vector3(12, 1.2, 12)
+
+[sub_resource type="BoxShape3D" id="shape_20"]
+size = Vector3(6, 0.4, 9.0796)
+
+[sub_resource type="BoxMesh" id="mesh_21"]
+material = ExtResource("arena_grate")
+size = Vector3(6, 0.4, 9.0796)
+
+[sub_resource type="BoxMesh" id="mesh_22"]
+material = ExtResource("nova_glow_cyan")
+size = Vector3(12, 0.04, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_23"]
+material = ExtResource("arena_floor_panel")
+size = Vector3(6, 0.024, 6)
+
+[sub_resource type="BoxShape3D" id="shape_24"]
+size = Vector3(8, 1.5, 10)
+
+[sub_resource type="BoxMesh" id="mesh_25"]
+material = ExtResource("arena_platform")
+size = Vector3(8, 1.5, 10)
+
+[sub_resource type="BoxShape3D" id="shape_26"]
+size = Vector3(4, 0.4, 12.0934)
+
+[sub_resource type="BoxMesh" id="mesh_27"]
+material = ExtResource("arena_grate")
+size = Vector3(4, 0.4, 12.0934)
+
+[sub_resource type="BoxMesh" id="mesh_28"]
+material = ExtResource("nova_glow_violet")
+size = Vector3(8, 0.04, 0.12)
+
+[sub_resource type="BoxShape3D" id="shape_29"]
+size = Vector3(3, 0.5, 3)
+
+[sub_resource type="BoxShape3D" id="shape_30"]
+size = Vector3(3, 1, 3)
+
+[sub_resource type="BoxShape3D" id="shape_31"]
+size = Vector3(3, 1.4, 3)
+
+[sub_resource type="BoxShape3D" id="shape_32"]
+size = Vector3(6, 1.4, 12)
+
+[sub_resource type="BoxShape3D" id="shape_33"]
+size = Vector3(6, 1.2, 0.8)
+
+[sub_resource type="BoxShape3D" id="shape_34"]
+size = Vector3(7, 1.2, 0.8)
+
+[sub_resource type="BoxShape3D" id="shape_35"]
+size = Vector3(0.8, 1.2, 6)
+
+[sub_resource type="BoxShape3D" id="shape_36"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxShape3D" id="shape_37"]
+size = Vector3(1.5, 1.5, 1.5)
+
+[sub_resource type="BoxShape3D" id="shape_38"]
+size = Vector3(1.6, 6, 1.6)
+
+[sub_resource type="BoxShape3D" id="shape_39"]
+size = Vector3(1, 5, 1)
+
+[sub_resource type="BoxShape3D" id="shape_40"]
+size = Vector3(10, 0.5, 1)
+
+[sub_resource type="BoxShape3D" id="shape_41"]
+size = Vector3(1.2, 5, 1.2)
+
+[sub_resource type="BoxShape3D" id="shape_42"]
+size = Vector3(1.6, 7, 0.9)
+
+[sub_resource type="BoxMesh" id="mesh_43"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(7, 30, 7)
+
+[sub_resource type="BoxMesh" id="mesh_44"]
+material = ExtResource("nova_glow_cyan")
+size = Vector3(7.1, 0.25, 7.1)
+
+[sub_resource type="BoxMesh" id="mesh_45"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(10, 22, 6)
+
+[sub_resource type="BoxMesh" id="mesh_46"]
+material = ExtResource("nova_glow_violet")
+size = Vector3(10.1, 0.25, 6.1)
+
+[sub_resource type="BoxMesh" id="mesh_47"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(8, 34, 8)
+
+[sub_resource type="BoxMesh" id="mesh_48"]
+material = ExtResource("nova_glow_cyan")
+size = Vector3(8.1, 0.25, 8.1)
+
+[sub_resource type="BoxMesh" id="mesh_49"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(6, 26, 6)
+
+[sub_resource type="BoxMesh" id="mesh_50"]
+material = ExtResource("nova_glow_violet")
+size = Vector3(6.1, 0.25, 6.1)
+
+[sub_resource type="BoxMesh" id="mesh_51"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(7, 20, 9)
+
+[sub_resource type="BoxMesh" id="mesh_52"]
+material = ExtResource("nova_glow_cyan")
+size = Vector3(7.1, 0.25, 9.1)
+
+[sub_resource type="BoxMesh" id="mesh_53"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(9, 28, 7)
+
+[sub_resource type="BoxMesh" id="mesh_54"]
+material = ExtResource("nova_glow_violet")
+size = Vector3(9.1, 0.25, 7.1)
+
+[sub_resource type="BoxMesh" id="mesh_55"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(8, 18, 6)
+
+[sub_resource type="BoxMesh" id="mesh_56"]
+material = ExtResource("nova_glow_cyan")
+size = Vector3(8.1, 0.25, 6.1)
+
+[sub_resource type="BoxMesh" id="mesh_57"]
+material = ExtResource("arena_wall_rivet")
+size = Vector3(10, 24, 8)
+
+[sub_resource type="BoxMesh" id="mesh_58"]
+material = ExtResource("nova_glow_violet")
+size = Vector3(10.1, 0.25, 8.1)
+
+[sub_resource type="BoxShape3D" id="shape_59"]
+size = Vector3(1.6, 4.5, 1.6)
+
+[sub_resource type="BoxShape3D" id="shape_60"]
+size = Vector3(0.6, 2.5, 0.6)
+
+[sub_resource type="BoxShape3D" id="shape_61"]
+size = Vector3(7.6, 2.2, 9)
+
+[sub_resource type="BoxShape3D" id="shape_62"]
+size = Vector3(15, 4, 15)
+
+[sub_resource type="BoxShape3D" id="shape_63"]
+size = Vector3(9, 3, 4.4)
+
+[node name="AssaultZenithCore" type="Node3D"]
+script = ExtResource("1_world")
+player_scene = ExtResource("4_player")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.506524, 0.39574, 0, 0.615661, 0.788011, -0.642788, -0.603651, 0.471624, 0, 20, 0)
+light_color = Color(1, 0.86, 0.7, 1)
+light_energy = 1.9
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+directional_shadow_mode = 1
+directional_shadow_max_distance = 50.0
+
+[node name="EnvironmentQualityAdapter" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment", "high_quality_lights")]
+script = ExtResource("2_adapter")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
+high_quality_lights = NodePath("../Lights/HighQuality")
+
+[node name="ReflectionProbe" type="ReflectionProbe" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+update_mode = 0
+size = Vector3(70, 14, 70)
+box_projection = true
+ambient_mode = 0
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 26)
+script = ExtResource("3_spawn")
+spawn_id = &"default"
+is_default = true
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, -0.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/Floor"]
+shape = SubResource("shape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -16, 0, -16)
+layers = 1025
+cast_shadow = 0
+mesh = SubResource("mesh_2")
+
+[node name="MeshNE" type="MeshInstance3D" parent="Props/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 16, 0, -16)
+layers = 2049
+cast_shadow = 0
+mesh = SubResource("mesh_2")
+
+[node name="MeshSW" type="MeshInstance3D" parent="Props/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -16, 0, 16)
+layers = 4097
+cast_shadow = 0
+mesh = SubResource("mesh_2")
+
+[node name="MeshSE" type="MeshInstance3D" parent="Props/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 16, 0, 16)
+layers = 8193
+cast_shadow = 0
+mesh = SubResource("mesh_2")
+
+[node name="WalkwayNS" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.012, 16.5)
+mesh = SubResource("mesh_3")
+
+[node name="WalkwayNorth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.012, -17.5)
+mesh = SubResource("mesh_4")
+
+[node name="WalkwayEW" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -17.5, 0.012, 0)
+mesh = SubResource("mesh_5")
+
+[node name="WalkwayEast" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 17.5, 0.012, 0)
+mesh = SubResource("mesh_5")
+
+[node name="Grate0" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -28, 0.014, -28)
+mesh = SubResource("mesh_6")
+
+[node name="Grate1" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 28, 0.014, -28)
+mesh = SubResource("mesh_6")
+
+[node name="Grate2" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -28, 0.014, 28)
+mesh = SubResource("mesh_6")
+
+[node name="Grate3" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 28, 0.014, 28)
+mesh = SubResource("mesh_6")
+
+[node name="Grate4" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.014, -24.8)
+mesh = SubResource("mesh_7")
+
+[node name="WallNorth" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 4, -33)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/WallNorth"]
+shape = SubResource("shape_8")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/WallNorth"]
+layers = 16385
+mesh = SubResource("mesh_9")
+
+[node name="WallSouth" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 4, 33)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/WallSouth"]
+shape = SubResource("shape_8")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/WallSouth"]
+layers = 32769
+mesh = SubResource("mesh_9")
+
+[node name="WallWest" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -33, 4, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/WallWest"]
+shape = SubResource("shape_10")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/WallWest"]
+layers = 65537
+mesh = SubResource("mesh_11")
+
+[node name="WallEast" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 33, 4, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/WallEast"]
+shape = SubResource("shape_10")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/WallEast"]
+layers = 131073
+mesh = SubResource("mesh_11")
+
+[node name="BandNorth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 4.2, -31.85)
+mesh = SubResource("mesh_12")
+
+[node name="CorniceNorth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 8.15, -31.85)
+mesh = SubResource("mesh_13")
+
+[node name="BaselineNorth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.32, -31.85)
+mesh = SubResource("mesh_14")
+
+[node name="BandSouth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 4.2, 31.85)
+mesh = SubResource("mesh_12")
+
+[node name="CorniceSouth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 8.15, 31.85)
+mesh = SubResource("mesh_13")
+
+[node name="BaselineSouth" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.32, 31.85)
+mesh = SubResource("mesh_14")
+
+[node name="BandWest" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -31.85, 4.2, 0)
+mesh = SubResource("mesh_15")
+
+[node name="CorniceWest" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -31.85, 8.15, 0)
+mesh = SubResource("mesh_16")
+
+[node name="BaselineWest" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -31.85, 0.32, 0)
+mesh = SubResource("mesh_17")
+
+[node name="BandEast" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 31.85, 4.2, 0)
+mesh = SubResource("mesh_15")
+
+[node name="CorniceEast" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 31.85, 8.15, 0)
+mesh = SubResource("mesh_16")
+
+[node name="BaselineEast" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 31.85, 0.32, 0)
+mesh = SubResource("mesh_17")
+
+[node name="CentralPlatform" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.6, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CentralPlatform"]
+shape = SubResource("shape_18")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CentralPlatform"]
+mesh = SubResource("mesh_19")
+
+[node name="CentralRamp" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 0.991228, -0.132164, -0, 0.132164, 0.991228, 0, 0.401754, 10.4736)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CentralRamp"]
+shape = SubResource("shape_20")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CentralRamp"]
+mesh = SubResource("mesh_21")
+
+[node name="CentralTrim" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 1.215, 5.94)
+mesh = SubResource("mesh_22")
+
+[node name="CentralInlay" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 1.212, 0)
+mesh = SubResource("mesh_23")
+
+[node name="WestPlatform" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 0.75, -8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/WestPlatform"]
+shape = SubResource("shape_24")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/WestPlatform"]
+mesh = SubResource("mesh_25")
+
+[node name="WestRamp" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 0.992278, -0.124035, -0, 0.124035, 0.992278, -22, 0.551544, 2.97519)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/WestRamp"]
+shape = SubResource("shape_26")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/WestRamp"]
+mesh = SubResource("mesh_27")
+
+[node name="WestTrim" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 1.515, -2.95)
+mesh = SubResource("mesh_28")
+
+[node name="JumpStepA" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 0.25, 8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/JumpStepA"]
+shape = SubResource("shape_29")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/JumpStepA"]
+mesh = ExtResource("obj_block_3x0.5x3")
+material_override = ExtResource("arch_steel")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/JumpStepA"]
+mesh = ExtResource("obj_block_3x0.5x3_glow")
+material_override = ExtResource("nova_glow_amber")
+cast_shadow = 0
+
+[node name="JumpStepB" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 17.5, 0.5, 11)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/JumpStepB"]
+shape = SubResource("shape_30")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/JumpStepB"]
+mesh = ExtResource("obj_block_3x1x3")
+material_override = ExtResource("arch_steel")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/JumpStepB"]
+mesh = ExtResource("obj_block_3x1x3_glow")
+material_override = ExtResource("nova_glow_amber")
+cast_shadow = 0
+
+[node name="JumpStepC" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 21, 0.7, 14)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/JumpStepC"]
+shape = SubResource("shape_31")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/JumpStepC"]
+mesh = ExtResource("obj_block_3x1.4x3")
+material_override = ExtResource("arch_steel")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/JumpStepC"]
+mesh = ExtResource("obj_block_3x1.4x3_glow")
+material_override = ExtResource("nova_glow_amber")
+cast_shadow = 0
+
+[node name="EastLedge" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 24.5, 0.7, 8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/EastLedge"]
+shape = SubResource("shape_32")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/EastLedge"]
+mesh = ExtResource("obj_block_6x1.4x12")
+material_override = ExtResource("arch_rivet")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/EastLedge"]
+mesh = ExtResource("obj_block_6x1.4x12_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="LowWallA" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -8, 0.6, 14)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/LowWallA"]
+shape = SubResource("shape_33")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/LowWallA"]
+mesh = ExtResource("obj_cover_barrier_6")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/LowWallA"]
+mesh = ExtResource("obj_cover_barrier_6_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="LowWallB" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 9, 0.6, -14)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/LowWallB"]
+shape = SubResource("shape_34")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/LowWallB"]
+mesh = ExtResource("obj_cover_barrier_7")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/LowWallB"]
+mesh = ExtResource("obj_cover_barrier_7_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="LowWallC" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -12, 0.6, 2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/LowWallC"]
+shape = SubResource("shape_35")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/LowWallC"]
+mesh = ExtResource("obj_cover_barrier_side_6")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/LowWallC"]
+mesh = ExtResource("obj_cover_barrier_side_6_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="CrateA" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 4, 1, 18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CrateA"]
+shape = SubResource("shape_36")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CrateA"]
+mesh = ExtResource("obj_crate_2")
+material_override = ExtResource("arch_rivet")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/CrateA"]
+mesh = ExtResource("obj_crate_2_glow")
+material_override = ExtResource("nova_glow_amber")
+cast_shadow = 0
+
+[node name="CrateB" type="StaticBody3D" parent="Props"]
+transform = Transform3D(0.951057, 0, 0.309017, 0, 1, -0, -0.309017, 0, 0.951057, 6.4, 0.75, 19)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CrateB"]
+shape = SubResource("shape_37")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CrateB"]
+mesh = ExtResource("obj_crate_1_5")
+material_override = ExtResource("arch_rivet")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/CrateB"]
+mesh = ExtResource("obj_crate_1_5_glow")
+material_override = ExtResource("nova_glow_amber")
+cast_shadow = 0
+
+[node name="CrateC" type="StaticBody3D" parent="Props"]
+transform = Transform3D(0.978148, -0, -0.207912, 0, 1, -0, 0.207912, 0, 0.978148, -15, 1, 20)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CrateC"]
+shape = SubResource("shape_36")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CrateC"]
+mesh = ExtResource("obj_crate_2")
+material_override = ExtResource("arch_rivet")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/CrateC"]
+mesh = ExtResource("obj_crate_2_glow")
+material_override = ExtResource("nova_glow_amber")
+cast_shadow = 0
+
+[node name="PillarNW" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -10, 3, -20)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/PillarNW"]
+shape = SubResource("shape_38")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/PillarNW"]
+mesh = ExtResource("obj_arch_pillar")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/PillarNW"]
+mesh = ExtResource("obj_arch_pillar_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="PillarNE" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 12, 3, -22)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/PillarNE"]
+shape = SubResource("shape_38")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/PillarNE"]
+mesh = ExtResource("obj_arch_pillar")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/PillarNE"]
+mesh = ExtResource("obj_arch_pillar_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="PillarMid" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 3, -4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/PillarMid"]
+shape = SubResource("shape_38")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/PillarMid"]
+mesh = ExtResource("obj_arch_pillar")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/PillarMid"]
+mesh = ExtResource("obj_arch_pillar_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="GateLeft" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -4.5, 2.5, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/GateLeft"]
+shape = SubResource("shape_39")
+
+[node name="GateRight" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 4.5, 2.5, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/GateRight"]
+shape = SubResource("shape_39")
+
+[node name="GateTop" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 5.25, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/GateTop"]
+shape = SubResource("shape_40")
+
+[node name="Gate" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 2.75, -27)
+mesh = ExtResource("obj_arch_gate")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="GateGlow" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 2.75, -27)
+mesh = ExtResource("obj_arch_gate_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="Pylon0" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -28, 2.5, -28)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/Pylon0"]
+shape = SubResource("shape_41")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/Pylon0"]
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/Pylon0"]
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="PylonLight0" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 4.4, -28)
+light_color = Color(0.35, 0.85, 1.0, 1)
+light_energy = 1.4
+light_specular = 0.5
+light_cull_mask = 17408
+omni_range = 16.0
+omni_attenuation = 0.7
+
+[node name="Pylon1" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 28, 2.5, -28)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/Pylon1"]
+shape = SubResource("shape_41")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/Pylon1"]
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/Pylon1"]
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="PylonLight1" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 4.4, -28)
+light_color = Color(0.78, 0.4, 1.0, 1)
+light_energy = 1.4
+light_specular = 0.5
+light_cull_mask = 133120
+omni_range = 16.0
+omni_attenuation = 0.7
+
+[node name="Pylon2" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -28, 2.5, 28)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/Pylon2"]
+shape = SubResource("shape_41")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/Pylon2"]
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/Pylon2"]
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="PylonLight2" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 4.4, 28)
+light_color = Color(0.78, 0.4, 1.0, 1)
+light_energy = 1.4
+light_specular = 0.5
+light_cull_mask = 69632
+omni_range = 16.0
+omni_attenuation = 0.7
+
+[node name="Pylon3" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 28, 2.5, 28)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/Pylon3"]
+shape = SubResource("shape_41")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/Pylon3"]
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/Pylon3"]
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="PylonLight3" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 4.4, 28)
+light_color = Color(0.35, 0.85, 1.0, 1)
+light_energy = 1.4
+light_specular = 0.5
+light_cull_mask = 40960
+omni_range = 16.0
+omni_attenuation = 0.7
+
+[node name="GateLight" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(-1, -7.53968e-17, 9.65035e-17, 0, 0.788011, 0.615661, -1.22465e-16, 0.615661, -0.788011, 0, 4.8, -25.2)
+light_color = Color(1.0, 0.72, 0.48, 1)
+light_energy = 2.0
+light_specular = 0.5
+light_cull_mask = 19457
+spot_range = 14.0
+spot_attenuation = 0.8
+spot_angle = 42.0
+spot_angle_attenuation = 1.6
+
+[node name="HighQuality" type="Node3D" parent="Lights"]
+
+[node name="FillEast" type="SpotLight3D" parent="Lights/HighQuality"]
+transform = Transform3D(6.12323e-17, 0.139173, -0.990268, 0, 0.990268, 0.139173, 1, -8.52189e-18, 6.06364e-17, -6, 9, 0)
+light_color = Color(0.62, 0.7, 1.0, 1)
+light_energy = 1.4
+light_specular = 0.5
+light_cull_mask = 131072
+spot_range = 50.0
+spot_attenuation = 0.25
+spot_angle = 55.0
+spot_angle_attenuation = 1.6
+
+[node name="FillSouth" type="SpotLight3D" parent="Lights/HighQuality"]
+transform = Transform3D(-1, -1.70438e-17, 1.21273e-16, 0, 0.990268, 0.139173, -1.22465e-16, 0.139173, -0.990268, 0, 9, -6)
+light_color = Color(0.62, 0.7, 1.0, 1)
+light_energy = 1.4
+light_specular = 0.5
+light_cull_mask = 32768
+spot_range = 50.0
+spot_attenuation = 0.25
+spot_angle = 55.0
+spot_angle_attenuation = 1.6
+
+[node name="ButtressN0" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -16, 3.5, -31.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressN0"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressN0"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressN0"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressS0" type="StaticBody3D" parent="Props"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, -0, -1.22465e-16, -0, -1, -16, 3.5, 31.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressS0"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressS0"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressS0"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressW0" type="StaticBody3D" parent="Props"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, -0, -1, 0, 6.12323e-17, -31.55, 3.5, -16)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressW0"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressW0"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressW0"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressE0" type="StaticBody3D" parent="Props"]
+transform = Transform3D(6.12323e-17, -0, -1, 0, 1, -0, 1, 0, 6.12323e-17, 31.55, 3.5, -16)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressE0"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressE0"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressE0"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressN1" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 3.5, -31.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressN1"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressN1"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressN1"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="ButtressS1" type="StaticBody3D" parent="Props"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, -0, -1.22465e-16, -0, -1, 0, 3.5, 31.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressS1"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressS1"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressS1"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="ButtressW1" type="StaticBody3D" parent="Props"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, -0, -1, 0, 6.12323e-17, -31.55, 3.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressW1"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressW1"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressW1"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="ButtressE1" type="StaticBody3D" parent="Props"]
+transform = Transform3D(6.12323e-17, -0, -1, 0, 1, -0, 1, 0, 6.12323e-17, 31.55, 3.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressE1"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressE1"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressE1"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_violet")
+cast_shadow = 0
+
+[node name="ButtressN2" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 16, 3.5, -31.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressN2"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressN2"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressN2"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressS2" type="StaticBody3D" parent="Props"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, -0, -1.22465e-16, -0, -1, 16, 3.5, 31.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressS2"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressS2"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressS2"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressW2" type="StaticBody3D" parent="Props"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, -0, -1, 0, 6.12323e-17, -31.55, 3.5, 16)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressW2"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressW2"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressW2"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="ButtressE2" type="StaticBody3D" parent="Props"]
+transform = Transform3D(6.12323e-17, -0, -1, 0, 1, -0, 1, 0, 6.12323e-17, 31.55, 3.5, 16)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/ButtressE2"]
+shape = SubResource("shape_42")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/ButtressE2"]
+mesh = ExtResource("obj_arch_buttress")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Glow" type="MeshInstance3D" parent="Props/ButtressE2"]
+mesh = ExtResource("obj_arch_buttress_glow")
+material_override = ExtResource("nova_glow_cyan")
+cast_shadow = 0
+
+[node name="Tower0" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -46, 14, -40)
+mesh = SubResource("mesh_43")
+
+[node name="TowerLight0" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -46, 28.2, -40)
+mesh = SubResource("mesh_44")
+
+[node name="Tower1" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -20, 10, -52)
+mesh = SubResource("mesh_45")
+
+[node name="TowerLight1" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -20, 20.2, -52)
+mesh = SubResource("mesh_46")
+
+[node name="Tower2" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 18, 16, -50)
+mesh = SubResource("mesh_47")
+
+[node name="TowerLight2" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 18, 32.2, -50)
+mesh = SubResource("mesh_48")
+
+[node name="Tower3" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 48, 12, -36)
+mesh = SubResource("mesh_49")
+
+[node name="TowerLight3" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 48, 24.2, -36)
+mesh = SubResource("mesh_50")
+
+[node name="Tower4" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 52, 9, 10)
+mesh = SubResource("mesh_51")
+
+[node name="TowerLight4" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 52, 18.2, 10)
+mesh = SubResource("mesh_52")
+
+[node name="Tower5" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -52, 13, 14)
+mesh = SubResource("mesh_53")
+
+[node name="TowerLight5" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -52, 26.2, 14)
+mesh = SubResource("mesh_54")
+
+[node name="Tower6" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -30, 8, 50)
+mesh = SubResource("mesh_55")
+
+[node name="TowerLight6" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -30, 16.2, 50)
+mesh = SubResource("mesh_56")
+
+[node name="Tower7" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 34, 11, 48)
+mesh = SubResource("mesh_57")
+
+[node name="TowerLight7" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 34, 22.2, 48)
+mesh = SubResource("mesh_58")
+
+[node name="CorePlinth" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.25, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CorePlinth"]
+shape = SubResource("shape_29")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CorePlinth"]
+mesh = ExtResource("obj_block_3x0.5x3")
+material_override = ExtResource("arch_steel")
+
+[node name="CorePillar" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 2.75, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CorePillar"]
+shape = SubResource("shape_59")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CorePillar"]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, -0, 0, 1, 0, 0, 0)
+mesh = ExtResource("obj_arch_pillar")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="CoreConduit0" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -2.6, 1.25, -20.6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CoreConduit0"]
+shape = SubResource("shape_60")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CoreConduit0"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, 0, 0, 0)
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="CoreConduit1" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 2.6, 1.25, -20.6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CoreConduit1"]
+shape = SubResource("shape_60")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CoreConduit1"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, 0, 0, 0)
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="CoreConduit2" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -2.6, 1.25, -15.4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CoreConduit2"]
+shape = SubResource("shape_60")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CoreConduit2"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, 0, 0, 0)
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="CoreConduit3" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 2.6, 1.25, -15.4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Props/CoreConduit3"]
+shape = SubResource("shape_60")
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/CoreConduit3"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, 0, 0, 0)
+mesh = ExtResource("obj_arch_pylon")
+material_override = ExtResource("arch_dark_metal")
+
+[node name="Mission" type="Node3D" parent="."]
+
+[node name="MissionRunner" type="Node" parent="Mission"]
+script = ExtResource("20_runner")
+mission_id = &"assault_zenith_core"
+encounter_spawner_path = NodePath("../Encounters")
+scope_path = NodePath("../..")
+
+[node name="Checkpoints" type="Node3D" parent="Mission"]
+
+[node name="cp_overlook" type="Marker3D" parent="Mission/Checkpoints"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 1.6, -5)
+script = ExtResource("3_spawn")
+spawn_id = &"cp_overlook"
+
+[node name="cp_terminals" type="Marker3D" parent="Mission/Checkpoints"]
+transform = Transform3D(0.707107, -0, -0.707107, 0, 1, -0, 0.707107, 0, 0.707107, 8, 0.1, -8)
+script = ExtResource("3_spawn")
+spawn_id = &"cp_terminals"
+
+[node name="cp_core" type="Marker3D" parent="Mission/Checkpoints"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.1, -9)
+script = ExtResource("3_spawn")
+spawn_id = &"cp_core"
+
+[node name="Triggers" type="Node3D" parent="Mission"]
+
+[node name="OverlookWest" type="Area3D" parent="Mission/Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 2.6, -8.5)
+script = ExtResource("24_trigger")
+area_id = &"overlook_west"
+
+[node name="Shape" type="CollisionShape3D" parent="Mission/Triggers/OverlookWest"]
+shape = SubResource("shape_61")
+
+[node name="CoreZone" type="Area3D" parent="Mission/Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 2, -18)
+script = ExtResource("24_trigger")
+area_id = &"core_zone"
+
+[node name="Shape" type="CollisionShape3D" parent="Mission/Triggers/CoreZone"]
+shape = SubResource("shape_62")
+
+[node name="Extraction" type="Area3D" parent="Mission/Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 1.5, -29.6)
+script = ExtResource("24_trigger")
+area_id = &"extraction"
+
+[node name="Shape" type="CollisionShape3D" parent="Mission/Triggers/Extraction"]
+shape = SubResource("shape_63")
+
+[node name="Devices" type="Node3D" parent="Mission"]
+
+[node name="TerminalNorth" parent="Mission/Devices" instance=ExtResource("25_terminal")]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 0, -27)
+interaction_id = &"terminal_north"
+
+[node name="TerminalEast" parent="Mission/Devices" instance=ExtResource("25_terminal")]
+transform = Transform3D(6.12323e-17, -0, -1, 0, 1, -0, 1, 0, 6.12323e-17, 27, 0, -8)
+interaction_id = &"terminal_east"
+
+[node name="Core" type="Node3D" parent="Mission"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0, -18)
+script = ExtResource("23_beacon")
+beacon_id = &"core"
+beam_color = Color(1, 0.62, 0.2, 1)
+beam_height = 22.0
+beam_width = 2.8
+glow_paths = Array[NodePath]([NodePath("PlinthGlow"), NodePath("PillarGlow"), NodePath("Conduit0Glow"), NodePath("Conduit1Glow"), NodePath("Conduit2Glow"), NodePath("Conduit3Glow")])
+dormant_material = ExtResource("nova_glow_violet")
+active_material = ExtResource("nova_glow_amber")
+done_material = ExtResource("nova_glow_cyan")
+
+[node name="PlinthGlow" type="MeshInstance3D" parent="Mission/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.25, 0)
+cast_shadow = 0
+mesh = ExtResource("obj_block_3x0.5x3_glow")
+material_override = ExtResource("nova_glow_violet")
+
+[node name="PillarGlow" type="MeshInstance3D" parent="Mission/Core"]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, -0, 0, 1, 0, 2.75, 0)
+cast_shadow = 0
+mesh = ExtResource("obj_arch_pillar_glow")
+material_override = ExtResource("nova_glow_violet")
+
+[node name="Conduit0Glow" type="MeshInstance3D" parent="Mission/Core"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, -2.6, 1.25, -2.6)
+cast_shadow = 0
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_violet")
+
+[node name="Conduit1Glow" type="MeshInstance3D" parent="Mission/Core"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, 2.6, 1.25, -2.6)
+cast_shadow = 0
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_violet")
+
+[node name="Conduit2Glow" type="MeshInstance3D" parent="Mission/Core"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, -2.6, 1.25, 2.6)
+cast_shadow = 0
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_violet")
+
+[node name="Conduit3Glow" type="MeshInstance3D" parent="Mission/Core"]
+transform = Transform3D(0.353553, 0, 0.353553, 0, 0.5, 0, -0.353553, 0, 0.353553, 2.6, 1.25, 2.6)
+cast_shadow = 0
+mesh = ExtResource("obj_arch_pylon_glow")
+material_override = ExtResource("nova_glow_violet")
+
+[node name="Beacons" type="Node3D" parent="Mission"]
+
+[node name="OverlookWest" type="Node3D" parent="Mission/Beacons"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 1.5, -9)
+script = ExtResource("23_beacon")
+beacon_id = &"overlook_west"
+beam_color = Color(1.0, 0.62, 0.2, 1)
+beam_height = 14.0
+pad_path = NodePath("Pad")
+
+[node name="Pad" type="MeshInstance3D" parent="Mission/Beacons/OverlookWest"]
+transform = Transform3D(1.1, 0, 0, 0, 1, 0, -0, 0, 1.1, 0, -0.16, 0)
+visible = false
+cast_shadow = 0
+mesh = ExtResource("obj_block_3x0.5x3_glow")
+material_override = ExtResource("nova_glow_amber")
+
+[node name="PatrolSector" type="Node3D" parent="Mission/Beacons"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -12, 0, -21)
+script = ExtResource("23_beacon")
+beacon_id = &"patrol_sector"
+beam_color = Color(1.0, 0.3, 0.35, 1)
+beam_height = 12.0
+
+[node name="TerminalNorth" type="Node3D" parent="Mission/Beacons"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 0, -27)
+script = ExtResource("23_beacon")
+beacon_id = &"terminal_north"
+beam_color = Color(1.0, 0.62, 0.2, 1)
+beam_height = 14.0
+linked_interactable_path = NodePath("../../Devices/TerminalNorth")
+
+[node name="TerminalEast" type="Node3D" parent="Mission/Beacons"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 27, 0, -8)
+script = ExtResource("23_beacon")
+beacon_id = &"terminal_east"
+beam_color = Color(1.0, 0.62, 0.2, 1)
+beam_height = 14.0
+linked_interactable_path = NodePath("../../Devices/TerminalEast")
+
+[node name="BossArena" type="Node3D" parent="Mission/Beacons"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0, -24)
+script = ExtResource("23_beacon")
+beacon_id = &"boss_arena"
+beam_color = Color(1.0, 0.3, 0.35, 1)
+beam_height = 18.0
+pad_path = NodePath("Pad")
+
+[node name="Pad" type="MeshInstance3D" parent="Mission/Beacons/BossArena"]
+transform = Transform3D(1.1, 0, 0, 0, 1, 0, -0, 0, 1.1, 0, -0.16, 0)
+visible = false
+cast_shadow = 0
+mesh = ExtResource("obj_block_3x0.5x3_glow")
+material_override = ExtResource("nova_glow_red")
+
+[node name="Extraction" type="Node3D" parent="Mission/Beacons"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0, -29.6)
+script = ExtResource("23_beacon")
+beacon_id = &"extraction"
+beam_color = Color(0.3, 0.85, 1.0, 1)
+beam_height = 18.0
+pad_path = NodePath("Pad")
+
+[node name="Pad" type="MeshInstance3D" parent="Mission/Beacons/Extraction"]
+transform = Transform3D(1.1, 0, 0, 0, 1, 0, -0, 0, 1.1, 0, -0.16, 0)
+visible = false
+cast_shadow = 0
+mesh = ExtResource("obj_block_3x0.5x3_glow")
+material_override = ExtResource("nova_glow_cyan")
+
+[node name="Encounters" type="Node3D" parent="Mission"]
+script = ExtResource("21_encounter")
+max_alive = 6
+
+[node name="patrol_0" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(6.12323e-17, -0, -1, 0, 1, -0, 1, 0, 6.12323e-17, -12, 0.1, -18)
+script = ExtResource("22_marker")
+group_id = &"patrol"
+
+[node name="patrol_1" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.287348, -0, -0.957826, 0, 1, -0, 0.957826, -0, -0.287348, -15, 0.1, -22.5)
+script = ExtResource("22_marker")
+group_id = &"patrol"
+
+[node name="patrol_2" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.529999, -0, -0.847998, 0, 1, -0, 0.847998, -0, -0.529999, -8, 0.1, -23)
+script = ExtResource("22_marker")
+group_id = &"patrol"
+
+[node name="terminals_0" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.341743, 0, 0.939793, 0, 1, -0, -0.939793, -0, -0.341743, 22, 0.1, -26)
+script = ExtResource("22_marker")
+group_id = &"terminals"
+
+[node name="terminals_1" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(0.0344623, 0, 0.999406, 0, 1, -0, -0.999406, 0, 0.0344623, 29, 0.1, -17)
+script = ExtResource("22_marker")
+group_id = &"terminals"
+
+[node name="terminals_2" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(0.724999, 0, 0.688749, 0, 1, -0, -0.688749, 0, 0.724999, 19, 0.1, 2)
+script = ExtResource("22_marker")
+group_id = &"terminals"
+
+[node name="terminals_3" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.447214, 0, 0.894427, 0, 1, -0, -0.894427, -0, -0.447214, 6, 0.1, -21)
+script = ExtResource("22_marker")
+group_id = &"terminals"
+
+[node name="defense_flank_0" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(0.116841, -0, -0.993151, 0, 1, -0, 0.993151, 0, 0.116841, -17, 0.1, -16)
+script = ExtResource("22_marker")
+group_id = &"defense_flank"
+
+[node name="defense_flank_1" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, -0, -1, 0, 6.12323e-17, 17, 0.1, -18)
+script = ExtResource("22_marker")
+group_id = &"defense_flank"
+
+[node name="defense_flank_2" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(0.759257, -0, -0.650791, 0, 1, -0, 0.650791, 0, 0.759257, -12, 0.1, -4)
+script = ExtResource("22_marker")
+group_id = &"defense_flank"
+
+[node name="defense_flank_3" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(0.672673, 0, 0.73994, 0, 1, -0, -0.73994, 0, 0.672673, 11, 0.1, -8)
+script = ExtResource("22_marker")
+group_id = &"defense_flank"
+
+[node name="gate_0" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.97898, -0, -0.203954, 0, 1, -0, 0.203954, -0, -0.97898, -2.5, 0.1, -30)
+script = ExtResource("22_marker")
+group_id = &"gate"
+
+[node name="gate_1" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.97898, 0, 0.203954, 0, 1, -0, -0.203954, -0, -0.97898, 2.5, 0.1, -30)
+script = ExtResource("22_marker")
+group_id = &"gate"
+
+[node name="boss_0" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, -0, -1.22465e-16, -0, -1, 0, 0.1, -30)
+script = ExtResource("22_marker")
+group_id = &"boss"
+
+[node name="boss_1" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.967617, -0, -0.252422, 0, 1, -0, 0.252422, -0, -0.967617, -3, 0.1, -29.5)
+script = ExtResource("22_marker")
+group_id = &"boss"
+
+[node name="boss_2" type="Marker3D" parent="Mission/Encounters"]
+transform = Transform3D(-0.967617, 0, 0.252422, 0, 1, -0, -0.252422, -0, -0.967617, 3, 0.1, -29.5)
+script = ExtResource("22_marker")
+group_id = &"boss"
+
+[node name="StaticMeshBatcher" type="Node" parent="."]
+script = ExtResource("10_batcher")
+source_roots = Array[NodePath]([NodePath("../Props"), NodePath("../Decor")])
+
+[node name="Hud" parent="." instance=ExtResource("5_hud")]

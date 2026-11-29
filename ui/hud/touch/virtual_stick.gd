@@ -6,6 +6,11 @@ extends Control
 ## com intensidade proporcional, de modo que o jogo trata o toque exatamente
 ## como teclado ou controle. Só reage a eventos de toque. As posições dos
 ## eventos já chegam em coordenadas locais do controle.
+##
+## Flutuante (Fase 3): a base nasce onde o dedo encosta. Além do próprio retângulo,
+## uma `TouchMoveZone` (metade esquerda da tela) repassa os toques para cá com a
+## posição convertida para as coordenadas deste controle; a base é desenhada no
+## ponto do toque (mesmo fora do retângulo) e volta ao repouso ao soltar.
 
 ## Raio do movimento do botão central, em pixels do viewport lógico.
 @export var radius: float = 90.0
@@ -15,8 +20,6 @@ extends Control
 @export_range(0.0, 1.0, 0.01) var sprint_threshold: float = 0.0
 ## Quanto do eixo "frente" é exigido para a corrida automática.
 const _SPRINT_FORWARD_MINIMUM := 0.4
-## Passar do topo do círculo ativa a trava até soltar o analógico.
-const _SPRINT_LOCK_DISTANCE := 1.15
 
 var _touch_index: int = -1
 var _origin: Vector2 = Vector2.ZERO
@@ -34,12 +37,20 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and _touch_index == -1:
+			_sprint_locked = false
+			_update_auto_sprint(false)
 			_touch_index = touch.index
 			_origin = touch.position
 			_update_value(touch.position)
 			accept_event()
 		elif not touch.pressed and touch.index == _touch_index:
-			release()
+			if _sprint_locked:
+				_touch_index = -1
+				_value = Vector2.UP
+				_send_actions()
+				queue_redraw()
+			else:
+				release()
 			accept_event()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
@@ -51,9 +62,9 @@ func _gui_input(event: InputEvent) -> void:
 ## Solta o analógico e zera as ações de movimento.
 func release() -> void:
 	_touch_index = -1
+	_sprint_locked = false
 	_value = Vector2.ZERO
 	_send_actions()
-	_sprint_locked = false
 	_update_auto_sprint(false)
 	queue_redraw()
 
@@ -71,11 +82,11 @@ func _update_value(local_position: Vector2) -> void:
 		offset = Vector2.ZERO
 	_value = offset
 	_send_actions()
-	if -((local_position - _origin).y / radius) >= _SPRINT_LOCK_DISTANCE:
+	if -(local_position - _origin).y >= radius * 1.15 and absf(offset.x) < 0.65:
 		_sprint_locked = true
 	elif -offset.y < _SPRINT_FORWARD_MINIMUM:
 		_sprint_locked = false
-	_update_auto_sprint(_sprint_locked or (sprint_threshold > 0.0 and offset.length() >= sprint_threshold and -offset.y >= _SPRINT_FORWARD_MINIMUM))
+	_update_auto_sprint(_sprint_locked)
 	queue_redraw()
 
 
@@ -106,15 +117,34 @@ static func _send_action(action: StringName, strength: float) -> void:
 	Input.parse_input_event(event)
 
 
+## Centro atual da base (onde o dedo encostou, ou o repouso), em coordenadas locais.
+func get_origin() -> Vector2:
+	return _origin if _touch_index != -1 else size * 0.5
+
+
+func is_active() -> bool:
+	return _touch_index != -1
+
+
 func _draw() -> void:
 	var accent := Color(0.208, 0.839, 1.0)
-	var center := _origin if _touch_index != -1 else size * 0.5
-	draw_circle(center, radius, Color(accent, 0.10))
-	draw_arc(center, radius, 0.0, TAU, 48, Color(accent, 0.45), 2.0, true)
-	draw_circle(center + _value * radius, radius * 0.38, Color(accent, 0.55 if _touch_index != -1 else 0.3))
-	if _touch_index != -1 and _value.y < -_SPRINT_FORWARD_MINIMUM:
-		var label := "CORRIDA TRAVADA" if _sprint_locked else "↑ TRAVAR CORRIDA"
+	var active := _touch_index != -1
+	var center := get_origin()
+	draw_circle(center, radius, Color(0.02, 0.04, 0.08, 0.32 if active else 0.22))
+	draw_arc(center, radius, 0.0, TAU, 48, Color(accent, 0.6 if active else 0.38), 2.0, true)
+	# Marcas nas quatro direções e o anel da corrida automática.
+	for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(center + direction * (radius - 10.0), center + direction * (radius - 3.0), Color(accent, 0.5), 2.0, true)
+	if sprint_threshold > 0.0:
+		var sprinting := _is_auto_sprinting
+		draw_arc(center, radius * sprint_threshold, deg_to_rad(-140.0), deg_to_rad(-40.0), 16,
+			Color(accent, 0.75 if sprinting else 0.22), 3.0 if sprinting else 1.5, true)
+	if _sprint_locked or (active and _value.y < -_SPRINT_FORWARD_MINIMUM):
+		var label := "CORRENDO · TOQUE PARA PARAR" if _sprint_locked else "↑ TRAVAR CORRIDA"
 		var font := get_theme_default_font()
-		var font_size := 16
-		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(font, Vector2(center.x - width * 0.5, center.y - radius - 8.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(font, center + Vector2(-width * 0.5, -radius - 12.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	var knob := center + _value * radius
+	draw_circle(knob, radius * 0.4, Color(0.02, 0.04, 0.08, 0.55))
+	draw_circle(knob, radius * 0.36, Color(accent, 0.5 if active else 0.24))
+	draw_arc(knob, radius * 0.4, 0.0, TAU, 32, Color(accent, 0.85 if active else 0.45), 2.0, true)

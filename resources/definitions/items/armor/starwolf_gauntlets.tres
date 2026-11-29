@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"rare"
+slot = &"arms"
+stats = Dictionary[StringName, int]({
+&"strength": 10,
+&"focus": 6
+})
+required_level = 3
+droppable = true
+visual_part = &"protagonist_arms"
+material_variant = &"starwolf_graphite_blue"
+id = &"starwolf_gauntlets"
+display_name = "Manoplas Lobo Estelar"
+description = "Série Lobo Estelar: blindagem grafite de caçador, leve e veloz, com filetes azuis."
+tags = Array[StringName]([&"armor", &"set_starwolf"])

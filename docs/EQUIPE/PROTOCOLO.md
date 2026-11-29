@@ -39,5 +39,6 @@ Sem sobrescrever trabalho alheio · sem dois agentes no mesmo arquivo · commits
 - Todo agente, ao começar, lê `ESTADO_DO_PROJETO.md` e confere `git status`; se houver alterações não commitadas fora da sua tarefa, avisa em vez de sobrescrever.
 
 ## 8. Limitações conhecidas desta configuração
-- Os agentes de `.claude/agents/` só são carregados no **início** de uma sessão do Claude Code: nesta sessão não foi possível acioná-los pelo nome (o roteamento foi testado simulando o papel com um agente genérico). Na próxima sessão ficam disponíveis como `subagent_type`.
+- Fase 02.4: os 6 agentes foram carregados e acionados pelo nome (`subagent_type`) — confirmado. Subagentes não acionam outros subagentes; o coordenador é a sessão principal.
+- O limite de uso da API pode interromper agentes no meio: o trabalho fica salvo no worktree e o agente é retomado com SendMessage depois que o limite volta. Se o worktree tiver sido removido, o agente não pode ser retomado: acione um novo com o contexto.
 - O ambiente é efêmero: Godot e Blender em `/tmp` precisam ser reinstalados quando o container for reciclado (comandos em `CLAUDE.md`).

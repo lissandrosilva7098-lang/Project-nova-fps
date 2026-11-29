@@ -8,7 +8,8 @@ extends RefCounted
 enum Id {
 	## Inicialização: serviços subindo, cena de boot visível.
 	BOOT,
-	## Menu principal.
+	## Telas de menu fora do mundo (hoje, a tela de entrada). O nome é mantido
+	## por compatibilidade; o menu principal intermediário foi removido.
 	MAIN_MENU,
 	## Troca de cena em andamento (tela de carregamento).
 	LOADING,

@@ -13,6 +13,9 @@ extends CharacterBody3D
 signal died
 ## Emitido ao reaparecer depois de morrer.
 signal respawned
+## Ação de corpo a corpo pedida (Fase 3: registrada sem efeito; a glaive e o
+## `MeleeController` da onda B escutam este sinal).
+signal melee_requested
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -34,6 +37,9 @@ const AIM_SENSITIVITY_FACTOR := 0.6
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 ## Arma equipada ao surgir (id de uma `WeaponDefinition`).
 @export var starting_weapon_id: StringName = WeaponController.DEFAULT_WEAPON_ID
+## Armas dos espaços do loadout (Fase 3), na ordem dos espaços (1, 2...). A troca
+## (`weapon_swap`, teclas 1/2) alterna entre elas preservando a munição de cada uma.
+@export var loadout_weapon_ids: Array[StringName] = [&"nemesis_vortex", &"zephyr_pulse"]
 
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_dead: bool = false
@@ -41,12 +47,17 @@ var _is_aiming: bool = false
 ## No modo "alternar", o estado da mira muda a cada clique (ou gatilho) novo.
 var _aim_toggled: bool = false
 var _respawn_timer: float = 0.0
+## Combate ligado (disparo, mira, recarga, troca de arma, golpe). O lobby
+## (Bastião Órion) desliga: o protagonista anda com a arma baixada, sem atirar.
+var _combat_enabled: bool = true
 
 @onready var _rig: CameraRig = %CameraRig
 @onready var _body_mesh: CharacterVisual = %BodyMesh
 @onready var _health: HealthComponent = %Health
 @onready var _locomotion: PlayerLocomotion = %Locomotion
 @onready var _weapon: WeaponController = %Weapon
+var _body_animator: PlayerBodyAnimator = null
+var _interaction: PlayerInteraction = null
 
 
 func _ready() -> void:
@@ -57,7 +68,18 @@ func _ready() -> void:
 	_health.died.connect(_on_health_died)
 	_health.damaged.connect(func(_info: DamageInfo, _applied: float) -> void: _body_mesh.flash(0.55, 0.15))
 	_weapon.setup(self, _rig.get_camera(), _rig.get_view_socket())
-	_weapon.equip_by_id(starting_weapon_id)
+	# Corpo em 3ª pessoa: camadas de animação e a arma presa ao osso `weapon.R`.
+	_body_animator = PlayerBodyAnimator.new()
+	_body_animator.name = "BodyAnimator"
+	add_child(_body_animator)
+	_weapon.set_body_socket(_body_animator.setup(_body_mesh, _weapon, _rig.get_camera()))
+	_weapon.set_loadout(_resolve_loadout())
+	var loadout := _weapon.get_loadout()
+	_weapon.equip_by_id(starting_weapon_id if loadout.is_empty() or loadout.has(starting_weapon_id) else loadout[0])
+	_interaction = PlayerInteraction.new()
+	_interaction.name = "Interaction"
+	add_child(_interaction)
+	_interaction.setup(self)
 	_rig.perspective_changed.connect(_on_perspective_changed)
 	_on_perspective_changed(_rig.perspective)
 	var combat_audio := CombatAudio.new()
@@ -79,12 +101,50 @@ func _process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
+	if not _combat_enabled:
+		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
+			_interaction.interact()
+		return
 	if event.is_action_pressed(InputActions.FIRE):
 		_weapon.set_trigger(true)
 	elif event.is_action_released(InputActions.FIRE):
 		_weapon.set_trigger(false)
 	if event.is_action_pressed(InputActions.AIM) and not event.is_echo() and _is_aim_toggle_mode():
 		_aim_toggled = not _aim_toggled
+	if event.is_echo():
+		return
+	# Troca de arma: a roda, o D-pad e o botão de toque alternam; 1/2 escolhem o espaço.
+	if event.is_action_pressed(InputActions.WEAPON_SWAP):
+		_weapon.cycle_weapon(_swap_step(event))
+	elif event.is_action_pressed(InputActions.WEAPON_SLOT_1):
+		_weapon.switch_to_slot(0)
+	elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
+		_weapon.switch_to_slot(1)
+	if event.is_action_pressed(InputActions.MELEE):
+		melee_requested.emit()
+	if event.is_action_pressed(InputActions.INTERACT):
+		_interaction.interact()
+
+
+## Loadout de armas de fogo: o do autoload `PlayerData` (ids [cinética, energia,
+## glaive], quando existir) ou `loadout_weapon_ids`. A glaive (onda B) não entra na
+## troca de armas de fogo; ids sem `WeaponDefinition` são ignorados pelo controlador.
+func _resolve_loadout() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	var data := get_node_or_null(^"/root/PlayerData")
+	if data != null and data.has_method(&"get_weapon_loadout"):
+		for value: Variant in data.call(&"get_weapon_loadout"):
+			var weapon_id := StringName(str(value))
+			if weapon_id != &"" and weapon_id != &"eclipse_glaive":
+				ids.append(weapon_id)
+	return ids if ids.size() >= 2 else loadout_weapon_ids
+
+
+## Roda para baixo volta uma arma; o resto (roda para cima, D-pad, toque) avança.
+## Com duas armas os dois sentidos dão no mesmo.
+static func _swap_step(event: InputEvent) -> int:
+	var wheel := event as InputEventMouseButton
+	return -1 if wheel != null and wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1
 
 
 func _physics_process(delta: float) -> void:
@@ -95,8 +155,11 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 	_apply_weapon_input()
 	_locomotion.update(self, delta)
-	_body_mesh.rotation_degrees = Vector3(_locomotion.lean_degrees.x, 180.0, _locomotion.lean_degrees.y)
-	_update_body_animation()
+	# O protagonista (Fase 02.4) já olha para -Z, a frente do jogador: sem o giro de 180°
+	# do robô antigo. Sem esse giro, os eixos locais X/Z invertem; os sinais da
+	# inclinação são trocados para o corpo continuar inclinando para o mesmo lado no mundo.
+	_body_mesh.rotation_degrees = Vector3(-_locomotion.lean_degrees.x, 0.0, -_locomotion.lean_degrees.y)
+	_update_body_animation(delta)
 	if global_position.y < FALL_LIMIT_Y:
 		respawn()
 
@@ -114,6 +177,22 @@ func respawn() -> void:
 	reset_physics_interpolation()
 
 
+## Liga/desliga o combate (lobby: desligado). Desligar solta o gatilho, cancela
+## a mira e a recarga; movimento, câmera e interação continuam.
+func set_combat_enabled(enabled: bool) -> void:
+	_combat_enabled = enabled
+	if not enabled:
+		_weapon.set_trigger(false)
+		_weapon.cancel_reload()
+		_is_aiming = false
+		_aim_toggled = false
+		_rig.set_aiming(false)
+
+
+func is_combat_enabled() -> bool:
+	return _combat_enabled
+
+
 func get_camera_rig() -> CameraRig:
 	return _rig
 
@@ -128,6 +207,11 @@ func get_locomotion() -> PlayerLocomotion:
 
 func get_weapon() -> WeaponController:
 	return _weapon
+
+
+## Busca e acionamento de interativos próximos (`PlayerInteraction`).
+func get_interaction() -> PlayerInteraction:
+	return _interaction
 
 
 func is_dead() -> bool:
@@ -157,21 +241,16 @@ func _apply_look(delta: float) -> void:
 	_rig.add_pitch(look.y * vertical_sign)
 
 
-## Animação do corpo em terceira pessoa, a partir do estado de locomoção.
-func _update_body_animation() -> void:
-	if not _body_mesh.visible:
-		return
-	match _locomotion.state:
-		PlayerLocomotion.State.WALK:
-			_body_mesh.play(&"run", 0.2, 0.75)
-		PlayerLocomotion.State.SPRINT:
-			_body_mesh.play(&"run", 0.2, 1.15)
-		PlayerLocomotion.State.JUMP:
-			_body_mesh.play(&"jump", 0.1)
-		PlayerLocomotion.State.FALL:
-			_body_mesh.play(&"fall", 0.2)
-		_:
-			_body_mesh.play(&"idle_combat" if _is_aiming else &"idle", 0.25)
+## Animação do corpo em terceira pessoa (locomoção, mira, disparo e recarga):
+## ver `PlayerBodyAnimator`. Roda também em 1ª pessoa (corpo escondido), para a
+## pose já estar certa quando a câmera volta para trás.
+func _update_body_animation(delta: float) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	_body_animator.update(_locomotion, horizontal_speed, _is_aiming, delta)
+
+
+func get_body_animator() -> PlayerBodyAnimator:
+	return _body_animator
 
 
 func _apply_movement(delta: float) -> void:
@@ -196,11 +275,19 @@ func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
 	_update_body_visibility()
 
 
+## O corpo e a arma da mão aparecem juntos; com o corpo escondido, aparece a arma
+## da câmera. A mesma condição decide os dois: nunca as duas armas ao mesmo tempo.
 func _update_body_visibility() -> void:
-	_body_mesh.visible = _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
+	var third_person := _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
+	_body_mesh.visible = third_person
+	_weapon.set_third_person(third_person)
 
 
 func _apply_weapon_input() -> void:
+	if not _combat_enabled:
+		_weapon.set_trigger(false)
+		_is_aiming = false
+		return
 	_weapon.set_trigger(Input.is_action_pressed(InputActions.FIRE))
 	if Input.is_action_just_pressed(InputActions.RELOAD):
 		_weapon.request_reload()
@@ -217,6 +304,7 @@ func _on_health_died(_info: DamageInfo) -> void:
 	_rig.set_aiming(false)
 	_weapon.set_trigger(false)
 	_weapon.cancel_reload()
+	_interaction.set_enabled(false)
 	_respawn_timer = RESPAWN_DELAY_SECONDS
 	velocity = Vector3.ZERO
 	died.emit()
@@ -230,6 +318,7 @@ func _process_death(delta: float) -> void:
 	_is_dead = false
 	_health.revive()
 	_weapon.refill_ammo()
+	_interaction.set_enabled(true)
 	respawn()
 	respawned.emit()
 	EventBus.player_respawned.emit()

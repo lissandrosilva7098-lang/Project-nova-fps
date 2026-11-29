@@ -52,6 +52,8 @@ var _cue_last_variation: Dictionary = {}
 var _cue_play_counts: Dictionary = {}
 ## Player -> id do cue que ele está tocando (para contar vozes).
 var _player_cue: Dictionary = {}
+## id da arma -> verdadeiro quando os cues do seu conjunto já foram montados.
+var _registered_weapons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -67,6 +69,8 @@ func _ready() -> void:
 	_create_players()
 	_ui_sounds = UiToneFactory.create_default_set()
 	_cues = AudioCueLibrary.build()
+	for definition: GameDefinition in DataRegistry.get_all(WeaponDefinition.CATEGORY):
+		register_weapon_sounds(definition as WeaponDefinition)
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	apply_all_volumes()
 
@@ -130,6 +134,39 @@ func play_cue(cue_id: StringName, position: Variant = null) -> bool:
 		_cue_last_ms[cue_id] = now_ms
 		_cue_play_counts[cue_id] = int(_cue_play_counts.get(cue_id, 0)) + 1
 	return started
+
+
+## Monta (uma vez por id de arma) os cues do conjunto de sons da arma.
+## Devolve quantos cues foram acrescentados.
+func register_weapon_sounds(definition: WeaponDefinition) -> int:
+	if definition == null or _registered_weapons.has(definition.id):
+		return 0
+	_registered_weapons[definition.id] = true
+	var weapon_cues := AudioCueLibrary.build_weapon_cues(definition)
+	for cue_id: StringName in weapon_cues:
+		_cues[cue_id] = weapon_cues[cue_id]
+	return weapon_cues.size()
+
+
+## Cue que toca o evento da arma: o da própria arma quando ela tem o som,
+## senão o genérico (`&""` = silêncio). Só consulta dicionários (barato a
+## cada disparo).
+func resolve_weapon_cue(definition: WeaponDefinition, event: StringName) -> StringName:
+	if definition != null and definition.sound_set != null:
+		var own := AudioCueLibrary.weapon_cue_id(definition.id, event)
+		if not _registered_weapons.has(definition.id):
+			register_weapon_sounds(definition)
+		if _cues.has(own):
+			return own
+	return AudioCueLibrary.generic_weapon_cue(definition, event)
+
+
+## Toca o evento da arma (ver `resolve_weapon_cue`). Falso se não tocou.
+func play_weapon_cue(definition: WeaponDefinition, event: StringName, position: Variant = null) -> bool:
+	var cue_id := resolve_weapon_cue(definition, event)
+	if cue_id.is_empty():
+		return false
+	return play_cue(cue_id, position)
 
 
 func has_cue(cue_id: StringName) -> bool:
@@ -292,6 +329,10 @@ func _play_cue_3d(cue: AudioCue, stream: AudioStream, pitch: float, position: Ve
 	player.volume_db = cue.volume_db
 	player.pitch_scale = pitch
 	player.max_distance = cue.max_distance
+	# Perto da fonte (menos de `unit_size`) a atenuação inversa AUMENTARIA o
+	# volume (até o `max_db` padrão de +3 dB); o teto no volume do cue mantém a
+	# mistura previsível e sem saturar com várias vozes.
+	player.max_db = cue.volume_db
 	player.global_position = position
 	player.play()
 	_player_cue[player] = cue.id

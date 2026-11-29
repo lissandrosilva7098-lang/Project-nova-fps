@@ -21,6 +21,11 @@ const SPARK_COUNT_WORLD := 10
 const SPARK_COUNT_TARGET := 16
 const SPARK_LIFETIME_SECONDS := 0.38
 const SPARK_BRIGHTNESS := 2.6
+## As faíscas terminam a vida nesta fração do brilho inicial.
+const SPARK_END_BRIGHTNESS := 0.35
+## Variação do tamanho do clarão a cada tiro (não parece um carimbo).
+const FLASH_SCALE_MIN := 0.8
+const FLASH_SCALE_MAX := 1.25
 
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_time_left: Array[float] = []
@@ -29,6 +34,9 @@ var _impact_time_left: Array[float] = []
 var _next_tracer: int = 0
 var _next_impact: int = 0
 var _sparks: Array[CPUParticles3D] = []
+## Uma rampa de cor por emissor, criada uma vez (cor muda por impacto).
+var _spark_ramps: Array[Gradient] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_spark: int = 0
 var _flash: Node3D = null
 var _flash_time_left: float = 0.0
@@ -48,7 +56,13 @@ func _ready() -> void:
 		_impact_time_left.append(0.0)
 	var spark_mesh := _make_spark_mesh()
 	for _i in SPARK_POOL_SIZE:
-		_sparks.append(_make_spark_emitter(spark_mesh))
+		var emitter := _make_spark_emitter(spark_mesh)
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color.WHITE)
+		ramp.set_color(1, Color.WHITE)
+		emitter.color_ramp = ramp
+		_sparks.append(emitter)
+		_spark_ramps.append(ramp)
 
 
 func _process(delta: float) -> void:
@@ -81,7 +95,12 @@ func show_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	var direction := offset / length
 	var up := Vector3.RIGHT if absf(direction.y) > 0.99 else Vector3.UP
 	var tracer := _tracers[_next_tracer]
-	tracer.transform = Transform3D(Basis.looking_at(direction, up).scaled(Vector3(1.0, 1.0, length)), from + offset * 0.5)
+	# Escala no eixo LOCAL do rastro (`Basis.scaled` escalaria o Z do mundo e
+	# puxava a ponta de trás para o meio: o rastro não saía do cano).
+	tracer.transform = Transform3D(Basis.looking_at(direction, up) * Basis.from_scale(Vector3(1.0, 1.0, length)), from + offset * 0.5)
+	# Com a interpolação de física ligada, sem isto o primeiro quadro desenharia
+	# o rastro "viajando" da posição anterior (visto na captura da Fase 02.4).
+	tracer.reset_physics_interpolation()
 	(tracer.material_override as StandardMaterial3D).albedo_color = color
 	tracer.visible = true
 	set_process(true)
@@ -89,33 +108,51 @@ func show_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	_next_tracer = (_next_tracer + 1) % _tracers.size()
 
 
-## Mostra um clarão no ponto de impacto (laranja em alvos, ciano no cenário).
-func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_color: Color) -> void:
+## Mostra um clarão no ponto de impacto (laranja em alvos, a cor da arma no
+## cenário). `fade_color` (opcional) é a cor em que as faíscas terminam; alfa 0
+## = a mesma cor do impacto.
+func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_color: Color,
+		fade_color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
 	if _impacts.is_empty():
 		return
 	var impact := _impacts[_next_impact]
 	impact.position = point + normal * 0.03
 	impact.scale = Vector3.ONE
+	impact.reset_physics_interpolation()
 	(impact.material_override as StandardMaterial3D).albedo_color = TARGET_IMPACT_COLOR if hit_a_target else world_color
 	impact.visible = true
 	set_process(true)
 	_impact_time_left[_next_impact] = IMPACT_LIFETIME_SECONDS
 	_next_impact = (_next_impact + 1) % _impacts.size()
-	_burst_sparks(point + normal * 0.04, normal, hit_a_target, TARGET_IMPACT_COLOR if hit_a_target else world_color)
+	var start_color := TARGET_IMPACT_COLOR if hit_a_target else world_color
+	var end_color := start_color if hit_a_target or fade_color.a <= 0.0 else fade_color
+	_burst_sparks(point + normal * 0.04, normal, hit_a_target, start_color, end_color)
 
 
-## Faíscas que saltam da superfície atingida (mais numerosas em alvos).
-func _burst_sparks(point: Vector3, normal: Vector3, hit_a_target: bool, color: Color) -> void:
+## Faíscas que saltam da superfície atingida (mais numerosas em alvos); a cor
+## vai de `color` a `end_color` ao longo da vida.
+func _burst_sparks(point: Vector3, normal: Vector3, hit_a_target: bool, color: Color, end_color: Color) -> void:
 	if _sparks.is_empty():
 		return
-	var emitter := _sparks[_next_spark]
+	var index := _next_spark
+	var emitter := _sparks[index]
 	_next_spark = (_next_spark + 1) % _sparks.size()
 	emitter.amount = SPARK_COUNT_TARGET if hit_a_target else SPARK_COUNT_WORLD
 	emitter.global_position = point
+	emitter.reset_physics_interpolation()
 	emitter.direction = normal if normal.length_squared() > 0.001 else Vector3.UP
-	emitter.color = Color(color.r * SPARK_BRIGHTNESS, color.g * SPARK_BRIGHTNESS, color.b * SPARK_BRIGHTNESS, 1.0)
+	emitter.color = Color(SPARK_BRIGHTNESS, SPARK_BRIGHTNESS, SPARK_BRIGHTNESS, 1.0)
+	var ramp := _spark_ramps[index]
+	ramp.set_color(0, Color(color.r, color.g, color.b, 1.0))
+	ramp.set_color(1, Color(end_color.r * SPARK_END_BRIGHTNESS, end_color.g * SPARK_END_BRIGHTNESS,
+		end_color.b * SPARK_END_BRIGHTNESS, 1.0))
 	emitter.restart()
 	emitter.emitting = true
+
+
+## Cores inicial e final das faíscas do emissor (para testes).
+func get_spark_colors(index: int) -> PackedColorArray:
+	return _spark_ramps[index].colors
 
 
 ## Quantas faíscas foram emitidas recentemente (para testes).
@@ -127,7 +164,11 @@ func get_spark_emitters() -> Array[CPUParticles3D]:
 func flash_muzzle(flash: Node3D) -> void:
 	if flash == null or not is_instance_valid(flash):
 		return
+	if _flash != null and _flash != flash and is_instance_valid(_flash):
+		_flash.visible = false
 	_flash = flash
+	_flash.scale = Vector3.ONE * _rng.randf_range(FLASH_SCALE_MIN, FLASH_SCALE_MAX)
+	_flash.rotation.z = _rng.randf() * TAU
 	_flash.visible = true
 	set_process(true)
 	_flash_time_left = MUZZLE_FLASH_SECONDS

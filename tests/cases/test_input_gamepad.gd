@@ -227,7 +227,6 @@ func test_a_button_jumps() -> void:
 
 
 func test_right_trigger_fires_once_per_pull_on_the_semi_automatic_weapon() -> void:
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	_begin()
 	_connect_pad()
 	var player := await _spawn_player()
@@ -244,7 +243,6 @@ func test_right_trigger_fires_once_per_pull_on_the_semi_automatic_weapon() -> vo
 	await wait_physics_frames(15)
 	check_eq(weapon.magazine, size - 2, "soltar e puxar de novo dispara de novo")
 	_end()
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, true)
 
 
 func test_left_trigger_aims_and_x_reloads() -> void:

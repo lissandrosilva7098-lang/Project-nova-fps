@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://progression/data/loot_table.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rolls = 1
+drop_chance = 0.15
+level_margin = 2
+fallback_item_id = &"ion_shard"
+fallback_min_amount = 1
+fallback_max_amount = 2
+id = &"enemy_common"
+display_name = "Inimigos comuns"
+description = "Um sorteio por derrota, 15% de chance; raridade pelos pesos das raridades."

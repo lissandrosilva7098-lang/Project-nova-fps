@@ -2,7 +2,10 @@ extends SceneTree
 ## Mede o custo de renderização da Arena Zênite em enquadramentos fixos:
 ## draw calls, objetos, primitivas e memória de vídeo, como o motor informa.
 ## Em renderizador por software (xvfb + lavapipe) só as CONTAGENS valem; tempo
-## de quadro só se mede no aparelho (painel de desempenho, F10).
+## de quadro só se mede no aparelho (painel de desempenho, F10). Cada
+## enquadramento sai duas vezes: completo e `_sem_jogador` (custo do personagem).
+## Confira no log "Vulkan ... Forward Mobile" (sem o driver Vulkan o Godot cai
+## em silêncio para OpenGL): use VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json.
 ##
 ## Uso: xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile \
 ##        --resolution 1280x720 --script res://tools/measure_arena.gd
@@ -37,13 +40,24 @@ func _run() -> void:
 		rig.call("set_perspective", 0 if view[3] else 1)
 		for _i in 40:
 			await process_frame
-		print("MEDIDA %s draw_calls=%d objetos=%d primitivas=%d vram_mb=%.1f texturas_mb=%.1f" % [
-			view[0],
-			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
-			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
-			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+		_print_measure(view[0])
+		# Mesmo quadro sem o jogador (corpo, arma e as sombras deles): a diferença
+		# é o custo do personagem e da arma nesse enquadramento.
+		player.call("set", "visible", false)
+		for _i in 10:
+			await process_frame
+		_print_measure("%s_sem_jogador" % view[0])
+		player.call("set", "visible", true)
 	print("MEDIDA memoria_estatica_mb=%.1f nos=%d" % [
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 	quit(0)
+
+
+func _print_measure(label: String) -> void:
+	print("MEDIDA %s draw_calls=%d objetos=%d primitivas=%d vram_mb=%.1f texturas_mb=%.1f" % [
+		label,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])

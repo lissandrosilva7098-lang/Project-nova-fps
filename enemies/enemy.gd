@@ -13,6 +13,12 @@ extends CharacterBody3D
 
 signal state_changed(new_state: State, previous_state: State)
 signal died(enemy: Enemy)
+## Emitido a cada dano recebido, antes da reação da IA. Gancho para efeitos e
+## áudio de impacto no inimigo: `info.hit_position` e `info.hit_normal` são o
+## ponto e a normal do acerto na cápsula (preenchidos pela arma), `info.source`
+## é quem atirou e `applied` é o dano efetivo (> 0). Vale para qualquer
+## `WeaponDefinition`: o inimigo não conhece a arma, só o `DamageInfo`.
+signal hit_received(info: DamageInfo, applied: float)
 
 enum State { IDLE, PATROL, CHASE, ATTACK, DEAD }
 
@@ -23,10 +29,21 @@ const ARRIVE_DISTANCE := 0.4
 const DEATH_FADE_SECONDS := 0.5
 const HIT_FLASH_SECONDS := 0.12
 const EYE_HEIGHT := 1.4
-## Altura do alvo (peito) usada na checagem de linha de visão.
+## Alturas no alvo, a partir dos pés (a origem do jogador). Conferidas com o
+## protagonista da Fase 02.4 (1,86 m com as orelhas do capacete; cápsula de
+## 1,8 m): osso `chest` a 1,24 m e tronco de 1,07 a 1,54 m; osso `head` a 1,58 m
+## e capacete de 1,54 a 1,86 m. As duas ficam dentro da cápsula.
+## Peito: linha de visão principal e ponto do golpe.
 const TARGET_CHEST_HEIGHT := 1.2
+## Cabeça: segunda checagem de visão (só a cabeça aparecendo atrás de cobertura).
+const TARGET_HEAD_HEIGHT := 1.6
 ## O golpe ainda acerta se o alvo recuou até esta fração a mais do alcance.
 const STRIKE_LENIENCY := 1.3
+## Na perseguição, o inimigo freia para parar a esta fração do alcance do golpe.
+## Sem a frenagem ele chegava a 3,6 m/s e, ao atacar, ainda deslizava ~0,4 m:
+## parava a ~1,27 m do jogador, perto demais (o cano da arma do jogador ficava
+## dentro da cápsula do inimigo e o tiro não contava).
+const ATTACK_STOP_FRACTION := 0.95
 const IDLE_EYE_ENERGY := 1.2
 const WINDUP_EYE_ENERGY := 7.0
 const _TAG := "Enemy"
@@ -145,15 +162,33 @@ func _distance_to_target() -> float:
 	return global_position.distance_to(target.global_position)
 
 
-## Linha de visão até o peito do alvo (checada a cada 0,2 s, não a cada tick).
+## Ponto do alvo para onde o inimigo olha e golpeia (peito, ou cabeça).
+func get_target_point(head: bool = false) -> Vector3:
+	if target == null or not is_instance_valid(target):
+		return global_position
+	return target.global_position + Vector3.UP * (TARGET_HEAD_HEIGHT if head else TARGET_CHEST_HEIGHT)
+
+
+## Posição dos olhos do inimigo (origem dos raios de visão).
+func get_eye_position() -> Vector3:
+	return global_position + Vector3.UP * EYE_HEIGHT
+
+
+## Linha de visão até o peito do alvo ou, se ele estiver encoberto, até a cabeça
+## (checada a cada 0,2 s, não a cada tick). Os raios só enxergam a camada de
+## mundo: o corpo do jogador, a capa e outros inimigos não bloqueiam.
 func _can_see_target() -> bool:
 	if _sight_timer > 0.0:
 		return _has_line_of_sight
 	_sight_timer = SIGHT_CHECK_INTERVAL_SECONDS
-	_ray_query.from = global_position + Vector3.UP * EYE_HEIGHT
-	_ray_query.to = target.global_position + Vector3.UP * TARGET_CHEST_HEIGHT
-	_has_line_of_sight = get_world_3d().direct_space_state.intersect_ray(_ray_query).is_empty()
+	_has_line_of_sight = _is_point_visible(get_target_point()) or _is_point_visible(get_target_point(true))
 	return _has_line_of_sight
+
+
+func _is_point_visible(point: Vector3) -> bool:
+	_ray_query.from = get_eye_position()
+	_ray_query.to = point
+	return get_world_3d().direct_space_state.intersect_ray(_ray_query).is_empty()
 
 
 func _can_detect_target() -> bool:
@@ -193,10 +228,18 @@ func _process_chase(delta: float) -> void:
 		_idle_timer = definition.patrol_wait_seconds
 		_set_state(State.IDLE)
 		return
-	if _distance_to_target() <= definition.attack_range:
+	var distance := _distance_to_target()
+	if distance <= definition.attack_range:
 		_begin_attack()
 		return
-	_move_toward(target.global_position, definition.move_speed, delta)
+	_move_toward(target.global_position, _chase_speed(distance), delta)
+
+
+## Velocidade de chegada: com a desaceleração de `ACCELERATION`, o inimigo para
+## perto de `ATTACK_STOP_FRACTION` do alcance do golpe em vez de passar dele.
+func _chase_speed(distance: float) -> float:
+	var room := maxf(distance - definition.attack_range * ATTACK_STOP_FRACTION, 0.0)
+	return minf(definition.move_speed, sqrt(2.0 * ACCELERATION * room))
 
 
 func _process_attack(delta: float) -> void:
@@ -229,7 +272,14 @@ func _strike() -> void:
 		return
 	var health := HealthComponent.find_on(target)
 	if health != null:
-		health.apply_damage(DamageInfo.create(definition.attack_damage, self, target.global_position))
+		# O golpe acerta o peito (não os pés, que são a origem do jogador); a normal
+		# aponta do alvo para o inimigo, para indicadores de direção do dano.
+		var point := get_target_point()
+		var info := DamageInfo.create(definition.attack_damage, self, point)
+		var toward_enemy := global_position - target.global_position
+		toward_enemy.y = 0.0
+		info.hit_normal = toward_enemy.normalized() if toward_enemy.length_squared() > 0.0001 else Vector3.UP
+		health.apply_damage(info)
 
 
 func _set_state(new_state: State) -> void:
@@ -292,8 +342,9 @@ func _face(point: Vector3, delta: float) -> void:
 
 # --- Vida --------------------------------------------------------------------------
 
-func _on_damaged(info: DamageInfo, _applied: float) -> void:
+func _on_damaged(info: DamageInfo, applied: float) -> void:
 	_flash_hit()
+	hit_received.emit(info, applied)
 	if state == State.IDLE or state == State.PATROL:
 		if info.source is Node3D and target == null:
 			target = info.source as Node3D
@@ -308,6 +359,7 @@ func _on_died(_info: DamageInfo) -> void:
 	set_deferred("collision_mask", 0)
 	died.emit(self)
 	EventBus.enemy_killed.emit(enemy_id)
+	EventBus.enemy_defeated.emit(enemy_id, global_position, false)
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE * 0.05, DEATH_FADE_SECONDS)
 	tween.tween_callback(queue_free)

@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/hud/touch/touch_controls.gd" id="1_controls"]
 [ext_resource type="Script" path="res://ui/hud/touch/virtual_stick.gd" id="2_stick"]
 [ext_resource type="Script" path="res://ui/hud/touch/touch_look_area.gd" id="3_look"]
 [ext_resource type="Script" path="res://ui/hud/touch/touch_button.gd" id="4_button"]
 [ext_resource type="Script" path="res://ui/common/safe_area_container.gd" id="5_safe"]
+[ext_resource type="Script" path="res://ui/hud/touch/touch_move_zone.gd" id="6_zone"]
 
 [node name="TouchControls" type="Control"]
 visible = false
@@ -27,6 +28,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_look")
 
+[node name="MoveZone" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 0.3
+anchor_right = 0.4
+anchor_bottom = 1.0
+grow_vertical = 2
+script = ExtResource("6_zone")
+
 [node name="Safe" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -46,12 +56,13 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -260.0
-offset_right = 236.0
-offset_bottom = -44.0
+offset_left = 76.0
+offset_top = -274.0
+offset_right = 268.0
+offset_bottom = -82.0
 grow_vertical = 0
 script = ExtResource("2_stick")
+radius = 80.0
 sprint_threshold = 0.92
 
 [node name="FireButton" type="Control" parent="Safe/Layout"]
@@ -62,16 +73,17 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -170
-offset_top = -200
-offset_right = -62
-offset_bottom = -92
+offset_left = -206.0
+offset_top = -231.0
+offset_right = -94.0
+offset_bottom = -119.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"fire"
 label_text = "Fogo"
-button_radius = 54
+button_radius = 56.0
+glyph = &"fire"
 
 [node name="JumpButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
@@ -81,16 +93,37 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -282
-offset_top = -128
-offset_right = -194
-offset_bottom = -40
+offset_left = -96.0
+offset_top = -104.0
+offset_right = -16.0
+offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"jump"
 label_text = "Pular"
-button_radius = 44
+button_radius = 40.0
+glyph = &"jump"
+
+[node name="AimButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -244.0
+offset_right = -234.0
+offset_bottom = -168.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"aim"
+label_text = "Mirar"
+button_radius = 38.0
+glyph = &"aim"
 
 [node name="ReloadButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
@@ -100,18 +133,19 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -262
-offset_top = -232
-offset_right = -198
-offset_bottom = -168
+offset_left = -290.0
+offset_top = -124.0
+offset_right = -230.0
+offset_bottom = -64.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"reload"
 label_text = "Rec."
-button_radius = 32
+button_radius = 30.0
+glyph = &"reload"
 
-[node name="SprintButton" type="Control" parent="Safe/Layout"]
+[node name="SwapButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -119,45 +153,167 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -372
-offset_top = -148
-offset_right = -302
-offset_bottom = -78
+offset_left = -196.0
+offset_top = -80.0
+offset_right = -136.0
+offset_bottom = -20.0
 grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"weapon_swap"
+label_text = "Trocar"
+button_radius = 30.0
+glyph = &"swap"
+
+[node name="MeleeButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -106.0
+offset_top = -314.0
+offset_right = -42.0
+offset_bottom = -250.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"melee"
+label_text = "Golpe"
+button_radius = 32.0
+glyph = &"melee"
+
+[node name="Ability2Button" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -214.0
+offset_top = -346.0
+offset_right = -146.0
+offset_bottom = -278.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"ability_2"
+label_text = "Hab. 2"
+button_radius = 34.0
+glyph = &"ability"
+accent = Color(0.62, 0.42, 1, 1)
+ability_slot = 2
+
+[node name="Ability1Button" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -318.0
+offset_top = -352.0
+offset_right = -250.0
+offset_bottom = -284.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"ability_1"
+label_text = "Hab. 1"
+button_radius = 34.0
+glyph = &"ability"
+accent = Color(0.62, 0.42, 1, 1)
+ability_slot = 1
+
+[node name="InteractButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -406.0
+offset_top = -146.0
+offset_right = -338.0
+offset_bottom = -78.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"interact"
+label_text = "Usar"
+button_radius = 34.0
+glyph = &"interact"
+accent = Color(0.36, 1, 0.62, 1)
+
+[node name="LeftFireButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 286.0
+offset_top = -346.0
+offset_right = 366.0
+offset_bottom = -266.0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"fire"
+label_text = "Fogo"
+button_radius = 40.0
+glyph = &"fire"
+
+[node name="SprintButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 54.0
+offset_top = -358.0
+offset_right = 110.0
+offset_bottom = -302.0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"sprint"
 label_text = "Correr"
-button_radius = 35
+button_radius = 28.0
+glyph = &"sprint"
 
 [node name="CameraButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -200
-offset_top = 70
-offset_right = -140
-offset_bottom = 130
-grow_horizontal = 0
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 72.0
+offset_top = -58.0
+offset_right = 120.0
+offset_bottom = -10.0
+grow_vertical = 0
 script = ExtResource("4_button")
 action = &"toggle_camera"
 label_text = "1ª/3ª"
-button_radius = 30
+button_radius = 24.0
+glyph = &"camera"
 
 [node name="PauseButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -100
-offset_top = 70
-offset_right = -40
-offset_bottom = 130
-grow_horizontal = 0
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -58.0
+offset_right = 60.0
+offset_bottom = -10.0
+grow_vertical = 0
 script = ExtResource("4_button")
 action = &"pause"
 label_text = "II"
-button_radius = 30
+button_radius = 24.0
+glyph = &"pause"

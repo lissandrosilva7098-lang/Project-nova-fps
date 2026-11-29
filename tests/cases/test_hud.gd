@@ -34,7 +34,7 @@ func test_initial_values_match_player_and_weapon() -> void:
 	check_eq(_label(hud, "HealthLabel").text, "100 / 100", "texto de vida")
 	check_eq(_bar(hud, "HealthBar").value, 100.0, "barra de vida cheia")
 	check_eq(_label(hud, "WeaponName").text, weapon.definition.display_name.to_upper(), "nome da arma")
-	check_eq(_label(hud, "AmmoLabel").text, "30 / 180", "munição inicial")
+	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.definition.magazine_size, weapon.definition.reserve_ammo], "munição inicial")
 	check(not (hud.get_node("%TargetPanel") as Control).visible, "painel de alvo oculto")
 	check(not _bar(hud, "ReloadBar").visible, "barra de recarga oculta")
 	check(not _label(hud, "DeathLabel").visible, "aviso de eliminação oculto")
@@ -64,7 +64,7 @@ func test_ammo_label_follows_firing_and_warns_when_low() -> void:
 	await wait_physics_frames(15)
 	release_all_input()
 	await wait_physics_frames(2)
-	check(weapon.magazine < 30, "a arma disparou")
+	check(weapon.magazine < weapon.definition.magazine_size, "a arma disparou")
 	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.magazine, weapon.reserve], "texto acompanha a munição")
 	weapon.magazine = 5
 	weapon.ammo_changed.emit(weapon.magazine, weapon.reserve)
@@ -84,10 +84,11 @@ func test_reload_shows_progress_then_returns_to_ammo() -> void:
 	check(_bar(hud, "ReloadBar").visible, "barra de recarga visível")
 	await tree.create_timer(0.7).timeout
 	check(_bar(hud, "ReloadBar").value > 20.0, "a barra avança com o tempo (%.0f)" % _bar(hud, "ReloadBar").value)
-	await tree.create_timer(1.2).timeout
+	# Espera o resto da recarga da arma equipada (+0,5 s de folga, como antes com 1,6 s).
+	await tree.create_timer(maxf(weapon.definition.reload_seconds + 0.5 - 0.7, 0.1)).timeout
 	check(not _bar(hud, "ReloadBar").visible, "barra some ao terminar")
 	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.magazine, weapon.reserve], "volta a mostrar a munição")
-	check_eq(weapon.magazine, 30, "pente cheio depois da recarga")
+	check_eq(weapon.magazine, weapon.definition.magazine_size, "pente cheio depois da recarga")
 
 
 func test_target_panel_shows_enemy_name_and_health_then_hides() -> void:

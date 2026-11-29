@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/city_windows.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "hub_city"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/window_energy = 1.8
+shader_parameter/lit_ratio = 0.34
+shader_parameter/cell_meters = Vector2(2.4, 3.4)
+shader_parameter/frame_x = Vector2(0.03, 0.97)
+shader_parameter/frame_y = Vector2(0.38, 0.66)

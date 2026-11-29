@@ -12,9 +12,17 @@ extends CanvasLayer
 ## e, no texto, o veredito por CAMADA (Android → Godot → mapeamento → ação), com
 ## a lista de dispositivos que o próprio Android enxerga (`AndroidInputDevices`).
 ##
+## Fase 02.4: estado REAL da ponte Android do mouse (`hasPointerCapture`, foco da
+## view, perdas de captura, fonte dos movimentos relativo × absoluto, travadas na
+## borda), a "escuta bruta" do Android (teclas e eixos exatamente como o Android os
+## entrega, inclusive os que o motor descarta) e a lista de controles com GUID,
+## mapeamento instalado e fontes do Android.
+##
 ## Opcional e desligado por padrão: Opções → Depuração → "Diagnóstico de entrada"
-## (ou F9). Desligado, não processa nada. "Copiar relatório" põe o texto na área
-## de transferência e grava `user://input_diagnostics.txt`.
+## (ou F9, ou Select + Start segurados por 1 s no controle). Desligado, não
+## processa nada. "Copiar relatório" põe o texto na área de transferência e grava
+## `user://input_diagnostics.txt`. Os botões do painel aceitam toque, mouse e
+## controle (D-pad + A).
 
 const REFRESH_SECONDS := 0.1
 const MAX_EVENTS := 40
@@ -23,6 +31,9 @@ const MOTION_LOG_SECONDS := 0.25
 const AXIS_LOG_STEP := 0.15
 const REPORT_PATH := "user://input_diagnostics.txt"
 const ANDROID_REFRESH_SECONDS := 2.0
+## Select + Start segurados por este tempo ligam/desligam o diagnóstico pelo controle.
+const COMBO_HOLD_SECONDS := 1.0
+const SHOWN_ANDROID_RAW := 8
 const AXIS_NAMES: Array[String] = ["LX", "LY", "RX", "RY", "LT", "RT"]
 const BUTTON_NAMES: Array[String] = [
 	"A", "B", "X", "Y", "Back", "Guide", "Start", "L3", "R3", "LB", "RB",
@@ -32,6 +43,9 @@ const ACTION_LABELS := {
 	InputActions.FIRE: "fogo", InputActions.AIM: "mira", InputActions.JUMP: "pular",
 	InputActions.SPRINT: "correr", InputActions.RELOAD: "recarregar", InputActions.INTERACT: "interagir",
 	InputActions.TOGGLE_CAMERA: "câmera", InputActions.PAUSE: "pausa", InputActions.OPTIONS: "opções",
+	InputActions.ABILITY_1: "habilidade 1", InputActions.ABILITY_2: "habilidade 2",
+	InputActions.WEAPON_SWAP: "trocar arma", InputActions.WEAPON_SLOT_1: "arma 1",
+	InputActions.WEAPON_SLOT_2: "arma 2", InputActions.MELEE: "corpo a corpo",
 }
 
 var _events: Array[String] = []
@@ -48,6 +62,10 @@ var _android_devices: Array[Dictionary] = []
 var _android_refresh: float = ANDROID_REFRESH_SECONDS
 var _unknown_keys: int = 0
 var _touches: int = 0
+var _raw_button: Button = null
+var _close_button: Button = null
+var _combo_buttons: Dictionary = {}
+var _combo_serial: int = 0
 
 
 func _ready() -> void:
@@ -75,27 +93,56 @@ func _build_ui() -> void:
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(box)
-	_label = Label.new()
-	_label.add_theme_font_size_override(&"font_size", 14)
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.custom_minimum_size = Vector2(600.0, 0.0)
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_label)
+	# Botões no topo: sempre visíveis, mesmo com muito texto.
 	var buttons := HBoxContainer.new()
 	box.add_child(buttons)
-	var copy := Button.new()
-	copy.text = "Copiar relatório"
-	copy.add_theme_font_size_override(&"font_size", 16)
-	copy.pressed.connect(copy_report)
+	var copy := _make_button("Copiar relatório", copy_report)
 	buttons.add_child(copy)
-	var close := Button.new()
-	close.text = "Fechar"
-	close.add_theme_font_size_override(&"font_size", 16)
-	close.pressed.connect(func() -> void: GameSettings.set_value(SettingKeys.DEBUG_INPUT_DIAGNOSTICS, false))
-	buttons.add_child(close)
+	_raw_button = _make_button("", _toggle_raw_listeners)
+	buttons.add_child(_raw_button)
+	_close_button = _make_button("Fechar", func() -> void: GameSettings.set_value(SettingKeys.DEBUG_INPUT_DIAGNOSTICS, false))
+	buttons.add_child(_close_button)
 	_status = Label.new()
 	_status.add_theme_font_size_override(&"font_size", 14)
-	buttons.add_child(_status)
+	box.add_child(_status)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(600.0, 540.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	_label = Label.new()
+	_label.add_theme_font_size_override(&"font_size", 13)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.custom_minimum_size = Vector2(590.0, 0.0)
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(_label)
+	_update_raw_button()
+
+
+func _make_button(text: String, on_pressed: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_ALL
+	button.add_theme_font_size_override(&"font_size", 16)
+	button.pressed.connect(on_pressed)
+	return button
+
+
+## Escuta bruta do Android (experimental): ouvintes na view do Godot que mostram
+## teclas/eixos exatamente como o Android entrega e leem o relativo bruto do mouse.
+func _toggle_raw_listeners() -> void:
+	var bridge := InputService.get_android_bridge()
+	var wanted := not bridge.are_raw_listeners_enabled()
+	var ok := InputService.set_android_raw_listeners(wanted)
+	_status.text = (" escuta bruta %s" % ("LIGADA" if wanted else "desligada")) if ok \
+		else " escuta bruta indisponível (só no Android, com a view do Godot encontrada)"
+	_update_raw_button()
+
+
+func _update_raw_button() -> void:
+	if _raw_button == null:
+		return
+	var on := InputService.get_android_bridge().are_raw_listeners_enabled()
+	_raw_button.text = "Escuta bruta Android: %s" % ("LIGADA" if on else "desligada")
 
 
 func is_enabled() -> bool:
@@ -105,6 +152,7 @@ func is_enabled() -> bool:
 func _apply_enabled() -> void:
 	var enabled := is_enabled()
 	visible = enabled
+	_update_raw_button()
 	set_process(enabled)
 	set_process_input(true)
 	if not enabled:
@@ -147,8 +195,40 @@ func _input(event: InputEvent) -> void:
 		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_F9:
 			GameSettings.set_value(SettingKeys.DEBUG_INPUT_DIAGNOSTICS, not is_enabled())
 			return
+	if event is InputEventJoypadButton:
+		_track_combo(event as InputEventJoypadButton)
 	if is_enabled():
 		_record(event)
+
+
+## Select + Start segurados juntos: liga/desliga o diagnóstico pelo controle (o
+## painel também abre por Opções → Depuração, por toque ou mouse).
+func _track_combo(button: InputEventJoypadButton) -> void:
+	if button.button_index != JOY_BUTTON_BACK and button.button_index != JOY_BUTTON_START:
+		return
+	if button.pressed:
+		_combo_buttons[button.button_index] = true
+	else:
+		_combo_buttons.erase(button.button_index)
+	_combo_serial += 1
+	if _combo_buttons.has(JOY_BUTTON_BACK) and _combo_buttons.has(JOY_BUTTON_START) and is_inside_tree():
+		var serial := _combo_serial
+		get_tree().create_timer(COMBO_HOLD_SECONDS, true).timeout.connect(_on_combo_timeout.bind(serial))
+
+
+func _on_combo_timeout(serial: int) -> void:
+	# Só vale se nada mudou desde que os dois botões ficaram pressionados.
+	if serial != _combo_serial or not (_combo_buttons.has(JOY_BUTTON_BACK) and _combo_buttons.has(JOY_BUTTON_START)):
+		return
+	toggle_from_gamepad()
+
+
+## Liga/desliga pelo controle; ao abrir, o foco vai para o painel (D-pad + A).
+func toggle_from_gamepad() -> void:
+	var enable := not is_enabled()
+	GameSettings.set_value(SettingKeys.DEBUG_INPUT_DIAGNOSTICS, enable)
+	if enable and _close_button != null:
+		_close_button.grab_focus()
 
 
 ## Texto curto de um evento de entrada, ou "" se não vale registrar.
@@ -221,8 +301,14 @@ func build_text(include_all_events: bool = false) -> String:
 		InputService.get_scheme_label(), "sim" if GameManager.state == GameState.Id.GAMEPLAY else "não",
 		"sim" if DisplayServer.window_is_focused() else "não"])
 	var capture := InputService.get_capture_info()
-	lines.append("Cursor: quer capturar=%s  motor confirma=%s  tentativas=%d  reafirmações=%d" % [
-		_yes_no(capture["wanted"]), _yes_no(capture["confirmed"]), capture["attempts"], capture["reasserts"]])
+	var bridge: Dictionary = capture["bridge"]
+	lines.append("Cursor: quer capturar=%s  captura confirmada=%s (%s)  motor diz capturado=%s  tentativas=%d  reafirmações=%d  ícone escondido=%s" % [
+		_yes_no(capture["wanted"]), _yes_no(capture["confirmed"]),
+		"estado REAL da view Android" if bool(bridge["available"]) else "modo do motor",
+		_yes_no(capture["engine_mode_captured"]), capture["attempts"], capture["reasserts"], _yes_no(capture["cursor_hidden"])])
+	lines.append(describe_bridge(bridge, int(capture["losses_in_gameplay"])))
+	lines.append("Mouse: fonte dos movimentos relativo=%d absoluto=%d (último: %s)  travou na borda=%d  relativo bruto usado=%d" % [
+		capture["relative_events"], capture["absolute_events"], capture["last_source"], capture["edge_stalls"], capture["raw_relative_used"]])
 	lines.append("Mouse: botões pressionados=%s   Voltar do Android: recebidos=%d ignorados=%d" % [
 		str(InputService.get_mouse_buttons_down()), _back_requests, InputService.get_ignored_back_requests()])
 	var pads := Input.get_connected_joypads()
@@ -241,11 +327,19 @@ func build_text(include_all_events: bool = false) -> String:
 			lines.append("  " + AndroidInputDevices.describe_device(info))
 	lines.append("VEREDITO POR CAMADA: " + layer_verdict(
 		AndroidInputDevices.is_available(), count_android_gamepads(_android_devices), pads.size(),
-		_diagram.get_joypad_event_count(), _unknown_keys, _touches, DisplayServer.window_is_focused()))
+		_diagram.get_joypad_event_count() - int(capture["bridge_joypad_events"]), _unknown_keys, _touches,
+		DisplayServer.window_is_focused(), int(capture["bridge_joypad_events"])))
 	lines.append("Ações: " + _describe_actions())
 	lines.append("Movimento (%.2f, %.2f)  Olhar (%.2f, %.2f)" % [
 		Input.get_axis(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT), Input.get_axis(InputActions.MOVE_FORWARD, InputActions.MOVE_BACK),
 		Input.get_axis(InputActions.LOOK_LEFT, InputActions.LOOK_RIGHT), Input.get_axis(InputActions.LOOK_UP, InputActions.LOOK_DOWN)])
+	var raw_log := InputService.get_android_bridge().get_raw_log()
+	if bool(bridge["listeners"]) or not raw_log.is_empty():
+		lines.append("Android bruto (antes do motor; escuta %s, teclas %d, eventos de controle criados pela ponte %d):" % [
+			"LIGADA" if bool(bridge["listeners"]) else "desligada", int(bridge["raw_keys"]), int(capture["bridge_joypad_events"])])
+		var raw_shown := raw_log.size() if include_all_events else mini(SHOWN_ANDROID_RAW, raw_log.size())
+		for index in raw_shown:
+			lines.append("  " + raw_log[index])
 	lines.append("Últimos eventos brutos:")
 	var shown := _events.size() if include_all_events else mini(SHOWN_EVENTS, _events.size())
 	for index in shown:
@@ -258,9 +352,14 @@ func build_text(include_all_events: bool = false) -> String:
 func _describe_pad(device: int) -> String:
 	var lines := PackedStringArray()
 	lines.append(" id %d '%s'  guid=%s" % [device, Input.get_joy_name(device), Input.get_joy_guid(device)])
-	lines.append("   mapeamento conhecido=%s  layout=%s  vibração=%s" % [
+	var applied := GamepadMapping.get_applied_mapping(device)
+	lines.append("   mapeamento conhecido pelo motor=%s  layout=%s  mapeamento do NOVA=%s  vibração=%s" % [
 		_yes_no(Input.is_joy_known(device)), GamepadMapping.describe(GameSettings.get_string(SettingKeys.CONTROLS_GAMEPAD_LAYOUT)),
+		describe_applied_mapping(applied),
 		_yes_no(InputService.can_rumble())])
+	for info: Dictionary in _android_devices:
+		if String(info.get("name", "")) == Input.get_joy_name(device):
+			lines.append("   Android: " + AndroidInputDevices.describe_device(info))
 	var axes := PackedStringArray()
 	for axis in AXIS_NAMES.size():
 		axes.append("%s %+.2f" % [AXIS_NAMES[axis], Input.get_joy_axis(device, axis as JoyAxis)])
@@ -290,9 +389,37 @@ static func count_android_gamepads(devices: Array[Dictionary]) -> int:
 	return count
 
 
+## Resumo do mapeamento SDL instalado pelo NOVA (só os eixos, que é o que varia).
+static func describe_applied_mapping(applied: String) -> String:
+	if applied.is_empty():
+		return "nenhum (padrão do motor)"
+	var axes := PackedStringArray()
+	for part: String in applied.split(","):
+		if part.contains(":a"):
+			axes.append(part)
+	return "instalado (%s)" % " ".join(axes)
+
+
+## Linha da ponte Android do mouse para o painel.
+static func describe_bridge(bridge: Dictionary, losses_in_gameplay: int) -> String:
+	if not bool(bridge.get("available", false)):
+		var reason := String(bridge.get("lookup_error", ""))
+		return "Ponte Android: indisponível%s" % (" (%s)" % reason if not reason.is_empty() else "")
+	var last_change := int(bridge.get("last_change_msec", -1))
+	var since := "nunca" if last_change < 0 else "há %.1f s" % ((Time.get_ticks_msec() - last_change) / 1000.0)
+	return "Ponte Android (%s): hasPointerCapture=%s  janela com foco=%s  view com foco=%s  pedidos=%d  mudanças de captura=%d (última %s)  perdas detectadas=%d (no jogo %d)  ícone nulo=%s" % [
+		String(bridge.get("view_class", "?")), _yes_no(bool(bridge.get("has_capture", false))),
+		_yes_no(bool(bridge.get("window_focus", false))), _yes_no(bool(bridge.get("view_focused", false))),
+		int(bridge.get("capture_requests", 0)), int(bridge.get("capture_changes", 0)), since,
+		int(bridge.get("capture_losses", 0)), losses_in_gameplay, _yes_no(bool(bridge.get("pointer_hidden", false)))]
+
+
 ## Em que camada a entrada do controle para, a partir do que já foi observado.
+## `bridge_events`: botões que o Android entregou e o MOTOR descartou (a ponte os converteu).
 static func layer_verdict(android_available: bool, android_gamepads: int, godot_gamepads: int,
-		joypad_events: int, unknown_keys: int, touches: int, window_focused: bool) -> String:
+		joypad_events: int, unknown_keys: int, touches: int, window_focused: bool, bridge_events: int = 0) -> String:
+	if bridge_events > 0:
+		return "camada 2 (Godot): o Android ENTREGA os botões do controle (%d), mas o motor os descarta (dispositivo não registrado ou fonte de teclado); a escuta bruta do NOVA os converte em botões de controle. Informe isto: indica o modo do controle/app de mapeamento." % bridge_events
 	if joypad_events > 0:
 		return "camada 4 (jogo): eventos do controle chegando (%d). Confira no desenho se o botão certo acende e se a ação marca verde; se o botão errado acender, troque o Layout do controle." % joypad_events
 	if android_available and android_gamepads == 0:

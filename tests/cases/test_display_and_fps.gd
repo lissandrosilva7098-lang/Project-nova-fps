@@ -148,15 +148,18 @@ func test_hud_panels_move_in_when_the_external_monitor_margin_is_raised() -> voi
 	host.add_child(hud)
 	GameSettings.set_value(SettingKeys.GRAPHICS_HUD_MARGIN, 0.0)
 	await wait_frames(3)
-	var health := hud.find_child("HealthPanel", true, false) as Control
-	var weapon := hud.find_child("WeaponPanel", true, false) as Control
-	var health_before := health.get_global_rect().position
-	var weapon_bottom_before := weapon.get_global_rect().end.y
+	# Fase 3: o canto superior esquerdo agora é o retrato (`StatusPanel`) e o painel
+	# de baixo é o da vida (`HealthPanel`); o teste prova o mesmo de antes: os
+	# painéis encostados nas bordas entram junto com a margem.
+	var corner := hud.find_child("StatusPanel", true, false) as Control
+	var bottom := hud.find_child("HealthPanel", true, false) as Control
+	var corner_before := corner.get_global_rect().position
+	var bottom_before := bottom.get_global_rect().end.y
 	GameSettings.set_value(SettingKeys.GRAPHICS_HUD_MARGIN, 40.0)
 	await wait_frames(3)
-	check(health.get_global_rect().position.x >= health_before.x + 39.0, "painel de vida se afasta da borda esquerda")
-	check(health.get_global_rect().position.y >= health_before.y + 39.0, "painel de vida se afasta do topo")
-	check(weapon.get_global_rect().end.y <= weapon_bottom_before - 39.0, "painel de arma sobe, saindo da barra de tarefas")
+	check(corner.get_global_rect().position.x >= corner_before.x + 39.0, "painel do canto se afasta da borda esquerda")
+	check(corner.get_global_rect().position.y >= corner_before.y + 39.0, "painel do canto se afasta do topo")
+	check(bottom.get_global_rect().end.y <= bottom_before - 39.0, "painel de vida sobe, saindo da barra de tarefas")
 	_restore()
 
 

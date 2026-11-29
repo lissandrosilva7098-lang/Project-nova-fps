@@ -41,6 +41,11 @@ const CONTROLS_GAMEPAD_LAYOUT := &"controls/gamepad_layout"
 const CONTROLS_TOUCH_MODE := &"controls/touch_controls_mode"
 const CONTROLS_TOUCH_OPACITY := &"controls/touch_controls_opacity"
 const CONTROLS_TOUCH_SCALE := &"controls/touch_controls_scale"
+## Fase 3 (HUD mobile): escala por grupo (lado do movimento e cluster de combate),
+## multiplicada pela escala geral, e o botão de tiro secundário à esquerda.
+const CONTROLS_TOUCH_SCALE_MOVE := &"controls/touch_scale_move"
+const CONTROLS_TOUCH_SCALE_COMBAT := &"controls/touch_scale_combat"
+const CONTROLS_TOUCH_LEFT_FIRE := &"controls/touch_left_fire"
 
 # --- Câmera ---
 const CAMERA_PERSPECTIVE := &"camera/perspective"

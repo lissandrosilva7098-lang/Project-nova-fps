@@ -14,6 +14,12 @@ extends Node
 ##
 ## O gameplay lê movimento e botões pelas ações do `Input`; apenas o "olhar"
 ## passa por aqui, porque mouse e toque não são eixos de ação.
+##
+## Fase 02.4 (Android): a captura do mouse é conferida pelo estado REAL da view
+## (`AndroidInputBridge`: `hasPointerCapture`), pedida de novo na thread de
+## interface quando falta (sem soltar a captura nem derrubar botões), e o ícone
+## nulo do sistema esconde o ponteiro no gameplay. Também conta a fonte dos
+## movimentos (relativo × absoluto) e quantas vezes a borda da tela travou o giro.
 
 signal scheme_changed(scheme: Scheme)
 signal touch_controls_visibility_changed(is_shown: bool)
@@ -76,6 +82,36 @@ const _REASSERT_SLOW_MSEC := 3000
 var _last_motion_position: Vector2 = Vector2(-1.0, -1.0)
 var _absolute_motion_streak: int = 0
 var _reasserts: int = 0
+# --- Ponte Android (Fase 02.4) ---
+## Leitura do estado real da view do Godot.
+const BRIDGE_POLL_SECONDS := 0.2
+## Pedidos de captura pela ponte: rápidos no começo de cada episódio, depois mais espaçados.
+const BRIDGE_RETRY_FAST_MSEC := 400
+const BRIDGE_RETRY_SLOW_MSEC := 1500
+const BRIDGE_FAST_RETRIES := 10
+## Depois de uma perda de captura detectada, espera um pouco antes de pedir de novo.
+const BRIDGE_AFTER_LOSS_MSEC := 150
+## Distância (px) da borda da tela que conta como "encostado na borda".
+const EDGE_MARGIN_PIXELS := 2.0
+## Dispositivos do Android: relidos de tempos em tempos com a escuta bruta ligada.
+const ANDROID_DEVICES_REFRESH_MSEC := 2000
+var _android_bridge: AndroidInputBridge = AndroidInputBridge.new()
+var _bridge_poll_timer: float = 0.0
+var _bridge_next_request_msec: int = 0
+var _bridge_episode_requests: int = 0
+var _bridge_seen_losses: int = 0
+var _capture_losses_in_gameplay: int = 0
+var _relative_motion_events: int = 0
+var _absolute_motion_events: int = 0
+var _last_motion_source: String = "-"
+var _edge_stalls: int = 0
+var _at_edge: bool = false
+var _raw_relative_used: int = 0
+var _bridge_joypad_events: int = 0
+var _android_registered_ids: Array = []
+var _android_devices_msec: int = -100000
+var _classify_last_position: Vector2 = Vector2(-1.0, -1.0)
+var _last_motion_was_relative: bool = false
 
 
 func _enter_tree() -> void:
@@ -95,6 +131,8 @@ func _ready() -> void:
 	InputActions.apply_deadzone(GameSettings.get_float(SettingKeys.CONTROLS_GAMEPAD_DEADZONE))
 	_refresh_touch_controls_visibility()
 	_refresh_mouse_capture()
+	if _android_bridge.is_available():
+		Log.info(_TAG, "Ponte Android ativa (view %s)" % str(_android_bridge.get_info()["view_class"]))
 	Log.info(_TAG, "Esquema inicial: %s; controles conectados: %d" % [
 		str(Scheme.find_key(current_scheme)), _connected_gamepads.size()])
 
@@ -102,6 +140,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	# O cursor nunca pode ficar preso (nem invisível) depois que o jogo sai.
 	_mouse_backend.set_cursor_hidden(false)
+	_android_bridge.set_pointer_hidden(false)
+	_android_bridge.set_raw_listeners_enabled(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -124,16 +164,22 @@ func _process(delta: float) -> void:
 			_attempt_capture()
 	else:
 		_capture_timer = 0.0
+	_update_android_bridge(delta)
 
 
 func _input(event: InputEvent) -> void:
 	_detect_scheme(event)
 	_track_mouse_buttons(event)
+	_classify_motion(event)
 	_verify_capture(event)
 	if event is InputEventMouseMotion and is_mouse_look_active():
 		var motion := event as InputEventMouseMotion
 		# O toque emulado como mouse nunca gira a câmera: o toque tem a própria área de olhar.
 		if motion.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		# Sem captura, o relativo do motor sai de posições absolutas (para na borda). Se o
+		# Android entrega o relativo bruto (escuta bruta), ele substitui este (ver `_process`).
+		if _use_raw_relative() and not _last_motion_was_relative:
 			return
 		var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 		# `screen_relative` não é afetado pelo redimensionamento da janela.
@@ -267,13 +313,19 @@ func _refresh_mouse_capture() -> void:
 		_absolute_motion_streak = 0
 	# Ícone transparente durante o gameplay com mouse, mesmo se a captura falhar.
 	_mouse_backend.set_cursor_hidden(_capture_wanted)
+	_android_bridge.set_pointer_hidden(_capture_wanted)
 	if not _capture_wanted:
 		_capture_timer = 0.0
 		if _mouse_backend.get_mode() != Input.MOUSE_MODE_VISIBLE:
 			_mouse_backend.set_mode(Input.MOUSE_MODE_VISIBLE)
 		return
+	if not was_wanted:
+		_bridge_episode_requests = 0
+		_bridge_next_request_msec = 0
 	if _mouse_backend.get_mode() != Input.MOUSE_MODE_CAPTURED:
 		_attempt_capture()
+	elif _android_bridge.is_available():
+		_bridge_next_request_msec = 0
 
 
 ## Pede a captura do cursor. No Android o pedido é ignorado se for igual ao último
@@ -289,6 +341,120 @@ func _attempt_capture() -> void:
 	_mouse_backend.set_mode(Input.MOUSE_MODE_CAPTURED)
 
 
+## Pedido de captura de novo, quando há indício de que ela não foi concedida. Com a
+## ponte Android, pede direto à view (sem soltar a captura); sem ela, alterna o modo.
+func _reassert_capture() -> void:
+	if _android_bridge.is_available():
+		_request_capture_via_bridge()
+	else:
+		_attempt_capture()
+
+
+func _request_capture_via_bridge() -> void:
+	if not _mouse_buttons_down.is_empty():
+		return
+	_capture_attempts += 1
+	_capture_last_attempt_msec = Time.get_ticks_msec()
+	_bridge_episode_requests += 1
+	var wait := BRIDGE_RETRY_FAST_MSEC if _bridge_episode_requests < BRIDGE_FAST_RETRIES else BRIDGE_RETRY_SLOW_MSEC
+	_bridge_next_request_msec = Time.get_ticks_msec() + wait
+	_android_bridge.request_capture()
+
+
+## Ponte Android: lê o estado real, detecta perda de captura e pede de novo.
+func _update_android_bridge(delta: float) -> void:
+	if not _android_bridge.is_available():
+		return
+	_bridge_poll_timer += delta
+	if _bridge_poll_timer >= BRIDGE_POLL_SECONDS:
+		_bridge_poll_timer = 0.0
+		_android_bridge.refresh()
+		var losses := _android_bridge.get_capture_losses()
+		if losses != _bridge_seen_losses:
+			_bridge_seen_losses = losses
+			if _capture_wanted:
+				# O Android soltou a captura (foco/monitor mudou) e não avisa o motor: pedir de novo.
+				_capture_losses_in_gameplay += 1
+				_bridge_episode_requests = 0
+				_bridge_next_request_msec = Time.get_ticks_msec() + BRIDGE_AFTER_LOSS_MSEC
+				Log.info(_TAG, "Captura do mouse perdida (Android); pedindo de novo.")
+	if _capture_wanted and not _android_bridge.has_pointer_capture() \
+			and _mouse_backend.get_mode() == Input.MOUSE_MODE_CAPTURED \
+			and Time.get_ticks_msec() >= _bridge_next_request_msec:
+		_request_capture_via_bridge()
+	_apply_raw_relative()
+	_process_raw_android_keys()
+
+
+func _use_raw_relative() -> bool:
+	return _android_bridge.is_raw_relative_active() and not _android_bridge.has_pointer_capture()
+
+
+## Relativo bruto do Android (AXIS_RELATIVE_X/Y): continua mesmo com o ponteiro na borda.
+func _apply_raw_relative() -> void:
+	var raw := _android_bridge.consume_raw_relative()
+	if raw.is_zero_approx() or not is_mouse_look_active() or not _use_raw_relative():
+		return
+	_raw_relative_used += 1
+	var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
+	_look_delta_degrees += raw * MOUSE_DEGREES_PER_PIXEL * sensitivity
+
+
+## Teclas de controle que o Android entregou mas o motor descartou (dispositivo não
+## registrado) ou transformou em tecla desconhecida: viram eventos de controle.
+func _process_raw_android_keys() -> void:
+	if not _android_bridge.are_raw_listeners_enabled():
+		return
+	var keys := _android_bridge.drain_raw_keys()
+	if keys.is_empty():
+		return
+	_refresh_android_registered_ids()
+	for entry: Array in keys:
+		var event := GamepadMapping.bridge_event_for_android_key(int(entry[0]), int(entry[1]), int(entry[2]),
+			int(entry[3]), int(entry[4]), _android_registered_ids)
+		if event != null:
+			_bridge_joypad_events += 1
+			Input.parse_input_event(event)
+
+
+func _refresh_android_registered_ids() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _android_devices_msec < ANDROID_DEVICES_REFRESH_MSEC or not AndroidInputDevices.is_available():
+		return
+	_android_devices_msec = now
+	_android_registered_ids.clear()
+	for info: Dictionary in AndroidInputDevices.list_devices():
+		if AndroidInputDevices.godot_would_register(info):
+			_android_registered_ids.append(int(info.get("id", -1)))
+
+
+## Ids (do Android) dos dispositivos que o motor registrou como controle (testes/diagnóstico).
+func set_android_registered_ids(ids: Array) -> void:
+	_android_registered_ids = ids.duplicate()
+	_android_devices_msec = Time.get_ticks_msec()
+
+
+## Troca a ponte Android (testes). `null` volta à ponte real.
+func set_android_bridge(bridge: AndroidInputBridge) -> void:
+	if _android_bridge != null:
+		_android_bridge.set_pointer_hidden(false)
+	_android_bridge = bridge if bridge != null else AndroidInputBridge.new()
+	_bridge_seen_losses = _android_bridge.get_capture_losses()
+	_capture_losses_in_gameplay = 0
+	_bridge_next_request_msec = 0
+	_bridge_episode_requests = 0
+	_refresh_mouse_capture()
+
+
+func get_android_bridge() -> AndroidInputBridge:
+	return _android_bridge
+
+
+## Liga/desliga a escuta bruta do Android (experimental; F9). Devolve se ficou como pedido.
+func set_android_raw_listeners(enabled: bool) -> bool:
+	return _android_bridge.set_raw_listeners_enabled(enabled)
+
+
 ## Troca a ponte do modo do mouse (testes).
 func set_mouse_backend(backend: MouseModeBackend) -> void:
 	if _mouse_backend != null:
@@ -298,15 +464,64 @@ func set_mouse_backend(backend: MouseModeBackend) -> void:
 
 
 ## Estado da captura para o diagnóstico: quer capturar, o motor confirma, tentativas.
+## No Android, "confirmed" é o estado REAL da view (`hasPointerCapture`), não o modo
+## que o motor guarda (que só diz o que foi pedido).
 func get_capture_info() -> Dictionary:
+	var engine_captured := _mouse_backend.get_mode() == Input.MOUSE_MODE_CAPTURED
+	var bridge := _android_bridge.is_available()
 	return {
 		"wanted": _capture_wanted,
-		"confirmed": _mouse_backend.get_mode() == Input.MOUSE_MODE_CAPTURED,
+		"confirmed": _android_bridge.has_pointer_capture() if bridge else engine_captured,
+		"engine_mode_captured": engine_captured,
 		"mode": int(_mouse_backend.get_mode()),
 		"attempts": _capture_attempts,
 		"reasserts": _reasserts,
 		"cursor_hidden": _mouse_backend.is_cursor_hidden(),
+		"bridge": _android_bridge.get_info(),
+		"losses_in_gameplay": _capture_losses_in_gameplay,
+		"relative_events": _relative_motion_events,
+		"absolute_events": _absolute_motion_events,
+		"last_source": _last_motion_source,
+		"edge_stalls": _edge_stalls,
+		"raw_relative_used": _raw_relative_used,
+		"bridge_joypad_events": _bridge_joypad_events,
 	}
+
+
+## Com captura, o motor mantém a posição do evento parada e só o relativo muda.
+func _looks_relative(motion: InputEventMouseMotion) -> bool:
+	return motion.position == _classify_last_position and not motion.relative.is_zero_approx()
+
+
+## Conta a fonte dos movimentos do mouse físico (relativo = capturado; absoluto =
+## sem captura) e quantas vezes o ponteiro encostou na borda durante o gameplay.
+func _classify_motion(event: InputEvent) -> void:
+	if not event is InputEventMouseMotion or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var motion := event as InputEventMouseMotion
+	if motion.relative.is_zero_approx():
+		_classify_last_position = motion.position
+		return
+	_last_motion_was_relative = _looks_relative(motion)
+	_classify_last_position = motion.position
+	if _last_motion_was_relative:
+		_relative_motion_events += 1
+		_last_motion_source = "relativo"
+		_at_edge = false
+		return
+	_absolute_motion_events += 1
+	_last_motion_source = "absoluto"
+	if not _capture_wanted:
+		_at_edge = false
+		return
+	var rect := get_viewport().get_visible_rect() if is_inside_tree() else Rect2()
+	var at_edge := rect.size.x > 0.0 and (motion.position.x <= rect.position.x + EDGE_MARGIN_PIXELS \
+		or motion.position.y <= rect.position.y + EDGE_MARGIN_PIXELS \
+		or motion.position.x >= rect.end.x - 1.0 - EDGE_MARGIN_PIXELS \
+		or motion.position.y >= rect.end.y - 1.0 - EDGE_MARGIN_PIXELS)
+	if at_edge and not _at_edge:
+		_edge_stalls += 1
+	_at_edge = at_edge
 
 
 ## Com o cursor realmente capturado, a posição dos eventos de mouse fica parada e só o
@@ -325,6 +540,13 @@ func _verify_capture(event: InputEvent) -> void:
 		if Time.get_ticks_msec() - _capture_last_attempt_msec > 150:
 			_attempt_capture()
 		return
+	# Com a ponte Android o estado real já é conhecido: sem captura real, pedir de novo
+	# no primeiro movimento (sem esperar o relógio) é o que a ponte faz em `_process`.
+	if _android_bridge.is_available():
+		if not _android_bridge.has_pointer_capture() and Time.get_ticks_msec() >= _bridge_next_request_msec:
+			_request_capture_via_bridge()
+		_last_motion_position = motion.position
+		return
 	if motion.position != _last_motion_position and not motion.relative.is_zero_approx():
 		_absolute_motion_streak += 1
 	else:
@@ -335,7 +557,7 @@ func _verify_capture(event: InputEvent) -> void:
 			and Time.get_ticks_msec() - _capture_last_attempt_msec > wait_msec:
 		_absolute_motion_streak = 0
 		_reasserts += 1
-		_attempt_capture()
+		_reassert_capture()
 
 
 func _track_mouse_buttons(event: InputEvent) -> void:
@@ -381,6 +603,10 @@ func _set_window_focus(has_focus: bool) -> void:
 	clear_look_delta()
 	if not has_focus:
 		release_gameplay_actions()
+	else:
+		# Voltou o foco: o Android só concede a captura à janela com foco — pedir já.
+		_bridge_episode_requests = 0
+		_bridge_next_request_msec = 0
 	_refresh_mouse_capture()
 
 
@@ -466,7 +692,8 @@ func _register_gamepad(device: int) -> void:
 		_active_gamepad = device
 	Log.info(_TAG, "Controle conectado: #%d '%s' (conhecido: %s, guid %s)" % [
 		device, Input.get_joy_name(device), str(Input.is_joy_known(device)), Input.get_joy_guid(device)])
-	GamepadMapping.apply_to_device(device, GameSettings.get_string(SettingKeys.CONTROLS_GAMEPAD_LAYOUT))
+	GamepadMapping.apply_to_device(device, GameSettings.get_string(SettingKeys.CONTROLS_GAMEPAD_LAYOUT), false,
+		_android_axes_for(device))
 	gamepad_connected.emit(device, Input.get_joy_name(device))
 
 
@@ -474,6 +701,7 @@ func _unregister_gamepad(device: int) -> void:
 	if not _connected_gamepads.has(device):
 		return
 	_connected_gamepads.erase(device)
+	GamepadMapping.forget_device(device)
 	Log.info(_TAG, "Controle desconectado: #%d" % device)
 	if device == _active_gamepad:
 		_active_gamepad = _connected_gamepads[0] if not _connected_gamepads.is_empty() else -1
@@ -482,6 +710,18 @@ func _unregister_gamepad(device: int) -> void:
 			if current_scheme == Scheme.GAMEPAD:
 				_set_scheme(_get_fallback_scheme())
 	gamepad_disconnected.emit(device)
+
+
+## Eixos (ids do Android) do controle, achados pelo nome na lista do próprio Android.
+## Vazio fora do Android ou se o nome não bater.
+func _android_axes_for(device: int) -> PackedInt32Array:
+	if not AndroidInputDevices.is_available():
+		return PackedInt32Array()
+	var joy_name := Input.get_joy_name(device)
+	for info: Dictionary in AndroidInputDevices.list_devices():
+		if String(info.get("name", "")) == joy_name and AndroidInputDevices.godot_would_register(info):
+			return info.get("joystick_axes", PackedInt32Array())
+	return PackedInt32Array()
 
 
 func _get_fallback_scheme() -> Scheme:
@@ -503,7 +743,7 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 		_refresh_mouse_capture()
 	elif key == SettingKeys.CONTROLS_GAMEPAD_LAYOUT:
 		for device: int in _connected_gamepads:
-			GamepadMapping.apply_to_device(device, str(value), true)
+			GamepadMapping.apply_to_device(device, str(value), true, _android_axes_for(device))
 	elif key == SettingKeys.CONTROLS_GAMEPAD_DEADZONE:
 		InputActions.apply_deadzone(GameSettings.get_float(SettingKeys.CONTROLS_GAMEPAD_DEADZONE))
 

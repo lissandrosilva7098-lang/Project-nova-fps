@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RarityDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/rarity_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+tier = 2
+color = Color(0.29, 0.58, 0.93, 1)
+drop_weight = 11.0
+stat_total_min = 12
+stat_total_max = 20
+duplicate_salvage = 4
+id = &"rare"
+display_name = "Rara"
+description = "Equipamento de elite, ajustado ao portador."

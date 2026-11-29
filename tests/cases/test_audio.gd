@@ -53,6 +53,12 @@ func _spawn(target_health: float = 5000.0) -> Dictionary:
 	return {"player": player, "weapon": player.get_weapon(), "health": health}
 
 
+## Cue que o evento da arma EQUIPADA toca (o da própria arma, desde a Fase
+## 02.4; o genérico para armas sem conjunto de sons, como a Pulso Zéfiro).
+func _weapon_cue(setup: Dictionary, event: StringName) -> StringName:
+	return AudioManager.resolve_weapon_cue((setup["weapon"] as WeaponController).definition, event)
+
+
 func _tap_fire() -> void:
 	Input.action_press(InputActions.FIRE)
 	await wait_physics_frames(3)
@@ -188,17 +194,24 @@ func test_firing_plays_the_shot_and_world_impact_sounds() -> void:
 	player.rotate_y(PI)
 	await wait_physics_frames(5)
 	await _tap_fire()
-	check(AudioManager.get_cue_play_count(&"weapon_pulse_fire") >= 1, "o disparo toca o som do tiro")
-	check(AudioManager.get_cue_play_count(&"impact_world") >= 1, "o tiro na parede toca o impacto no cenário")
-	check_eq(AudioManager.get_cue_play_count(&"impact_enemy"), 0, "sem inimigo atingido não toca impacto de inimigo")
+	check(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.FIRE)) >= 1, "o disparo toca o som do tiro")
+	check(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.IMPACT_SURFACE)) >= 1, "o tiro na parede toca o impacto no cenário")
+	check_eq(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.IMPACT_ENEMY)), 0, "sem inimigo atingido não toca impacto de inimigo")
 
 
 func test_hitting_an_enemy_plays_impact_hit_marker_and_hurt() -> void:
 	var setup := await _spawn()
 	await _tap_fire()
-	check(AudioManager.get_cue_play_count(&"impact_enemy") >= 1, "impacto em inimigo")
+	check(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.IMPACT_ENEMY)) >= 1, "impacto em inimigo")
 	check(AudioManager.get_cue_play_count(&"hit_marker") >= 1, "aviso de acerto")
-	check(AudioManager.get_cue_play_count(&"enemy_hurt") >= 1, "inimigo atingido")
+	# Desde a Fase 02.4 a arma com som próprio de impacto em inimigo o usa NO
+	# LUGAR do 'enemy_hurt' genérico (a Zéfiro ainda toca o genérico: ver
+	# test_fase02_4_weapon). Aqui vale para a arma inicial, seja qual for.
+	var definition := (setup["weapon"] as WeaponController).definition
+	if AudioManager.resolve_weapon_cue(definition, WeaponSoundSet.IMPACT_ENEMY) == AudioCueLibrary.IMPACT_ENEMY:
+		check(AudioManager.get_cue_play_count(&"enemy_hurt") >= 1, "inimigo atingido")
+	else:
+		check_eq(AudioManager.get_cue_play_count(&"enemy_hurt"), 0, "inimigo atingido: o impacto da arma substitui o genérico")
 	check_eq(AudioManager.get_cue_play_count(&"enemy_kill"), 0, "sem eliminação ainda")
 	check_eq((setup["weapon"] as WeaponController).magazine, (setup["weapon"] as WeaponController).definition.magazine_size - 1, "um tiro")
 
@@ -215,17 +228,17 @@ func test_reload_and_dry_fire_sounds() -> void:
 	weapon.magazine = 0
 	weapon.reserve = 0
 	await _tap_fire()
-	check(AudioManager.get_cue_play_count(&"weapon_dry_fire") >= 1, "gatilho vazio toca o clique")
-	check_eq(AudioManager.get_cue_play_count(&"weapon_pulse_fire"), 0, "sem munição não há som de tiro")
+	check(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.DRY_FIRE)) >= 1, "gatilho vazio toca o clique")
+	check_eq(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.FIRE)), 0, "sem munição não há som de tiro")
 	weapon.refill_ammo()
 	weapon.magazine = 5
 	Input.action_press(InputActions.RELOAD)
 	await wait_physics_frames(3)
 	Input.action_release(InputActions.RELOAD)
 	await wait_physics_frames(3)
-	check(AudioManager.get_cue_play_count(&"weapon_reload_start") >= 1, "recarga: início")
+	check(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.RELOAD_START)) >= 1, "recarga: início")
 	await wait_physics_frames(int(weapon.definition.reload_seconds * 60.0) + 20)
-	check(AudioManager.get_cue_play_count(&"weapon_reload_end") >= 1, "recarga: fim")
+	check(AudioManager.get_cue_play_count(_weapon_cue(setup, WeaponSoundSet.RELOAD_END)) >= 1, "recarga: fim")
 
 
 func test_player_damage_plays_the_hurt_sound() -> void:

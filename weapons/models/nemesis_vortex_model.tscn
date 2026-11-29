@@ -1,0 +1,100 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_body.obj" id="1_body"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_frame.obj" id="2_frame"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_barrel.obj" id="3_barrel"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_stock.obj" id="4_stock"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_grip.obj" id="5_grip"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_magazine.obj" id="6_magazine"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_magazine_glow.obj" id="7_magazine_glow"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_sight.obj" id="8_sight"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_accent.obj" id="9_accent"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_core.obj" id="10_core"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_shell.tres" id="11_mshell"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_frame.tres" id="12_mframe"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_steel.tres" id="13_msteel"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_glow.tres" id="14_mglow"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_core.tres" id="15_mcore"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_cell.tres" id="16_mcell"]
+
+[sub_resource type="StandardMaterial3D" id="mat_flash"]
+shading_mode = 0
+albedo_color = Color(0.82, 0.62, 1, 1)
+emission_enabled = true
+emission = Color(0.66, 0.3, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="SphereMesh" id="mesh_flash"]
+material = SubResource("mat_flash")
+radius = 0.065
+height = 0.13
+radial_segments = 8
+rings = 4
+
+[node name="NemesisVortexModel" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_body")
+material_override = ExtResource("11_mshell")
+cast_shadow = 0
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_frame")
+material_override = ExtResource("12_mframe")
+cast_shadow = 0
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3_barrel")
+material_override = ExtResource("13_msteel")
+cast_shadow = 0
+
+[node name="Stock" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4_stock")
+material_override = ExtResource("12_mframe")
+cast_shadow = 0
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+mesh = ExtResource("5_grip")
+material_override = ExtResource("12_mframe")
+cast_shadow = 0
+
+[node name="Sight" type="MeshInstance3D" parent="."]
+mesh = ExtResource("8_sight")
+material_override = ExtResource("12_mframe")
+cast_shadow = 0
+
+[node name="Accent" type="MeshInstance3D" parent="."]
+mesh = ExtResource("9_accent")
+material_override = ExtResource("14_mglow")
+cast_shadow = 0
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.205)
+mesh = ExtResource("10_core")
+material_override = ExtResource("15_mcore")
+cast_shadow = 0
+
+[node name="Magazine" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.078, -0.078)
+mesh = ExtResource("6_magazine")
+material_override = ExtResource("12_mframe")
+cast_shadow = 0
+
+[node name="MagazineGlow" type="MeshInstance3D" parent="Magazine"]
+mesh = ExtResource("7_magazine_glow")
+material_override = ExtResource("16_mcell")
+cast_shadow = 0
+
+[node name="GripRight" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.105, 0.066)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.022, -0.3)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.572)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+mesh = SubResource("mesh_flash")
+cast_shadow = 0

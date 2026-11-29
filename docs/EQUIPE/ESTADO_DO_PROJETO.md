@@ -1,4 +1,6 @@
-# Estado do Projeto NOVA (documento central vivo)
+# Estado do Projeto NOVA (congelado em 2026-11-21)
+
+> **Desde a Fase 3 o estado vivo é `STATUS_ATUAL.md` (raiz) e os bugs estão em `BUGS_E_PENDENCIAS.md`.** Este arquivo fica como registro do fim da Fase 02.3/02.4.
 
 > Todos os agentes consultam este arquivo ao começar e o atualizam ao terminar. Última atualização: Fase 02.3 entregue; equipe de agentes configurada. Branch: `ccr-8c2eba1e-5sc3c5`.
 

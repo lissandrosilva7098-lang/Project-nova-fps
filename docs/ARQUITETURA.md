@@ -13,7 +13,7 @@
 | `core/` | logging, eventos, dados, plataforma, física, fluxo do jogo, entrada, cenas, configurações, boot | implementado |
 | `save_system/` | gerenciador de saves, E/S de arquivo, migrações, seções | implementado |
 | `audio/` | barramentos, `AudioManager`, sons de UI sintetizados | implementado |
-| `ui/` | tema, componentes, menu principal, pausa, configurações, carregamento, HUD de toque, painel de diagnóstico no menu | implementado |
+| `ui/` | tema, componentes, tela de entrada, interface do lobby (`ui/lobby/`), pausa, configurações, carregamento, HUD de toque | implementado (o menu principal intermediário foi removido na Fase 3/L1) |
 | `player/` | personagem de validação (cápsula) | base mínima |
 | `camera/` | `CameraRig` (1ª/3ª pessoa) e `CameraProfile` (dados) | base mínima |
 | `world/` | `WorldRoot`, `SpawnPoint`, adaptador de qualidade, sandbox | base mínima |
@@ -31,12 +31,14 @@
 5. `InputService` — esquema ativo (toque, teclado e mouse, controle), olhar acumulado, visibilidade dos controles de toque, captura do mouse.
 6. `AudioManager` — barramentos Music/SFX/Voice/UI, volumes das configurações, players em pool.
 7. `SceneManager` — troca de cena por `id` com carregamento em segundo plano.
-8. `GameManager` — estados (BOOT, MAIN_MENU, LOADING, GAMEPLAY, PAUSED), novo jogo/continuar, pausa, botão voltar, ciclo de vida do app.
+8. `GameManager` — estados (BOOT, MAIN_MENU = telas fora do mundo, LOADING, GAMEPLAY, PAUSED), entrada no lobby (`enter_lobby`: continuar automático ou primeira inicialização), novo jogo, voltar ao lobby/entrada, pausa, botão voltar, ciclo de vida do app.
 9. `LoadingScreen` — transição e progresso.
 10. `PerformanceOverlay` — FPS, draw calls, memória (ligado por Configurações > Depuração).
 
 ## Fluxos principais
-**Inicialização:** `boot.tscn` confere o mínimo (cena do menu, mundo padrão, presets) → `GameManager.enter_main_menu()`.
+**Inicialização (Fase 3/L1):** `boot.tscn` confere o mínimo (lobby registrado, presets) → tela de entrada (`title_screen`) → **ENTRAR** → `GameManager.enter_lobby()` → lobby 3D `hub_orion` ("Bastião Órion"). Não há menu intermediário: Continuar é automático (save do slot 1 carregado; sem save, slot criado; save ilegível preservado e lobby sem slot ativo), e Novo jogo/Configurações/Informações/Sair ficam no menu do lobby; o Assalto, nas Atividades/NPC. Detalhes: `docs/ESPECIFICACOES/hub.md`.
+
+**Lobby:** mundo (`SceneDefinition.Kind.WORLD`) em GAMEPLAY com o combate desligado (`Player.set_combat_enabled(false)`, câmera travada em 3ª pessoa). Pausar/voltar abre o menu do lobby (`ui/lobby/lobby_menu.gd`); painéis abrem por `LobbyHud.open_panel(id)` e pausam o jogo. "Sair" da pausa de missões/mundos volta ao lobby (`GameManager.return_to_lobby()`). Falha ao carregar uma cena → o `SceneManager` volta ao lobby; falha no lobby → tela de entrada com aviso.
 
 **Trocar de cena:** `SceneManager.change_scene(id, params)` → `LoadingScreen` cobre a tela → carrega em thread → instancia → `scene_change_finished` → `GameManager` define o estado e salva.
 

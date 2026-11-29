@@ -30,3 +30,11 @@ __pycache__/
 *.import
 !assets/thirdparty/**/*.png.import
 tools/blender/__pycache__/
+
+# Worktrees temporários dos agentes da equipe (nunca versionar)
+.claude/worktrees/
+!assets/ui/title/**/*.import
+!assets/ui/icons/**/*.import
+
+# Texturas HD (2048 px) do protagonista: regeneradas por tools/blender/build_protagonist.py; vão para o pacote HD, não para o git
+assets/textures/protagonist/hd/

@@ -78,8 +78,8 @@ func _automatic_definition(weapon: WeaponController) -> WeaponDefinition:
 func test_the_real_weapon_is_semi_automatic() -> void:
 	var setup := await _spawn()
 	var weapon := setup["weapon"] as WeaponController
-	check_eq(weapon.definition.id, &"zephyr_pulse", "arma inicial")
-	check_eq(weapon.definition.fire_mode, WeaponDefinition.FireMode.SEMI_AUTO, "a Pulso Zéfiro é semiautomática")
+	check_eq(weapon.definition.id, &"nemesis_vortex", "arma inicial (desde a Fase 02.4)")
+	check_eq(weapon.definition.fire_mode, WeaponDefinition.FireMode.SEMI_AUTO, "a Vórtice Nêmesis é semiautomática")
 	check(weapon.definition.fire_rate_rpm > 0.0, "cadência definida na arma")
 
 
@@ -95,7 +95,6 @@ func test_quick_tap_shorter_than_a_physics_tick_fires_exactly_once() -> void:
 
 
 func test_holding_the_button_does_not_repeat_a_semi_automatic_weapon() -> void:
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	var setup := await _spawn()
 	var weapon := setup["weapon"] as WeaponController
 	_send_fire(true)
@@ -104,7 +103,6 @@ func test_holding_the_button_does_not_repeat_a_semi_automatic_weapon() -> void:
 	_send_fire(false)
 	await wait_physics_frames(10)
 	check_eq(weapon.magazine, weapon.definition.magazine_size - 1, "soltar não dispara")
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, true)
 
 
 func test_release_and_press_again_fires_again() -> void:
@@ -153,7 +151,6 @@ func test_automatic_weapons_still_repeat_while_held_and_tap_fires_once() -> void
 
 
 func test_touch_button_tap_and_hold_with_the_real_button() -> void:
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	var setup := await _spawn()
 	var weapon := setup["weapon"] as WeaponController
 	var host := Control.new()
@@ -174,11 +171,9 @@ func test_touch_button_tap_and_hold_with_the_real_button() -> void:
 	fire._gui_input(_touch(0, false))
 	await wait_physics_frames(10)
 	check(not Input.is_action_pressed(InputActions.FIRE), "soltar o dedo encerra o estado de disparo")
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, true)
 
 
 func test_second_finger_on_the_fire_button_does_not_double_fire() -> void:
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	var setup := await _spawn()
 	var weapon := setup["weapon"] as WeaponController
 	var counter := PressCounter.new()
@@ -201,7 +196,6 @@ func test_second_finger_on_the_fire_button_does_not_double_fire() -> void:
 	await wait_physics_frames(15)
 	check(not Input.is_action_pressed(InputActions.FIRE), "soltar o dedo original solta o botão")
 	check_eq(weapon.magazine, weapon.definition.magazine_size - 1, "um único disparo no total")
-	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, true)
 
 
 func test_emulated_mouse_from_touch_never_fires() -> void:

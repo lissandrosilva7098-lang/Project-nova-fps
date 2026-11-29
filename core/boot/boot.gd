@@ -3,7 +3,9 @@ extends Control
 ##
 ## Quando esta cena fica pronta todos os autoloads já foram inicializados, na
 ## ordem declarada em Project Settings > Autoload. O boot apenas confere se o
-## mínimo necessário existe e entrega o controle ao `GameManager`.
+## mínimo necessário existe e abre a tela de entrada (`TitleScreen`); o ENTRAR
+## dela leva direto ao lobby (Bastião Órion). Sem a definição da tela de
+## entrada, vai direto ao lobby.
 
 const _MIN_SPLASH_SECONDS := 0.8
 const _TAG := "Boot"
@@ -22,16 +24,17 @@ func _ready() -> void:
 			Log.error(_TAG, problem)
 		_status_label.text = "Falha na inicialização:\n%s" % "\n".join(problems)
 		return
-	GameManager.enter_main_menu()
+	if DataRegistry.has_definition(SceneDefinition.CATEGORY, SceneIds.TITLE):
+		SceneManager.change_scene(SceneIds.TITLE)
+	else:
+		GameManager.enter_lobby()
 
 
 ## Problemas que impedem o jogo de continuar. Vazio quando está tudo certo.
 func _collect_startup_problems() -> PackedStringArray:
 	var problems := PackedStringArray()
-	if not DataRegistry.has_definition(SceneDefinition.CATEGORY, SceneIds.MAIN_MENU):
-		problems.append("Cena do menu principal não registrada em resources/definitions/scenes.")
-	if not DataRegistry.has_definition(SceneDefinition.CATEGORY, SceneIds.DEFAULT_WORLD):
-		problems.append("Mundo padrão não registrado em resources/definitions/scenes.")
+	if not DataRegistry.has_definition(SceneDefinition.CATEGORY, SceneIds.LOBBY):
+		problems.append("Lobby (Bastião Órion) não registrado em resources/definitions/scenes.")
 	if DataRegistry.get_count(GraphicsPreset.CATEGORY) == 0:
 		problems.append("Nenhum preset gráfico em resources/definitions/graphics_presets.")
 	return problems

@@ -5,6 +5,15 @@ extends Node
 ## O recuo e a descida da recarga dão leitura imediata do que a arma está
 ## fazendo (principalmente em primeira pessoa e em tela pequena). Só mexe no
 ## nó do modelo, relativo à pose original, e dorme quando não há movimento.
+##
+## Na recarga a arma desce e inclina (rolando o fundo para o centro da tela)
+## em `RELOAD_BLEND`, fica parada enquanto o `WeaponModelAnimator` tira e põe o
+## carregador e volta no fim; no encaixe (`reload_inserted`) leva um tranco.
+##
+## Troca de arma (Fase 3, `swap_started`): a arma atual desce girando o cano para
+## baixo até sair de cena; no meio da troca o modelo muda e a nova sobe do mesmo
+## ponto. Em 3ª pessoa a arma da mão "materializa": encolhe até sumir e cresce de
+## volta em torno da mão (o corpo não tem animação de troca ainda).
 
 ## Recuo ao disparar: para trás (+Z local) e subindo o cano (graus).
 const KICK_BACK_METERS := 0.05
@@ -12,10 +21,19 @@ const KICK_PITCH_DEGREES := 4.0
 ## Quão rápido o recuo volta ao repouso (maior = mais rápido).
 const RECOVERY_SPEED := 16.0
 ## Pose da recarga no ponto mais baixo.
-const RELOAD_DROP_METERS := 0.12
-const RELOAD_PITCH_DEGREES := -24.0
-const RELOAD_ROLL_DEGREES := 12.0
+const RELOAD_DROP_METERS := 0.07
+const RELOAD_PITCH_DEGREES := 10.0
+const RELOAD_ROLL_DEGREES := -22.0
+## Fração da recarga gasta para entrar e para sair da pose de recarga.
+const RELOAD_BLEND := 0.18
+## Tranco ao encaixar o carregador (fração do recuo de um disparo).
+const INSERT_KICK := 0.45
 const _SETTLE_EPSILON := 0.0005
+## Pose da troca de arma no ponto mais baixo (1ª pessoa) e escala mínima (3ª pessoa).
+const SWAP_DROP_METERS := 0.22
+const SWAP_PITCH_DEGREES := -38.0
+const SWAP_ROLL_DEGREES := 14.0
+const SWAP_BODY_MIN_SCALE := 0.05
 
 var _weapon: WeaponController = null
 var _model: Node3D = null
@@ -24,6 +42,10 @@ var _kick: float = 0.0
 var _reload_total: float = 0.0
 var _reload_elapsed: float = 0.0
 var _reloading: bool = false
+var _swapping: bool = false
+var _swap_total: float = 0.0
+var _body_model: Node3D = null
+var _body_rest: Transform3D = Transform3D.IDENTITY
 
 
 func bind(weapon: WeaponController) -> void:
@@ -31,7 +53,10 @@ func bind(weapon: WeaponController) -> void:
 	weapon.shot_fired.connect(_on_shot_fired)
 	weapon.reload_started.connect(_on_reload_started)
 	weapon.reload_finished.connect(_on_reload_finished)
+	weapon.reload_cancelled.connect(_on_reload_finished)
+	weapon.reload_inserted.connect(_on_reload_inserted)
 	weapon.weapon_equipped.connect(_on_weapon_equipped)
+	weapon.swap_started.connect(_on_swap_started)
 	set_process(false)
 	_capture_model()
 
@@ -43,9 +68,34 @@ func get_current_offset() -> Vector3:
 	return _model.position - _rest.origin
 
 
+## Verdadeiro enquanto a animação de troca de arma está tocando.
+func is_swapping() -> bool:
+	return _swapping
+
+
+## Peso da pose de troca na fração `progress` da troca: desce até 1 no instante
+## em que o modelo muda (`lower_fraction`) e sobe de volta a 0 no fim.
+static func swap_weight(progress: float, lower_fraction: float) -> float:
+	var p := clampf(progress, 0.0, 1.0)
+	var f := clampf(lower_fraction, 0.05, 0.95)
+	var t := p / f if p < f else 1.0 - (p - f) / (1.0 - f)
+	var c := clampf(t, 0.0, 1.0)
+	return c * c * (3.0 - 2.0 * c)
+
+
 func _process(delta: float) -> void:
+	var swap_curve := 0.0
+	if _swapping:
+		# O progresso vem da própria arma (que avança na física): a troca do modelo
+		# cai exatamente no ponto mais baixo da curva.
+		if _weapon == null or not _weapon.is_swapping():
+			_swapping = false
+		else:
+			swap_curve = swap_weight(_weapon.get_swap_progress(), WeaponController.SWAP_LOWER_SECONDS / maxf(_swap_total, 0.01))
+		_apply_body_swap(swap_curve)
 	if _model == null or not is_instance_valid(_model):
-		set_process(false)
+		if not _swapping:
+			set_process(false)
 		return
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-RECOVERY_SPEED * delta))
 	var drop := 0.0
@@ -54,27 +104,59 @@ func _process(delta: float) -> void:
 	if _reloading:
 		_reload_elapsed += delta
 		var progress := clampf(_reload_elapsed / maxf(_reload_total, 0.01), 0.0, 1.0)
-		var curve := sin(progress * PI)
+		var curve := reload_weight(progress)
 		drop = curve * RELOAD_DROP_METERS
 		pitch += curve * RELOAD_PITCH_DEGREES
 		roll = curve * RELOAD_ROLL_DEGREES
+	drop += swap_curve * SWAP_DROP_METERS
+	pitch += swap_curve * SWAP_PITCH_DEGREES
+	roll += swap_curve * SWAP_ROLL_DEGREES
 	_model.position = _rest.origin + Vector3(0.0, -drop, _kick * KICK_BACK_METERS)
 	_model.rotation_degrees = _rest.basis.orthonormalized().get_euler() * (180.0 / PI) + Vector3(pitch, 0.0, roll)
-	if not _reloading and _kick < _SETTLE_EPSILON:
+	if not _reloading and not _swapping and _kick < _SETTLE_EPSILON:
 		_kick = 0.0
 		_model.transform = _rest
 		set_process(false)
 
 
+## Peso da pose de recarga na fração `progress` (0 → 1 → 0, com patamar).
+static func reload_weight(progress: float) -> float:
+	var p := clampf(progress, 0.0, 1.0)
+	var t := minf(p, 1.0 - p) / RELOAD_BLEND
+	var c := clampf(t, 0.0, 1.0)
+	return c * c * (3.0 - 2.0 * c)
+
+
 func _capture_model() -> void:
-	_model = _weapon.get_model() if _weapon != null else null
+	# Só o modelo da 1ª pessoa: na 3ª pessoa o recuo vem da animação `shoot` do corpo.
+	_model = _weapon.get_view_model() if _weapon != null else null
 	_rest = _model.transform if _model != null else Transform3D.IDENTITY
+	_body_model = _weapon.get_body_model() if _weapon != null else null
+	_body_rest = _body_model.transform if _body_model != null else Transform3D.IDENTITY
+
+
+## Escala da arma da mão durante a troca, em torno da origem do osso da mão.
+func _apply_body_swap(curve: float) -> void:
+	if _body_model == null or not is_instance_valid(_body_model):
+		return
+	var factor := lerpf(1.0, SWAP_BODY_MIN_SCALE, curve)
+	_body_model.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * factor), Vector3.ZERO) * _body_rest
 
 
 func _on_weapon_equipped(_definition: WeaponDefinition) -> void:
 	_reloading = false
 	_kick = 0.0
 	_capture_model()
+	if _swapping:
+		# A arma nova nasce na pose mais baixa da troca (sem um quadro na pose de repouso).
+		_process(0.0)
+
+
+func _on_swap_started(_from_id: StringName, _to_id: StringName, duration: float) -> void:
+	_swapping = true
+	_swap_total = duration
+	_reloading = false
+	set_process(true)
 
 
 func _on_shot_fired(_origin: Vector3, _end_point: Vector3, _did_hit: bool) -> void:
@@ -95,4 +177,11 @@ func _on_reload_started(duration: float) -> void:
 
 func _on_reload_finished() -> void:
 	_reloading = false
+	set_process(true)
+
+
+func _on_reload_inserted() -> void:
+	if _model == null:
+		return
+	_kick = maxf(_kick, INSERT_KICK)
 	set_process(true)

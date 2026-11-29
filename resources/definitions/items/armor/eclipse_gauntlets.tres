@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"legendary"
+slot = &"arms"
+stats = Dictionary[StringName, int]({
+&"strength": 14,
+&"focus": 6,
+&"mobility": 4
+})
+required_level = 10
+droppable = true
+visual_part = &"protagonist_arms"
+material_variant = &"eclipse_black_violet"
+id = &"eclipse_gauntlets"
+display_name = "Manoplas do Eclipse"
+description = "Série Eclipse: placas negras com núcleo violeta, forjadas para o combate de perto."
+tags = Array[StringName]([&"armor", &"set_eclipse"])

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1_scene"]
+
+[resource]
+script = ExtResource("1_scene")
+scene_path = "res://world/hub/hub_orion.tscn"
+kind = 1
+loading_hint = "Chegando ao Bastião Órion..."
+id = &"hub_orion"
+display_name = "Bastião Órion"
+description = "Lobby 3D principal: praça noturna, NPCs de missões e de arsenal, menu e painéis do jogador."
