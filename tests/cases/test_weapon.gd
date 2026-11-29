@@ -275,6 +275,7 @@ func test_reload_refused_when_full_or_without_reserve() -> void:
 
 
 func test_semi_auto_fires_once_per_press() -> void:
+	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	var rig := await _make_rig(_definition({"fire_mode": WeaponDefinition.FireMode.SEMI_AUTO}))
 	var weapon := rig["weapon"] as WeaponController
 	weapon.set_trigger(true)
@@ -285,6 +286,26 @@ func test_semi_auto_fires_once_per_press() -> void:
 	weapon.set_trigger(true)
 	_run_seconds(weapon, 0.3)
 	check_eq(weapon.magazine, 28, "novo toque dispara de novo")
+	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, true)
+
+
+func test_continuous_fire_on_semi_auto_preserves_cadence_and_stops_on_release() -> void:
+	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, true)
+	var rig := await _make_rig(_definition({"fire_mode": WeaponDefinition.FireMode.SEMI_AUTO, "pellets": 3}))
+	var weapon := rig["weapon"] as WeaponController
+	var counter: Array[int] = [0]
+	weapon.shot_fired.connect(func(_a: Vector3, _b: Vector3, _c: bool) -> void: counter[0] += 1)
+	weapon.set_trigger(true)
+	_run_seconds(weapon, 0.5)
+	check(weapon.magazine < 29, "segurar repete disparos semiautomáticos")
+	check_eq(counter[0], (30 - weapon.magazine) * 3, "três projéteis por disparo preservados")
+	weapon.set_trigger(false)
+	var remaining := weapon.magazine
+	_run_seconds(weapon, 0.5)
+	check_eq(weapon.magazine, remaining, "soltar interrompe os tiros")
+	weapon.set_trigger(true)
+	_run_seconds(weapon, 0.2)
+	check(weapon.magazine < remaining, "novo toque volta a disparar")
 
 
 func test_shotgun_fires_every_pellet() -> void:
