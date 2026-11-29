@@ -28,7 +28,7 @@ jobs:
           if grep -E '(SCRIPT ERROR|Parse Error|ERROR):' "$RUNNER_TEMP/import.log"; then exit 1; fi
           sudo apt-get -qq update
           sudo apt-get -qq install -y xvfb mesa-vulkan-drivers xauth
-          xvfb-run -a -s "-screen 0 1366x768x24" "$godot" --audio-driver Dummy --rendering-method mobile --resolution 1280x720 --fixed-fps 30 --script res://tools/orion_capture.gd -- "$RUNNER_TEMP/fotos" 2>&1 | tee "$RUNNER_TEMP/vis.log"
+          xvfb-run -a -s "-screen 0 1366x768x24" "$godot" --audio-driver Dummy --rendering-method mobile --resolution 1280x720 --fixed-fps 15 --script res://tools/orion_capture.gd -- "$RUNNER_TEMP/fotos" 2>&1 | tee "$RUNNER_TEMP/vis.log"
           test -s "$RUNNER_TEMP/fotos/orion_ultra.jpg"
           if grep -E '(SCRIPT ERROR|SHADER ERROR|Parse Error):' "$RUNNER_TEMP/vis.log"; then exit 1; fi
           mkdir -p docs/capturas/orion

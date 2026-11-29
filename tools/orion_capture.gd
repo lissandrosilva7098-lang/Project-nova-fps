@@ -36,24 +36,14 @@ func _run() -> void:
 	var game_manager := root.get_node("GameManager")
 	var scene_manager := root.get_node("SceneManager")
 	game_manager.call("prepare_lobby_save")
-	scene_manager.call("change_scene", &"hub_orion")
-	# Chegada: espera o travelling começar e fotografa no meio dele.
+	scene_manager.call("change_scene", &"hub_orion", {&"skip_arrival": true})
 	var hub: Node = null
 	for _i in 1200:
 		await process_frame
 		hub = current_scene
-		if hub != null and hub.has_method("get_arrival") and hub.call("get_arrival") != null and hub.call("get_arrival").call("is_active"):
+		if hub != null and hub.has_method("has_arrived") and hub.call("has_arrived") and not scene_manager.call("is_changing_scene"):
 			break
 	input_service.call("_set_scheme", scheme)
-	var arrival: Node = hub.call("get_arrival")
-	while float(arrival.get("_elapsed")) < 2.6 and bool(arrival.call("is_active")):
-		await process_frame
-	await _save(out_dir, prefix + "chegada")
-	arrival.call("skip")
-	for _i in 30:
-		await process_frame
-	var player: Node3D = hub.get("player")
-	var hud: Node = get_first_node_in_group(&"lobby_hud")
 	# Mesma posição de entrada, câmera normal após o travelling.
 	await _settle(12)
 	await _save(out_dir, "orion_padrao")
