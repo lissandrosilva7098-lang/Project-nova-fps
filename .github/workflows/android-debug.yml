@@ -182,6 +182,10 @@ jobs:
         run: |
           set -o pipefail
           timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao.log"
+          if grep -Eq "(SCRIPT ERROR|Parse Error|ERROR):" "$RUNNER_TEMP/logs/04-importacao.log"; then
+            echo "Falha na importação: não publicar APK com recursos ausentes."
+            exit 1
+          fi
 
       - name: Validar comportamento antes de publicar
         run: |
