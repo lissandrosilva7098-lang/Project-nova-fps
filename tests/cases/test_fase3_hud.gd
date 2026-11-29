@@ -261,7 +261,7 @@ func test_floating_stick_starts_where_the_thumb_lands() -> void:
 	zone._gui_input(_drag(0, landing + Vector2(0.0, -stick.radius)))
 	await wait_frames(2)
 	check(Input.get_action_strength(InputActions.MOVE_FORWARD) > 0.95, "arrastar para cima anda para a frente")
-	check(Input.is_action_pressed(InputActions.SPRINT), "até a borda corre")
+	check(not Input.is_action_pressed(InputActions.SPRINT), "até a borda anda; corrida exige arrastar acima")
 	zone._gui_input(_touch(0, false, landing))
 	await wait_frames(2)
 	check(not stick.is_active() and not Input.is_action_pressed(InputActions.MOVE_FORWARD), "soltar solta o analógico")
