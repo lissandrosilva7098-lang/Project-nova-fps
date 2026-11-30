@@ -2,7 +2,7 @@ name: Identificar e converter Wolf Reaper
 on:
   push:
     branches: [nova/arsenal-aurora]
-    paths: ['.github/workflows/aurora-wolf.yml','tools/import_wolf.py']
+    paths: ['.github/workflows/aurora-wolf.yml','tools/aurora/wolf*.py']
 permissions:
   contents: write
 jobs:
@@ -18,9 +18,11 @@ jobs:
           echo '1fcedcc559014e69aa35397e941166ec2c3865f0d7bc2c66193bc56f098c9e43  /tmp/Wolf.fbx' | sha256sum -c -
           sudo apt-get update -qq
           sudo apt-get install -qq -y blender python3-numpy python3-pil
-          PYTHONPATH=/usr/lib/python3/dist-packages blender --python-use-system-env -b --python-exit-code 1 -P tools/import_wolf.py
+          base='https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/5bad5aaa0bbb5d0f9cdc934e626f27d0df1e79b8/Models/Fox/glTF'
+          for part in Fox.gltf Fox.bin; do curl -fLsS "$base/$part" -o "/tmp/$part"; done
+          for stage in geometry export; do PYTHONPATH=/usr/lib/python3/dist-packages blender --python-use-system-env -b --python-exit-code 1 -P "tools/aurora/wolf_${stage}.py"; done
           git config user.name NOVA
           git config user.email nova@users.noreply.github.com
-          git add docs/auditoria/ww.jpg
-          git commit -m 'Registrar projeções e medidas do envio WW para identificação'
+          git add assets/models/enemies/aurora/wolf.glb
+          git commit -m 'Converter um Lobo Ceifador e animar para Android'
           git push
