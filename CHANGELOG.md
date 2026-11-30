@@ -1,3 +1,7 @@
+## NOVA 0.3.7 · 30/11/2026
+
+Lobby e Zênite com manhã e nuvens. Radar funcional, controles circulares e colimadores físicos. Cinco armas originais da linha Aurora, menu Personagem e três builds. Inimigos dos FBXs, munição derrubada e Véu espectral. Corrigidos corredor de tiro, câmera ao olhar para cima e sobreposição de controles.
+
 ## Entrega visual 0.3.6 publicada · 30/11/2026
 
 Publicado o APK de teste do commit [0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/commit/0b36f8f32606affde3e47a598c1f134c52124fcb). Capturas padrão e Ultra disponíveis em `docs/capturas/orion/`.

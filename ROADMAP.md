@@ -1,3 +1,7 @@
+## NOVA 0.3.7 · 30/11/2026
+
+A etapa atual inclui a revisão visual de Órion e Zênite, HUD, armas, personagem e primeira habilidade. A sequência é validar a entrega no Android e consolidar Assalto e Campanha.
+
 ## Entrega visual 0.3.6 publicada · 30/11/2026
 
 A etapa visual do Bastião Órion chegou ao APK 0.3.6. O próximo marco é a avaliação da composição e do desempenho no RedMagic. O planejamento de HUD, ADS, moedas e equipamentos continua registrado em TASKS.md.

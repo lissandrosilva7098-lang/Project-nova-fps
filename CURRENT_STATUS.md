@@ -1,3 +1,9 @@
+## NOVA 0.3.7 · 30/11/2026
+
+Implementados e integrados o novo lobby diurno, nuvens em treinamento e Assalto Zênite, colimadores físicos, radar, armas Aurora, três builds salvas, munição após abates e Véu espectral de dez segundos. Knighty.fbx e WW.fbx foram convertidos para os inimigos cavaleiro e lobo. Cyclop e Scolitex vieram do pacote modular.
+
+APK em compilação. Teste no RedMagic, desempenho térmico e aprovação visual pendentes.
+
 ## Entrega visual 0.3.6 publicada · 30/11/2026
 
 A versão de teste está publicada. A validação da Godot 4.7, o build Android e a captura gráfica passaram. O APK tem 119.801.939 bytes. O teste físico e a aprovação visual no RedMagic estão pendentes. [APK do commit 0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-0b36f8f32606/projeto-nova-debug.apk)

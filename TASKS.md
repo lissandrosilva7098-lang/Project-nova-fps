@@ -1,3 +1,11 @@
+## NOVA 0.3.7 · 30/11/2026
+
+- [x] Integrar lobby e arena diurnos, nuvens e materiais.
+- [x] Integrar radar, colimadores, armas, builds, inimigos e Véu.
+- [ ] Confirmar publicação do APK e registrar evidências.
+- [ ] Validar instalação, controles, FPS e aquecimento no RedMagic.
+- [ ] Obter aprovação visual do usuário.
+
 ## Entrega visual 0.3.6 publicada · 30/11/2026
 
 - [x] Confirmar o APK no GitHub Releases e arquivar capturas padrão e Ultra da mesma vista.

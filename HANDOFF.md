@@ -1,3 +1,19 @@
+## NOVA 0.3.7 · 30/11/2026
+
+**ÚLTIMA TAREFA CONCLUÍDA** — Integrados lobby de manhã, nuvens em treinamento e Assalto, radar e controles móveis, colimadores físicos, cinco armas Aurora, menu Personagem com três builds, munição derrubada, Véu espectral de dez segundos e quatro inimigos dos envios.
+
+**ESTADO ATUAL** — Compilação Android em curso. Corrigida a sobreposição do painel de armas na escala máxima. Aprovação visual e testes físicos no RedMagic pendentes.
+
+**PRÓXIMA TAREFA** — Confirmar instalação e uso no Android, registrar FPS, aquecimento e avaliação visual.
+
+**RESPONSÁVEL ANTERIOR** — ChatGPT.
+
+**ARQUIVOS ALTERADOS** — Cenas, geradores, câmera, jogador, inimigos, modelos, definições, HUD, menu de personagem, persistência, testes e exportação Android.
+
+**COMMIT DE REFERÊNCIA** — cc5baafdd7a37b46dc0f70dcfe40d0567bd56131.
+
+**PROBLEMAS PENDENTES** — Validação física e aprovação visual. Compra de cristais requer integração de pagamentos.
+
 ## Entrega visual 0.3.6 publicada · 30/11/2026
 
 **ÚLTIMA TAREFA CONCLUÍDA** — Entrega do APK do Bastião Órion com os materiais dos ZIPs, malhas APOLLO, céu do lobby e da Arena Zênite, texturas Ultra HD e arma guardada no lobby.
