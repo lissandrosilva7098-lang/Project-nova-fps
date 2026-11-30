@@ -331,6 +331,10 @@ jobs:
           say "Fase 02.4 - arma Vórtice Nêmesis (nemesis_vortex):"
           require_entry '^assets/resources/definitions/weapons/nemesis_vortex\.tres(\.remap)?$' "definição da arma nemesis_vortex"
           require_entry '^assets/weapons/models/nemesis_vortex_model\.tscn(\.remap)?$' "cena do modelo nemesis_vortex_model"
+          for model in knighty cyclop scolitex vesper lumen meridian caldera relay; do
+            require_entry "^assets/\.godot/imported/${model}\.glb-[0-9a-f]+\.scn$" "modelo Aurora ${model}"
+          done
+          require_entry '^assets/Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh\.tres(\.remap)?$' "material original de invisibilidade"
           nemesis_meshes=$(grep -Ec '^assets/\.godot/imported/nemesis_[a-z_]+\.obj-[0-9a-f]+\.mesh$' "$list" || true)
           say "malhas nemesis_*.obj importadas dentro do APK: $nemesis_meshes"
           [ "$nemesis_meshes" -ge 10 ] || { say "ERRO: faltam malhas da Vórtice Nêmesis no APK ($nemesis_meshes de 10)."; exit 1; }
@@ -437,7 +441,7 @@ jobs:
           out="$RUNNER_TEMP/apk"
           (cd "$out" && zip -q -j "projeto-nova-fase02-4-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt launcher-deskpad.txt)
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
-          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb'
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb'
           unzip -tq "$out/projeto-nova-fase02-4-apk.zip"
           unzip -tq "$out/projeto-nova-fase02-4-projeto-completo.zip"
           unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
@@ -454,7 +458,7 @@ jobs:
           set -euo pipefail
           tag="nova-android-${GITHUB_SHA:0:12}"
           out="$RUNNER_TEMP/apk"
-          printf 'NOVA 0.3.7 — Bastião Órion, aurora de Zênite, arsenal, radar e Véu espectral. O ZIP de fontes omite recursos restritos de AssetSmithy e Vefects; veja ASSET_CREDITS.md. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
+          printf 'NOVA 0.3.7 — Bastião Órion, aurora de Zênite, arsenal, radar e Véu espectral. O ZIP de fontes omite recursos restritos de AssetSmithy, Megalord e Vefects; veja ASSET_CREDITS.md. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
           gh release create "$tag" "$out/projeto-nova-debug.apk" "$out/projeto-nova-fase02-4-projeto-completo.zip" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "NOVA 0.3.7 — Bastião Órion" --notes-file "$RUNNER_TEMP/notas.txt"

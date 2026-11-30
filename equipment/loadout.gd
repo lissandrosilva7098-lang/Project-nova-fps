@@ -30,6 +30,8 @@ var progression: PlayerProgression
 
 ## espaço -> id do item (todos os espaços presentes; `&""` = vazio)
 var _equipped: Dictionary = {}
+const BUILD_COUNT := 3
+var saved_builds: Dictionary = {}
 
 
 func _init(item_catalog: ItemCatalog = null, owner_inventory: Inventory = null,
@@ -86,6 +88,7 @@ func unequip(slot: StringName) -> bool:
 
 
 func clear() -> void:
+	saved_builds.clear()
 	for slot: StringName in LoadoutSlots.ALL:
 		_set_slot(slot, &"")
 
@@ -151,6 +154,45 @@ func get_stat_totals() -> Dictionary:
 ## Multiplicador do atributo (1,0 = neutro). Ver `EquipmentStats`.
 func get_stat_modifier(stat: StringName) -> float:
 	return EquipmentStats.modifier_for_points(stat, get_stat_points(stat))
+
+
+func save_build(index: int) -> void:
+	if index >= 0 and index < BUILD_COUNT:
+		saved_builds[str(index)] = to_save_data()
+
+
+func apply_build(index: int) -> Result:
+	var key := str(index)
+	if not saved_builds.has(key):
+		return Result.UNKNOWN_ITEM
+	var slots: Dictionary = saved_builds[key]
+	if not slots.has(String(LoadoutSlots.KINETIC)):
+		return Result.UNKNOWN_ITEM
+	for slot: StringName in LoadoutSlots.ALL:
+		if slots.has(String(slot)):
+			var result := check_equip(slot, SaveValues.to_id(slots[String(slot)]))
+			if result != Result.OK:
+				return result
+	for slot: StringName in LoadoutSlots.ALL:
+		_set_slot(slot, SaveValues.to_id(slots.get(String(slot), "")))
+	return Result.OK
+
+
+func restore_builds(value: Variant) -> void:
+	saved_builds.clear()
+	if not value is Dictionary:
+		return
+	for i in BUILD_COUNT:
+		var saved: Variant = value.get(str(i))
+		if not saved is Dictionary:
+			continue
+		var clean := {}
+		for slot: StringName in LoadoutSlots.ALL:
+			var id := SaveValues.to_id(saved.get(String(slot)))
+			if id != &"":
+				clean[String(slot)] = String(id)
+		if clean.has(String(LoadoutSlots.KINETIC)):
+			saved_builds[str(i)] = clean
 
 
 # --- Save ----------------------------------------------------------------------

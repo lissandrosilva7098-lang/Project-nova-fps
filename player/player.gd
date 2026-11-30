@@ -63,7 +63,12 @@ var _interaction: PlayerInteraction = null
 
 
 const VEIL = preload("res://resources/definitions/abilities/veil.tres")
-const VEIL_MATERIAL = preload("res://Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh.tres")
+const VEIL_PATH := "res://Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh.tres"
+var _veil_material: Material
+var _recharge_duration := 30.0
+var _mobility := 1.0
+var _recovery := 1.0
+var _regen_delay := 0.0
 
 var _punch_pending := false
 var _punch_delay := 0.0
@@ -77,14 +82,23 @@ func is_cloaked() -> bool:
 
 
 func super_energy() -> float:
-	return 1.0 - _veil_recharge / float(VEIL.cooldown_seconds)
+	return 1.0 - _veil_recharge / _recharge_duration
 
 
 func activate_veil() -> bool:
 	if _is_dead or not _combat_enabled or _veil_recharge > 0.0:
 		return false
+	if _veil_material == null:
+		if ResourceLoader.exists(VEIL_PATH):
+			_veil_material = load(VEIL_PATH)
+		else:
+			var fallback := StandardMaterial3D.new()
+			fallback.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			fallback.albedo_color = Color(0.45, 0.75, 1.0, 0.08)
+			_veil_material = fallback
 	_veil_remaining = VEIL.duration_seconds
-	_veil_recharge = VEIL.cooldown_seconds
+	_recharge_duration = VEIL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)
+	_veil_recharge = _recharge_duration
 	_apply_veil()
 	EventBus.ability_used.emit(VEIL.id, VEIL.slot)
 	return true
@@ -98,7 +112,7 @@ func _apply_veil() -> void:
 			var key := mesh.get_instance_id()
 			if not _original_materials.has(key):
 				_original_materials[key] = mesh.material_override
-				mesh.material_override = VEIL_MATERIAL
+				mesh.material_override = _veil_material
 
 
 func _end_veil() -> void:
@@ -122,13 +136,27 @@ func _advance_veil(delta: float) -> void:
 			EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
 
 
+func _read_armor(_slot: StringName = &"", _item: StringName = &"") -> void:
+	_mobility = PlayerData.get_stat_modifier(EquipmentStats.MOBILITY)
+	_recovery = PlayerData.get_stat_modifier(EquipmentStats.RECOVERY)
+	_health.damage_multiplier = PlayerData.get_stat_modifier(EquipmentStats.RESILIENCE)
+
+
+func _on_player_hit(_info: DamageInfo, _amount: float) -> void:
+	_regen_delay = 6.0
+	_body_mesh.flash(0.55, 0.15)
+
+
 func _ready() -> void:
 	collision_layer = PhysicsLayers.PLAYER
 	collision_mask = PhysicsLayers.WORLD
 	add_to_group(&"player")
 	_health.setup(MAX_HEALTH)
 	_health.died.connect(_on_health_died)
-	_health.damaged.connect(func(_info: DamageInfo, _applied: float) -> void: _body_mesh.flash(0.55, 0.15))
+	_health.damaged.connect(_on_player_hit)
+	_read_armor()
+	PlayerData.loadout.equipped_changed.connect(_read_armor)
+	PlayerData.data_restored.connect(_read_armor)
 	_weapon.ammo_changed.connect(_on_sight_ammo_changed)
 	_weapon.fired.connect(_on_sight_fired)
 	_weapon.weapon_equipped.connect(_on_sight_weapon_equipped)
@@ -232,6 +260,9 @@ func _physics_process(delta: float) -> void:
 	if _is_dead:
 		_process_death(delta)
 		return
+	_regen_delay = maxf(0.0, _regen_delay - delta)
+	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
+		_health.heal(4.0 * _recovery * delta)
 	_apply_look(delta)
 	_apply_movement(delta)
 	_apply_weapon_input()
@@ -349,7 +380,7 @@ func _apply_movement(delta: float) -> void:
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
 	var speed := SPRINT_SPEED if Input.is_action_pressed(InputActions.SPRINT) else WALK_SPEED
 	var acceleration := GROUND_ACCELERATION if is_on_floor() else AIR_ACCELERATION
-	var target := direction * speed * minf(input_vector.length(), 1.0)
+	var target := direction * speed * _mobility * minf(input_vector.length(), 1.0)
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	move_and_slide()
@@ -381,7 +412,7 @@ func _apply_weapon_input() -> void:
 	var fire_aim := GameSettings.get_bool(SettingKeys.CONTROLS_FIRE_AIM) and Input.is_action_pressed(InputActions.FIRE) \
 		and _weapon.magazine > 0 and not _weapon.is_reloading() and not _weapon.is_swapping()
 	_is_aiming = manual_aim or fire_aim
-	_rig.set_aiming(_is_aiming)
+	_rig.set_aiming(_is_aiming and should_show_crosshair())
 
 
 func _on_health_died(_info: DamageInfo) -> void:

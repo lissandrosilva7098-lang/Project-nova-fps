@@ -19,6 +19,7 @@ const META_KEY := &"health_component"
 ## Enquanto verdadeiro, o dano é ignorado (ex.: instantes após reaparecer).
 @export var invulnerable: bool = false
 
+var damage_multiplier := 1.0
 var current_health: float = 0.0
 var is_dead: bool = false
 
@@ -53,7 +54,7 @@ func setup(new_max_health: float) -> void:
 func apply_damage(info: DamageInfo) -> float:
 	if is_dead or invulnerable or info == null or info.amount <= 0.0:
 		return 0.0
-	var applied := minf(info.amount, current_health)
+	var applied := minf(info.amount * damage_multiplier, current_health)
 	current_health -= applied
 	damaged.emit(info, applied)
 	health_changed.emit(current_health, max_health)

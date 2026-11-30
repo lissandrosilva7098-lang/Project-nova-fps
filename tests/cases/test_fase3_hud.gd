@@ -215,13 +215,13 @@ func test_every_touch_button_triggers_its_action() -> void:
 		TouchControls.ELEMENT_RELOAD: InputActions.RELOAD, TouchControls.ELEMENT_SWAP: InputActions.WEAPON_SWAP,
 		TouchControls.ELEMENT_MELEE: InputActions.MELEE, TouchControls.ELEMENT_ABILITY_1: InputActions.ABILITY_1,
 		TouchControls.ELEMENT_ABILITY_2: InputActions.ABILITY_2, TouchControls.ELEMENT_INTERACT: InputActions.INTERACT,
-		TouchControls.ELEMENT_CAMERA: InputActions.TOGGLE_CAMERA, TouchControls.ELEMENT_PAUSE: InputActions.PAUSE,
+		TouchControls.ELEMENT_CAMERA: InputActions.TOGGLE_CAMERA, TouchControls.ELEMENT_PAUSE: InputActions.OPTIONS,
 		TouchControls.ELEMENT_SPRINT: InputActions.SPRINT,
 	}
 	for id: StringName in expected:
 		var button := controls.get_elements()[id] as TouchButton
 		check_eq(button.action, expected[id], "'%s' aciona '%s'" % [id, expected[id]])
-		if expected[id] == InputActions.PAUSE:
+		if expected[id] == InputActions.OPTIONS:
 			continue  # Pausar de verdade muda o estado do jogo; a ação já foi conferida acima.
 		button._gui_input(_touch(4, true))
 		await wait_frames(2)

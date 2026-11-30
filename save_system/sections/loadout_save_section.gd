@@ -35,7 +35,7 @@ func get_section_version() -> int:
 
 
 func capture_state() -> Dictionary:
-	return {KEY_SLOTS: loadout.to_save_data()}
+	return {KEY_SLOTS: loadout.to_save_data(), "builds": loadout.saved_builds.duplicate(true)}
 
 
 func restore_state(data: Dictionary, version: int) -> void:
@@ -47,6 +47,7 @@ func restore_state(data: Dictionary, version: int) -> void:
 		last_discarded = 1
 		return
 	last_discarded = loadout.load_save_data(slots)
+	loadout.restore_builds(migrated.get("builds"))
 	if last_discarded > 0:
 		Log.warn(_TAG, "%d valor(es) inválido(s) descartado(s) do loadout." % last_discarded)
 

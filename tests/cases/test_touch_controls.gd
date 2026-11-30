@@ -60,7 +60,7 @@ func test_all_required_elements_exist() -> void:
 	check_eq((elements[TouchControls.ELEMENT_RELOAD] as TouchButton).action, InputActions.RELOAD, "botão de recarga aciona 'reload'")
 	check_eq((elements[TouchControls.ELEMENT_JUMP] as TouchButton).action, InputActions.JUMP, "botão de pulo aciona 'jump'")
 	check_eq((elements[TouchControls.ELEMENT_CAMERA] as TouchButton).action, InputActions.TOGGLE_CAMERA, "botão de câmera aciona 'toggle_camera'")
-	check_eq((elements[TouchControls.ELEMENT_PAUSE] as TouchButton).action, InputActions.PAUSE, "botão de pausa aciona 'pause'")
+	check_eq((elements[TouchControls.ELEMENT_PAUSE] as TouchButton).action, InputActions.OPTIONS, "engrenagem abre configurações")
 
 
 func test_fire_button_presses_and_releases_action() -> void:

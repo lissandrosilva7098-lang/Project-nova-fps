@@ -140,7 +140,7 @@ note = "PROVISÓRIO (até a onda B): Guarda de Elite de 3 Rastreadores (vida x4,
 
 [sub_resource type="Resource" id="wave_boss_support"]
 script = ExtResource("3_wave")
-enemy_id = &"crawler"
+enemy_id = &"cyclop"
 count = 2
 delay_seconds = 10.0
 repeat_interval_seconds = 20.0

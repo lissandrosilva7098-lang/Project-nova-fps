@@ -213,7 +213,7 @@ func test_third_person_shot_leaves_the_hand_muzzle_and_still_aims_by_the_camera(
 	var health := HealthComponent.new()
 	health.max_health = 5000.0
 	target.add_child(health)
-	await _aim(player)
+	check(weapon.is_third_person(), "disparo livre usa a arma do corpo")
 	var shots: Array[Dictionary] = []
 	weapon.shot_fired.connect(func(origin: Vector3, end_point: Vector3, did_hit: bool) -> void:
 		shots.append({"origin": origin, "end": end_point, "hit": did_hit}))
@@ -341,7 +341,9 @@ func test_crosshair_is_not_covered_by_the_body_in_third_person() -> void:
 			["mirando para baixo", -40.0, false], ["mirando no limite de baixo", -60.0, false], ["correndo", 0.0, true]]:
 		if state[2]:
 			Input.action_press(InputActions.MOVE_FORWARD)
-		await _aim(player, state[1])
+		var rig := player.get_camera_rig()
+		rig.add_pitch(float(state[1]) - (rig.get_node("Pivot") as Node3D).rotation_degrees.x)
+		await wait_physics_frames(40)
 		var result := _crosshair_clearance(visual, camera, parts)
 		print("MIRA %s: coberta=%s margem=%.3f da altura (peça mais perto: %s)" % [state[0], result["covered"], result["margin"], result["part"]])
 		check(not result["covered"], "%s: nenhuma peça do corpo cobre a mira" % state[0])

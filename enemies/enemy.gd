@@ -56,6 +56,7 @@ var target: Node3D = null
 ## Gerador de patrulha; os testes podem fixar a semente.
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+var _stride_phase := 0.0
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _home: Vector3 = Vector3.ZERO
 var _patrol_point: Vector3 = Vector3.ZERO
@@ -77,9 +78,12 @@ var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 
 func _enter_tree() -> void:
-	if enemy_id in [&"cyclop", &"scolitex", &"knighty"]:
+	if enemy_id in [&"cyclop", &"scolitex", &"knighty", &"wolf"]:
 		var visual := %Model as CharacterVisual
-		visual.model_scene = load("res://assets/models/enemies/aurora/%s.glb" % enemy_id)
+		var asset_path := "res://assets/models/enemies/aurora/%s.glb" % enemy_id
+		if not ResourceLoader.exists(asset_path):
+			return
+		visual.model_scene = load(asset_path)
 		visual.material = null
 		visual.scale = Vector3.ONE
 		(%EyeMesh as MeshInstance3D).hide()
@@ -120,6 +124,13 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			_process_attack(delta)
 	move_and_slide()
+	if enemy_id != &"crawler" and _visual.material == null:
+		var speed := Vector2(velocity.x, velocity.z).length()
+		_stride_phase = fmod(_stride_phase + delta * (2.0 + 2.2 * speed), TAU)
+		var stride := minf(speed / definition.move_speed, 1.0)
+		_visual.position.y = absf(sin(_stride_phase)) * (0.011 + 0.058 * stride)
+		_visual.rotation.z = sin(_stride_phase) * 0.035 * stride
+		_visual.rotation.x = -0.12 * sin(PI * clampf(_attack_elapsed / maxf(definition.attack_windup_seconds, 0.01), 0.0, 1.0)) if state == State.ATTACK else 0.0
 
 
 ## Aplica uma definição (vida, cores e comportamento).

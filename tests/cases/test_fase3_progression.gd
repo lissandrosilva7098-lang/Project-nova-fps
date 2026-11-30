@@ -616,3 +616,21 @@ func _write_raw_save(path: String, sections: Dictionary) -> bool:
 		"summary": {},
 	}
 	return SaveFileIO.write_atomic(path, header, {"sections": sections}) == OK
+
+
+func test_aurora_builds_round_trip_and_reject_missing_equipment() -> void:
+	var data := _make_data()
+	var original := data.get_weapon_loadout()
+	data.loadout.save_build(0)
+	data.grant_item(&"meridian", 1)
+	check_eq(data.equip_item(&"meridian"), Loadout.Result.OK, "Meridiano entra no espaço cinético")
+	data.loadout.save_build(1)
+	var saved := LoadoutSaveSection.new(data.loadout).capture_state()
+	var restored := _make_data()
+	restored.grant_item(&"meridian", 1)
+	LoadoutSaveSection.new(restored.loadout).restore_state(saved, 1)
+	check_eq(restored.loadout.apply_build(0), Loadout.Result.OK, "primeira build carregada")
+	check_eq(restored.get_weapon_loadout(), original, "combinação original restaurada")
+	restored.inventory.remove_item(&"meridian", 1)
+	check_eq(restored.loadout.apply_build(1), Loadout.Result.NOT_OWNED, "item ausente impede a aplicação")
+	check_eq(restored.get_weapon_loadout(), original, "uma falha preserva cada espaço")

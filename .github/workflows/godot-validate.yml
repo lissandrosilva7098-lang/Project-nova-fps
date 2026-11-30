@@ -333,7 +333,7 @@ jobs:
           stage="$RUNNER_TEMP/pacote"
           mkdir -p "$stage"
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou temporários.
-          git archive --format=tar HEAD | tar -x -C "$stage"
+          git archive --format=tar HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb' | tar -x -C "$stage"
           test -f "$stage/project.godot"
           echo "Arquivos no pacote: $(find "$stage" -type f | wc -l)"
           echo "PACKAGE_DIR=$stage" >> "$GITHUB_ENV"

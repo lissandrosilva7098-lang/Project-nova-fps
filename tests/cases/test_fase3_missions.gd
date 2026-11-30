@@ -145,7 +145,7 @@ func test_assault_definition_is_valid_and_registered() -> void:
 		check(waiting.has(future), "%s já está nas ondas (desligado, para a onda B)" % future)
 	for objective: ObjectiveDefinition in mission.objectives:
 		for wave: WaveDefinition in objective.waves:
-			if wave.enemy_id != &"crawler":
+			if wave.enemy_id in [&"warden_colossus", &"sentinel_gunner", &"stalker_blade"]:
 				check(not wave.enabled, "onda de %s desligada até a onda B" % wave.enemy_id)
 	var scene := DataRegistry.get_definition(SceneDefinition.CATEGORY, mission.scene_id) as SceneDefinition
 	check(scene != null and scene.validate().is_empty(), "a cena da missão está registrada e é válida")

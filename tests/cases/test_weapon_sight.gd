@@ -124,3 +124,19 @@ func test_veil_interrupts_detection_for_ten_seconds() -> void:
 	check(not player.activate_veil(), "recarga impede reativação imediata")
 	player._advance_veil(20.0)
 	check(player.activate_veil(), "habilidade pronta depois da recarga")
+
+func test_physical_ads_returns_to_shoulder() -> void:
+	var setup := await _spawn()
+	var player := setup["player"] as Player
+	var rig := player.get_camera_rig()
+	rig.set_perspective(CameraRig.Perspective.THIRD_PERSON)
+	Input.action_press(InputActions.AIM)
+	await wait_physics_frames(90)
+	check(not player.get_weapon().is_third_person(), "colimador usa o modelo de primeira pessoa")
+	var anchor := player.get_weapon().get_view_model().get_node("SightAnchor") as Node3D
+	var camera := rig.get_camera()
+	var screen := camera.get_viewport().get_visible_rect().size
+	check(camera.unproject_position(anchor.global_position).distance_to(screen*0.5) < 6.0, "centro óptico alinhado à câmera")
+	Input.action_release(InputActions.AIM)
+	await wait_physics_frames(90)
+	check(player.get_weapon().is_third_person(), "ao soltar volta ao ombro")

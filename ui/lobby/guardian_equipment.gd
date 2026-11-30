@@ -3,10 +3,12 @@ extends VBoxContainer
 var data: PlayerDataService
 var stats := Label.new()
 var message := Label.new()
+var pickers := {}
 
 
 func setup(owner_data: PlayerDataService) -> void:
 	data = owner_data
+	_add_builds()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 15)
 	add_child(row)
@@ -23,6 +25,45 @@ func setup(owner_data: PlayerDataService) -> void:
 	_refresh_stats()
 
 
+func _add_builds() -> void:
+	var bar := HBoxContainer.new()
+	add_child(bar)
+	var build := OptionButton.new()
+	for i in Loadout.BUILD_COUNT:
+		build.add_item("Build %d" % (i + 1))
+	bar.add_child(build)
+	var save := LobbyStyle.button("Salvar combinação", LobbyStyle.ICE, 16)
+	var apply := LobbyStyle.button("Equipar build", LobbyStyle.GOLD, 16)
+	bar.add_child(save)
+	bar.add_child(apply)
+	var refresh := func() -> void:
+		apply.disabled = not data.loadout.saved_builds.has(str(build.selected))
+	build.item_selected.connect(func(_i: int) -> void: refresh.call())
+	save.pressed.connect(func() -> void:
+		data.loadout.save_build(build.selected)
+		GameManager.save_progress()
+		message.text = "Build %d salva." % (build.selected + 1)
+		refresh.call()
+	)
+	apply.pressed.connect(func() -> void:
+		var result := data.loadout.apply_build(build.selected)
+		if result != Loadout.Result.OK:
+			message.text = Loadout.result_to_text(result)
+			return
+		for slot: StringName in pickers:
+			var picker := pickers[slot] as OptionButton
+			picker.select(-1)
+			for i in picker.item_count:
+				if picker.get_item_metadata(i) == data.loadout.get_equipped(slot):
+					picker.select(i)
+					break
+		_refresh_stats()
+		GameManager.save_progress()
+		message.text = "Build %d equipada." % (build.selected + 1)
+	)
+	refresh.call()
+
+
 func _column(title: String, row: HBoxContainer) -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -35,6 +76,7 @@ func _column(title: String, row: HBoxContainer) -> VBoxContainer:
 func _add_picker(column: VBoxContainer, slot: StringName) -> void:
 	var picker := OptionButton.new()
 	picker.custom_minimum_size.y = 41
+	pickers[slot] = picker
 	picker.fit_to_longest_item = false
 	column.add_child(picker)
 	var present := data.loadout.get_equipped(slot)

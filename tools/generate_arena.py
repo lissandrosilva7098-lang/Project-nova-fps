@@ -367,6 +367,14 @@ def build_scene(variant: str = "arena") -> str:
     b.ramp("WestRamp", "Props", -22.0, -3.0, 12.0, 1.5, 4.0, "arena_grate")
     b.visual_box("WestTrim", "Decor", (-22, 1.515, -2.95), (8, 0.04, 0.12), "nova_glow_violet")
 
+    # Galeria sul elevada: rampa livre, passadiço e guarda-corpo no lado externo.
+    b.static_box("SouthGallery", "Props", (-19, 1.25, 14), (8, 0.5, 5), "arena_floor_panel")
+    b.ramp("SouthGalleryRamp", "Props", -19, 16.5, 8, 1.5, 3.5, "arena_grate")
+    b.static_box("GalleryRail", "Props", (-22.8, 2.05, 14), (0.22, 1.1, 5), "arch_steel")
+    b.visual_box("GalleryRailLight", "Decor", (-22.8, 2.62, 14), (0.24, 0.05, 5), "nova_glow_amber")
+    for x in (-22, -16):
+        b.static_box("GalleryLeg%d" % abs(x), "Props", (x, 0.5, 13), (0.45, 1, 3), "arch_rivet")
+
     # --- Degraus de salto a leste (exigem pular).
     b.static_model("JumpStepA", "Props", (14, 0.25, 8), (3, 0.5, 3), "block_3x0.5x3", "arch_steel", glow="nova_glow_amber")
     b.static_model("JumpStepB", "Props", (17.5, 0.5, 11), (3, 1.0, 3), "block_3x1x3", "arch_steel", glow="nova_glow_amber")
@@ -435,7 +443,7 @@ def build_scene(variant: str = "arena") -> str:
     if with_enemies:
         b.nodes.append('[node name="Enemies" type="Node3D" parent="."]\n')
         for index, (ex, ez) in enumerate([(-16, 8), (20, -6), (-6, -22), (8, -24), (0, -12)]):
-            species = ("crawler", "cyclop", "scolitex", "crawler", "cyclop")[index]
+            species = ("crawler", "cyclop", "scolitex", "knighty", "cyclop")[index]
             b.nodes.append(
                 f'[node name="Spawner{index}" type="Marker3D" parent="Enemies"]\n'
                 f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {ex}, 0.1, {ez})\n'

@@ -5,6 +5,46 @@ var elapsed := 0.0
 var player: Player
 var contacts := PackedVector2Array()
 var beacons := PackedVector2Array()
+var outlines_world := PackedVector3Array()
+var outlines := PackedVector2Array()
+var cached_world_id := 0
+
+
+func _read_map(world: Node) -> void:
+	outlines_world.clear()
+	cached_world_id = world.get_instance_id()
+	for shape: CollisionShape3D in world.find_children("*", "CollisionShape3D", true, false):
+		if not shape.get_parent() is StaticBody3D or not shape.shape is BoxShape3D:
+			continue
+		var half := (shape.shape as BoxShape3D).size * 0.5
+		if minf(half.x,half.z) > 24.0 or maxf(half.x,half.z) < 1.0:
+			continue
+		var corners := [Vector3(-half.x,0,-half.z),Vector3(half.x,0,-half.z),Vector3(half.x,0,half.z),Vector3(-half.x,0,half.z)]
+		for i in 4:
+			outlines_world.append(shape.to_global(corners[i]))
+			outlines_world.append(shape.to_global(corners[(i+1)%4]))
+
+
+func _project_map() -> void:
+	outlines.clear()
+	for i in range(0,outlines_world.size(),2):
+		var a := _project(outlines_world[i])
+		var b := _project(outlines_world[i+1])
+		var segment := b-a
+		var squared := segment.length_squared()
+		if squared < 0.00001:
+			continue
+		var middle := -a.dot(segment)/squared
+		var gap := 0.94*0.94-(a+segment*middle).length_squared()
+		if gap <= 0.0:
+			continue
+		var half := sqrt(gap/squared)
+		var first := maxf(middle-half,0.0)
+		var last := minf(middle+half,1.0)
+		if first < last:
+			outlines.append(a+segment*first)
+			outlines.append(a+segment*last)
+
 
 func _process(delta: float) -> void:
 	elapsed -= delta
@@ -16,6 +56,10 @@ func _process(delta: float) -> void:
 	contacts.clear()
 	beacons.clear()
 	if player != null:
+		var world := get_tree().current_scene
+		if world != null and world.get_instance_id() != cached_world_id:
+			_read_map(world)
+		_project_map()
 		for enemy: Enemy in get_tree().get_nodes_in_group(&"radar_hostiles"):
 			if not enemy.is_dead():
 				var point := _project(enemy.global_position)
@@ -34,6 +78,8 @@ func _draw() -> void:
 	var c := size * 0.5
 	var radius := minf(c.x, c.y) - 3
 	draw_circle(c,radius,Color(0.06,0.09,0.12,0.70))
+	for i in range(0,outlines.size(),2):
+		draw_line(c+outlines[i]*radius,c+outlines[i+1]*radius,Color(0.76,0.83,0.87,0.48),1,true)
 	for ring: float in [0.5,0.95,1.0]:
 		draw_arc(c,radius*ring,0,TAU,72,Color(1,1,1,0.32),1,true)
 	for i in 8:

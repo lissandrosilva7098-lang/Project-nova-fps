@@ -44,6 +44,8 @@ func on_used(used_id: StringName) -> void:
 	var definition := DataRegistry.get_definition(CATEGORY, used_id)
 	var duration: Variant = definition.get(PROP_COOLDOWN) if definition != null else null
 	total_seconds = float(duration) if duration is float or duration is int else 0.0
+	if used_id == &"veil":
+		total_seconds *= PlayerData.get_stat_modifier(EquipmentStats.FOCUS)
 	remaining_seconds = total_seconds
 	cooling_down = true
 
