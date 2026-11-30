@@ -331,7 +331,7 @@ jobs:
           say "Fase 02.4 - arma Vórtice Nêmesis (nemesis_vortex):"
           require_entry '^assets/resources/definitions/weapons/nemesis_vortex\.tres(\.remap)?$' "definição da arma nemesis_vortex"
           require_entry '^assets/weapons/models/nemesis_vortex_model\.tscn(\.remap)?$' "cena do modelo nemesis_vortex_model"
-          for model in knighty cyclop scolitex vesper lumen meridian caldera relay; do
+          for model in knighty wolf cyclop scolitex vesper lumen meridian caldera relay; do
             require_entry "^assets/\.godot/imported/${model}\.glb-[0-9a-f]+\.scn$" "modelo Aurora ${model}"
           done
           require_entry '^assets/Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh\.tres(\.remap)?$' "material original de invisibilidade"
