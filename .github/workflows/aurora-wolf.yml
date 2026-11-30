@@ -25,4 +25,5 @@ jobs:
           git config user.email nova@users.noreply.github.com
           git add assets/models/enemies/aurora/wolf.glb
           git commit -m 'Converter um Lobo Ceifador e animar para Android'
-          git push
+          for attempt in 1 2 3 4 5; do git push && exit 0; sleep 7; done
+          exit 1
