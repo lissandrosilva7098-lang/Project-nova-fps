@@ -15,7 +15,7 @@ jobs:
           python - <<'PY'
           from PIL import Image,ImageOps,ImageDraw
           from pathlib import Path
-          sheet=Image.new("RGB",(840,765))
+          sheet=Image.new("RGB",(840,1020))
           for i,p in enumerate(sorted(Path('docs/capturas/aurora').glob('*.jpg'))):
               offset=(420*(i%2),255*(i//2))
               sheet.paste(ImageOps.contain(Image.open(p),(420,230)),offset)
