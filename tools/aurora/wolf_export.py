@@ -95,20 +95,29 @@ for label,chunks in groups.items():
         mod.ratio=4500/len(faces)
         bpy.ops.object.modifier_apply(modifier=mod.name)
 bpy.context.scene.render.fps=30
-for node,pivot,joint in legs.values():
-    times,angles=clips[joint]
-    for t,angle in zip(times,angles):
-        node.rotation_euler.x=float(angle)
-        node.keyframe_insert(data_path='rotation_euler',frame=float(t*30)+1)
+def clip_track(node, name, path, poses):
+    for frame, value in poses:
+        setattr(node, path, value)
+        node.keyframe_insert(data_path=path, frame=frame)
     action=node.animation_data.action
     track=node.animation_data.nla_tracks.new()
-    track.name='walk'
-    track.strips.new('walk',1,action)
+    track.name=name
+    track.strips.new(name,1,action)
     node.animation_data.action=None
+
+for node,pivot,joint in legs.values():
+    times,angles=clips[joint]
+    clip_track(node,'walk','rotation_euler',[(float(t*30)+1,(float(a),0,0)) for t,a in zip(times,angles)])
+    for name,end in [('idle',45),('attack',18),('hurt_heavy',18)]:
+        clip_track(node,name,'rotation_euler',[(1,(0,0,0)),(end,(0,0,0))])
+clip_track(root,'idle','location',[(1,(0,0,0)),(23,(0,0,.012)),(45,(0,0,0))])
+clip_track(root,'walk','location',[(1,(0,0,0)),(int(round(max(times)*30))+1,(0,0,0))])
+clip_track(root,'attack','location',[(1,(0,0,0)),(6,(0,.08,-.06)),(10,(0,-.26,.07)),(18,(0,0,0))])
+clip_track(root,'hurt_heavy','location',[(1,(0,0,0)),(9,(0,.08,-.09)),(18,(0,0,-.19))])
 destination=Path('assets/models/enemies/aurora/wolf.glb')
 destination.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(destination.resolve()),export_format='GLB',export_animations=True,export_nla_strips=True)
 raw=destination.read_bytes()
 gltf=json.loads(raw[20:20+int.from_bytes(raw[12:16],'little')])
-assert any(a['name']=='walk' for a in gltf['animations']),gltf['animations']
+assert {'walk','idle','attack','hurt_heavy'} <= {a['name'] for a in gltf['animations']}
 print('Verified',destination,len(raw),'bytes;',len(gltf['meshes']),'mesh groups')
