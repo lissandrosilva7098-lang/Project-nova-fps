@@ -1,0 +1,14 @@
+name: Ler a prévia do FBX auditado
+on:
+  push:
+    branches: [nova/arsenal-aurora]
+    paths: ['.github/workflows/ler-previa.yml']
+permissions:
+  contents: read
+jobs:
+  imagem:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          base64 -w 120 docs/auditoria/ww.jpg | sed 's/^/IMAGEM /'
