@@ -1,3 +1,19 @@
+## NOVA 0.3.7 publicada · 30/11/2026
+
+Código da entrega `cc5baafdd7a37b46dc0f70dcfe40d0567bd56131`.
+
+| Verificação | Resultado |
+| --- | --- |
+| Suíte Godot 4.7 | 396 testes aprovados, zero falhas e 4.608 verificações. |
+| Fluxo completo do jogo | Workflow de validação aprovado, incluindo entrada, lobby, combate, câmera, pausa e autoteste do executor. |
+| APK Android | 125.714.318 bytes, assinatura v2 e v3 verificadas. Conferida a presença dos modelos e do material Vefects no pacote. |
+| Capturas | Sete imagens renderizadas em Godot Mobile em docs/capturas/aurora. |
+| RedMagic físico | Instalação, FPS, temperatura e aprovação visual pendentes. |
+
+SHA-256 do APK `4db126a961fe5338ef73d42bf3fa604b31a26451229e44519306d0a717129683`.
+
+[Compilação e publicação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/46536622622) · [Validação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/46536622701) · [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-cc5baafdd7a3)
+
 ## Entrega visual 0.3.6 publicada · 30/11/2026
 
 Código testado em [0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/commit/0b36f8f32606affde3e47a598c1f134c52124fcb).

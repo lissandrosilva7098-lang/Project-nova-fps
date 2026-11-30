@@ -1,8 +1,12 @@
+## APK 0.3.7 publicado · 30/11/2026
+
+396 testes aprovados e exportação Android assinada verificada. [Download do APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-cc5baafdd7a3/projeto-nova-debug.apk). Referência de código cc5baafdd7a37b46dc0f70dcfe40d0567bd56131. Validação no aparelho e aprovação visual pendentes.
+
 ## NOVA 0.3.7 · 30/11/2026
 
 - [x] Integrar lobby e arena diurnos, nuvens e materiais.
 - [x] Integrar radar, colimadores, armas, builds, inimigos e Véu.
-- [ ] Confirmar publicação do APK e registrar evidências.
+- [x] Confirmar publicação do APK e registrar evidências.
 - [ ] Validar instalação, controles, FPS e aquecimento no RedMagic.
 - [ ] Obter aprovação visual do usuário.
 

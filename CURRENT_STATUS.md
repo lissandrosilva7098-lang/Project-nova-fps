@@ -1,3 +1,7 @@
+## APK 0.3.7 publicado · 30/11/2026
+
+396 testes aprovados e exportação Android assinada verificada. [Download do APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-cc5baafdd7a3/projeto-nova-debug.apk). Referência de código cc5baafdd7a37b46dc0f70dcfe40d0567bd56131. Validação no aparelho e aprovação visual pendentes.
+
 ## NOVA 0.3.7 · 30/11/2026
 
 Implementados e integrados o novo lobby diurno, nuvens em treinamento e Assalto Zênite, colimadores físicos, radar, armas Aurora, três builds salvas, munição após abates e Véu espectral de dez segundos. Knighty.fbx e WW.fbx foram convertidos para os inimigos cavaleiro e lobo. Cyclop e Scolitex vieram do pacote modular.
