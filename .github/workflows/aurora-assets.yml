@@ -1,0 +1,34 @@
+name: Preparar os ativos do Zênite
+on:
+  push:
+    branches: [nova/arsenal-aurora]
+    paths: ['.github/workflows/aurora-assets.yml','tools/import_aurora.py']
+permissions:
+  contents: write
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ler envio privado e converter modelos de jogo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803037590 > /tmp/803037590
+          echo '48e070b60cce7d4543d94b7189be26be085ed6d40a1cf816b33a9239356317e7  /tmp/803037590' | sha256sum -c -
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803038478 > /tmp/803038478
+          echo '6fae60cf5189e44dff0bd91097f094a765acc6d57d64a85a0cc0dd56e03035e3  /tmp/803038478' | sha256sum -c -
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803040861 > /tmp/803040861
+          echo 'ba307b66fe29e85073d5330d47ed8b80f7beb4844bbd956b832dbd8bfccfab52  /tmp/803040861' | sha256sum -c -
+          gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803034580 > /tmp/803034580
+          echo '1fcedcc559014e69aa35397e941166ec2c3865f0d7bc2c66193bc56f098c9e43  /tmp/803034580' | sha256sum -c -
+          for n in 803037590 803034580; do strings -n 8 /tmp/$n | grep -iEm 20 'license|copyright|creator|author|mixamo|sketchfab|tripo|meshy|knighty' || true; done
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y blender
+          blender -b --python-exit-code 1 -P tools/import_aurora.py
+          test -f assets/models/enemies/aurora/scolitex.glb
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Vefects assets/models/enemies/aurora
+          git commit -m 'Integrar material Vefects e converter dois alienígenas FBX CC0'
+          git push
