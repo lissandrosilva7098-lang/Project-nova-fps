@@ -24,8 +24,8 @@ jobs:
           echo '1fcedcc559014e69aa35397e941166ec2c3865f0d7bc2c66193bc56f098c9e43  /tmp/803034580' | sha256sum -c -
           for n in 803037590 803034580; do strings -n 8 /tmp/$n | grep -iEm 20 'license|copyright|creator|author|mixamo|sketchfab|tripo|meshy|knighty' || true; done
           sudo apt-get -qq update
-          sudo apt-get -qq install -y blender
-          blender -b --python-exit-code 1 -P tools/import_aurora.py
+          sudo apt-get -qq install -y blender python3-numpy
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --python-use-system-env -b --python-exit-code 1 -P tools/import_aurora.py
           test -f assets/models/enemies/aurora/scolitex.glb
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
