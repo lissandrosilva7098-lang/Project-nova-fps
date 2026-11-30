@@ -1,3 +1,7 @@
+## Entrega visual 0.3.6 publicada · 30/11/2026
+
+Publicado o APK de teste do commit [0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/commit/0b36f8f32606affde3e47a598c1f134c52124fcb). Capturas padrão e Ultra disponíveis em `docs/capturas/orion/`.
+
 ## Bastião Órion 0.3.6 — revisão visual
 
 Responsável anterior: ChatGPT. Base de referência: 019fedec30b2f533fdcd7fa48d24ddd6b27d9618, branch ccr-8c2eba1e-5sc3c5.

@@ -1,3 +1,7 @@
+## Entrega visual 0.3.6 publicada · 30/11/2026
+
+A versão de teste está publicada. A validação da Godot 4.7, o build Android e a captura gráfica passaram. O APK tem 119.801.939 bytes. O teste físico e a aprovação visual no RedMagic estão pendentes. [APK do commit 0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-0b36f8f32606/projeto-nova-debug.apk)
+
 ## Bastião Órion 0.3.6 — revisão visual
 
 Responsável anterior: ChatGPT. Base de referência: 019fedec30b2f533fdcd7fa48d24ddd6b27d9618, branch ccr-8c2eba1e-5sc3c5.

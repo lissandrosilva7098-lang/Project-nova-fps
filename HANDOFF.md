@@ -1,3 +1,19 @@
+## Entrega visual 0.3.6 publicada · 30/11/2026
+
+**ÚLTIMA TAREFA CONCLUÍDA** — Entrega do APK do Bastião Órion com os materiais dos ZIPs, malhas APOLLO, céu do lobby e da Arena Zênite, texturas Ultra HD e arma guardada no lobby.
+
+**ESTADO ATUAL** — APK publicado. A suíte passou nos 392 testes e as capturas da entrada foram verificadas no renderizador Mobile da Godot. [APK 0.3.6](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-0b36f8f32606/projeto-nova-debug.apk)
+
+**PRÓXIMA TAREFA** — Validar no RedMagic a leitura do Farol e da esfera, comparar os modos padrão e Ultra do mesmo ponto e medir FPS e temperatura antes de ampliar o detalhamento.
+
+**RESPONSÁVEL ANTERIOR** — ChatGPT.
+
+**ARQUIVOS ALTERADOS** — Relatórios de continuidade e as duas capturas em `docs/capturas/orion/`. O histórico de implementação está abaixo.
+
+**COMMIT DE REFERÊNCIA** — [0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/commit/0b36f8f32606affde3e47a598c1f134c52124fcb) na branch `ccr-8c2eba1e-5sc3c5`.
+
+**PROBLEMAS PENDENTES** — Aprovação visual e medição no Android. Fachadas mais simétricas e praça com menos personagens que na referência. HUD, economia, ADS físico e builds seguem na fila.
+
 ## Bastião Órion 0.3.6 — revisão visual
 
 Responsável anterior: ChatGPT. Base de referência: 019fedec30b2f533fdcd7fa48d24ddd6b27d9618, branch ccr-8c2eba1e-5sc3c5.

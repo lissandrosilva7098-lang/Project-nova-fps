@@ -1,3 +1,8 @@
+## Entrega visual 0.3.6 publicada · 30/11/2026
+
+- [x] Confirmar o APK no GitHub Releases e arquivar capturas padrão e Ultra da mesma vista.
+- [ ] Comparar as duas configurações no RedMagic 11 Pro Plus na chegada e ao caminhar pela praça. Registrar desempenho sustentado e avaliação visual do usuário.
+
 ## Bastião Órion 0.3.6 — revisão visual
 
 Responsável anterior: ChatGPT. Base de referência: 019fedec30b2f533fdcd7fa48d24ddd6b27d9618, branch ccr-8c2eba1e-5sc3c5.

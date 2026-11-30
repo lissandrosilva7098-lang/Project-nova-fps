@@ -1,3 +1,15 @@
+## Entrega visual 0.3.6 publicada · 30/11/2026
+
+Código testado em [0b36f8f32606](https://github.com/lissandrosilva7098-lang/Project-nova-fps/commit/0b36f8f32606affde3e47a598c1f134c52124fcb).
+
+| Verificação | Resultado |
+| --- | --- |
+| [Suíte Godot 4.7](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/46318000039) | 392 testes aprovados, zero falhas, 4.490 verificações. O autoteste separado do executor produziu as duas falhas intencionais esperadas. |
+| [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/46318000022) | Suíte aprovada, pacote de depuração assinado e publicado. SHA-256 do APK: `f8202e752e20b1eded391ef3b7feb4b20750e23da36b26131f839ed5933ee652`. |
+| [Captura renderizada](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/46317994976) | Entrada do jogador em 1280 × 720 nos modos [padrão](docs/capturas/orion/orion_padrao.jpg) e [Ultra HD](docs/capturas/orion/orion_ultra.jpg), Vulkan Mobile por software. |
+| Orçamento estático do lobby | 102 objetos de malha, 157.735 triângulos e 3 luzes pontuais na medição da suíte. |
+| RedMagic 11 Pro Plus | FPS, temperatura, memória e aprovação visual aguardam medição no aparelho. |
+
 # Entrega validada em CI — NOVA 0.3.5 — 29/11/2026
 
 Responsável: ChatGPT. Commit de código/build: a57462a4dbe0a2305ea4a21bf6217f3413a36b0d. Branch: ccr-8c2eba1e-5sc3c5.

@@ -1,3 +1,7 @@
+## Entrega visual 0.3.6 publicada · 30/11/2026
+
+A etapa visual do Bastião Órion chegou ao APK 0.3.6. O próximo marco é a avaliação da composição e do desempenho no RedMagic. O planejamento de HUD, ADS, moedas e equipamentos continua registrado em TASKS.md.
+
 # Correção de continuidade — 29/11/2026
 
 A auditoria anterior examinou a branch antiga e produziu um APK regressivo. O conteúdo completo existia no commit c16b9459ed4e68ff3946e65332b8a21c0f4d02fd (ccr-0ef3c016-6p3xap), incluindo lobby Bastião Órion, entrada animada, protagonista v3.1, Vórtice Nêmesis/Pulso Zéfiro, inventário/progressão e Assalto. A integração restaura a árvore completa desse commit e preserva o histórico das duas linhas com commit de integração de dois pais.
