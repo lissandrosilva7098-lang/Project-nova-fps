@@ -429,3 +429,16 @@ func test_spawner_respawns_after_a_weapon_kill() -> void:
 	await wait_physics_frames(3)
 	_fire_once(weapon)
 	check(second.get_health().current_health < second.definition.max_health, "e volta a receber dano da arma")
+
+
+func test_wolf_reaper_uses_the_imported_model_and_combat_animations() -> void:
+	var wolf := ENEMY_SCENE.instantiate() as Enemy
+	wolf.enemy_id = &"wolf"
+	add_node(wolf)
+	var visual := wolf.get_node("%Model") as CharacterVisual
+	check_eq(wolf.definition.id, &"wolf", "a definição do lobo chegou pelo registro")
+	check_eq(visual.model_scene.resource_path, "res://assets/models/enemies/aurora/wolf.glb", "o encontro instancia o FBX convertido")
+	for clip: StringName in [&"idle", &"walk", &"attack", &"hurt_heavy"]:
+		check(visual.has_animation(clip), "o GLB importado fornece a animação %s" % clip)
+	wolf._set_state(Enemy.State.PATROL)
+	check_eq(visual.get_current_animation(), &"walk", "o início da patrulha toca a marcha adaptada")

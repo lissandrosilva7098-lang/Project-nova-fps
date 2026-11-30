@@ -1,3 +1,16 @@
+## NOVA 0.3.7 · Arsenal, Véu e inimigos de Zênite
+
+| Recurso e autor | Uso e adaptações | Licença e origem |
+| --- | --- | --- |
+| Knight in armor, Megalord | O sentinela usa o FBX enviado como Knighty. Malha simplificada e materiais ajustados para o jogo. | [Modelo e condições no CGTrader](https://www.cgtrader.com/free-3d-models/character/man/knighty-knight), licença Royalty Free. Distribuição no jogo. |
+| WOLF REAPER, Megalord | O Lobo Ceifador usa uma das variantes de WW.fbx. Placas simplificadas e agrupadas por pata, metal e animação adaptados para o Android. | [Modelo e condições no CGTrader](https://www.cgtrader.com/free-3d-models/character/sci-fi-character/metal-wolf-fenrir), licença Royalty Free. Distribuição no jogo. |
+| Fox, caminhada | Movimento de quatro articulações da animação Walk reaplicado às patas mecânicas. Rig e animação por Tomkranis, conversão por AsoboStudio e scurest. | [Fonte e créditos](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
+| Modular Sci-Fi MegaKit, Quaternius | Cyclop e Scolitex extraídos dos FBXs do pacote, adaptados para surgirem na arena e no assalto. | [Quaternius](https://quaternius.com/packs/modularscifimegakit.html), CC0. |
+| Invisible VFX for Godot, Vefects | Shader, material e ruído do envio utilizados no Véu espectral de dez segundos. | EULA original em `Vefects/Invisible VFX/LICENSE.txt`. Uso comercial integrado ao jogo, sem distribuição avulsa no ZIP de fontes. |
+| Arsenal NOVA | Vésper S9, Lúmen P4, Meridiano R7, Caldeira M6 e Relé A3. Cinco malhas originais inspiradas na referência fornecida, com materiais e colimadores próprios. | Produção do projeto. |
+
+O ZIP de fontes da release omite as malhas derivadas de Megalord e os recursos Vefects. A equipe encontra os arquivos integrados no repositório privado.
+
 ## Bastião Órion 0.3.6
 
 | Origem | Aplicação no jogo | Adaptação e licença |

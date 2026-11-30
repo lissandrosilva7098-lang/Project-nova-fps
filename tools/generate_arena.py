@@ -443,7 +443,7 @@ def build_scene(variant: str = "arena") -> str:
     if with_enemies:
         b.nodes.append('[node name="Enemies" type="Node3D" parent="."]\n')
         for index, (ex, ez) in enumerate([(-16, 8), (20, -6), (-6, -22), (8, -24), (0, -12)]):
-            species = ("crawler", "cyclop", "scolitex", "knighty", "cyclop")[index]
+            species = ("crawler", "cyclop", "scolitex", "knighty", "wolf")[index]
             b.nodes.append(
                 f'[node name="Spawner{index}" type="Marker3D" parent="Enemies"]\n'
                 f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {ex}, 0.1, {ez})\n'

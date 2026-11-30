@@ -355,6 +355,8 @@ func test_crosshair_is_not_covered_by_the_body_in_third_person() -> void:
 func _crosshair_clearance(visual: CharacterVisual, camera: Camera3D, parts: Array) -> Dictionary:
 	var size := Vector2(camera.get_viewport().get_visible_rect().size)
 	var center := size * 0.5
+	var center_ray := camera.project_ray_normal(center)
+	var ray_origin := camera.project_ray_origin(center) + center_ray * camera.near
 	var covered := false
 	var margin := INF
 	var nearest := ""
@@ -377,8 +379,8 @@ func _crosshair_clearance(visual: CharacterVisual, camera: Camera3D, parts: Arra
 			var bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
 			var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
 			var stride := bones.size() / maxi(vertices.size(), 1)
-			var screen := PackedVector2Array()
-			screen.resize(vertices.size())
+			var world_vertices := PackedVector3Array()
+			world_vertices.resize(vertices.size())
 			for index in vertices.size():
 				var skinned := Vector3.ZERO
 				for influence in stride:
@@ -386,13 +388,15 @@ func _crosshair_clearance(visual: CharacterVisual, camera: Camera3D, parts: Arra
 					if weight > 0.0:
 						skinned += (binds[bones[index * stride + influence]] * vertices[index]) * weight
 				var world := skeleton.global_transform * skinned
-				screen[index] = camera.unproject_position(world)
-				var distance := screen[index].distance_to(center) / size.y
+				world_vertices[index] = world
+				var distance := camera.unproject_position(world).distance_to(center) / size.y
 				if distance < margin and not camera.is_position_behind(world):
 					margin = distance
 					nearest = String(mesh.name)
 			for triangle in range(0, indices.size(), 3):
-				if Geometry2D.point_is_inside_triangle(center, screen[indices[triangle]], screen[indices[triangle + 1]], screen[indices[triangle + 2]]):
+				var hit: Variant = Geometry3D.ray_intersects_triangle(ray_origin, center_ray, world_vertices[indices[triangle]],
+					world_vertices[indices[triangle + 1]], world_vertices[indices[triangle + 2]])
+				if hit != null:
 					covered = true
 					nearest = String(mesh.name)
 	return {"covered": covered, "margin": margin, "part": nearest}

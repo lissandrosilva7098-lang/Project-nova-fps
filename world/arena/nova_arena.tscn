@@ -1342,7 +1342,7 @@ respawn_delay_seconds = 10.0
 [node name="Spawner4" type="Marker3D" parent="Enemies"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -12)
 script = ExtResource("9_spawner")
-enemy_id = &"cyclop"
+enemy_id = &"wolf"
 respawn_delay_seconds = 10.0
 
 [node name="StaticMeshBatcher" type="Node" parent="."]
