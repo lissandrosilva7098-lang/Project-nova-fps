@@ -68,8 +68,11 @@ func _process(delta: float) -> void:
 	var profile := get_active_profile()
 	var weight := 1.0 - exp(-profile.transition_speed * delta)
 	var target_pivot := profile.pivot_offset
+	if not _is_aiming and perspective == Perspective.THIRD_PERSON:
+		target_pivot.x += signf(target_pivot.x) * 0.32 * smoothstep(40.0, 65.0, _pitch_degrees)
+	var desired_side := target_pivot.x
 	target_pivot.x = _limit_side_offset(target_pivot)
-	var wall_limited := not is_equal_approx(target_pivot.x, profile.pivot_offset.x)
+	var wall_limited := not is_equal_approx(target_pivot.x, desired_side)
 	_pivot.position = _pivot.position.lerp(target_pivot, weight)
 	# Parede chegando: recua na hora (a câmera nunca entra nela); volta suave.
 	if wall_limited and absf(_pivot.position.x) > absf(target_pivot.x):

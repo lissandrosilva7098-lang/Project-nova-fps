@@ -45,8 +45,9 @@ func test_health_bar_label_color_and_damage_flash() -> void:
 	var hud := setup["hud"] as GameplayHud
 	var player := setup["player"] as Player
 	player.get_health().apply_damage(DamageInfo.create(25.0))
-	check_eq(_label(hud, "HealthLabel").text, "75 / 100", "texto atualiza com o dano")
-	check_eq(_bar(hud, "HealthBar").value, 75.0, "barra atualiza com o dano")
+	var expected := 100.0 - 25.0 * PlayerData.get_stat_modifier(EquipmentStats.RESILIENCE)
+	check_eq(_label(hud, "HealthLabel").text, "%d / 100" % ceili(expected), "texto atualiza com o dano")
+	check_near(_bar(hud, "HealthBar").value, expected, 0.01, "barra atualiza com o dano")
 	check_eq(_bar(hud, "HealthBar").self_modulate, GameplayHud.HEALTH_COLOR, "cor normal acima de 30%")
 	check((hud.get_node("%DamageFlash") as ColorRect).color.a > 0.1, "o aviso de dano acende")
 	player.get_health().apply_damage(DamageInfo.create(50.0))

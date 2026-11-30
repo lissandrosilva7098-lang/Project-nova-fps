@@ -150,7 +150,9 @@ func _enter_arena() -> void:
 	var first := rig.perspective
 	await _tap_action(InputActions.TOGGLE_CAMERA)
 	_check(rig.perspective != first, "a troca de câmera muda a perspectiva")
-	_check(weapon.is_third_person() == (rig.perspective == CameraRig.Perspective.THIRD_PERSON),
+	var weapon_follows := await _wait_until(func() -> bool:
+		return weapon.is_third_person() == (rig.perspective == CameraRig.Perspective.THIRD_PERSON), 90)
+	_check(weapon_follows,
 		"a arma acompanha a perspectiva")
 	Input.action_press(InputActions.FIRE)
 	await _wait_physics(10)

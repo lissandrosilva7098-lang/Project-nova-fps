@@ -368,12 +368,12 @@ def build_scene(variant: str = "arena") -> str:
     b.visual_box("WestTrim", "Decor", (-22, 1.515, -2.95), (8, 0.04, 0.12), "nova_glow_violet")
 
     # Galeria sul elevada: rampa livre, passadiço e guarda-corpo no lado externo.
-    b.static_box("SouthGallery", "Props", (-19, 1.25, 14), (8, 0.5, 5), "arena_floor_panel")
-    b.ramp("SouthGalleryRamp", "Props", -19, 16.5, 8, 1.5, 3.5, "arena_grate")
-    b.static_box("GalleryRail", "Props", (-22.8, 2.05, 14), (0.22, 1.1, 5), "arch_steel")
-    b.visual_box("GalleryRailLight", "Decor", (-22.8, 2.62, 14), (0.24, 0.05, 5), "nova_glow_amber")
-    for x in (-22, -16):
-        b.static_box("GalleryLeg%d" % abs(x), "Props", (x, 0.5, 13), (0.45, 1, 3), "arch_rivet")
+    b.static_box("SouthGallery", "Props", (27, 1.25, 19), (8, 0.5, 5), "arena_floor_panel")
+    b.ramp("SouthGalleryRamp", "Props", 27, 21.5, 8, 1.5, 3.5, "arena_grate")
+    b.static_box("GalleryRail", "Props", (30.8, 2.05, 19), (0.22, 1.1, 5), "arch_steel")
+    b.visual_box("GalleryRailLight", "Decor", (30.8, 2.62, 19), (0.24, 0.05, 5), "nova_glow_amber")
+    for x in (24, 30):
+        b.static_box("GalleryLeg%d" % abs(x), "Props", (x, 0.5, 18), (0.45, 1, 3), "arch_rivet")
 
     # --- Degraus de salto a leste (exigem pular).
     b.static_model("JumpStepA", "Props", (14, 0.25, 8), (3, 0.5, 3), "block_3x0.5x3", "arch_steel", glow="nova_glow_amber")

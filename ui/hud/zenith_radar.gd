@@ -22,7 +22,7 @@ func _read_map(world: Node) -> void:
 		var corners := [Vector3(-half.x,0,-half.z),Vector3(half.x,0,-half.z),Vector3(half.x,0,half.z),Vector3(-half.x,0,half.z)]
 		for i in 4:
 			outlines_world.append(shape.to_global(corners[i]))
-			outlines_world.append(shape.to_global(corners[(i+1)%4]))
+			outlines_world.append(shape.to_global(corners[(i + 1) % 4]))
 
 
 func _project_map() -> void:

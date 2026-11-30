@@ -592,7 +592,7 @@ transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 1.515, -2.95)
 mesh = SubResource("mesh_28")
 
 [node name="SouthGallery" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -19, 1.25, 14)
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 27, 1.25, 19)
 collision_layer = 1
 collision_mask = 0
 
@@ -603,7 +603,7 @@ shape = SubResource("shape_29")
 mesh = SubResource("mesh_30")
 
 [node name="SouthGalleryRamp" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 0.982872, -0.184289, -0, 0.184289, 0.982872, -19, 0.553426, 20.4631)
+transform = Transform3D(1, 0, 0, 0, 0.982872, -0.184289, -0, 0.184289, 0.982872, 27, 0.553426, 25.4631)
 collision_layer = 1
 collision_mask = 0
 
@@ -614,7 +614,7 @@ shape = SubResource("shape_31")
 mesh = SubResource("mesh_32")
 
 [node name="GalleryRail" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22.8, 2.05, 14)
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 30.8, 2.05, 19)
 collision_layer = 1
 collision_mask = 0
 
@@ -625,29 +625,29 @@ shape = SubResource("shape_33")
 mesh = SubResource("mesh_34")
 
 [node name="GalleryRailLight" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22.8, 2.62, 14)
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 30.8, 2.62, 19)
 mesh = SubResource("mesh_35")
 
-[node name="GalleryLeg22" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -22, 0.5, 13)
+[node name="GalleryLeg24" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 24, 0.5, 18)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Props/GalleryLeg22"]
+[node name="Shape" type="CollisionShape3D" parent="Props/GalleryLeg24"]
 shape = SubResource("shape_36")
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/GalleryLeg22"]
+[node name="Mesh" type="MeshInstance3D" parent="Props/GalleryLeg24"]
 mesh = SubResource("mesh_37")
 
-[node name="GalleryLeg16" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -16, 0.5, 13)
+[node name="GalleryLeg30" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 30, 0.5, 18)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Props/GalleryLeg16"]
+[node name="Shape" type="CollisionShape3D" parent="Props/GalleryLeg30"]
 shape = SubResource("shape_36")
 
-[node name="Mesh" type="MeshInstance3D" parent="Props/GalleryLeg16"]
+[node name="Mesh" type="MeshInstance3D" parent="Props/GalleryLeg30"]
 mesh = SubResource("mesh_37")
 
 [node name="JumpStepA" type="StaticBody3D" parent="Props"]

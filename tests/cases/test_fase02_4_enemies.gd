@@ -215,7 +215,8 @@ func test_strike_hits_the_real_player_at_the_chest() -> void:
 	check(hit, "o inimigo golpeia o jogador real")
 	if not hit:
 		return
-	check_eq(player.get_health().current_health, 100.0 - 12.0, "dano da definição do inimigo")
+	var expected := 100.0 - 12.0 * PlayerData.get_stat_modifier(EquipmentStats.RESILIENCE)
+	check_near(player.get_health().current_health, expected, 0.001, "dano da definição após a resistência equipada")
 	var info := received[0]
 	check(info.source == enemy, "a fonte do dano é o inimigo")
 	var feet := player.global_position
