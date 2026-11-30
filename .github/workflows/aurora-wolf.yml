@@ -17,10 +17,10 @@ jobs:
           gh api -H 'Accept: application/octet-stream' repos/"$GITHUB_REPOSITORY"/releases/assets/803034580 > /tmp/Wolf.fbx
           echo '1fcedcc559014e69aa35397e941166ec2c3865f0d7bc2c66193bc56f098c9e43  /tmp/Wolf.fbx' | sha256sum -c -
           sudo apt-get update -qq
-          sudo apt-get install -qq -y blender python3-numpy
+          sudo apt-get install -qq -y blender python3-numpy python3-pil
           PYTHONPATH=/usr/lib/python3/dist-packages blender --python-use-system-env -b --python-exit-code 1 -P tools/import_wolf.py
           git config user.name NOVA
           git config user.email nova@users.noreply.github.com
-          git add assets/models/enemies/aurora/wolf.glb
-          git commit -m 'Converter o FBX WW para a malha de jogo do Lobo Ceifador'
+          git add docs/auditoria/ww.jpg
+          git commit -m 'Registrar projeções e medidas do envio WW para identificação'
           git push
