@@ -64,7 +64,14 @@ def check_res_paths() -> None:
         for line_no, line in enumerate(text.splitlines(), 1):
             if line.lstrip().startswith("#") and p.suffix == ".gd":
                 continue
-            for match in pattern.findall(line):
+            for token in pattern.finditer(line):
+                match = token.group()
+                # Caminhos de recurso entre aspas podem conter espaços no Godot.
+                quote = line[token.start() - 1] if token.start() else ""
+                if quote in ('"', "'"):
+                    end = line.find(quote, token.end())
+                    if end >= 0:
+                        match = line[token.start():end]
                 if "%" in match or "*" in match or match.endswith("/") and False:
                     continue
                 count += 1
