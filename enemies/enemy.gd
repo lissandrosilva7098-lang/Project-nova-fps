@@ -76,7 +76,17 @@ var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 @onready var _eye_mesh: MeshInstance3D = %EyeMesh
 
 
+func _enter_tree() -> void:
+	if enemy_id in [&"cyclop", &"scolitex", &"knighty"]:
+		var visual := %Model as CharacterVisual
+		visual.model_scene = load("res://assets/models/enemies/aurora/%s.glb" % enemy_id)
+		visual.material = null
+		visual.scale = Vector3.ONE
+		(%EyeMesh as MeshInstance3D).hide()
+
+
 func _ready() -> void:
+	add_to_group(&"radar_hostiles")
 	collision_layer = PhysicsLayers.ENEMIES
 	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.PLAYER
 	_ray_query.collision_mask = PhysicsLayers.WORLD
@@ -153,6 +163,8 @@ func _acquire_target() -> void:
 
 func _is_target_alive() -> bool:
 	if target == null or not is_instance_valid(target):
+		return false
+	if target is Player and (target as Player).is_cloaked():
 		return false
 	var health := HealthComponent.find_on(target)
 	return health == null or not health.is_dead
@@ -244,7 +256,11 @@ func _chase_speed(distance: float) -> float:
 
 func _process_attack(delta: float) -> void:
 	_stop_horizontal(delta)
-	if _is_target_alive():
+	if not _is_target_alive():
+		_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
+		_set_state(State.IDLE)
+		return
+	else:
 		_face(target.global_position, delta)
 	_attack_elapsed += delta
 	if not _attack_struck:
@@ -357,6 +373,9 @@ func _on_died(_info: DamageInfo) -> void:
 	velocity = Vector3.ZERO
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
+	var pickup := preload("res://combat/ammo_pickup.tscn").instantiate() as Area3D
+	pickup.position = position + Vector3.UP * 0.35
+	get_parent().call_deferred(&"add_child", pickup)
 	died.emit(self)
 	EventBus.enemy_killed.emit(enemy_id)
 	EventBus.enemy_defeated.emit(enemy_id, global_position, false)
@@ -372,6 +391,8 @@ func _flash_hit() -> void:
 func _build_materials() -> void:
 	# O visual já tem a própria cópia do material (tingir e piscar sem afetar os outros).
 	_body_material = _visual.get_material()
+	if _body_material == null:
+		_body_material = StandardMaterial3D.new()
 	_eye_material = _duplicate_material(_eye_mesh)
 	_eye_material.emission_enabled = true
 	_eye_mesh.material_override = _eye_material

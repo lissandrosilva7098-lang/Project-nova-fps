@@ -518,16 +518,18 @@ def centerpiece(h: Hub) -> None:
 
 def flanks(h: Hub) -> None:
     g = "Geometry"
-    # Prédios que emolduram a praça.
-    for side in (-1, 1):
-        for k, z in enumerate((16, 4, -8, -20, -32, -44)):
-            variant_b = (k + (side > 0)) % 2 == 1
-            model = "hub_facade_b" if variant_b else "hub_facade"
-            # Recuo alternado (0,0/1,2 m): a rua deixa de ser um paredão liso.
-            x = side * (27.5 + (1.2 if k % 2 else 0.0))
-            h.piece(f"Facade{'W' if side < 0 else 'E'}{k}", g, (x, 0, z), 90 * side, model, "hub_facade_metal",
-                    "hub_glow_ice" if variant_b else "hub_glow_gold", shadow=k < 3,
-                    extra={"glass": "hub_facade_glass", "rail": "hub_glass", "shop": "hub_shopfront"})
+    # Dois pavilhões de observação deixam o horizonte da praça aberto.
+    for side, roof in [(-1, 12.8), (1, 14.0)]:
+        center = (side * 29.5, -15.5)
+        for layer, radius, height, y, material in [
+                ("Base", 9.6, roof, roof * 0.5, "hub_facade_metal"),
+                ("Gallery", 10.1, 1.6, roof - 2.3, "hub_facade_glass"),
+                ("Eave", 11.1, 0.6, roof - 1.3, "hub_tower_metal"),
+                ("Trim", 11.0, 0.09, roof - 1.65, "hub_glow_gold")]:
+            mesh = h.sub("CylinderMesh", f"top_radius = {radius}\nbottom_radius = {radius - 0.15}\nheight = {height}\nradial_segments = 48\nrings = 1")
+            h.node(f"Gallery{side}{layer}", "MeshInstance3D", g,
+                   [f"transform = {xf((center[0], y, center[1]))}", f'mesh = SubResource("{mesh}")',
+                    f'material_override = ExtResource("{h.mat(material)}")'])
     # Passarela curva elevada entre os dois prédios do fundo (emoldura a esfera e a torre).
     h.piece("Skybridge", g, (0, 15.5, -47.0), 180, "hub_skybridge", "hub_facade_metal", "hub_glow_ice", shadow=False,
             extra={"rail": "hub_glass"})
@@ -582,7 +584,7 @@ def apollo_landmarks(h: Hub) -> None:
             f'material_override = ExtResource("{h.mat(material)}")', "cast_shadow = 0"])
 
     for side, height in [(-1, 12.8), (1, 14.0)]:
-        pos = (side * 28.2, height, -15.5)
+        pos = (side * 29.5, height, -15.5)
         panel(f"Observatory{side}Frame", "cupola_body", "hub_tower_metal", pos, scale=1.2)
         panel(f"Observatory{side}Glass", "cupola_accent", "hub_glass", pos, scale=1.2)
     pos = (7.7, TERRACE_Y, -24.4)
@@ -633,30 +635,6 @@ def dressing(h: Hub) -> None:
 
 
 def skyline(h: Hub) -> None:
-    rng_state = [12345]
-
-    def rnd():
-        rng_state[0] = (rng_state[0] * 1103515245 + 12345) & 0x7FFFFFFF
-        return rng_state[0] / 0x7FFFFFFF
-
-    models = ["hub_skyline_a", "hub_skyline_b", "hub_skyline_c", "hub_skyline_d"]
-    count = 0
-    for k in range(30):
-        angle = -180 + k * 12 + (rnd() - 0.5) * 6
-        a = math.radians(angle)
-        radius = 88 + rnd() * 45
-        pos = (math.sin(a) * radius, -14 - rnd() * 6, -20 - math.cos(a) * radius * 0.95)
-        model = models[k % 4]
-        scale = 0.7 + rnd() * 0.6
-        # Atrás da torre (norte) a cidade fica baixa e mais longe: a torre e o feixe
-        # precisam do céu livre (silhueta dos conceitos).
-        north = abs(angle) < 38
-        if north:
-            pos = (pos[0] * 1.2, pos[1] - 30, pos[2] - 25)
-            model = "hub_skyline_b"
-        h.piece(f"City{count}", "Geometry", pos, rnd() * 90, model, "hub_city" if k % 2 else "hub_city_dense",
-                "hub_glow_red" if k % 4 == 0 else "hub_glow_gold", scale=(scale, scale * (0.8 + rnd() * 0.5), scale), shadow=False)
-        count += 1
     # Naves em voo (circuitos lentos ao fundo), cada uma com o rastro dos motores.
     flyer = h.res("Script", "res://world/hub/hub_flyer.gd")
     trail = h.sub("CylinderMesh", "top_radius = 0.05\nbottom_radius = 0.45\nheight = 9.0\nradial_segments = 8\nrings = 1\n"

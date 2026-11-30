@@ -108,20 +108,11 @@ func get_sight_style() -> int:
 
 
 func _draw_weapon_sight(center: Vector2) -> void:
+	# O arco que enquadra a mira é a peça 3D da própria arma.
 	if _sight_style == WeaponDefinition.SightStyle.CHEVRON:
-		# Zéfiro: visor aberto com chevron, sem bloquear a visão periférica.
-		for side in [-1.0, 1.0]:
-			draw_line(center + Vector2(side * 58, -36), center + Vector2(side * 58, 36), OUTLINE_COLOR, 5.0, true)
-			draw_line(center + Vector2(side * 58, -36), center + Vector2(side * 58, 36), _sight_color, 2.0, true)
-			draw_line(center + Vector2(side * 58, -36), center + Vector2(side * 34, -46), _sight_color, 2.0, true)
-			draw_line(center + Vector2(side * 9, 8), center, _sight_color, 2.0, true)
+		draw_polyline(PackedVector2Array([center + Vector2(-3,2),center,center + Vector2(3,2)]), _sight_color, 1.2, true)
 	else:
-		# Nêmesis: anel de energia interrompido e ponto central.
-		for quadrant in 4:
-			var start := quadrant * PI * 0.5 + 0.12
-			draw_arc(center, 62.0, start, start + PI * 0.5 - 0.24, 24, OUTLINE_COLOR, 5.0, true)
-			draw_arc(center, 62.0, start, start + PI * 0.5 - 0.24, 24, _sight_color, 2.0, true)
-		draw_circle(center, 3.0, _sight_color)
+		draw_circle(center, 1.55, _sight_color)
 
 
 func _draw() -> void:

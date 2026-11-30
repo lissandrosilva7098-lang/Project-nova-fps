@@ -1,0 +1,16 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/vesper.glb" id="model"]
+[sub_resource type="SphereMesh" id="flash"]
+radius = 0.04
+height = 0.08
+[node name="Arma" type="Node3D"]
+[node name="Core" parent="." instance=ExtResource("model")]
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0,-0.075,0.015)
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0,0.112,-0.0615)
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0,0.012,-0.4908)
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+mesh = SubResource("flash")

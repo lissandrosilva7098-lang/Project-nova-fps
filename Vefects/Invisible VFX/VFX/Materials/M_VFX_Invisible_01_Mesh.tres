@@ -1,0 +1,37 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dia4cknwkvars"]
+
+[ext_resource type="Shader" uid="uid://dthr6xv5u10l1" path="res://Vefects/Invisible VFX/Shared/Shaders/SH_Vefects_VFX_Invisible_01_URP_Mesh.gdshader" id="1_0d29e"]
+[ext_resource type="Texture2D" uid="uid://2ykrgw35h58s" path="res://Vefects/Invisible VFX/VFX/Textures/Masks/T_VFX_Invisible_Noises_Packed_01.tga" id="2_b04c3"]
+
+[resource]
+shader = ExtResource("1_0d29e")
+shader_parameter/invisibility_overall = 1
+shader_parameter/chromatic_aberration_texture = ExtResource("2_b04c3")
+shader_parameter/chromatic_aberration_texture_sampling = Vector3i(0, 0, 0)
+shader_parameter/chromatic_aberration_noise_channel = Vector4(1, 0, 1, 0)
+shader_parameter/chromatic_aberration_uvs = Vector4(1, 1, 0, 0)
+shader_parameter/chromatic_aberration_uvp = Vector4(0.03, 0.05, 0, 0)
+shader_parameter/chromatic_aberration_intensity_overall = 1
+shader_parameter/distort_noise = ExtResource("2_b04c3")
+shader_parameter/distort_noise_sampling = Vector3i(0, 0, 0)
+shader_parameter/chromatic_aberration_distort_amount = 0.005
+shader_parameter/chromatic_aberration_distort_uvs = Vector4(0, 0, 0, 0)
+shader_parameter/chromatic_aberration_distort_uvp = Vector4(0, 0, 0, 0)
+shader_parameter/chromatic_aberration_distort_noise_channel = Vector4(0, 1, 0, 0)
+shader_parameter/chromatic_aberration_distort_noise_intensity = 0
+shader_parameter/color_mask_texture = ExtResource("2_b04c3")
+shader_parameter/color_mask_texture_sampling = Vector3i(0, 0, 0)
+shader_parameter/color_mask_noise_channel = Vector4(1, 0, 0, 0)
+shader_parameter/color_mask_uvs = Vector4(5, 5, 0, 0)
+shader_parameter/color_mask_uvp = Vector4(0.02, 0.05, 0, 0)
+shader_parameter/custom_color01 = Color(0.2156863, 0.2156863, 0.2156863, 0)
+shader_parameter/custom_color02 = Color(0.2, 0.2, 0.2, 0)
+shader_parameter/color_distort_noise_channel = Vector4(0, 0, 1, 0)
+shader_parameter/color_distort_noise_multiply = 0.5
+shader_parameter/color_distort_uvs = Vector4(5, 5, 0, 0)
+shader_parameter/color_distort_uvp = Vector4(-0.05, -0.2, 0, 0)
+shader_parameter/opacity_fresnel_scale = 1
+shader_parameter/opacity_fresnel_power = 1
+shader_parameter/opacity_fresnel_bias = 0
+shader_parameter/opacity_min = 0.03
+shader_parameter/opacity_max = 0.1

@@ -93,15 +93,7 @@ void sky() {
 	vec3 d = normalize(EYEDIR);
 	float up = clamp(d.y, -1.0, 1.0);
 	float elevation_deg = degrees(asin(up));
-	vec3 col = mix(horizon_color, zenith_color, smoothstep(-0.05, 0.55, up));
-	vec3 neb = texture(nebula, equirect(d)).rgb;
-	col += neb * nebula_energy;
-	// Estrelas: mais densas onde a nebulosa (faixa da galáxia) é mais clara.
-	float band = clamp(dot(neb, vec3(0.333)) * 6.0, 0.0, 1.0);
-	if (up > -0.05) {
-		col += stars(d, 380.0, star_density * (0.7 + band), star_energy);
-		col += stars(d, 900.0, 0.05 * (0.4 + band * 1.6), star_energy * 0.45);
-	}
+	vec3 col = mix(vec3(0.91, 0.77, 0.62), vec3(0.20, 0.43, 0.71), smoothstep(0.0, 0.62, up));
 	vec3 light = normalize(planet_light_direction);
 	// Planeta.
 	vec3 pc = normalize(planet_direction);
@@ -162,15 +154,5 @@ void sky() {
 		}
 	}
 	col = orion_cloudscape(col, d, 0.65);
-	// Cidade distante no horizonte (duas camadas na névoa).
-	if (elevation_deg < city_heights_degrees.y + 1.0 && elevation_deg > -12.0) {
-		float u = equirect(d).x;
-		vec4 far_city = city_layer(d, u, elevation_deg, 0.0, city_heights_degrees.x, 0.62);
-		col = mix(col, far_city.rgb, far_city.a);
-		vec4 mid_city = city_layer(d, u, elevation_deg, 1.0, city_heights_degrees.y, 0.38);
-		col = mix(col, mid_city.rgb, mid_city.a);
-		// Névoa baixa sobre o horizonte.
-		col += city_haze_color * exp(-abs(elevation_deg - 0.5) * 0.45) * 0.35;
-	}
 	COLOR = col;
 }

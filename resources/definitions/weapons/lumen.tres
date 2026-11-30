@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+sight_style = 1
+sight_color = Color(0.208, 0.839, 1, 1)
+weapon_category = 0
+fire_mode = 0
+damage = 22
+fire_rate_rpm = 330
+pellets = 1
+spread_degrees = 0.4
+magazine_size = 14
+reserve_ammo = 84
+reload_seconds = 1.32
+range_meters = 50
+tracer_color = Color(0.208, 0.839, 1, 1)
+model_scene_path = "res://weapons/models/lumen_model.tscn"
+id = &"lumen"
+icon_path = "res://assets/ui/icons/weapon_lumen.png"
+display_name = "Lúmen P4"
+description = "Pistola da linha Aurora."
+tags = Array[StringName]([&"aurora"])

@@ -82,23 +82,29 @@ func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
 	# Sai da pilha de chamadas de quem pediu a troca (ex.: sinal de um botão
 	# que pertence à cena que será removida).
 	await get_tree().process_frame
-	if is_instance_valid(_presenter):
+	var inline_title := _current_scene_id == SceneIds.TITLE and scene_id == SceneIds.LOBBY
+	if not inline_title and is_instance_valid(_presenter):
 		await _presenter.cover(definition)
 
-	await _unload_current_scene()
+	if not inline_title:
+		await _unload_current_scene()
 
 	var packed: PackedScene = await _load_packed_scene(definition.scene_path)
 	if packed == null:
+		if inline_title:
+			await _unload_current_scene()
 		_fail(scene_id, "falha ao carregar %s" % definition.scene_path)
 		await _recover_after_failure(scene_id)
 		return
 
+	if inline_title:
+		await _unload_current_scene()
 	_activate_scene(packed, scene_id, params)
 	# Dois quadros: `_ready` da cena e o primeiro quadro renderizado, que é
 	# quando shaders e materiais novos costumam ser preparados.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if is_instance_valid(_presenter):
+	if not inline_title and is_instance_valid(_presenter):
 		await _presenter.reveal()
 	Log.info(_TAG, "Cena '%s' ativa." % scene_id)
 	EventBus.scene_change_finished.emit(scene_id)

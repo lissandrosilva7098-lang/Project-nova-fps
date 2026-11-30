@@ -59,13 +59,11 @@ static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, siz
 			item.draw_colored_polygon(PackedVector2Array([center + Vector2(-0.8, 0.35) * size,
 				center + Vector2(-0.4, 0.05) * size, center + Vector2(-0.4, 0.65) * size]), color)
 		MELEE:
-			# Lâmina curva (glaive) em diagonal.
-			var blade := PackedVector2Array([
-				center + Vector2(-0.75, 0.75) * size, center + Vector2(-0.2, 0.05) * size,
-				center + Vector2(0.55, -0.8) * size, center + Vector2(0.25, -0.05) * size,
-				center + Vector2(-0.5, 0.82) * size])
-			item.draw_colored_polygon(blade, color)
-			item.draw_line(center + Vector2(-0.85, 0.35) * size, center + Vector2(-0.35, 0.9) * size, color, w, true)
+			item.draw_rect(Rect2(center + Vector2(-0.57,-0.18)*size,Vector2(1.08,0.79)*size),color)
+			for i in 4:
+				var knuckle := center + Vector2(-0.48 + i * 0.28, -0.29 - sin(i * PI / 3.0) * 0.17) * size
+				item.draw_line(knuckle, knuckle + Vector2.DOWN * size * 0.43, color, size * 0.24, true)
+			item.draw_line(center + Vector2(-0.73,0.02)*size, center + Vector2(-0.36,0.57)*size,color,size*0.33,true)
 		ABILITY:
 			# Losango com núcleo (espaço de habilidade sem ícone próprio).
 			var diamond := PackedVector2Array([center + Vector2(0.0, -0.8) * size, center + Vector2(0.65, 0.0) * size,
@@ -81,20 +79,12 @@ static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, siz
 			item.draw_polyline(HudStyle.closed(hexagon), color, w, true)
 			item.draw_circle(center, size * 0.22, color)
 		CAMERA:
-			# Olho.
-			var top := PackedVector2Array()
-			var bottom := PackedVector2Array()
-			for i in 13:
-				var x := lerpf(-0.85, 0.85, float(i) / 12.0)
-				var y := 0.5 * (1.0 - (x / 0.85) * (x / 0.85))
-				top.append(center + Vector2(x, -y) * size)
-				bottom.append(center + Vector2(x, y) * size)
-			item.draw_polyline(top, color, w, true)
-			item.draw_polyline(bottom, color, w, true)
-			item.draw_circle(center, size * 0.24, color)
+			item.draw_string(ThemeDB.fallback_font, center + Vector2(-size, size*0.42), "1/3", HORIZONTAL_ALIGNMENT_CENTER, size*2, maxi(12,roundi(size)), color)
 		PAUSE:
-			item.draw_rect(Rect2(center + Vector2(-0.45, -0.6) * size, Vector2(0.3, 1.2) * size), color)
-			item.draw_rect(Rect2(center + Vector2(0.15, -0.6) * size, Vector2(0.3, 1.2) * size), color)
+			item.draw_arc(center, size*0.5, 0, TAU, 24, color, w*1.4, true)
+			for i in 8:
+				var spoke := Vector2.RIGHT.rotated(TAU*i/8.0)
+				item.draw_line(center+spoke*size*0.48,center+spoke*size*0.78,color,w*1.4,true)
 		SPRINT:
 			# Dupla divisa para cima.
 			for offset: float in [-0.05, 0.45]:

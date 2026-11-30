@@ -129,12 +129,12 @@ func _draw() -> void:
 	var center := size * 0.5
 	var is_down := _touch_index != -1
 	var empty_ability := _cooldown != null and _cooldown.is_empty()
-	var shape := HudStyle.octagon(center, button_radius)
-	draw_colored_polygon(shape, Color(accent, 0.38) if is_down else FILL_COLOR)
-	if not is_down:
-		draw_colored_polygon(HudStyle.octagon(center, button_radius * 0.86), Color(accent, 0.07))
-	var ring_alpha := 0.32 if empty_ability else (1.0 if is_down else 0.72)
-	draw_polyline(HudStyle.closed(shape), Color(accent, ring_alpha), 3.0 if is_down else 2.0, true)
+	var ring := Color(1, 1, 1, 0.23 if empty_ability else 0.65)
+	var fill := Color(0.12, 0.12, 0.14, 0.34)
+	if _cooldown != null and not empty_ability:
+		fill = Color(0.89, 0.39, 0.10, 0.65)
+	draw_circle(center, button_radius, Color(accent, 0.50) if is_down else fill)
+	draw_arc(center, button_radius - 1.0, 0, TAU, 56, ring, 1.5, true)
 	var content_alpha := 0.35 if empty_ability else 1.0
 	var has_caption := button_radius >= CAPTION_MIN_RADIUS and not label_text.is_empty() and not glyph.is_empty()
 	var glyph_center := center - Vector2(0.0, button_radius * 0.14) if has_caption else center

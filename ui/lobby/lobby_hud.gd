@@ -57,6 +57,7 @@ var _xp_bar: ProgressBar = null
 var _xp_label: Label = null
 var _mission_title: Label = null
 var _mission_hint: Label = null
+var _crystals_label: Label
 var _shards_label: Label = null
 var _prompt: PanelContainer = null
 var _prompt_key: Label = null
@@ -235,6 +236,7 @@ func refresh() -> void:
 		_xp_bar.value = p.get_level_progress()
 		_xp_label.text = "MÁX" if p.is_max_level() else "%d / %d XP" % [p.get_xp_into_level(), p.get_xp_needed_for_next_level()]
 		_shards_label.text = str(LobbyPanels.shard_count(data))
+		_crystals_label.text = str(data.inventory.get_amount(&"nova_crystal"))
 	_refresh_mission()
 
 
@@ -362,6 +364,19 @@ func _build_top_right() -> void:
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(row)
+	var crystal := PanelContainer.new()
+	crystal.add_theme_stylebox_override(&"panel", LobbyStyle.glass_panel(Color(0.71, 0.42, 0.96), false, 14.0, 6.0))
+	row.add_child(crystal)
+	var premium_row := HBoxContainer.new()
+	crystal.add_child(premium_row)
+	var gem := LobbyIcon.new()
+	gem.icon = LobbyIcon.SHARD
+	gem.tint = Color(0.78, 0.47, 1.0)
+	gem.custom_minimum_size = Vector2(28, 28)
+	premium_row.add_child(gem)
+	_crystals_label = LobbyStyle.label("0", 21, LobbyStyle.TEXT)
+	premium_row.add_child(_crystals_label)
+	crystal.tooltip_text = "Cristais NOVA"
 	var currency := PanelContainer.new()
 	currency.name = "Currency"
 	currency.add_theme_stylebox_override(&"panel", LobbyStyle.glass_panel(LobbyStyle.ICE, false, 14.0, 6.0))
@@ -371,15 +386,15 @@ func _build_top_right() -> void:
 	var inner := HBoxContainer.new()
 	inner.add_theme_constant_override(&"separation", 8)
 	currency.add_child(inner)
-	var icon := LobbyIcon.new()
-	icon.icon = LobbyIcon.SHARD
-	icon.tint = Color(0.45, 0.78, 1.0)
+	var icon := Label.new()
+	icon.text = "●"
+	icon.add_theme_color_override(&"font_color", LobbyStyle.GOLD)
 	icon.custom_minimum_size = Vector2(26, 26)
 	inner.add_child(icon)
 	_shards_label = LobbyStyle.label("0", 21, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM)
 	_shards_label.name = "Shards"
 	inner.add_child(_shards_label)
-	inner.add_child(LobbyStyle.label("Fragmentos", 13, LobbyStyle.MUTED))
+	inner.add_child(LobbyStyle.label("Créditos", 13, LobbyStyle.MUTED))
 	_menu_button = LobbyStyle.button("", LobbyStyle.GOLD, 18)
 	_menu_button.name = "MenuButton"
 	_menu_button.focus_mode = Control.FOCUS_NONE
@@ -399,11 +414,12 @@ func _build_top_right() -> void:
 
 
 func _build_bottom() -> void:
-	var bar := HBoxContainer.new()
+	var bar := VBoxContainer.new()
 	bar.name = "BottomBar"
 	bar.add_theme_constant_override(&"separation", 6)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	bar.offset_top = -140
+	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(bar)
@@ -417,8 +433,8 @@ func _build_bottom() -> void:
 	_activities_button.custom_minimum_size = Vector2(200, 58)
 	_activities_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_activities_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_activities_button.offset_top = 40
-	_activities_button.offset_bottom = 98
+	_activities_button.offset_top = 124
+	_activities_button.offset_bottom = 182
 	_activities_button.pressed.connect(func() -> void: open_panel(LobbyPanels.ACTIVITIES))
 	var icon := LobbyIcon.new()
 	icon.icon = LobbyIcon.ACTIVITIES
@@ -436,9 +452,9 @@ func _bar_button(id: StringName, text: String, icon_id: StringName, accent: Colo
 	var button := LobbyStyle.button("", accent, 15)
 	button.name = "%sButton" % String(id).capitalize().replace(" ", "")
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(98, 72)
+	button.custom_minimum_size = Vector2(172, 40)
 	button.pressed.connect(func() -> void: open_panel(id))
-	var column := VBoxContainer.new()
+	var column := HBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override(&"separation", 2)

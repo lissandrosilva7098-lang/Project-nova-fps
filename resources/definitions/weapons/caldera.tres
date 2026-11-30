@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+sight_style = 1
+sight_color = Color(0.208, 0.839, 1, 1)
+weapon_category = 1
+fire_mode = 1
+damage = 11
+fire_rate_rpm = 900
+pellets = 1
+spread_degrees = 1.7
+magazine_size = 72
+reserve_ammo = 432
+reload_seconds = 2.66
+range_meters = 75
+tracer_color = Color(0.208, 0.839, 1, 1)
+model_scene_path = "res://weapons/models/caldera_model.tscn"
+id = &"caldera"
+icon_path = "res://assets/ui/icons/weapon_caldera.png"
+display_name = "Caldeira M6"
+description = "Canhão rotativo da linha Aurora."
+tags = Array[StringName]([&"aurora"])

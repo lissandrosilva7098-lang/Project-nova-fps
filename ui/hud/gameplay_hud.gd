@@ -21,7 +21,7 @@ const LOW_HEALTH_FRACTION := 0.3
 const LOW_AMMO_FRACTION := 0.25
 const DAMAGE_FLASH_PEAK_ALPHA := 0.35
 const DAMAGE_FLASH_SECONDS := 0.3
-const HEALTH_COLOR := Color(0.208, 0.839, 1.0)
+const HEALTH_COLOR := Color(0.96, 0.97, 1.0)
 const HEALTH_LOW_COLOR := Color(1.0, 0.32, 0.36)
 const AMMO_COLOR := Color(1.0, 1.0, 1.0)
 const AMMO_LOW_COLOR := Color(1.0, 0.75, 0.25)
@@ -150,7 +150,18 @@ func _ready() -> void:
 		_bind_player(existing)
 
 
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or get_tree().paused or not is_instance_valid(_weapon):
+		return
+	var touch := event as InputEventScreenTouch
+	if touch != null and touch.pressed and _weapon_panel.get_global_rect().has_point(touch.position):
+		_weapon.cycle_weapon()
+		get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
+	if is_instance_valid(_player):
+		%SuperEnergy.value = _player.super_energy()
 	if _weapon != null and _weapon.is_reloading():
 		_reload_bar.value = _weapon.get_reload_progress() * 100.0
 	if _target_time_left > 0.0:
@@ -177,6 +188,7 @@ func _apply_styles() -> void:
 		HudStyle.panel(HudStyle.CYAN, HudStyle.PANEL_BG_STRONG, 18, 28.0, 18.0))
 	for bar: ProgressBar in [_health_bar, _target_bar, _reload_bar, _objective_bar, _boss_bar]:
 		HudStyle.style_bar(bar)
+	HudStyle.style_bar(%SuperEnergy, Color(1.0, 0.70, 0.18))
 	HudStyle.style_bar(_boss_trail)
 	_health_bar.self_modulate = HEALTH_COLOR
 	_target_bar.self_modulate = HudStyle.DANGER

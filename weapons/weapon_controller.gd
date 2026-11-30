@@ -355,6 +355,14 @@ func _advance_swap(delta: float) -> void:
 
 
 ## Enche pente e reserva (usado ao reaparecer).
+func collect_magazine() -> bool:
+	if definition == null or reserve >= definition.reserve_ammo:
+		return false
+	reserve = mini(reserve + definition.magazine_size, definition.reserve_ammo)
+	ammo_changed.emit(magazine, reserve)
+	return true
+
+
 func refill_ammo() -> void:
 	if definition == null:
 		return

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CloakDefinition" format=3]
+[ext_resource type="Script" path="res://combat/cloak_definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"veil"
+display_name = "Véu espectral"
+description = "Refrata a luz por dez segundos e interrompe a perseguição dos inimigos."

@@ -106,6 +106,10 @@ static func shard_count(data: PlayerDataService) -> int:
 
 static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void:
 	panel.setup(CHARACTER, title_of(CHARACTER), level_line(data), ICONS[CHARACTER])
+	if data != null:
+		var fitting := preload("res://ui/lobby/guardian_equipment.gd").new()
+		panel.add_custom(fitting)
+		fitting.setup(data)
 	panel.add_section("Perfil")
 	panel.add_row("Nome", GameManager.profile.profile_name)
 	if data != null:
@@ -117,14 +121,6 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 	panel.add_row("Tempo de jogo", _format_playtime(int(GameManager.profile.playtime_seconds)))
 	if data == null:
 		return
-	panel.add_section("Atributos do equipamento")
-	for stat: StringName in EquipmentStats.ALL:
-		var points := data.get_stat_points(stat)
-		panel.add_row(EquipmentStats.get_display_name(stat), "%d pts" % points, LobbyStyle.ICE, EquipmentStats.describe_effect(stat, points))
-	panel.add_section("Armadura equipada")
-	for slot: StringName in LoadoutSlots.ARMOR_SLOTS:
-		var item_id := data.loadout.get_equipped(slot)
-		panel.add_row(LoadoutSlots.get_display_name(slot), item_name(data, item_id), rarity_color(data, item_id))
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:

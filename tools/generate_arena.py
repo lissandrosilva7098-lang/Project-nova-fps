@@ -276,18 +276,11 @@ def build_scene(variant: str = "arena") -> str:
     # Fase 02.4: a luz ambiente vinha só do céu (topo quase preto em linear: ~0,004-0,024), então
     # tudo o que o sol não tocava ficava preto. Agora metade vem de uma cor fria (aço/violeta),
     # que dá leitura às sombras sem achatar a luz do sol; o céu visível não mudou.
-    if not assault:
-        b.add_ext("sky_shader", "Shader", "res://world/environment/shaders/zenith_sky.gdshader")
-        b.add_ext("clouds", "Texture2D", "res://assets/thirdparty/orion/clouds_2048.jpg")
-        b.add_ext("surface_quality", "Script", "res://world/environment/orion_surface_quality.gd")
-        b.subs.append('[sub_resource type="ShaderMaterial" id="sky_mat"]\n'
-                      'shader = ExtResource("sky_shader")\nshader_parameter/cloud_panorama = ExtResource("clouds")\n')
-    else:
-        b.subs.append(
-            '[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]\n'
-            'sky_top_color = Color(0.045, 0.07, 0.17, 1)\nsky_horizon_color = Color(0.46, 0.4, 0.56, 1)\nsky_curve = 0.12\n'
-            'ground_bottom_color = Color(0.03, 0.035, 0.05, 1)\nground_horizon_color = Color(0.3, 0.28, 0.38, 1)\n'
-            'sun_angle_max = 25.0\nsun_curve = 0.1\n')
+    b.add_ext("sky_shader", "Shader", "res://world/environment/shaders/zenith_sky.gdshader")
+    b.add_ext("clouds", "Texture2D", "res://assets/thirdparty/orion/clouds_2048.jpg")
+    b.add_ext("surface_quality", "Script", "res://world/environment/orion_surface_quality.gd")
+    b.subs.append('[sub_resource type="ShaderMaterial" id="sky_mat"]\n'
+                  'shader = ExtResource("sky_shader")\nshader_parameter/cloud_panorama = ExtResource("clouds")\n')
     b.subs.append('[sub_resource type="Sky" id="sky"]\nsky_material = SubResource("sky_mat")\n')
     b.subs.append(
         '[sub_resource type="Environment" id="env"]\nbackground_mode = 2\nsky = SubResource("sky")\n'
@@ -304,8 +297,7 @@ def build_scene(variant: str = "arena") -> str:
     root_name = "AssaultZenithCore" if assault else "NovaArena"
     b.nodes.append(f'[node name="{root_name}" type="Node3D"]\nscript = ExtResource("1_world")\nplayer_scene = ExtResource("4_player")\n')
     b.nodes.append('[node name="WorldEnvironment" type="WorldEnvironment" parent="."]\nenvironment = SubResource("env")\n')
-    if not assault:
-        b.nodes.append('[node name="SurfaceQuality" type="Node" parent="." node_paths=PackedStringArray("world_environment")]\n'
+    b.nodes.append('[node name="SurfaceQuality" type="Node" parent="." node_paths=PackedStringArray("world_environment")]\n'
                        'script = ExtResource("surface_quality")\nworld_environment = NodePath("../WorldEnvironment")\n')
     # Sol vindo do sudeste (antes, sudoeste): ilumina a parede oeste e o portal; as paredes leste
     # e sul ficam na sombra e recebem a luz colorida dos postes (contraste de cor quente x frio).
@@ -443,10 +435,11 @@ def build_scene(variant: str = "arena") -> str:
     if with_enemies:
         b.nodes.append('[node name="Enemies" type="Node3D" parent="."]\n')
         for index, (ex, ez) in enumerate([(-16, 8), (20, -6), (-6, -22), (8, -24), (0, -12)]):
+            species = ("crawler", "cyclop", "scolitex", "crawler", "cyclop")[index]
             b.nodes.append(
                 f'[node name="Spawner{index}" type="Marker3D" parent="Enemies"]\n'
                 f'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {ex}, 0.1, {ez})\n'
-                'script = ExtResource("9_spawner")\nenemy_id = &"crawler"\nrespawn_delay_seconds = 10.0\n')
+                f'script = ExtResource("9_spawner")\nenemy_id = &"{species}"\nrespawn_delay_seconds = 10.0\n')
 
     if assault:
         build_assault(b)

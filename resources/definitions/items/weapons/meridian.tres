@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rarity = &"common"
+slot = &"kinetic"
+weapon_id = &"meridian"
+droppable = false
+id = &"meridian"
+display_name = "Meridiano R7"
+description = "Fuzil de precisão de serviço da linha Aurora."
+tags = Array[StringName]([&"aurora", &"weapon"])

@@ -4,7 +4,6 @@ const SKY_PATH := "res://assets/thirdparty/orion/clouds_%d.jpg"
 const STATION_PATH := "res://assets/thirdparty/orion/station/%d/%s_%s.jpg"
 const HUB_MATERIALS := {
 	"hub_facade_metal": "wall",
-	"hub_ship_hull": "hull",
 	"hub_painted_metal": "deck",
 	"hub_wet_floor": "deck",
 }

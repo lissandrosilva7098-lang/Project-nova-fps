@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+sight_style = 1
+sight_color = Color(0.208, 0.839, 1, 1)
+weapon_category = 4
+fire_mode = 0
+damage = 70
+fire_rate_rpm = 85
+pellets = 1
+spread_degrees = 0.08
+magazine_size = 6
+reserve_ammo = 36
+reload_seconds = 1.14
+range_meters = 215
+tracer_color = Color(0.208, 0.839, 1, 1)
+model_scene_path = "res://weapons/models/meridian_model.tscn"
+id = &"meridian"
+icon_path = "res://assets/ui/icons/weapon_meridian.png"
+display_name = "Meridiano R7"
+description = "Fuzil de precisão da linha Aurora."
+tags = Array[StringName]([&"aurora"])

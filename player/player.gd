@@ -62,6 +62,66 @@ var _body_animator: PlayerBodyAnimator = null
 var _interaction: PlayerInteraction = null
 
 
+const VEIL = preload("res://resources/definitions/abilities/veil.tres")
+const VEIL_MATERIAL = preload("res://Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh.tres")
+
+var _punch_pending := false
+var _punch_delay := 0.0
+var _veil_remaining := 0.0
+var _veil_recharge := 0.0
+var _original_materials: Dictionary = {}
+
+
+func is_cloaked() -> bool:
+	return _veil_remaining > 0.0
+
+
+func super_energy() -> float:
+	return 1.0 - _veil_recharge / float(VEIL.cooldown_seconds)
+
+
+func activate_veil() -> bool:
+	if _is_dead or not _combat_enabled or _veil_recharge > 0.0:
+		return false
+	_veil_remaining = VEIL.duration_seconds
+	_veil_recharge = VEIL.cooldown_seconds
+	_apply_veil()
+	EventBus.ability_used.emit(VEIL.id, VEIL.slot)
+	return true
+
+
+func _apply_veil() -> void:
+	if not is_cloaked():
+		return
+	for root: Node3D in [_body_mesh, _rig.get_view_socket()]:
+		for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			var key := mesh.get_instance_id()
+			if not _original_materials.has(key):
+				_original_materials[key] = mesh.material_override
+				mesh.material_override = VEIL_MATERIAL
+
+
+func _end_veil() -> void:
+	_veil_remaining = 0.0
+	for key: int in _original_materials:
+		if is_instance_id_valid(key):
+			var mesh := instance_from_id(key) as MeshInstance3D
+			if mesh != null:
+				mesh.material_override = _original_materials[key]
+	_original_materials.clear()
+
+
+func _advance_veil(delta: float) -> void:
+	if is_cloaked():
+		_veil_remaining -= delta
+		if _veil_remaining <= 0.0:
+			_end_veil()
+	if _veil_recharge > 0.0:
+		_veil_recharge = maxf(0.0, _veil_recharge - delta)
+		if is_zero_approx(_veil_recharge):
+			EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
+
+
 func _ready() -> void:
 	collision_layer = PhysicsLayers.PLAYER
 	collision_mask = PhysicsLayers.WORLD
@@ -125,8 +185,11 @@ func _input(event: InputEvent) -> void:
 		_weapon.switch_to_slot(0)
 	elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
 		_weapon.switch_to_slot(1)
+	if event.is_action_pressed(InputActions.ABILITY_1):
+		activate_veil()
 	if event.is_action_pressed(InputActions.MELEE):
 		melee_requested.emit()
+		_punch_pending = true
 	if event.is_action_pressed(InputActions.INTERACT):
 		_interaction.interact()
 
@@ -153,6 +216,19 @@ static func _swap_step(event: InputEvent) -> int:
 
 
 func _physics_process(delta: float) -> void:
+	_advance_veil(delta)
+	_punch_delay = maxf(_punch_delay - delta, 0.0)
+	if _punch_pending:
+		_punch_pending = false
+		if not _is_dead and _combat_enabled and _punch_delay <= 0.0:
+			_punch_delay = 0.65
+			var start := global_position + Vector3.UP * 1.22
+			var direction := -_rig.get_camera().global_basis.z
+			var ray := PhysicsRayQueryParameters3D.create(start, start + direction * 2.5, PhysicsLayers.WORLD | PhysicsLayers.ENEMIES)
+			var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+			if hit.get("collider") is Enemy:
+				var target := hit["collider"] as Enemy
+				target.get_health().apply_damage(DamageInfo.create(24.0 * PlayerData.get_stat_modifier(EquipmentStats.STRENGTH), self, hit["position"]))
 	if _is_dead:
 		_process_death(delta)
 		return
@@ -177,6 +253,7 @@ func place_at_spawn(spawn_transform: Transform3D) -> void:
 
 ## Devolve o personagem ao ponto de surgimento.
 func respawn() -> void:
+	_end_veil()
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
@@ -188,6 +265,7 @@ func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
 	_weapon.set_models_visible(enabled)
 	if not enabled:
+		_end_veil()
 		_weapon.set_trigger(false)
 		_weapon.cancel_reload()
 		_is_aiming = false
@@ -307,6 +385,7 @@ func _apply_weapon_input() -> void:
 
 
 func _on_health_died(_info: DamageInfo) -> void:
+	_end_veil()
 	_is_dead = true
 	_is_aiming = false
 	_aim_toggled = false
@@ -344,6 +423,8 @@ func _on_sight_fired(_definition: WeaponDefinition) -> void:
 
 
 func _on_sight_weapon_equipped(_definition: WeaponDefinition) -> void:
+	if is_cloaked():
+		_apply_veil.call_deferred()
 	_sight_suppressed = false
 
 

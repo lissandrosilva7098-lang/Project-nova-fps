@@ -1,4 +1,4 @@
-[gd_scene load_steps=119 format=3]
+[gd_scene load_steps=122 format=3]
 
 [ext_resource type="Script" path="res://world/world_root.gd" id="1_world"]
 [ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="2_adapter"]
@@ -26,6 +26,9 @@
 [ext_resource type="Script" path="res://world/interaction/mission_trigger.gd" id="24_trigger"]
 [ext_resource type="PackedScene" path="res://world/interaction/mission_terminal.tscn" id="25_terminal"]
 [ext_resource type="Material" path="res://assets/materials/nova_glow_red.tres" id="nova_glow_red"]
+[ext_resource type="Shader" path="res://world/environment/shaders/zenith_sky.gdshader" id="sky_shader"]
+[ext_resource type="Texture2D" path="res://assets/thirdparty/orion/clouds_2048.jpg" id="clouds"]
+[ext_resource type="Script" path="res://world/environment/orion_surface_quality.gd" id="surface_quality"]
 [ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x0.5x3.obj" id="obj_block_3x0.5x3"]
 [ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x0.5x3_glow.obj" id="obj_block_3x0.5x3_glow"]
 [ext_resource type="ArrayMesh" path="res://assets/models/arena/block_3x1x3.obj" id="obj_block_3x1x3"]
@@ -53,14 +56,9 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_buttress.obj" id="obj_arch_buttress"]
 [ext_resource type="ArrayMesh" path="res://assets/models/arena/arch_buttress_glow.obj" id="obj_arch_buttress_glow"]
 
-[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.045, 0.07, 0.17, 1)
-sky_horizon_color = Color(0.46, 0.4, 0.56, 1)
-sky_curve = 0.12
-ground_bottom_color = Color(0.03, 0.035, 0.05, 1)
-ground_horizon_color = Color(0.3, 0.28, 0.38, 1)
-sun_angle_max = 25.0
-sun_curve = 0.1
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("sky_shader")
+shader_parameter/cloud_panorama = ExtResource("clouds")
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -322,6 +320,10 @@ player_scene = ExtResource("4_player")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
+
+[node name="SurfaceQuality" type="Node" parent="." node_paths=PackedStringArray("world_environment")]
+script = ExtResource("surface_quality")
+world_environment = NodePath("../WorldEnvironment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.766044, -0.506524, 0.39574, 0, 0.615661, 0.788011, -0.642788, -0.603651, 0.471624, 0, 20, 0)

@@ -74,7 +74,16 @@ func _process(delta: float) -> void:
 	# Parede chegando: recua na hora (a câmera nunca entra nela); volta suave.
 	if wall_limited and absf(_pivot.position.x) > absf(target_pivot.x):
 		_pivot.position.x = target_pivot.x
-	_view_socket.position = _view_socket.position.lerp(profile.view_socket_offset, weight)
+	var socket_target := profile.view_socket_offset
+	if _is_aiming:
+		var player := get_parent() as Player
+		var weapon_model := player.get_weapon().get_view_model() if player != null else null
+		var anchor := weapon_model.get_node_or_null("SightAnchor") as Node3D if weapon_model != null else null
+		if anchor != null:
+			socket_target = Vector3(0, 0, -0.24) - weapon_model.transform * anchor.position
+		else:
+			socket_target = Vector3(0.0, -0.1, -0.3)
+	_view_socket.position = _view_socket.position.lerp(socket_target, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor, weight)
@@ -106,7 +115,7 @@ func _arm_shape_radius() -> float:
 
 
 func get_active_profile() -> CameraProfile:
-	return _profiles[perspective] as CameraProfile
+	return _profiles[Perspective.FIRST_PERSON if _is_aiming else perspective] as CameraProfile
 
 
 func get_camera() -> Camera3D:

@@ -181,16 +181,10 @@ func proceed() -> void:
 		_intro_tween.kill()
 	proceed_requested.emit()
 	AudioManager.play_ui(UiToneFactory.CONFIRM)
-	_prompt.modulate.a = 1.0
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(_backdrop, "intro_zoom", 0.07, EXIT_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_property(_logo, "scale", _logo.scale * 1.08, EXIT_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_property(_logo, "modulate:a", 0.0, EXIT_SECONDS * 0.8)
-	tween.tween_property(_prompt, "modulate:a", 0.0, EXIT_SECONDS * 0.4).set_delay(0.12)
-	tween.tween_property(_brand, "modulate:a", 0.0, EXIT_SECONDS * 0.5)
-	tween.tween_property(_version_box, "modulate:a", 0.0, EXIT_SECONDS * 0.5)
-	tween.tween_property(_fade, "color:a", 1.0, EXIT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	await tween.finished
+	_finish_intro()
+	_prompt.text = "Carregando…"
+	_layout()
+	await get_tree().process_frame
 	GameManager.enter_lobby()
 
 
@@ -296,5 +290,7 @@ func _apply_particle_quality() -> void:
 
 
 func _on_scheme_changed(scheme: InputService.Scheme) -> void:
+	if _is_leaving:
+		return
 	_prompt.text = PROMPT_TOUCH if scheme == InputService.Scheme.TOUCH else PROMPT_BUTTON
 	_layout()

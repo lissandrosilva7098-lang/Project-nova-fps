@@ -104,6 +104,23 @@ func test_curated_materials_load_and_concrete_is_not_metal() -> void:
 	check_eq(stone.metallic, 0.0, "concreto não metálico")
 	check(stone.albedo_texture.resource_path.contains("polyhaven/concrete"), "concreto CC0 realmente integrado")
 	check_eq(stone.albedo_texture.get_width(), 1024, "textura dentro do orçamento Android")
-	for path in ["res://assets/materials/weapon_metal.tres", "res://world/hub/materials/hub_ship_hull.tres", "res://assets/materials/arch_dark_metal.tres"]:
+	var hull := load("res://world/hub/materials/hub_ship_hull.tres") as ShaderMaterial
+	check(hull != null and hull.shader.resource_path.ends_with("ship_alloy.gdshader"), "liga da nave independente de mapas de alvenaria")
+	for path in ["res://assets/materials/weapon_metal.tres", "res://assets/materials/arch_dark_metal.tres"]:
 		var material := load(path) as StandardMaterial3D
 		check(material.normal_enabled and material.roughness_texture != null, "PBR ativo: " + path)
+
+func test_veil_interrupts_detection_for_ten_seconds() -> void:
+	var player := preload("res://player/player.tscn").instantiate() as Player
+	var enemy := preload("res://enemies/enemy.tscn").instantiate() as Enemy
+	add_node(player)
+	add_node(enemy)
+	enemy.set_target(player)
+	check(player.activate_veil(), "Véu disponível no combate")
+	player._advance_veil(9.99)
+	check(player.is_cloaked() and not enemy._is_target_alive(), "IA perde o jogador enquanto o véu está ativo")
+	player._advance_veil(0.02)
+	check(not player.is_cloaked() and enemy._is_target_alive(), "visibilidade restaurada em dez segundos")
+	check(not player.activate_veil(), "recarga impede reativação imediata")
+	player._advance_veil(20.0)
+	check(player.activate_veil(), "habilidade pronta depois da recarga")

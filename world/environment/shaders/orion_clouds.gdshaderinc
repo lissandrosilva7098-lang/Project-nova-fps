@@ -19,8 +19,8 @@ vec3 orion_cloudscape(vec3 background, vec3 d, float coverage) {
 	float lum = dot(photograph, vec3(0.2126, 0.7152, 0.0722));
 	float fade = smoothstep(0.012, 0.10, d.y);
 	float coverage_at_pixel = smoothstep(0.06, 0.66, lum) * fade * coverage;
-	vec3 cloud_light = mix(vec3(0.105, 0.11, 0.14), vec3(0.87, 0.74, 0.62), lum);
-	vec3 result = mix(background, cloud_light, coverage_at_pixel);
+	vec3 cloud_light = mix(vec3(0.39, 0.46, 0.56), vec3(1.2, 1.14, 1.05), lum);
+	vec3 result = mix(background, photograph * vec3(0.98, 0.98, 1.04) + cloud_light * 0.24, fade * coverage * (0.25 + 0.75 * smoothstep(0.055, 0.5, lum)));
 	if (volume_clouds) {
 		float transmission = 1.0;
 		vec3 scattered = vec3(0.0);

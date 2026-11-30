@@ -14,7 +14,7 @@ note = "Patrulha do setor oeste: primeiro contato (3 Rastreadores)."
 
 [sub_resource type="Resource" id="wave_terminals_1"]
 script = ExtResource("3_wave")
-enemy_id = &"crawler"
+enemy_id = &"scolitex"
 count = 2
 delay_seconds = 1.0
 marker_group = &"terminals"
@@ -61,7 +61,7 @@ note = "Onda B: ligar quando a Sentinela Artilheira existir."
 
 [sub_resource type="Resource" id="wave_defend_1"]
 script = ExtResource("3_wave")
-enemy_id = &"crawler"
+enemy_id = &"cyclop"
 count = 3
 marker_group = &"defense_flank"
 aggro_range = 45.0
@@ -76,7 +76,7 @@ aggro_range = 45.0
 
 [sub_resource type="Resource" id="wave_defend_3"]
 script = ExtResource("3_wave")
-enemy_id = &"crawler"
+enemy_id = &"scolitex"
 count = 4
 delay_seconds = 28.0
 marker_group = &"defense_flank"
@@ -85,7 +85,7 @@ aggro_range = 45.0
 
 [sub_resource type="Resource" id="wave_defend_4"]
 script = ExtResource("3_wave")
-enemy_id = &"crawler"
+enemy_id = &"knighty"
 count = 5
 delay_seconds = 42.0
 health_multiplier = 1.25
