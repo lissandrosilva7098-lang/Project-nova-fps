@@ -24,7 +24,7 @@ jobs:
           grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
           unzip -q "$zip"
           cd "$GITHUB_WORKSPACE"
-          git fetch origin ccr-8c2eba1e-5sc3c5
+          git fetch origin 4a4a31e99471ba4dee25d65b66dac70673848c28
           cp tools/aurora_capture.gd "$dest/driver.gd"
           git checkout --detach FETCH_HEAD
           cp "$dest/driver.gd" tools/aurora_capture.gd
@@ -44,4 +44,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f docs/capturas/aurora/*.jpg
           git commit -m 'Registrar a entrada real do jogador com texturas padrão e Ultra HD'
-          git push
+          for attempt in 1 2 3; do git push && exit 0; sleep 10; done
+          exit 1

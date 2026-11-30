@@ -73,6 +73,20 @@ func _run() -> void:
 			await _settle(25)
 			await _save(out_dir,"colimador")
 			Input.action_release(&"aim")
+			await _settle(8)
+			for hostile: Node3D in get_nodes_in_group(&"radar_hostiles"):
+				if hostile.get("enemy_id") != &"wolf":
+					continue
+				var observer := Camera3D.new()
+				current_scene.add_child(observer)
+				observer.fov = 48
+				observer.global_position = hostile.global_position + Vector3(3.5, 1.65, 3.0)
+				observer.look_at(hostile.global_position + Vector3.UP * 0.72)
+				observer.make_current()
+				await _settle(2)
+				await _save(out_dir,"lobo_ceifador")
+				observer.queue_free()
+				break
 	quit(0)
 
 
