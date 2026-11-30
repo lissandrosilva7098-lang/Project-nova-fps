@@ -1,0 +1,24 @@
+name: Conferir composição e enquadramento
+on:
+  push:
+    branches: [nova/capturas-aurora]
+    paths: ['.github/workflows/previa-aurora.yml']
+permissions:
+  contents: read
+jobs:
+  compor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from PIL import Image,ImageOps,ImageDraw
+          from pathlib import Path
+          sheet=Image.new("RGB",(840,765))
+          for i,p in enumerate(sorted(Path('docs/capturas/aurora').glob('*.jpg'))):
+              offset=(420*(i%2),255*(i//2))
+              sheet.paste(ImageOps.contain(Image.open(p),(420,230)),offset)
+              ImageDraw.Draw(sheet).text((offset[0]+8,offset[1]+232),p.stem,fill="white")
+          sheet.save('/tmp/previa.jpg',quality=80)
+          PY
+          base64 -w120 /tmp/previa.jpg | sed 's/^/IMAGEM /'
