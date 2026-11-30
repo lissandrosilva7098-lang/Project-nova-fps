@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          python -m pip -q install Pillow
           python - <<'PY'
           from PIL import Image,ImageOps,ImageDraw
           from pathlib import Path
