@@ -1,3 +1,7 @@
+## Ícone corrigido no NOVA 0.3.11
+
+APK publicado, assinatura e suíte automatizada verificadas. Bordas preenchidas com imagem derivada da arte oficial e nome preservado. Visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-142125714199/projeto-nova-debug.apk). Commit 142125714199ea283beb8fe145cea495cf113f38.
+
 ## Ícone Android 0.3.11
 
 Bordas preenchidas por uma ampliação desfocada da arte oficial. Máscara arredondada elimina os cantos pretos e preserva o nome NOVA. Validação no aparelho pendente.

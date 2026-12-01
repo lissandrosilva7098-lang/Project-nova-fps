@@ -1,3 +1,7 @@
+## Ícone corrigido no NOVA 0.3.11
+
+APK publicado, assinatura e suíte automatizada verificadas. Bordas preenchidas com imagem derivada da arte oficial e nome preservado. Visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-142125714199/projeto-nova-debug.apk). Commit 142125714199ea283beb8fe145cea495cf113f38.
+
 ## NOVA 0.3.10 publicada
 
 Removida a plataforma LowerCity sob o Farol, também do gerador. APK publicado e 396 testes aprovados com 4607 verificações. Revisão visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7506f5d4fb1e/projeto-nova-debug.apk). Commit 7506f5d4fb1e95e9bd5d4c044de7275a967de779.
