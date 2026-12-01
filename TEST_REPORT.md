@@ -1,3 +1,11 @@
+## Ícone e horizonte publicados na versão 0.3.8
+
+O APK foi publicado com o código cf2b21c649ce8317a871c059bd243b456414af6b. Ícone com proporção preservada, margem segura e camadas adaptativas próprias. Horizonte de Órion com panorama natural Qwantani Noon e mistura atmosférica. A captura real está em docs/capturas/aurora/horizonte_natural.jpg.
+
+Validação Godot e compilação Android aprovadas. Pacote com versionCode 8 e versionName 0.3.8, assinatura v2/v3 verificada. APK com 126.505.768 bytes. [Download](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-cf2b21c649ce/projeto-nova-debug.apk). [Validação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/46543542259).
+
+Aprovação visual no RedMagic pendente. Permanecem abertas as pendências relatadas pelo usuário sobre dois sóis e a qualidade, texturas e animações dos inimigos, incluindo Knighty e WW.
+
 ## Ícone e horizonte · validação em andamento
 
 Conferido o nome NOVA no recorte circular simulado do Android. Conferido o panorama Qwantani Noon de 360 graus. Validação renderizada e compilação da integração em andamento. Relato do usuário após a versão 0.3.7. Dois sóis visíveis. Qualidade dos inimigos insuficiente. Knighty.fbx e WW.fbx aparecem sem texturas adequadas e sem animações perceptíveis no aparelho. A integração e os testes automatizados da versão anterior precisam de revisão visual. Pendências abertas para correção posterior.
