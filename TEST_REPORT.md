@@ -1,3 +1,7 @@
+## NOVA 0.3.10 publicada
+
+Removida a plataforma LowerCity sob o Farol, também do gerador. APK publicado e 396 testes aprovados com 4607 verificações. Revisão visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7506f5d4fb1e/projeto-nova-debug.apk). Commit 7506f5d4fb1e95e9bd5d4c044de7275a967de779.
+
 ## NOVA 0.3.9 publicada
 
 Faixas luminosas azuis da praça removidas. Piso sob o Farol usa placas com escala corrigida. Suíte Godot e exportação Android aprovadas. Aprovação visual no aparelho pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-e87a25ef9de1/projeto-nova-debug.apk). Código e87a25ef9de19184fed969ad709ce743513aa8a1.

@@ -1,3 +1,7 @@
+## NOVA 0.3.10 publicada
+
+Removida a plataforma LowerCity sob o Farol, também do gerador. APK publicado e 396 testes aprovados com 4607 verificações. Revisão visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7506f5d4fb1e/projeto-nova-debug.apk). Commit 7506f5d4fb1e95e9bd5d4c044de7275a967de779.
+
 ## Remoção da plataforma abaixo do Farol
 
 A superfície LowerCity foi removida da cena e do gerador a pedido do usuário. Teste visual no RedMagic pendente. Os problemas de dois sóis e dos inimigos continuam registrados.
