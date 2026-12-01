@@ -1,0 +1,59 @@
+name: Preparar paisagem natural e ícone adaptativo
+on:
+  push:
+    branches: [nova/horizonte-icone]
+    paths: ['.github/workflows/horizonte.yml']
+permissions:
+  contents: write
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip -q install Pillow
+      - run: |
+          python - <<'PY'
+          from urllib.request import urlopen,Request
+          from pathlib import Path
+          from PIL import Image,ImageOps
+          import json,io,hashlib
+          req=Request('https://api.polyhaven.com/files/qwantani_noon',headers={'User-Agent':'NOVA-FPS/1.0'})
+          data=json.load(urlopen(req,timeout=60))
+          print('Formats',data.keys())
+          candidates=[]
+          def walk(node):
+              if isinstance(node,dict):
+                  for key,value in node.items():
+                      if key=='url' and isinstance(value,str) and value.endswith('.jpg'):
+                          candidates.append(value)
+                      else: walk(value)
+          walk(data)
+          url=next((u for u in candidates if 'tonemapped' in u.lower()),None)
+          if url is None:
+              url='https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/qwantani_noon.jpg'
+          raw=urlopen(Request(url,headers={'User-Agent':'NOVA-FPS/1.0'}),timeout=90).read()
+          land=Image.open(io.BytesIO(raw)).convert('RGB')
+          assert abs(land.width/land.height-2)<.02,land.size
+          dest=Path('assets/thirdparty/orion/horizon')
+          dest.mkdir(parents=True,exist_ok=True)
+          land.resize((2048,1024),Image.Resampling.LANCZOS).save(dest/'qwantani_noon.jpg',quality=90)
+          print('Landscape source',url,hashlib.sha256(raw).hexdigest())
+          source=Image.open('assets/ui/app/nova_app_icon.png').convert('RGBA')
+          print('Icon source dimensions',source.size)
+          # Android adaptive masks expose only the central 66/108 square.
+          # Fit the whole approved artwork inside that square, keeping its aspect.
+          fore=Image.new('RGBA',(432,432),(0,0,0,0))
+          art=ImageOps.contain(source,(252,252),Image.Resampling.LANCZOS)
+          fore.alpha_composite(art,((432-art.width)//2,(432-art.height)//2))
+          fore.save('assets/ui/app/nova_adaptive_foreground.png')
+          Image.new('RGB',(432,432),(5,10,20)).save('assets/ui/app/nova_adaptive_background.png')
+          main=Image.new('RGBA',(192,192),(5,10,20,255))
+          art=ImageOps.contain(source,(166,166),Image.Resampling.LANCZOS)
+          main.alpha_composite(art,((192-art.width)//2,(192-art.height)//2))
+          main.save('assets/ui/app/nova_launcher.png')
+          PY
+          git config user.name NOVA
+          git config user.email nova@users.noreply.github.com
+          git add assets/ui/app assets/thirdparty/orion/horizon
+          git commit -m 'Preparar imagem panorâmica CC0 e margens seguras do ícone Android'
+          git push
