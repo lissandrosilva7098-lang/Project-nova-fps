@@ -1,3 +1,7 @@
+## Ícone e horizonte · validação em andamento
+
+Conferido o nome NOVA no recorte circular simulado do Android. Conferido o panorama Qwantani Noon de 360 graus. Validação renderizada e compilação da integração em andamento. Relato do usuário após a versão 0.3.7. Dois sóis visíveis. Qualidade dos inimigos insuficiente. Knighty.fbx e WW.fbx aparecem sem texturas adequadas e sem animações perceptíveis no aparelho. A integração e os testes automatizados da versão anterior precisam de revisão visual. Pendências abertas para correção posterior.
+
 ## NOVA 0.3.7 publicada · 30/11/2026
 
 Código da entrega `cc5baafdd7a37b46dc0f70dcfe40d0567bd56131`.

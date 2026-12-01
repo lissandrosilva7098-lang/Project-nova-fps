@@ -352,6 +352,7 @@ def environment(h: Hub) -> None:
         f'shader_parameter/planet_disc = ExtResource("{h.res("Texture2D", HUB_TEX + "/planet_disc.png")}")',
         f'shader_parameter/city_profile = ExtResource("{h.res("Texture2D", HUB_TEX + "/city_profile.png")}")',
         f'shader_parameter/cloud_panorama = ExtResource("{h.res("Texture2D", "res://assets/thirdparty/orion/clouds_2048.jpg")}")',
+        f'shader_parameter/natural_horizon = ExtResource("{h.res("Texture2D", "res://assets/thirdparty/orion/horizon/qwantani_noon.jpg")}")',
         # Planeta grande atrás da torre (a agulha e o feixe cortam o disco, como nos
         # conceitos), iluminado de cima/direita (fase gibosa) com halo de atmosfera.
         "shader_parameter/planet_direction = Vector3(-0.10, 0.37, -0.92)",

@@ -1,3 +1,9 @@
+## Revisão do ícone e horizonte
+
+Ícone Android com proporção preservada e camadas adaptativas próprias. Panorama natural estático de lago e colinas integrado à faixa do horizonte de Órion, com névoa e transição suave para o céu. Responsável ChatGPT. Aprovação no aparelho pendente.
+
+Relato do usuário após a versão 0.3.7. Dois sóis visíveis. Qualidade dos inimigos insuficiente. Knighty.fbx e WW.fbx aparecem sem texturas adequadas e sem animações perceptíveis no aparelho. A integração e os testes automatizados da versão anterior precisam de revisão visual. Pendências abertas para correção posterior.
+
 ## NOVA 0.3.7 · 30/11/2026
 
 Lobby e Zênite com manhã e nuvens. Radar funcional, controles circulares e colimadores físicos. Cinco armas originais da linha Aurora, menu Personagem e três builds. Inimigos dos FBXs, munição derrubada e Véu espectral. Corrigidos corredor de tiro, câmera ao olhar para cima e sobreposição de controles.

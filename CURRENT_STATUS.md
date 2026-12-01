@@ -1,3 +1,9 @@
+## Revisão do ícone e horizonte
+
+Ícone Android com proporção preservada e camadas adaptativas próprias. Panorama natural estático de lago e colinas integrado à faixa do horizonte de Órion, com névoa e transição suave para o céu. Responsável ChatGPT. Aprovação no aparelho pendente.
+
+Relato do usuário após a versão 0.3.7. Dois sóis visíveis. Qualidade dos inimigos insuficiente. Knighty.fbx e WW.fbx aparecem sem texturas adequadas e sem animações perceptíveis no aparelho. A integração e os testes automatizados da versão anterior precisam de revisão visual. Pendências abertas para correção posterior.
+
 ## APK 0.3.7 publicado · 30/11/2026
 
 396 testes aprovados e exportação Android assinada verificada. [Download do APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-cc5baafdd7a3/projeto-nova-debug.apk). Referência de código cc5baafdd7a37b46dc0f70dcfe40d0567bd56131. Validação no aparelho e aprovação visual pendentes.

@@ -12,6 +12,8 @@ shader_type sky;
 //  - duas camadas de cidade distante no horizonte (perfil em city_profile.png, janelas
 //    procedurais) envoltas na névoa: profundidade sem nenhuma geometria.
 
+uniform sampler2D natural_horizon : source_color, filter_linear_mipmap, repeat_enable;
+
 uniform sampler2D nebula : source_color, filter_linear, repeat_enable;
 uniform sampler2D planet_disc : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D city_profile : filter_linear, repeat_enable;
@@ -154,5 +156,14 @@ void sky() {
 		}
 	}
 	col = orion_cloudscape(col, d, 0.65);
+	// Panoramic photograph at infinity, blended into the existing atmosphere.
+	// Raise the distant shore slightly below the elevated plaza.
+	vec2 landscape_uv = equirect(d);
+	landscape_uv.y = clamp(landscape_uv.y + 0.025, 0.001, 0.999);
+	vec3 landscape = textureLod(natural_horizon, landscape_uv, 0.0).rgb;
+	float distance_haze = 0.24 * (1.0 - smoothstep(0.0, 0.16, abs(d.y)));
+	landscape = mix(landscape, col, distance_haze);
+	float terrain_visibility = 1.0 - smoothstep(0.015, 0.10, d.y);
+	col = mix(col, landscape, terrain_visibility);
 	COLOR = col;
 }

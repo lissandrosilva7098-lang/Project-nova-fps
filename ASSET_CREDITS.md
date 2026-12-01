@@ -1,3 +1,7 @@
+## Horizonte natural de Órion
+
+Qwantani Noon, fotografia Greg Zaal e processamento Jarod Guest, Poly Haven, CC0. Panorama estático reamostrado para 2048 × 1024, usado apenas na faixa do horizonte do lobby com mistura atmosférica. [Fonte](https://polyhaven.com/a/qwantani_noon) · [Licença](https://polyhaven.com/license).
+
 ## NOVA 0.3.7 · Arsenal, Véu e inimigos de Zênite
 
 | Recurso e autor | Uso e adaptações | Licença e origem |

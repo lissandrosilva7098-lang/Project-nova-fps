@@ -13,6 +13,9 @@ const HUB_MATERIALS := {
 
 
 func _ready() -> void:
+	if station_surfaces:
+		var sky := world_environment.environment.sky.sky_material as ShaderMaterial
+		sky.set_shader_parameter(&"natural_horizon", preload("res://assets/thirdparty/orion/horizon/qwantani_noon.jpg"))
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	_apply_quality(GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES))
 
