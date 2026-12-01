@@ -1,3 +1,7 @@
+## Ícone Android 0.3.11
+
+Bordas preenchidas por uma ampliação desfocada da arte oficial. Máscara arredondada elimina os cantos pretos e preserva o nome NOVA. Validação no aparelho pendente.
+
 ## Remoção da plataforma abaixo do Farol
 
 A superfície LowerCity foi removida da cena e do gerador a pedido do usuário. Teste visual no RedMagic pendente. Os problemas de dois sóis e dos inimigos continuam registrados.
