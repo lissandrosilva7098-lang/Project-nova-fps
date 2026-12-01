@@ -1,3 +1,7 @@
+## NOVA 0.3.9 publicada
+
+Faixas luminosas azuis da praça removidas. Piso sob o Farol usa placas com escala corrigida. Suíte Godot e exportação Android aprovadas. Aprovação visual no aparelho pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-e87a25ef9de1/projeto-nova-debug.apk). Código e87a25ef9de19184fed969ad709ce743513aa8a1.
+
 ## Ícone e horizonte publicados na versão 0.3.8
 
 O APK foi publicado com o código cf2b21c649ce8317a871c059bd243b456414af6b. Ícone com proporção preservada, margem segura e camadas adaptativas próprias. Horizonte de Órion com panorama natural Qwantani Noon e mistura atmosférica. A captura real está em docs/capturas/aurora/horizonte_natural.jpg.
