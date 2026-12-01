@@ -411,7 +411,7 @@ def plaza(h: Hub) -> None:
     h.node("Ground", "MeshInstance3D", g, [f"transform = {xf((0, -0.01, 4))}", f'mesh = SubResource("{ground}")',
                                            f'material_override = ExtResource("{h.mat("hub_wet_floor")}")',
                                            f"layers = {LAYER_WORLD | ZONE_PLAZA}", "cast_shadow = 0"])
-    h.piece("PlazaFloor", g, (0, 0, 2), 0, "hub_plaza_floor", "hub_wet_floor", "hub_glow_inlay",
+    h.piece("PlazaFloor", g, (0, 0, 2), 0, "hub_plaza_floor", "hub_wet_floor", None,
             layers=LAYER_WORLD | ZONE_PLAZA, shadow=False)
     cliff = h.sub("BoxMesh", "size = Vector3(56, 10, 52)")
     h.node("GroundCliff", "MeshInstance3D", g, [f"transform = {xf((0, -5.06, 4))}", f'mesh = SubResource("{cliff}")',
@@ -458,7 +458,7 @@ def plaza(h: Hub) -> None:
     # Nível de baixo, atrás do terraço (a torre nasce dele) e a cidade sob o mirante.
     lower = h.sub("PlaneMesh", "size = Vector2(260, 140)")
     h.node("LowerCity", "MeshInstance3D", g, [f"transform = {xf((0, -8, -110))}", f'mesh = SubResource("{lower}")',
-                                              f'material_override = ExtResource("{h.mat("hub_facade_metal")}")', "cast_shadow = 0"])
+                                              f'material_override = ExtResource("{h.mat("hub_wet_floor")}")', "cast_shadow = 0"])
 
 
 def centerpiece(h: Hub) -> None:

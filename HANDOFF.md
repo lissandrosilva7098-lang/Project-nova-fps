@@ -1,3 +1,7 @@
+## Revisão da praça e do piso do Farol
+
+Removida a malha das faixas luminosas azuis da praça. O piso distante sob o Farol passou a usar o material de placas da praça, com projeção em metros, em lugar da textura excessivamente repetida. Verificação no Android e aprovação visual pendentes. Permanecem abertas as pendências dos dois sóis e dos inimigos.
+
 ## Ícone e horizonte publicados na versão 0.3.8
 
 O APK foi publicado com o código cf2b21c649ce8317a871c059bd243b456414af6b. Ícone com proporção preservada, margem segura e camadas adaptativas próprias. Horizonte de Órion com panorama natural Qwantani Noon e mistura atmosférica. A captura real está em docs/capturas/aurora/horizonte_natural.jpg.

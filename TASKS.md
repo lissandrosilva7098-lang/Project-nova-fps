@@ -1,3 +1,7 @@
+## Revisão da praça e do piso do Farol
+
+Removida a malha das faixas luminosas azuis da praça. O piso distante sob o Farol passou a usar o material de placas da praça, com projeção em metros, em lugar da textura excessivamente repetida. Verificação no Android e aprovação visual pendentes. Permanecem abertas as pendências dos dois sóis e dos inimigos.
+
 ## Revisão do ícone e horizonte
 
 - [ ] Revisar os dois sóis reportados no APK 0.3.7.

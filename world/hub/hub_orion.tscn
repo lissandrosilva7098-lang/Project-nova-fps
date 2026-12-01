@@ -513,13 +513,6 @@ material_override = ExtResource("r11")
 layers = 1025
 cast_shadow = 0
 
-[node name="PlazaFloorGlow" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
-mesh = ExtResource("r13")
-material_override = ExtResource("r14")
-layers = 1025
-cast_shadow = 0
-
 [node name="GroundCliff" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.06, 4)
 mesh = SubResource("s5")
@@ -1150,7 +1143,7 @@ cast_shadow = 0
 [node name="LowerCity" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, -110)
 mesh = SubResource("s13")
-material_override = ExtResource("r15")
+material_override = ExtResource("r11")
 cast_shadow = 0
 
 [node name="HoloPedestal" type="MeshInstance3D" parent="Geometry"]
