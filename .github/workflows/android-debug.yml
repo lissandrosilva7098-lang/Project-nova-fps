@@ -458,10 +458,10 @@ jobs:
           set -euo pipefail
           tag="nova-android-${GITHUB_SHA:0:12}"
           out="$RUNNER_TEMP/apk"
-          printf 'NOVA 0.3.8 — Bastião Órion, aurora de Zênite, arsenal, radar e Véu espectral. O ZIP de fontes omite recursos restritos de AssetSmithy, Megalord e Vefects; veja ASSET_CREDITS.md. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
+          printf 'NOVA 0.3.9 — Bastião Órion, aurora de Zênite, arsenal, radar e Véu espectral. O ZIP de fontes omite recursos restritos de AssetSmithy, Megalord e Vefects; veja ASSET_CREDITS.md. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
           gh release create "$tag" "$out/projeto-nova-debug.apk" "$out/projeto-nova-fase02-4-projeto-completo.zip" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "NOVA 0.3.8 — Bastião Órion" --notes-file "$RUNNER_TEMP/notas.txt"
+            --title "NOVA 0.3.9 — Bastião Órion" --notes-file "$RUNNER_TEMP/notas.txt"
 
       - name: Resumo
         if: always()
