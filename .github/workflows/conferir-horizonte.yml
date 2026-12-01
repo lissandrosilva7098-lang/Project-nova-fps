@@ -1,0 +1,27 @@
+name: Conferir ícone e horizonte
+on:
+  push:
+    branches: [nova/horizonte-icone]
+    paths: ['.github/workflows/conferir-horizonte.yml']
+permissions:
+  contents: read
+jobs:
+  previa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -m pip -q install Pillow
+          python - <<'PY'
+          from PIL import Image,ImageOps,ImageDraw
+          out=Image.new('RGB',(820,560),(25,29,38))
+          land=Image.open('assets/thirdparty/orion/horizon/qwantani_noon.jpg')
+          out.paste(land.resize((820,410)),(0,150))
+          icon=Image.open('assets/ui/app/nova_adaptive_foreground.png')
+          # Central region visible under a circular launcher mask.
+          icon=icon.crop((84,84,348,348)).resize((128,128))
+          mask=Image.new('L',(128,128));ImageDraw.Draw(mask).ellipse((0,0,127,127),fill=255)
+          out.paste(icon,(20,10),mask)
+          out.save('/tmp/review.jpg',quality=85)
+          PY
+          base64 -w120 /tmp/review.jpg | sed 's/^/IMAGEM /'
