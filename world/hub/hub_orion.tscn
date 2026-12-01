@@ -1140,12 +1140,6 @@ material_override = ExtResource("r28")
 layers = 2049
 cast_shadow = 0
 
-[node name="LowerCity" type="MeshInstance3D" parent="Geometry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, -110)
-mesh = SubResource("s13")
-material_override = ExtResource("r11")
-cast_shadow = 0
-
 [node name="HoloPedestal" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 2.4, -27)
 mesh = ExtResource("r29")

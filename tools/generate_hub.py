@@ -455,10 +455,6 @@ def plaza(h: Hub) -> None:
         x = -18 + k * 4
         h.piece(f"RailNorth{k}", "Decor", (x, TERRACE_Y, TERRACE_BACK_Z + 0.4), 0, "hub_railing", "arch_steel", "hub_glow_ice",
                 extra={"glass": "hub_glass"}, shadow=False, layers=LAYER_WORLD | ZONE_TERRACE)
-    # Nível de baixo, atrás do terraço (a torre nasce dele) e a cidade sob o mirante.
-    lower = h.sub("PlaneMesh", "size = Vector2(260, 140)")
-    h.node("LowerCity", "MeshInstance3D", g, [f"transform = {xf((0, -8, -110))}", f'mesh = SubResource("{lower}")',
-                                              f'material_override = ExtResource("{h.mat("hub_wet_floor")}")', "cast_shadow = 0"])
 
 
 def centerpiece(h: Hub) -> None:

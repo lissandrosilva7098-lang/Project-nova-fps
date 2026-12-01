@@ -1,3 +1,7 @@
+## Remoção da plataforma abaixo do Farol
+
+A superfície LowerCity foi removida da cena e do gerador a pedido do usuário. Teste visual no RedMagic pendente. Os problemas de dois sóis e dos inimigos continuam registrados.
+
 ## NOVA 0.3.9 publicada
 
 Faixas luminosas azuis da praça removidas. Piso sob o Farol usa placas com escala corrigida. Suíte Godot e exportação Android aprovadas. Aprovação visual no aparelho pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-e87a25ef9de1/projeto-nova-debug.apk). Código e87a25ef9de19184fed969ad709ce743513aa8a1.
