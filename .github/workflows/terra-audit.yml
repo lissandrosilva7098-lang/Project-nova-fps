@@ -1,0 +1,26 @@
+name: Inventário dos pacotes da Terra
+on:
+  push:
+    branches: [nova/terra-auditoria]
+    paths: ['tools/terra/**', '.github/workflows/terra-audit.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir pacotes da entrega para auditoria
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p docs/auditoria
+          python tools/terra/index_archives.py "$GITHUB_REPOSITORY" docs/auditoria/arquivos-terra.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/auditoria/arquivos-terra.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Auditar conteúdo e licenças incluídas nos pacotes enviados"
+            git push
+          fi
