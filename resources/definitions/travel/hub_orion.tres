@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TravelPortDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/travel/travel_port_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hub_orion"
+display_name = "Bastião Órion"
+description = "Retorne ao hangar oeste da base para acessar a praça, seu arsenal e as estações de serviço."
+scene_id = &"hub_orion"
+spawn_id = &"orion_hangar"
+region = "SOL  /  ÓRBITA  /  BASE NOVA"
+map_point = Vector2(0.28, 0.61)
+tint = Color(0.99, 0.72, 0.36, 1)
+surface_tint = Color(0.34, 0.19, 0.10, 1)

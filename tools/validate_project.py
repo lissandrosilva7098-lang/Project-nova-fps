@@ -286,6 +286,7 @@ collision_layer collision_mask text horizontal_alignment vertical_alignment""".s
 # --- 4. Definições de dados ----------------------------------------------------
 def check_definitions(scripts: dict[Path, ScriptInfo]) -> None:
     seen: dict[tuple[str, str], Path] = {}
+    by_name = scripts_by_name(scripts)
     count = 0
     for p in sorted((ROOT / "resources/definitions").rglob("*.tres")):
         count += 1
@@ -299,7 +300,15 @@ def check_definitions(scripts: dict[Path, ScriptInfo]) -> None:
         if info is None:
             err(f"{rel(p)}: classe {sm.group(1)} inexistente")
             continue
-        cat = re.search(r'const CATEGORY := &"(\w+)"', info.text)
+        cls = info
+        allowed: set[str] = set()
+        chain_seen: set[Path] = set()
+        cat = None
+        while cls is not None and cls.path not in chain_seen:
+            chain_seen.add(cls.path)
+            allowed.update(cls.exports)
+            cat = cat or re.search(r'const CATEGORY := &"(\w+)"', cls.text)
+            cls = by_name.get(cls.extends or "")
         if not cat:
             err(f"{rel(info.path)}: sem constante CATEGORY")
             continue
@@ -311,8 +320,6 @@ def check_definitions(scripts: dict[Path, ScriptInfo]) -> None:
         if key in seen:
             err(f"{rel(p)}: id duplicado {key} (já em {rel(seen[key])})")
         seen[key] = p
-        parent = scripts_by_name(scripts).get(info.extends or "")
-        allowed = set(info.exports) | (parent.exports if parent else set())
         for prop in re.findall(r'^(\w+) = ', text.split("[resource]")[1], re.M):
             if prop != "script" and prop not in allowed:
                 err(f"{rel(p)}: propriedade '{prop}' não existe em {sm.group(1)}")

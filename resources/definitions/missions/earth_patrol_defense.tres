@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EarthActivityDefinition" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://world/earth_activities/earth_activity_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3_wave"]
+
+[sub_resource type="Resource" id="wave_0_0"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+marker_group = &"defense_flanks"
+delay_seconds = 1.0
+aggro_range = 32.0
+
+[sub_resource type="Resource" id="wave_0_1"]
+script = ExtResource("3_wave")
+enemy_id = &"wolf"
+count = 1
+marker_group = &"defense_flanks"
+delay_seconds = 12.0
+aggro_range = 32.0
+
+[sub_resource type="Resource" id="wave_0_2"]
+script = ExtResource("3_wave")
+enemy_id = &"scolitex"
+count = 1
+marker_group = &"defense_flanks"
+delay_seconds = 21.0
+aggro_range = 32.0
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_obj")
+type = 4
+text = "Defenda a transmissão dentro do perímetro"
+target_id = &"earth_defense_zone"
+alt_text = "Volte ao perímetro para retomar a transmissão"
+duration_seconds = 32.0
+waves = Array[ExtResource("3_wave")]([SubResource("wave_0_0"), SubResource("wave_0_1"), SubResource("wave_0_2")])
+
+[resource]
+script = ExtResource("1_def")
+id = &"earth_patrol_defense"
+display_name = "Última transmissão"
+description = "Proteja a área até o envio terminar."
+scene_id = &"earth_frontier"
+terminal_anchor = &"defend"
+recommended_level = 3
+reward_xp = 58
+max_alive_enemies = 4
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2_obj")]([SubResource("obj_0")])
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard"])

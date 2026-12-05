@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EarthActivityDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/earth_activities/earth_activity_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3_wave"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_obj")
+type = 5
+text = "Investigue os registros do laboratório"
+target_id = &"earth_scan_lab"
+
+[resource]
+script = ExtResource("1_def")
+id = &"earth_patrol_investigate"
+display_name = "Arquivo perdido"
+description = "Descubra o que apagou o laboratório."
+scene_id = &"earth_frontier"
+terminal_anchor = &"investigate"
+recommended_level = 2
+reward_xp = 34
+max_alive_enemies = 4
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2_obj")]([SubResource("obj_0")])
+reward_items = Array[StringName]([&"ion_shard"])

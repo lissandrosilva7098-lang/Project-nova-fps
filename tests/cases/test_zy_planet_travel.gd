@@ -1,0 +1,81 @@
+extends TestCase
+## Rota real, pelo console e pelo SceneManager. Não substitui o teste físico.
+
+func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> void:
+	var saved := LobbyTestSupport.backup()
+	SceneManager.change_scene(SceneIds.LOBBY, {&"skip_arrival": true, &"spawn_id": &"orion_hangar"})
+	if await _await_landing(SceneIds.LOBBY):
+		var hub := tree.current_scene as HubWorld
+		check_near(hub.player.global_position.distance_to((hub.get_node("HangarTravelSpawn") as Marker3D).global_position), 0.0, 1.2,
+			"o spawn de viagem no Bastião fica no hangar")
+		if await _fly_from(hub, &"earth_frontier"):
+			if await _await_landing(&"earth_frontier"):
+				var earth := tree.current_scene as WorldRoot
+				var anchor := _spawn(earth, &"earth_landfall")
+				check(anchor != null and earth.player.global_position.distance_to(anchor.global_position) < 4.0,
+					"o jogador desembarca no ponto terra earth_landfall")
+				check(earth.find_child("TouchControls", true, false) != null, "Terra inclui controles de toque")
+				check(earth.player.is_combat_enabled(), "Terra restaura combate")
+				if await _fly_from(earth, &"hub_orion"):
+					if await _await_landing(SceneIds.LOBBY):
+						hub = tree.current_scene as HubWorld
+						anchor = _spawn(hub, &"orion_hangar")
+						check(anchor != null and hub.player.global_position.distance_to(anchor.global_position) < 4.0,
+							"a volta realmente desembarca no hangar oeste do Bastião")
+	LobbyTestSupport.leave_current_scene(tree)
+	LobbyTestSupport.restore(saved)
+
+
+func _await_landing(id: StringName) -> bool:
+	var scene_ready := await wait_until(func() -> bool:
+		if SceneManager.get_current_scene_id() != id or SceneManager.is_changing_scene():
+			return false
+		var world := tree.current_scene as WorldRoot
+		if world == null or not is_instance_valid(world.player):
+			return false
+		var travel := world.get_node_or_null(^"FlightPad") as PlanetTravel
+		return travel != null and not bool(travel.get("_in_flight")) and GameManager.state == GameState.Id.GAMEPLAY,
+		1600)
+	check(scene_ready, "SceneManager conclui a troca e devolve o controle em " + String(id))
+	return scene_ready
+
+
+func _fly_from(world: WorldRoot, destination: StringName) -> bool:
+	var flight := world.get_node_or_null(^"FlightPad") as PlanetTravel
+	var console := flight.get_node_or_null(^"NavigationConsole") as Interactable if flight != null else null
+	if console == null:
+		check(false, "há console físico de navegação")
+		return false
+	var approach := console.global_position + Vector3(0.0, -0.85, 1.35)
+	world.player.place_at_spawn(Transform3D(Basis.IDENTITY, approach))
+	await wait_frames(2)
+	var event := InputEventAction.new()
+	event.action = InputActions.INTERACT
+	event.pressed = true
+	Input.parse_input_event(event)
+	await wait_frames(2)
+	event = InputEventAction.new()
+	event.action = InputActions.INTERACT
+	Input.parse_input_event(event)
+	var panel := flight.get("_panel") as NovaNavigationPanel
+	check(panel != null and tree.paused, "Interagir abre a carta e bloqueia movimento/combate")
+	if panel == null:
+		return false
+	var confirm := panel.find_child("ConfirmFlight", true, false) as Button
+	var choice := panel.find_child(String(destination), true, false) as Button
+	check(choice != null and confirm != null and confirm.disabled, "há destino real e confirmação exige escolha")
+	if confirm == null or choice == null:
+		return false
+	choice.pressed.emit()
+	check(not confirm.disabled, "selecionar habilita a decolagem")
+	confirm.pressed.emit()
+	check(bool(flight.get("_in_flight")), "confirmar inicia o embarque")
+	return true
+
+
+func _spawn(world: WorldRoot, id: StringName) -> SpawnPoint:
+	for node: Node in tree.get_nodes_in_group(&"spawn_points"):
+		var spawn := node as SpawnPoint
+		if spawn != null and world.is_ancestor_of(spawn) and spawn.spawn_id == id:
+			return spawn
+	return null

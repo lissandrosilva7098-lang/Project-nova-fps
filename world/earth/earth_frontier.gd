@@ -1,0 +1,715 @@
+extends WorldRoot
+## Fronteira terrestre original da NOVA. Quatro setores contíguos, sem carregamento
+## ao cruzar suas fronteiras. A geometria e as colisões são determinísticas.
+const CHUNK := 48.0
+const GRID := 12
+const EXTENT := 144.0
+const SPAWN_ID := &"earth_landfall"
+const TREE := "res://assets/earth/tree_small_02.glb"
+const CONIFER := "res://assets/earth/conifer.glb"
+const DECIDUOUS := "res://assets/earth/deciduous.glb"
+const ROCK := "res://assets/earth/boulder.glb"
+const APOLLO := "res://assets/thirdparty/orion/apollo/"
+const STATION := "res://assets/thirdparty/orion/station/1024/"
+const ROAD: Array[Vector2] = [Vector2(0, 105), Vector2(-6, 81), Vector2(-23, 59),
+	Vector2(-27, 34), Vector2(-49, 12), Vector2(-58, -13), Vector2(-66, -44),
+	Vector2(-59, -70), Vector2(-46, -89)]
+const TRAIL: Array[Vector2] = [Vector2(-32, 29), Vector2(-10, 15), Vector2(16, 9),
+	Vector2(38, 11), Vector2(65, 0), Vector2(84, -18), Vector2(91, -40)]
+const RIDGE_TRAIL: Array[Vector2] = [Vector2(37, 10), Vector2(44, -11), Vector2(46, -36),
+	Vector2(30, -64), Vector2(21, -87)]
+const SITES := {
+	&"landing": Vector2(0, 109),
+	&"forest_patrol": Vector2(-17, 52),
+	&"outpost_patrol": Vector2(-66, -57),
+	&"campaign_terminal": Vector2(-46, -86),
+	&"relay": Vector2(21, -87),
+	&"lab_surface": Vector2(91, -42),
+	&"lab_terminal": Vector2(91, -60),
+	&"hidden_cache": Vector2(92, -69),
+	&"signal_cache": Vector2(43, -46),
+	&"return_ship": Vector2(4, 107),
+	&"investigate_patrol": Vector2(86, -32),
+	&"recovery_patrol": Vector2(-52, -21),
+	&"defense_patrol": Vector2(17, -80),
+	&"sabotage_patrol": Vector2(-62, -67),
+	&"search_patrol": Vector2(61, 0),
+	&"campaign": Vector2(-46, -86),
+	&"eliminate": Vector2(-17, 52),
+	&"investigate": Vector2(86, -32),
+	&"recover": Vector2(-52, -21),
+	&"defend": Vector2(17, -80),
+	&"destroy": Vector2(-62, -67),
+	&"find": Vector2(61, 0),
+	&"objective_find": Vector2(92, -69),
+	&"objective_recover": Vector2(-46, -36),
+	&"campaign_combat": Vector2(-55, -69),
+	&"defense_zone": Vector2(15, -83),
+	&"relay_target": Vector2(-58, -69),
+}
+const DIRT := Color(0.137, 0.116, 0.081)
+const RUST := Color(0.38, 0.21, 0.15)
+const BEACON := Color(0.23, 0.83, 0.92)
+
+var _noise := FastNoiseLite.new()
+var _detail := FastNoiseLite.new()
+var _anchors: Node3D
+var _terrain: Node3D
+var _built: Node3D
+var _decor: Node3D
+var _ground: ShaderMaterial
+var _road_mat: StandardMaterial3D
+var _deck: StandardMaterial3D
+var _hull: StandardMaterial3D
+var _wall: StandardMaterial3D
+var _beacon: StandardMaterial3D
+var _rust: StandardMaterial3D
+var _rock: StandardMaterial3D
+var _dirt: StandardMaterial3D
+var _foliage: StandardMaterial3D
+var _mesh_cache: Dictionary = {}
+
+
+func _ready() -> void:
+	_noise.seed = 6138
+	_noise.frequency = 0.018
+	_noise.fractal_octaves = 3
+	_detail.seed = 1045
+	_detail.frequency = 0.062
+	_detail.fractal_octaves = 2
+	_make_materials()
+	_terrain = _container("Terrain")
+	_decor = _container("Vegetacao")
+	_built = _container("Instalacoes")
+	_anchors = _container("Pontos")
+	for key: StringName in SITES:
+		var marker := Marker3D.new()
+		marker.name = key
+		marker.position = _terrain_point(SITES[key], 0.16)
+		_anchors.add_child(marker)
+	var spawn := SpawnPoint.new()
+	spawn.name = "EarthLandfall"
+	spawn.spawn_id = SPAWN_ID
+	spawn.is_default = true
+	spawn.position = surface_point(Vector2(-2, 111), 0.28)
+	add_child(spawn)
+	_build_terrain()
+	_build_mountain_ring()
+	_build_roads()
+	_build_sites()
+	_build_forest()
+	_build_boundaries()
+	add_to_group(&"earth_frontier")
+	super()
+	_spawn_patrols()
+	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL])
+	var ship_marker := get_anchor(&"return_ship")
+	if ship_marker != null:
+		PlanetTravel.install(self, ship_marker.global_transform, &"earth_frontier")
+	const ACTIVITIES_PATH := "res://world/earth_activities/earth_activity_director.gd"
+	if ResourceLoader.exists(ACTIVITIES_PATH, "Script"):
+		var activities := Node3D.new()
+		activities.name = "EarthActivities"
+		activities.set_script(load(ACTIVITIES_PATH))
+		add_child(activities)
+
+
+func _container(node_name: String) -> Node3D:
+	var node := Node3D.new()
+	node.name = node_name
+	add_child(node)
+	return node
+
+
+func get_anchor(id: StringName) -> Marker3D:
+	return _anchors.get_node_or_null(NodePath(String(id))) as Marker3D
+
+
+func get_anchors() -> Array[Node]:
+	return _anchors.get_children()
+
+
+func surface_point(p: Vector2, clearance: float = 0.0) -> Vector3:
+	return _terrain_point(p, clearance)
+
+
+func _nearest(points: Array[Vector2], p: Vector2) -> Vector2:
+	var result: Vector2 = points[0]
+	var best: float = INF
+	for j: int in range(points.size() - 1):
+		var candidate := Geometry2D.get_closest_point_to_segment(p, points[j], points[j + 1])
+		var distance := p.distance_squared_to(candidate)
+		if distance < best:
+			best = distance
+			result = candidate
+	return result
+
+
+func _base(p: Vector2) -> float:
+	var r := Vector2((p.x - 17.0) / 116.0, (p.y + 17.0) / 136.0)
+	var ridge := maxf(0.0, 1.0 - p.distance_to(Vector2(40, -98)) / 83.0)
+	return 1.4 + _noise.get_noise_2dv(p) * 7.7 + _detail.get_noise_2dv(p) * 1.15 		+ 12.5 * pow(ridge, 1.25) + 14.0 * smoothstep(0.68, 1.40, r.length())
+
+
+func ground_height(p: Vector2) -> float:
+	var base := _base(p)
+	var close := _nearest(ROAD, p)
+	base = lerpf(base, _base(close), 1.0 - smoothstep(3.9, 10.0, p.distance_to(close)))
+	for path: Array[Vector2] in [TRAIL, RIDGE_TRAIL]:
+		close = _nearest(path, p)
+		base = lerpf(base, _base(close), 0.76 * (1.0 - smoothstep(1.7, 6.0, p.distance_to(close))))
+	for site: Vector2 in [Vector2(0, 111), Vector2(-54, -72), Vector2(-48, -87), Vector2(21, -87)]:
+		base = lerpf(base, _base(site), 1.0 - smoothstep(10.0, 22.0, p.distance_to(site)))
+	# Corte aberto, depois coberto com a laje e rocha do laboratório subterrâneo.
+	var shaft := smoothstep(-30.0, -37.0, p.y) * smoothstep(-80.0, -72.0, p.y) 		* (1.0 - smoothstep(5.5, 10.5, absf(p.x - 91.0)))
+	var cellar := _base(Vector2(91, -30)) - 5.5 * smoothstep(-31.0, -57.0, p.y)
+	return lerpf(base, cellar, shaft)
+
+
+func _make_materials() -> void:
+	_ground = ShaderMaterial.new()
+	_ground.shader = preload("res://world/earth/earth_ground.gdshader")
+	_road_mat = _material(Color(0.27, 0.286, 0.29), 0.14, 0.92)
+	_dirt = _material(DIRT, 0.0, 0.98)
+	_rust = _material(RUST, 0.58, 0.82)
+	_rock = _material(Color(0.27, 0.28, 0.25), 0.0, 0.97)
+	_foliage = _material(Color(0.17, 0.28, 0.12), 0.0, 0.98)
+	_beacon = _material(BEACON, 0.05, 0.48)
+	_beacon.emission_enabled = true
+	_beacon.emission = BEACON
+	_beacon.emission_energy_multiplier = 1.25
+	_deck = _station("deck", Color(0.53, 0.55, 0.54))
+	_hull = _station("hull", Color(0.50, 0.55, 0.60))
+	_wall = _station("wall", Color(0.52, 0.57, 0.59))
+
+
+func _material(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = roughness
+	return m
+
+
+func _station(name_key: String, color: Color) -> StandardMaterial3D:
+	var m := _material(color, 0.43, 0.80)
+	var color_path := STATION + name_key + "_color.jpg"
+	var normal_path := STATION + name_key + "_normal.jpg"
+	var orm_path := STATION + name_key + "_orm.jpg"
+	if ResourceLoader.exists(color_path, "Texture2D"):
+		m.albedo_texture = load(color_path) as Texture2D
+	if ResourceLoader.exists(normal_path, "Texture2D"):
+		m.normal_enabled = true
+		m.normal_texture = load(normal_path) as Texture2D
+		m.normal_scale = 0.66
+	if ResourceLoader.exists(orm_path, "Texture2D"):
+		var orm := load(orm_path) as Texture2D
+		m.ao_enabled = true
+		m.ao_texture = orm
+		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		m.roughness_texture = orm
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.metallic_texture = orm
+		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 0.35
+	return m
+
+
+func _normal(p: Vector2) -> Vector3:
+	const STEP := 0.52
+	var dx := ground_height(p + Vector2(STEP, 0)) - ground_height(p - Vector2(STEP, 0))
+	var dz := ground_height(p + Vector2(0, STEP)) - ground_height(p - Vector2(0, STEP))
+	return Vector3(-dx, STEP * 2.0, -dz).normalized()
+
+
+func _build_terrain() -> void:
+	for z: int in range(-3, 3):
+		for x: int in range(-3, 3):
+			var base := Vector2(x * CHUNK, z * CHUNK)
+			var surface := SurfaceTool.new()
+			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+			surface.set_material(_ground)
+			for row: int in range(GRID + 1):
+				for col: int in range(GRID + 1):
+					var p := base + Vector2(col, row) * CHUNK / float(GRID)
+					surface.set_normal(_normal(p))
+					surface.add_vertex(Vector3(p.x, ground_height(p), p.y))
+			for row: int in GRID:
+				for col: int in GRID:
+					var i := row * (GRID + 1) + col
+					for index: int in [i, i + 1, i + GRID + 1, i + 1, i + GRID + 2, i + GRID + 1]:
+						surface.add_index(index)
+			var mesh := surface.commit()
+			var view := MeshInstance3D.new()
+			view.name = "Terreno_%d_%d" % [x, z]
+			view.mesh = mesh
+			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_terrain.add_child(view)
+			view.create_trimesh_collision()
+
+
+func _build_mountain_ring() -> void:
+	# Silhueta da bacia além do perímetro jogável, sem física nem sombras.
+	var horizon := SurfaceTool.new()
+	horizon.begin(Mesh.PRIMITIVE_TRIANGLES)
+	horizon.set_material(_material(Color(0.24, 0.32, 0.34), 0.0, 1.0))
+	const SEGMENTS := 96
+	const ROWS := 8
+	for row: int in range(ROWS + 1):
+		for col: int in range(SEGMENTS + 1):
+			var a := float(col) * TAU / float(SEGMENTS)
+			var ray := Vector2(cos(a), sin(a))
+			var edge := ray * (EXTENT / maxf(absf(ray.x), absf(ray.y)))
+			var radius := float(row) / ROWS
+			var p := edge + ray * radius * 215.0
+			var peak := pow(maxf(0.0, 0.48 + 0.32 * sin(a * 5.0) + 0.20 * cos(a * 11.0)), 1.1)
+			var crest := sin(radius * PI) * (30.0 + peak * 90.0)
+			var y := ground_height(edge) + crest + radius * _noise.get_noise_2dv(p) * 32.0
+			horizon.add_vertex(Vector3(p.x, y, p.y))
+	for row: int in ROWS:
+		for col: int in SEGMENTS:
+			var i := row * (SEGMENTS + 1) + col
+			for index: int in [i, i + SEGMENTS + 1, i + 1, i + 1, i + SEGMENTS + 1, i + SEGMENTS + 2]:
+				horizon.add_index(index)
+	horizon.generate_normals()
+	var view := MeshInstance3D.new()
+	view.name = "CordilheiraDistante"
+	view.mesh = horizon.commit()
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_terrain.add_sibling(view)
+
+
+func _build_roads() -> void:
+	_road_strip(ROAD, 7.0, _road_mat, true)
+	_road_strip(TRAIL, 2.8, _dirt, false)
+	_road_strip(RIDGE_TRAIL, 2.45, _dirt, false)
+	for p: Vector2 in [Vector2(-12, 85), Vector2(-28, 52), Vector2(-34, 32),
+			Vector2(-52, 4), Vector2(-65, -38), Vector2(-66, -67)]:
+		_box(_built, surface_point(p, 0.7), Vector3(0.18, 1.4, 0.18), _hull, false)
+		_box(_built, surface_point(p, 1.38), Vector3(0.28, 0.10, 0.28), _beacon, false)
+
+
+func _road_strip(points: Array[Vector2], width: float, material: Material, broken: bool) -> void:
+	var strip := SurfaceTool.new()
+	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	strip.set_material(material)
+	for i: int in range(points.size() - 1):
+		var edge := points[i + 1] - points[i]
+		var left := edge.orthogonal().normalized()
+		var steps := maxi(1, ceili(edge.length() / 1.6))
+		for j: int in steps:
+			if broken and i in [1, 4, 6] and j % 9 in [2, 3, 4]:
+				continue
+			var start := points[i] + edge * float(j) / float(steps)
+			var end := points[i] + edge * float(j + 1) / float(steps)
+			var half_width := width * (0.45 + 0.045 * _detail.get_noise_2dv(start))
+			var corners := [start + left * half_width, start - left * half_width,
+				end + left * half_width, end - left * half_width]
+			for c: int in [0, 2, 1, 1, 2, 3]:
+				var p: Vector2 = corners[c]
+				strip.set_normal(_normal(p))
+				strip.add_vertex(_terrain_point(p, 0.04))
+	var view := MeshInstance3D.new()
+	view.mesh = strip.commit()
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_built.add_child(view)
+
+
+# Same triangles as the physical terrain, to keep thin decals and object feet flush.
+func _terrain_point(p: Vector2, lift: float = 0.0) -> Vector3:
+	const D := CHUNK / GRID
+	var cell := Vector2(floorf(p.x / D), floorf(p.y / D)) * D
+	var s := (p - cell) / D
+	var a := ground_height(cell)
+	var b := ground_height(cell + Vector2(D, 0))
+	var c := ground_height(cell + Vector2(0, D))
+	var d := ground_height(cell + Vector2(D, D))
+	var y := a + (b - a) * s.x + (c - a) * s.y if s.x + s.y < 1.0 		else d + (c - d) * (1.0 - s.x) + (b - d) * (1.0 - s.y)
+	return Vector3(p.x, y + lift, p.y)
+
+
+func _box(parent: Node3D, pos: Vector3, size: Vector3, material: Material,
+		solid: bool = true, yaw: float = 0.0) -> MeshInstance3D:
+	var view := MeshInstance3D.new()
+	var key := str(size)
+	if not _mesh_cache.has(key):
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		_mesh_cache[key] = mesh
+	view.mesh = _mesh_cache[key]
+	view.material_override = material
+	view.position = pos
+	view.rotation.y = yaw
+	parent.add_child(view)
+	if solid:
+		var body := StaticBody3D.new()
+		var hitbox := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		hitbox.shape = shape
+		body.add_child(hitbox)
+		view.add_child(body)
+	return view
+
+
+func _prop(path: String, pos: Vector3, max_size: float, material: Material) -> void:
+	if not ResourceLoader.exists(path, "Mesh"):
+		return
+	var mesh := load(path) as Mesh
+	var bounds := mesh.get_aabb()
+	if bounds.get_longest_axis_size() < 0.01:
+		return
+	var ratio := max_size / bounds.get_longest_axis_size()
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	view.material_override = material
+	view.position = pos - Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * ratio
+	view.scale = Vector3.ONE * ratio
+	_built.add_child(view)
+
+
+func _site_label(title: String, subtitle: String, pos: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = "%s\n%s" % [title, subtitle]
+	label.outline_size = 6
+	label.font_size = 36
+	label.pixel_size = 0.012
+	label.position = pos
+	label.modulate = Color(0.75, 0.91, 0.94)
+	label.visibility_range_end = 34.0
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_built.add_child(label)
+
+
+func _platform(center: Vector2, extent: Vector2, material: Material) -> float:
+	var pos := surface_point(center, 0.12)
+	_box(_built, pos - Vector3.UP * 0.10, Vector3(extent.x, 0.2, extent.y), material)
+	return pos.y
+
+
+func _build_sites() -> void:
+	var pad_y := _platform(Vector2(0, 111), Vector2(19, 17), _deck)
+	get_anchor(&"return_ship").position.y = pad_y
+	get_anchor(&"landing").position.y = pad_y
+	for x: float in [-8.6, 8.6]:
+		_box(_built, Vector3(x, pad_y + 0.025, 111), Vector3(0.17, 0.058, 15.3), _beacon, false)
+	for x: float in [-7.7, 7.7]:
+		for z: float in [104.0, 118.0]:
+			_box(_built, Vector3(x, pad_y + 0.38, z), Vector3(0.55, 0.76, 0.55), _hull, false)
+			_box(_built, Vector3(x, pad_y + 0.75, z), Vector3(0.59, 0.12, 0.59), _beacon, false)
+	_site_label("POSTO DE POUSO // TERRA", "Vale da Fronteira", Vector3(-8, pad_y + 2.9, 105))
+	_build_outpost()
+	_build_relay()
+	_build_vault()
+	for pair: Array in [[Vector2(-48, 13), "MATA DO PEREGRINO", "Rota oeste › Bastilha"],
+			[Vector2(52, 9), "TRILHA DA NEBLINA", "Rota leste › Arquivo abissal"]]:
+		var post := _terrain_point(pair[0], 1.0)
+		_box(_built, post, Vector3(0.17, 2.0, 0.16), _rust)
+		_box(_built, post + Vector3.UP, Vector3(1.6, 0.48, 0.18), _hull, false)
+		_site_label(pair[1], pair[2], post + Vector3.UP * 1.5)
+
+
+func _build_outpost() -> void:
+	var y := _platform(Vector2(-54, -72), Vector2(28, 22), _deck)
+	for ix: int in range(7):
+		if ix in [2, 3]:
+			continue
+		var x := -66.0 + ix * 4.0
+		_box(_built, Vector3(x, y + 1.6, -62), Vector3(3.95, 3.2, 1.05), _wall)
+		_box(_built, Vector3(x, y + 3.35, -62), Vector3(4.0, 0.30, 1.12), _rust)
+	for side: float in [-67.8, -40.1]:
+		for j: int in range(4):
+			if side > -42.0 and j == 1:
+				continue
+			var z := -64.5 - j * 5.3
+			_box(_built, Vector3(side, y + 1.28 + float(j % 2) * 0.28, z),
+				Vector3(1.1, 2.56 + float(j % 2) * 0.56, 5.22), _wall)
+	# Walkable forward command post; the collapsed open-roof west wing remains cover.
+	_box(_built, Vector3(-49, y + 2, -81.8), Vector3(11, 4, 0.7), _wall)
+	_box(_built, Vector3(-54.5, y + 2, -77), Vector3(0.7, 4, 9.4), _wall)
+	_box(_built, Vector3(-44, y + 2, -78.6), Vector3(0.65, 4, 5.8), _wall)
+	_box(_built, Vector3(-49.2, y + 4.2, -78.1), Vector3(11.5, 0.4, 7.8), _hull)
+	_box(_built, Vector3(-48, y + 2.95, -74.22), Vector3(5.5, 0.11, 0.16), _beacon, false)
+	_prop(APOLLO + "cargo_body.obj", Vector3(-62, y, -76), 4.4, _rust)
+	_prop(APOLLO + "cargo_body.obj", Vector3(-58.5, y, -70), 3.5, _hull)
+	_box(_built, Vector3(-62, y + 0.6, -76), Vector3(3.0, 1.2, 2.2), _hull, true).hide()
+	_box(_built, Vector3(-58.5, y + 0.6, -70), Vector3(2.3, 1.2, 1.8), _hull, true).hide()
+	var mast := Vector3(-64, y, -82)
+	for shift: float in [-0.7, 0.7]:
+		_box(_built, mast + Vector3(shift, 4.8, 0), Vector3(0.3, 9.6, 0.5), _hull)
+	_box(_built, mast + Vector3(0, 9.55, 0), Vector3(2.05, 0.3, 0.8), _rust, false)
+	_box(_built, mast + Vector3(0, 10.15, 0), Vector3(0.25, 1.17, 0.34), _beacon, false)
+	_site_label("BASTILHA // 17", "Instalação militar desativada", Vector3(-55, y + 4.4, -61.9))
+
+
+func _build_relay() -> void:
+	var center := Vector2(21, -87)
+	var y := _platform(center, Vector2(18, 18), _deck)
+	var mast := Vector3(center.x, y, center.y - 2)
+	_box(_built, mast + Vector3.UP * 3.0, Vector3(3.1, 6.0, 3.1), _wall)
+	for p: Vector2 in [Vector2(-2.0, -2.0), Vector2(2.0, -2.0), Vector2(-2.0, 2.0), Vector2(2.0, 2.0)]:
+		_box(_built, mast + Vector3(p.x, 10.5, p.y), Vector3(0.38, 21, 0.38), _hull)
+	for j: int in 5:
+		_box(_built, mast + Vector3.UP * (4.0 + j * 3.75), Vector3(4.5, 0.36, 4.5), _rust)
+	_prop(APOLLO + "navigation_body.obj", mast + Vector3.UP * 20.9, 8.2, _hull)
+	_prop(APOLLO + "navigation_accent.obj", mast + Vector3.UP * 21.15, 8.2, _beacon)
+	_box(_built, mast + Vector3(0, 18.85, 2.2), Vector3(0.35, 2.7, 0.29), _beacon, false)
+	_box(_built, mast + Vector3(-2.9, 10.6, 0.3), Vector3(1.4, 13.6, 0.55), _hull, false, 0.2)
+	_site_label("RELÉ TANGENTE", "Crista das antenas", Vector3(21, y + 2.4, -79))
+
+
+func _build_vault() -> void:
+	var roof_level := _base(Vector2(91, -31)) + 0.35
+	for z: float in [-47.0, -54.0, -61.0, -68.0, -74.5]:
+		_box(_built, Vector3(91, roof_level, z), Vector3(14.4, 0.50, 7.2), _wall)
+		_box(_built, Vector3(84.25, roof_level - 3.0, z), Vector3(0.78, 6.0, 7.22), _wall)
+		_box(_built, Vector3(97.75, roof_level - 3.0, z), Vector3(0.78, 6.0, 7.22), _wall)
+		_box(_built, Vector3(91, roof_level - 0.31, z), Vector3(4.0, 0.10, 0.8), _beacon, false)
+	for x: float in [85.2, 96.8]:
+		_box(_built, Vector3(x, roof_level - 1.7, -43.8), Vector3(1.1, 4.7, 0.8), _hull)
+		_box(_built, Vector3(x, roof_level - 1.3, -43.33), Vector3(0.13, 2.3, 0.13), _beacon, false)
+	_box(_built, Vector3(91, roof_level - 2.8, -77.8), Vector3(13.5, 6.0, 0.8), _wall)
+	_box(_built, _terrain_point(Vector2(93.8, -64), 1.35), Vector3(2.74, 2.7, 0.42), _hull)
+	_box(_built, _terrain_point(Vector2(90.0, -69), 0.42), Vector3(1.12, 0.84, 0.7), _rust)
+	_box(_built, _terrain_point(Vector2(90.0, -69.33), 0.54), Vector3(0.62, 0.07, 0.1), _beacon, false)
+	_prop(APOLLO + "cupola_body.obj", Vector3(91, roof_level + 0.3, -62), 11.0, _wall)
+	_prop(APOLLO + "cupola_accent.obj", Vector3(91, roof_level + 0.45, -62), 10.8, _beacon)
+	_site_label("ARQUIVO ABISSAL", "Acesso de manutenção", Vector3(91, roof_level + 1.25, -42))
+
+
+func _build_boundaries() -> void:
+	var wall_body := StaticBody3D.new()
+	wall_body.name = "LimitesDaReserva"
+	add_child(wall_body)
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var hitbox := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(2.0, 55.0, EXTENT * 2.0) if side.x != 0.0 			else Vector3(EXTENT * 2.0, 55.0, 2.0)
+		hitbox.shape = shape
+		hitbox.position = Vector3(side.x * (EXTENT - 2.0), 17.0, side.y * (EXTENT - 2.0))
+		wall_body.add_child(hitbox)
+
+
+func _build_forest() -> void:
+	var young := _load_parts(TREE)
+	var high := _load_parts(CONIFER)
+	var deciduous := _load_parts(DECIDUOUS)
+	if deciduous.is_empty():
+		deciduous = young
+	if high.is_empty():
+		high = young
+	if young.is_empty():
+		young = high
+	var rock_parts := _load_parts(ROCK)
+	var fallback_rock := _angular_rock()
+	var scrub := _scrub_mesh()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 289711
+	for z: int in range(-3, 3):
+		for x: int in range(-3, 3):
+			var region := Node3D.new()
+			region.name = "Setor_%d_%d" % [x, z]
+			_decor.add_child(region)
+			var collision := StaticBody3D.new()
+			region.add_child(collision)
+			var short_trees: Array[Transform3D] = []
+			var tall_trees: Array[Transform3D] = []
+			var broadleaf: Array[Transform3D] = []
+			var stones: Array[Transform3D] = []
+			var shrubs: Array[Transform3D] = []
+			for row: int in 5:
+				for col: int in 5:
+					var p := Vector2(x * CHUNK + col * 9.6 + rng.randf_range(1.2, 9.1),
+						z * CHUNK + row * 9.6 + rng.randf_range(1.2, 9.1))
+					if not _can_place_decor(p):
+						continue
+					var density := 0.53 + 0.23 * _noise.get_noise_2dv(p * 0.46)
+					var north := smoothstep(-75.0, 72.0, p.y)
+					var pos := _terrain_point(p, -0.22)
+					var yaw := rng.randf_range(0.0, TAU)
+					if rng.randf() < density + 0.22 * north and not young.is_empty():
+						var is_young := rng.randf() < 0.47
+						var height := rng.randf_range(3.4, 6.3) if is_young else rng.randf_range(7.5, 13.5)
+						var stretch := rng.randf_range(0.83, 1.14)
+						var basis := Basis(Vector3.UP, yaw).scaled(Vector3(height * stretch, height, height * stretch))
+						var target := short_trees if is_young else tall_trees
+						if p.x > 28.0 and not deciduous.is_empty() and rng.randf() < 0.54:
+							target = broadleaf
+						target.append(Transform3D(basis, pos))
+						_tree_collision(collision, pos, height)
+					elif rng.randf() < 0.5:
+						var width := rng.randf_range(0.65, 2.3)
+						var height := width * rng.randf_range(0.47, 0.85)
+						var b := Basis(Vector3.UP, yaw).scaled(Vector3(width, height, width * 0.85))
+						stones.append(Transform3D(b, pos))
+						if width >= 1.4:
+							_rock_collision(collision, pos, width, height)
+					else:
+						var size := rng.randf_range(0.38, 1.1)
+						shrubs.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
+			_batch_parts(region, young, short_trees, "ArvoresBaixas")
+			_batch_parts(region, high, tall_trees, "ArvoresAltas")
+			_batch_parts(region, deciduous, broadleaf, "FolhasLargas")
+			if rock_parts.is_empty():
+				_batch(region, fallback_rock, stones, "Afloramentos")
+			else:
+				_batch_parts(region, rock_parts, stones, "Rochas")
+			_batch(region, scrub, shrubs, "SubBosque")
+
+
+func _can_place_decor(p: Vector2) -> bool:
+	if p.distance_to(_nearest(ROAD, p)) < 5.7 			or p.distance_to(_nearest(TRAIL, p)) < 3.0 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 2.7:
+		return false
+	for bounds: Rect2 in [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
+			Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49)]:
+		if bounds.has_point(p):
+			return false
+	return _normal(p).y > 0.58
+
+
+func _tree_collision(parent: StaticBody3D, pos: Vector3, height: float) -> void:
+	var hitbox := CollisionShape3D.new()
+	var trunk := CylinderShape3D.new()
+	trunk.radius = clampf(height * 0.043, 0.16, 0.45)
+	trunk.height = height * 0.65
+	hitbox.shape = trunk
+	hitbox.position = pos + Vector3.UP * trunk.height * 0.5
+	parent.add_child(hitbox)
+
+
+func _rock_collision(parent: StaticBody3D, pos: Vector3, width: float, height: float) -> void:
+	var hitbox := CollisionShape3D.new()
+	var rock := BoxShape3D.new()
+	rock.size = Vector3(width, height * 0.75, width * 0.8)
+	hitbox.shape = rock
+	hitbox.position = pos + Vector3.UP * (height * 0.4)
+	parent.add_child(hitbox)
+
+
+func _load_parts(path: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not ResourceLoader.exists(path, "PackedScene"):
+		return result
+	var root := (load(path) as PackedScene).instantiate() as Node3D
+	if root == null:
+		return result
+	_collect_parts(root, Transform3D.IDENTITY, result)
+	root.free()
+	if result.is_empty():
+		return result
+	var bounds: AABB = result[0].transform * result[0].mesh.get_aabb()
+	for part: Dictionary in result:
+		bounds = bounds.merge(part.transform * part.mesh.get_aabb())
+	if bounds.size.y < 0.01:
+		result.clear()
+		return result
+	var factor := 1.0 / bounds.size.y
+	var offset := -Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+	var normalize_transform := Transform3D(Basis.from_scale(Vector3.ONE * factor), offset * factor)
+	for part: Dictionary in result:
+		part.transform = normalize_transform * part.transform
+	return result
+
+
+func _collect_parts(node: Node3D, base: Transform3D, parts: Array[Dictionary]) -> void:
+	var at := base * node.transform
+	if node is MeshInstance3D:
+		var view := node as MeshInstance3D
+		if view.mesh != null and view.visible:
+			parts.append({"mesh": view.mesh, "transform": at})
+	for child: Node in node.get_children():
+		if child is Node3D:
+			_collect_parts(child as Node3D, at, parts)
+
+
+func _batch_parts(parent: Node3D, parts: Array[Dictionary], instances: Array[Transform3D], label: String) -> void:
+	if instances.is_empty():
+		return
+	for i: int in parts.size():
+		var part: Dictionary = parts[i]
+		var batch: Array[Transform3D] = []
+		for at: Transform3D in instances:
+			batch.append(at * part.transform)
+		_batch(parent, part.mesh, batch, "%s%d" % [label, i])
+
+
+func _batch(parent: Node3D, mesh: Mesh, instances: Array[Transform3D], label: String) -> void:
+	if instances.is_empty():
+		return
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = instances.size()
+	for i: int in instances.size():
+		multi.set_instance_transform(i, instances[i])
+	var view := MultiMeshInstance3D.new()
+	view.name = label
+	view.multimesh = multi
+	view.visibility_range_end = 75.0 if label == "SubBosque" else 133.0
+	view.lod_bias = 0.65
+	view.visibility_range_end_margin = 13.0
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if label == "SubBosque" 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(view)
+
+
+func _angular_rock() -> Mesh:
+	var mesh_builder := SurfaceTool.new()
+	mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh_builder.set_material(_rock)
+	var lower: Array[Vector3] = []
+	var upper: Array[Vector3] = []
+	for i: int in 6:
+		var a := float(i) * TAU / 6.0
+		var r := 0.51 + sin(a * 5.0) * 0.072
+		lower.append(Vector3(cos(a) * r, 0.0, sin(a) * r))
+		upper.append(Vector3(cos(a + 0.23) * r * 0.81 + 0.10,
+			0.64 + sin(a * 3.4) * 0.22, sin(a + 0.23) * r * 0.71))
+	for i: int in 6:
+		var j := (i + 1) % 6
+		for p: Vector3 in [lower[i], lower[j], upper[i], upper[i], lower[j], upper[j],
+				upper[i], upper[j], Vector3(-0.03, 0.96, -0.06)]:
+			mesh_builder.add_vertex(p)
+	mesh_builder.generate_normals()
+	return mesh_builder.commit()
+
+
+func _scrub_mesh() -> Mesh:
+	var material := _foliage.duplicate() as StandardMaterial3D
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mesh_builder := SurfaceTool.new()
+	mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh_builder.set_material(material)
+	for stem: int in 6:
+		var a := float(stem) * TAU / 6.0
+		var radial := Vector3(cos(a), 0, sin(a))
+		var edge := Vector3(-radial.z, 0, radial.x)
+		for pair: int in 4:
+			var t := 0.12 + pair * 0.18
+			var p := radial * t * 0.41 + Vector3.UP * t
+			var size := 1.0 - t * 0.75
+			for wind: float in [-1.0, 1.0]:
+				var outer := p + edge * wind * 0.30 * size + radial * 0.19 + Vector3.UP * 0.04
+				for v: Vector3 in [p, p + edge * wind * 0.11 * size + Vector3.UP * 0.10, outer,
+						p, outer, p + edge * wind * 0.14 * size - Vector3.UP * 0.02]:
+					mesh_builder.add_vertex(v)
+	mesh_builder.generate_normals()
+	return mesh_builder.commit()
+
+
+func _spawn_patrols() -> void:
+	var patrols: Array[Vector4] = [
+		Vector4(-38, 63, 1, 0), Vector4(-35, 69, 1, 0), Vector4(-44, 67, 2, 0),
+		Vector4(-75, -36, 0, 0), Vector4(-73, -42, 1, 0), Vector4(-79, -40, 2, 0),
+		Vector4(32, -104, 0, 0), Vector4(36, -103, 1, 0), Vector4(39, -106, 2, 0),
+	]
+	var roster: Array[StringName] = [&"knighty", &"cyclop", &"wolf"]
+	var enemy_scene := load("res://enemies/enemy.tscn") as PackedScene
+	if enemy_scene == null:
+		return
+	var container := _container("PatrulhasLocais")
+	for entry: Vector4 in patrols:
+		var enemy := enemy_scene.instantiate() as Enemy
+		enemy.enemy_id = roster[int(entry.z)]
+		enemy.position = _terrain_point(Vector2(entry.x, entry.y), 0.16)
+		container.add_child(enemy)

@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="EarthActivityDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://world/earth_activities/earth_activity_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3_wave"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_obj")
+type = 5
+text = "Investigue o arquivo no laboratório de pesquisa"
+target_id = &"earth_scan_lab"
+
+[sub_resource type="Resource" id="wave_1_0"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+marker_group = &"campaign_flanks"
+delay_seconds = 0.0
+aggro_range = 52.0
+
+[sub_resource type="Resource" id="wave_1_1"]
+script = ExtResource("3_wave")
+enemy_id = &"cyclop"
+count = 1
+marker_group = &"campaign_flanks"
+delay_seconds = 2.0
+aggro_range = 52.0
+elite = true
+health_multiplier = 1.3
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="obj_1"]
+script = ExtResource("2_obj")
+type = 0
+text = "Desarme o bloqueio inimigo da expedição"
+count = 3
+waves = Array[ExtResource("3_wave")]([SubResource("wave_1_0"), SubResource("wave_1_1")])
+
+[sub_resource type="Resource" id="obj_2"]
+script = ExtResource("2_obj")
+type = 5
+text = "Recupere a caixa de dados da expedição"
+target_id = &"earth_recover_case"
+
+[resource]
+script = ExtResource("1_def")
+id = &"earth_campaign_broken_signal"
+display_name = "Sinal Partido"
+description = "Rastreie o último sinal da estação."
+scene_id = &"earth_frontier"
+terminal_anchor = &"campaign"
+recommended_level = 4
+reward_xp = 180
+max_alive_enemies = 4
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2_obj")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2")])
+reward_items = Array[StringName]([&"starwolf_gauntlets", &"ion_shard", &"ion_shard"])
+campaign = true
+one_time = true

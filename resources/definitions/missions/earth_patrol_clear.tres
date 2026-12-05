@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EarthActivityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://world/earth_activities/earth_activity_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3_wave"]
+
+[sub_resource type="Resource" id="wave_0_0"]
+script = ExtResource("3_wave")
+enemy_id = &"crawler"
+count = 2
+marker_group = &"clear_flanks"
+delay_seconds = 0.0
+aggro_range = 28.0
+
+[sub_resource type="Resource" id="wave_0_1"]
+script = ExtResource("3_wave")
+enemy_id = &"wolf"
+count = 1
+marker_group = &"clear_flanks"
+delay_seconds = 1.5
+aggro_range = 28.0
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_obj")
+type = 0
+text = "Elimine a patrulha hostil na floresta"
+count = 3
+waves = Array[ExtResource("3_wave")]([SubResource("wave_0_0"), SubResource("wave_0_1")])
+
+[resource]
+script = ExtResource("1_def")
+id = &"earth_patrol_clear"
+display_name = "Rota sob fogo"
+description = "Abra passagem no setor florestal."
+scene_id = &"earth_frontier"
+terminal_anchor = &"eliminate"
+recommended_level = 2
+reward_xp = 42
+max_alive_enemies = 4
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2_obj")]([SubResource("obj_0")])
+reward_items = Array[StringName]([&"ion_shard"])
