@@ -7,6 +7,7 @@ extends RefCounted
 const STRIKE_TIME := 0.43
 const HIT_RECOIL := [0.0, 1.0, -0.30, 0.0]
 const DEATH_RECOIL := [0.0, 0.64, 1.0, 1.36]
+const METAL_ROOT := "res://assets/thirdparty/orion/polyhaven/" + "metal_plate_02"
 const CYCLOP_BONES: PackedStringArray = ["Root", "Spine_1", "Spine_2", "Spine_3", "Spine_4", "Spine_5", "Spine_6", "Eye"]
 const SCOLITEX_EXTRA: PackedStringArray = [
 	"Neck", "Head", "ClawBig_1.L", "ClawBig_1.R", "ClawBig_2.L", "ClawBig_2.R",
@@ -214,9 +215,9 @@ static func _install_wolf(visual: CharacterVisual, player: AnimationPlayer) -> v
 			library.add_animation(&"hurt", library.get_animation(&"hurt_heavy"))
 		_libraries[&"wolf"] = library
 	_replace_library(player, _libraries[&"wolf"])
-	var diffuse_path := "res://assets/thirdparty/orion/polyhaven/metal_plate_02_diff_1k.jpg"
-	var normal_path := "res://assets/thirdparty/orion/polyhaven/metal_plate_02_nor_gl_1k.jpg"
-	var channels_path := "res://assets/thirdparty/orion/polyhaven/metal_plate_02_arm_1k.jpg"
+	var diffuse_path := METAL_ROOT + "_diff_1k.jpg"
+	var normal_path := METAL_ROOT + "_nor_gl_1k.jpg"
+	var channels_path := METAL_ROOT + "_arm_1k.jpg"
 	if not ResourceLoader.exists(diffuse_path) or not ResourceLoader.exists(normal_path) or not ResourceLoader.exists(channels_path):
 		return
 	var diffuse := load(diffuse_path) as Texture2D
