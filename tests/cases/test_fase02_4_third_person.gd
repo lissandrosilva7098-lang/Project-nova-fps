@@ -64,7 +64,7 @@ func _watch_skeleton(player: Player) -> void:
 	_skeleton = _visual(player).get_skeleton()
 	var skeleton := _skeleton
 	skeleton.skeleton_updated.connect(func() -> void:
-		for bone_name: String in ["weapon.R", "hand.R", "hand.L", "thigh.L", "spine"]:
+		for bone_name: String in ["weapon.R", "hand.R", "hand.L", "thigh.L", "spine", "chest", "forearm.L"]:
 			_poses[bone_name] = skeleton.get_bone_global_pose(skeleton.find_bone(bone_name)))
 
 
@@ -251,8 +251,11 @@ func test_shoot_and_reload_layer_over_locomotion_without_freezing_the_legs() -> 
 	await wait_physics_frames(40)
 	check_eq(visual.get_current_animation(), &"walk", "devagar (analógico pela metade): 'walk' (%.1f m/s)" % Vector2(player.velocity.x, player.velocity.z).length())
 	Input.action_press(InputActions.MOVE_FORWARD, 1.0)
+	await wait_physics_frames(22)
+	check_eq(visual.get_current_animation(), &"walk", "andar em velocidade máxima segue a pose de caminhada")
+	Input.action_press(InputActions.SPRINT)
 	await wait_physics_frames(30)
-	check_eq(visual.get_current_animation(), &"run", "andando: 'run'")
+	check_eq(visual.get_current_animation(), &"run", "sprint: 'run'")
 	await _tap_fire()
 	await wait_frames(2)
 	check(visual.is_upper_body_playing(&"shoot"), "'fired' toca 'shoot'")
@@ -521,3 +524,32 @@ func test_killing_shot_does_not_play_enemy_impact_on_the_dead() -> void:
 	check_eq(AudioManager.get_cue_play_count(StringName("%s.impact_enemy" % definition.id)), 1, "'impact_enemy' toca uma vez, não uma por projétil no morto")
 	check_eq(AudioManager.get_cue_play_count(AudioCueLibrary.ENEMY_KILL), 1, "o som de morte toca")
 	check_eq(AudioManager.get_cue_play_count(StringName("%s.impact_metal" % definition.id)), 0, "nem som de cenário no corpo")
+
+
+func test_unarmed_walk_and_sprint_move_shoulders_and_arms_not_only_legs() -> void:
+	var player := await _spawn_player()
+	player.set_combat_enabled(false)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_physics_frames(25)
+	var walk_span := await _upper_body_pose_span(34)
+	check(walk_span.x > 6.0, "a coluna se move a cada passada ao caminhar")
+	check(walk_span.y > 13.0, "os braços acompanham a caminhada sem arma no lobby")
+	Input.action_press(InputActions.SPRINT)
+	await wait_physics_frames(24)
+	var sprint_span := await _upper_body_pose_span(34)
+	check(sprint_span.x > 7.0, "o peito não congela durante a corrida")
+	check(sprint_span.y > 15.0, "braço e antebraço acompanham o movimento da corrida")
+	release_all_input()
+	_restore()
+
+
+func _upper_body_pose_span(frames: int) -> Vector2:
+	var chest := _bone("chest").basis.get_rotation_quaternion()
+	var hand := _bone("forearm.L").basis.get_rotation_quaternion()
+	var greatest := Vector2.ZERO
+	for _frame in frames:
+		await wait_physics_frames(1)
+		var chest_delta := rad_to_deg(chest.angle_to(_bone("chest").basis.get_rotation_quaternion()))
+		var hand_delta := rad_to_deg(hand.angle_to(_bone("forearm.L").basis.get_rotation_quaternion()))
+		greatest = Vector2(maxf(greatest.x, chest_delta), maxf(greatest.y, hand_delta))
+	return greatest

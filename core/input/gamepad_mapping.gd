@@ -37,8 +37,9 @@ const ACTION_BUTTONS := {
 	&"jump": [JOY_BUTTON_A],
 	&"reload": [JOY_BUTTON_X],
 	&"interact": [JOY_BUTTON_Y],
-	&"sprint": [JOY_BUTTON_LEFT_STICK],
-	&"toggle_camera": [JOY_BUTTON_RIGHT_STICK],
+	&"sprint_toggle": [JOY_BUTTON_RIGHT_STICK],
+	# A câmera continua acessível sem competir com R3; os eixos de mira não mudam.
+	&"toggle_camera": [JOY_BUTTON_LEFT_STICK],
 	&"pause": [JOY_BUTTON_START],
 	&"options": [JOY_BUTTON_BACK],
 	&"ability_1": [JOY_BUTTON_LEFT_SHOULDER],

@@ -8,11 +8,13 @@ const SETTLE_FRAMES := 30
 
 var _saved_perspective: String = ""
 var _saved_touch_sensitivity: float = 1.0
+var _saved_aim_mode: String = "hold"
 
 
 func _spawn_player(perspective: CameraRig.Perspective) -> Player:
 	_saved_perspective = GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
 	_saved_touch_sensitivity = GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_SENSITIVITY)
+	_saved_aim_mode = GameSettings.get_string(SettingKeys.CONTROLS_AIM_MODE)
 	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE,
 		"first_person" if perspective == CameraRig.Perspective.FIRST_PERSON else "third_person")
 	add_node(make_floor())
@@ -26,6 +28,7 @@ func _spawn_player(perspective: CameraRig.Perspective) -> Player:
 func _restore_settings() -> void:
 	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _saved_perspective)
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SENSITIVITY, _saved_touch_sensitivity)
+	GameSettings.set_value(SettingKeys.CONTROLS_AIM_MODE, _saved_aim_mode)
 
 
 func test_toggle_switches_perspective_and_emits_signals() -> void:
@@ -164,3 +167,43 @@ func test_view_socket_follows_pitch_and_profile() -> void:
 	var forward_after := -socket.global_basis.z
 	check(forward_after.y > forward_before.y + 0.3, "o encaixe acompanha a inclinação da câmera")
 	_restore_settings()
+
+
+func test_first_person_camera_moves_with_steps_and_settles_at_rest_and_while_ads() -> void:
+	var player := await _spawn_player(CameraRig.Perspective.FIRST_PERSON)
+	var rig := player.get_camera_rig()
+	var camera := rig.get_camera()
+	var rest_y := (camera.global_position - player.global_position).y
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_physics_frames(20)
+	var walk_span := await _relative_camera_height_span(player, 36)
+	Input.action_press(InputActions.SPRINT)
+	await wait_physics_frames(24)
+	var sprint_span := await _relative_camera_height_span(player, 36)
+	check(walk_span > 0.021, "caminhada move a Camera3D para cima e para baixo")
+	check(sprint_span > walk_span * 1.15, "corrida tem passada mais marcada que caminhada")
+	release_all_input()
+	await wait_physics_frames(35)
+	check_near((camera.global_position - player.global_position).y, rest_y, 0.004, "câmera se estabiliza ao parar")
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_physics_frames(18)
+	GameSettings.set_value(SettingKeys.CONTROLS_AIM_MODE, "hold")
+	# O player produz o estado de mira na física; use o Input ali para testar ADS.
+	Input.action_press(InputActions.AIM)
+	await wait_physics_frames(30)
+	check(rig.is_aiming(), "ADS permanece disponível durante a caminhada")
+	check((await _relative_camera_height_span(player, 30)) < 0.010, "ADS não oscila com a passada")
+	release_all_input()
+	_restore_settings()
+
+
+func _relative_camera_height_span(player: Player, frames: int) -> float:
+	var camera := player.get_camera_rig().get_camera()
+	var lowest := INF
+	var highest := -INF
+	for _frame in frames:
+		await wait_physics_frames(1)
+		var height := (camera.global_position - player.global_position).y
+		lowest = minf(lowest, height)
+		highest = maxf(highest, height)
+	return highest - lowest

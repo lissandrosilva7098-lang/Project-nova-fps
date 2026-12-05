@@ -29,7 +29,10 @@ const LOOK_DOWN := &"look_down"
 const LOOK_LEFT := &"look_left"
 const LOOK_RIGHT := &"look_right"
 const JUMP := &"jump"
+## Teclado e toque conservam o comportamento de segurar a corrida.
 const SPRINT := &"sprint"
+## O clique do analógico direito alterna a corrida no controle.
+const SPRINT_TOGGLE := &"sprint_toggle"
 const TOGGLE_CAMERA := &"toggle_camera"
 const CAMERA_ZOOM_IN := &"camera_zoom_in"
 const CAMERA_ZOOM_OUT := &"camera_zoom_out"
@@ -58,7 +61,7 @@ const ANALOG_DEADZONE := 0.2
 ## perde o foco, para nenhuma ficar "presa".
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT,
-	JUMP, SPRINT, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2,
+	JUMP, SPRINT, SPRINT_TOGGLE, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2,
 	WEAPON_SWAP, WEAPON_SLOT_1, WEAPON_SLOT_2, MELEE,
 ]
 ## Ações analógicas que respeitam a zona morta configurável do controle.
@@ -83,6 +86,7 @@ static func register_defaults() -> void:
 	_bind(LOOK_RIGHT, [])
 	_bind(JUMP, [_key(KEY_SPACE)])
 	_bind(SPRINT, [_key(KEY_SHIFT)])
+	_bind(SPRINT_TOGGLE, [])
 	# Fase 3: V passou a ser o corpo a corpo (contrato da Fase 3); a câmera foi para C.
 	_bind(TOGGLE_CAMERA, [_key(KEY_C)])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])

@@ -79,8 +79,8 @@ func test_default_gamepad_button_mapping() -> void:
 		JOY_BUTTON_A: InputActions.JUMP,
 		JOY_BUTTON_X: InputActions.RELOAD,
 		JOY_BUTTON_Y: InputActions.INTERACT,
-		JOY_BUTTON_LEFT_STICK: InputActions.SPRINT,
-		JOY_BUTTON_RIGHT_STICK: InputActions.TOGGLE_CAMERA,
+		JOY_BUTTON_LEFT_STICK: InputActions.TOGGLE_CAMERA,
+		JOY_BUTTON_RIGHT_STICK: InputActions.SPRINT_TOGGLE,
 		JOY_BUTTON_START: InputActions.PAUSE,
 		JOY_BUTTON_BACK: InputActions.OPTIONS,
 	}
@@ -200,13 +200,35 @@ func test_left_stick_moves_the_player_analog_and_sprint_button_speeds_up() -> vo
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, 0.0)))
 	await wait_physics_frames(15)
 	start = player.global_position
+	var perspective := player.get_camera_rig().perspective
+	Input.parse_input_event(_button(JOY_BUTTON_RIGHT_STICK))
+	await wait_frames(2)
+	Input.parse_input_event(_button(JOY_BUTTON_RIGHT_STICK, false))
+	await wait_physics_frames(4)
+	check_near(player.get_real_velocity().length(), 0.0, 0.03, "R3 não faz correr parado")
+	check_eq(player.get_camera_rig().perspective, perspective, "R3 não troca câmera")
 	_axis(JOY_AXIS_LEFT_Y, -1.0)
-	Input.parse_input_event(_button(JOY_BUTTON_LEFT_STICK))
 	await wait_physics_frames(45)
 	var sprint := (player.global_position - start).length()
+	check(sprint > full * 1.2, "R3 solto continua correndo (%.2f vs %.2f)" % [sprint, full])
+	var speed := player.get_locomotion().horizontal_speed
 	_axis(JOY_AXIS_LEFT_Y, 0.0)
-	Input.parse_input_event(_button(JOY_BUTTON_LEFT_STICK, false))
-	check(sprint > full * 1.2, "L3 corre mais que andar (%.2f vs %.2f)" % [sprint, full])
+	_axis(JOY_AXIS_LEFT_X, 1.0)
+	await wait_physics_frames(24)
+	check(player.get_locomotion().horizontal_speed < speed * 0.8, "lateral continua na velocidade de caminhada")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	_axis(JOY_AXIS_LEFT_Y, 1.0)
+	await wait_physics_frames(24)
+	check(player.get_locomotion().horizontal_speed < speed * 0.8, "para trás não corre")
+	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await wait_physics_frames(24)
+	check(player.get_locomotion().horizontal_speed > speed * 0.92, "voltar para frente retoma a corrida")
+	Input.parse_input_event(_button(JOY_BUTTON_RIGHT_STICK))
+	await wait_frames(2)
+	Input.parse_input_event(_button(JOY_BUTTON_RIGHT_STICK, false))
+	await wait_physics_frames(23)
+	check(player.get_locomotion().horizontal_speed < speed * 0.8, "segundo toque em R3 desativa a corrida")
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
 	_end()
 
 
@@ -228,6 +250,9 @@ func test_a_button_jumps() -> void:
 
 func test_right_trigger_fires_once_per_pull_on_the_semi_automatic_weapon() -> void:
 	_begin()
+	# Testa o modo nativo da arma, não a opção global de disparo contínuo.
+	var auto_fire := GameSettings.get_bool(SettingKeys.CONTROLS_AUTO_FIRE)
+	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, false)
 	_connect_pad()
 	var player := await _spawn_player()
 	var weapon := player.get_weapon()
@@ -242,6 +267,7 @@ func test_right_trigger_fires_once_per_pull_on_the_semi_automatic_weapon() -> vo
 	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	await wait_physics_frames(15)
 	check_eq(weapon.magazine, size - 2, "soltar e puxar de novo dispara de novo")
+	GameSettings.set_value(SettingKeys.CONTROLS_AUTO_FIRE, auto_fire)
 	_end()
 
 

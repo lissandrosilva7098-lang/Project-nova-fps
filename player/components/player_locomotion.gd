@@ -1,12 +1,7 @@
 class_name PlayerLocomotion
 extends Node
-## Estado de locomoção do personagem e inclinação procedural do corpo.
-##
-## Não há animações esqueléticas nesta fase. Este componente classifica o
-## movimento (parado, andando, correndo, pulo, queda, aterrissagem) e emite
-## `state_changed`; uma `AnimationTree` futura só precisa escutar o sinal.
-## Enquanto isso, a inclinação em `lean_degrees` dá ao corpo provisório uma
-## reação visível ao movimento.
+## Estado de locomoção compartilhado pelo esqueleto e pela câmera.
+## Mede a velocidade depois das colisões: apertar contra uma parede não é passo.
 
 signal state_changed(new_state: State, previous_state: State)
 
@@ -15,7 +10,7 @@ enum State { IDLE, WALK, SPRINT, JUMP, FALL, LAND }
 ## Velocidade horizontal (m/s) a partir da qual o personagem "anda".
 const MOVING_SPEED_THRESHOLD := 0.35
 ## Velocidade horizontal a partir da qual o personagem "corre".
-const SPRINT_SPEED_THRESHOLD := 6.5
+const SPRINT_SPEED_THRESHOLD := 5.35
 const LAND_DURATION_SECONDS := 0.12
 const MAX_LEAN_DEGREES := 6.0
 const LEAN_RESPONSIVENESS := 10.0
@@ -23,6 +18,7 @@ const LEAN_RESPONSIVENESS := 10.0
 const LEAN_REFERENCE_SPEED := 8.0
 
 var state: State = State.IDLE
+var horizontal_speed: float = 0.0
 ## x = inclinação para frente/trás, y = inclinação lateral (graus).
 var lean_degrees: Vector2 = Vector2.ZERO
 
@@ -31,9 +27,10 @@ var _was_on_floor: bool = true
 
 
 ## Atualiza o estado a partir do corpo. Chame uma vez por tick de física.
-func update(body: CharacterBody3D, delta: float) -> void:
-	var horizontal := Vector3(body.velocity.x, 0.0, body.velocity.z)
-	var speed := horizontal.length()
+func update(body: CharacterBody3D, delta: float, sprint_requested: bool = false) -> void:
+	var real_velocity := body.get_real_velocity()
+	var horizontal := Vector3(real_velocity.x, 0.0, real_velocity.z)
+	horizontal_speed = horizontal.length()
 	var on_floor := body.is_on_floor()
 	var next_state := state
 	if not on_floor:
@@ -45,9 +42,9 @@ func update(body: CharacterBody3D, delta: float) -> void:
 		if _land_timer > 0.0:
 			_land_timer -= delta
 			next_state = State.LAND
-		elif speed >= SPRINT_SPEED_THRESHOLD:
+		elif sprint_requested and horizontal_speed >= SPRINT_SPEED_THRESHOLD:
 			next_state = State.SPRINT
-		elif speed >= MOVING_SPEED_THRESHOLD:
+		elif horizontal_speed >= MOVING_SPEED_THRESHOLD:
 			next_state = State.WALK
 		else:
 			next_state = State.IDLE

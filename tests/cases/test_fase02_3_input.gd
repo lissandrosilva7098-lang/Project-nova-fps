@@ -202,7 +202,7 @@ func test_gamepad_diagram_lights_buttons_axes_and_actions_in_real_time() -> void
 func test_expected_controller_mapping_matches_the_game_actions() -> void:
 	var expected := {
 		InputActions.JUMP: JOY_BUTTON_A, InputActions.RELOAD: JOY_BUTTON_X, InputActions.INTERACT: JOY_BUTTON_Y,
-		InputActions.SPRINT: JOY_BUTTON_LEFT_STICK, InputActions.TOGGLE_CAMERA: JOY_BUTTON_RIGHT_STICK,
+		InputActions.SPRINT_TOGGLE: JOY_BUTTON_RIGHT_STICK, InputActions.TOGGLE_CAMERA: JOY_BUTTON_LEFT_STICK,
 		InputActions.PAUSE: JOY_BUTTON_START, InputActions.OPTIONS: JOY_BUTTON_BACK,
 	}
 	for action: StringName in expected:

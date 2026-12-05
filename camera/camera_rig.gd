@@ -27,6 +27,10 @@ const _PERSPECTIVE_KEYS := {
 const AIM_FOV_FACTOR := 0.75
 ## Folga extra (além do raio da forma do braço) entre o pivô e uma parede ao lado.
 const SIDE_WALL_EXTRA_MARGIN := 0.03
+## Deslocamento real do pivô (posição e rotação), não só da arma na tela.
+const WALK_STEP_HEIGHT := 0.034
+const RUN_STEP_HEIGHT := 0.059
+const GAIT_RESPONSE := 25.0
 
 var perspective: Perspective = Perspective.THIRD_PERSON
 ## Perspectiva travada por quem controla a cena (lobby: 3ª pessoa). Enquanto
@@ -37,6 +41,12 @@ var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
 var _pitch_degrees: float = 0.0
+var _base_pivot: Vector3
+var _gait_phase := 0.0
+var _gait_weight := 0.0
+var _gait_sprinting := false
+var _gait_offset := Vector3.ZERO
+var _gait_angles := Vector2.ZERO
 var _side_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 @onready var _pivot: Node3D = %Pivot
@@ -73,10 +83,11 @@ func _process(delta: float) -> void:
 	var desired_side := target_pivot.x
 	target_pivot.x = _limit_side_offset(target_pivot)
 	var wall_limited := not is_equal_approx(target_pivot.x, desired_side)
-	_pivot.position = _pivot.position.lerp(target_pivot, weight)
+	_base_pivot = _base_pivot.lerp(target_pivot, weight)
 	# Parede chegando: recua na hora (a câmera nunca entra nela); volta suave.
-	if wall_limited and absf(_pivot.position.x) > absf(target_pivot.x):
-		_pivot.position.x = target_pivot.x
+	if wall_limited and absf(_base_pivot.x) > absf(target_pivot.x):
+		_base_pivot.x = target_pivot.x
+	_apply_ground_gait(delta)
 	var socket_target := profile.view_socket_offset
 	if _is_aiming:
 		var player := get_parent() as Player
@@ -90,6 +101,37 @@ func _process(delta: float) -> void:
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor, weight)
+
+
+## Recebe a fase da passada do corpo após a física ter resolvido o movimento.
+func set_ground_gait(phase: float, weight: float, sprinting: bool) -> void:
+	_gait_phase = phase
+	_gait_weight = weight
+	_gait_sprinting = sprinting
+
+
+func reset_ground_gait() -> void:
+	_gait_weight = 0.0
+	_gait_offset = Vector3.ZERO
+	_gait_angles = Vector2.ZERO
+
+
+func _apply_ground_gait(delta: float) -> void:
+	var active_weight := _gait_weight if perspective == Perspective.FIRST_PERSON and not _is_aiming else 0.0
+	var step := cos(_gait_phase * 2.0)
+	var sway := sin(_gait_phase)
+	var height := RUN_STEP_HEIGHT if _gait_sprinting else WALK_STEP_HEIGHT
+	var target_offset := Vector3(height * 0.44 * sway, height * (step - 0.24), 0.0) * active_weight
+	var strength := 1.0 if _gait_sprinting else 0.7
+	var target_angles := Vector2(0.68 * sin(_gait_phase * 2.0 - 0.4), 1.05 * sway) * (active_weight * strength)
+	var follow := 1.0 - exp(-GAIT_RESPONSE * delta)
+	_gait_offset = _gait_offset.lerp(target_offset, follow)
+	_gait_angles = _gait_angles.lerp(target_angles, follow)
+	var desired := _base_pivot + _gait_offset
+	if not _gait_offset.is_zero_approx():
+		desired.x = _limit_side_offset(desired)
+	_pivot.position = desired
+	_pivot.rotation_degrees = Vector3(_pitch_degrees + _gait_angles.x, 0.0, _gait_angles.y)
 
 
 ## Deslocamento lateral do pivô (ombro) limitado por paredes: um raio do eixo do
@@ -180,7 +222,7 @@ func set_perspective(new_perspective: Perspective) -> void:
 func add_pitch(degrees: float) -> void:
 	var profile := get_active_profile()
 	_pitch_degrees = clampf(_pitch_degrees + degrees, profile.pitch_min_degrees, profile.pitch_max_degrees)
-	_pivot.rotation_degrees.x = _pitch_degrees
+	_pivot.rotation_degrees.x = _pitch_degrees + _gait_angles.x
 
 
 func _apply_perspective(new_perspective: Perspective) -> void:
@@ -193,7 +235,8 @@ func _apply_perspective(new_perspective: Perspective) -> void:
 
 func _snap_to_profile() -> void:
 	var profile := get_active_profile()
-	_pivot.position = profile.pivot_offset
+	_base_pivot = profile.pivot_offset
+	_pivot.position = _base_pivot
 	_view_socket.position = profile.view_socket_offset
 	_arm.spring_length = _get_target_arm_length(profile)
 	_camera.fov = GameSettings.get_float(SettingKeys.CAMERA_FOV)

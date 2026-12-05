@@ -364,7 +364,7 @@ func test_required_mapping_every_button_and_axis_to_the_right_action() -> void:
 		JOY_BUTTON_A: [InputActions.JUMP, &"ui_accept"], JOY_BUTTON_X: [InputActions.RELOAD],
 		JOY_BUTTON_Y: [InputActions.INTERACT], JOY_BUTTON_B: [&"ui_cancel"],
 		JOY_BUTTON_LEFT_SHOULDER: [InputActions.ABILITY_1], JOY_BUTTON_RIGHT_SHOULDER: [InputActions.ABILITY_2],
-		JOY_BUTTON_LEFT_STICK: [InputActions.SPRINT], JOY_BUTTON_RIGHT_STICK: [InputActions.TOGGLE_CAMERA],
+		JOY_BUTTON_LEFT_STICK: [InputActions.TOGGLE_CAMERA], JOY_BUTTON_RIGHT_STICK: [InputActions.SPRINT_TOGGLE],
 		JOY_BUTTON_START: [InputActions.PAUSE], JOY_BUTTON_BACK: [InputActions.OPTIONS],
 		JOY_BUTTON_DPAD_UP: [&"ui_up"], JOY_BUTTON_DPAD_DOWN: [&"ui_down"],
 		JOY_BUTTON_DPAD_LEFT: [&"ui_left"], JOY_BUTTON_DPAD_RIGHT: [&"ui_right"],
@@ -392,7 +392,7 @@ func test_required_mapping_every_button_and_axis_to_the_right_action() -> void:
 func test_pressing_buttons_and_triggers_activates_actions_end_to_end() -> void:
 	for pair: Array in [[JOY_BUTTON_A, InputActions.JUMP], [JOY_BUTTON_X, InputActions.RELOAD],
 			[JOY_BUTTON_LEFT_SHOULDER, InputActions.ABILITY_1], [JOY_BUTTON_RIGHT_SHOULDER, InputActions.ABILITY_2],
-			[JOY_BUTTON_LEFT_STICK, InputActions.SPRINT]]:
+			[JOY_BUTTON_RIGHT_STICK, InputActions.SPRINT_TOGGLE]]:
 		Input.parse_input_event(_button(pair[0]))
 		await wait_frames(1)
 		check(Input.is_action_pressed(pair[1]), "apertar o botão %d ativa '%s'" % [pair[0], pair[1]])

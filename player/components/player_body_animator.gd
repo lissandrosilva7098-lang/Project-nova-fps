@@ -15,12 +15,10 @@ extends Node
 ## Também cria o `BoneAttachment3D` no osso `weapon.R` onde o `WeaponController`
 ## põe o modelo da arma em 3ª pessoa.
 
-## Abaixo desta velocidade horizontal (m/s) a locomoção usa `walk`.
-const WALK_ANIMATION_MAX_SPEED := 3.2
-## Velocidade em que `walk`/`run` tocam na velocidade original (passada da animação).
-const WALK_REFERENCE_SPEED := 1.9
+## Velocidade em que os clipes tocam no ritmo original.
+const WALK_REFERENCE_SPEED := 3.6
 const RUN_REFERENCE_SPEED := 6.5
-const MIN_LOCOMOTION_SPEED_SCALE := 0.6
+const MIN_LOCOMOTION_SPEED_SCALE := 0.2
 const MAX_LOCOMOTION_SPEED_SCALE := 1.4
 ## Depois de um disparo, o corpo fica com a arma erguida por este tempo.
 const COMBAT_STANCE_SECONDS := 1.1
@@ -34,6 +32,22 @@ const RELOAD_FADE_IN := 0.15
 const RELOAD_FADE_OUT := 0.25
 const WEAPON_SOCKET_BONE := "weapon.R"
 const UPPER_POSE_ANIMATION := &"aim"
+const GAIT_BONES: PackedStringArray = [
+	"spine", "chest", "neck", "shoulder.L", "shoulder.R",
+	"upper_arm.L", "upper_arm.R", "forearm.L", "forearm.R",
+]
+
+## Fase (rad) e peso da passada usados pelo esqueleto e pela câmera.
+var gait_phase: float = 0.0
+var gait_weight: float = 0.0
+var _gait_skeleton: Skeleton3D
+var _gait_bones: Dictionary[StringName, int] = {}
+var _gait_axes: Dictionary[int, Basis] = {}
+var _gait_clip: StringName = &""
+var _gait_sprinting: bool = false
+var _gait_phase_key: StringName
+var _gait_length_key: StringName
+var _gait_free_arms: bool = false
 
 var _visual: CharacterVisual = null
 var _weapon: WeaponController = null
@@ -56,13 +70,22 @@ func setup(visual: CharacterVisual, weapon: WeaponController, camera: Camera3D) 
 	_camera = camera
 	_visual.enable_layers(UPPER_POSE_ANIMATION)
 	var skeleton := _visual.get_skeleton()
+	var tree := _visual.get_animation_tree()
+	if skeleton != null and tree != null:
+		_gait_skeleton = skeleton
+		for bone_name: String in GAIT_BONES:
+			var bone := skeleton.find_bone(bone_name)
+			if bone >= 0:
+				_gait_bones[StringName(bone_name)] = bone
+				_gait_axes[bone] = skeleton.get_bone_global_rest(bone).basis.orthonormalized().inverse()
+		# Usa a pose fresca do clipe: não acumula transformações entre quadros.
+		tree.mixer_applied.connect(_apply_gait_pose)
 	if skeleton != null and skeleton.find_bone(WEAPON_SOCKET_BONE) >= 0:
 		_socket = BoneAttachment3D.new()
 		_socket.name = "WeaponHandSocket"
 		skeleton.add_child(_socket)
 		_socket.bone_name = WEAPON_SOCKET_BONE
 		_aim_correction = WeaponAimCorrection.new()
-		var tree := _visual.get_animation_tree()
 		if _aim_correction.bind(skeleton) and tree != null:
 			# Logo depois da pose da animação e antes dos modificadores do
 			# esqueleto (molas da capa) e da atualização do BoneAttachment3D.
@@ -105,13 +128,14 @@ func is_in_combat_stance() -> bool:
 
 
 ## Atualiza animação e pesos. Chame a cada tick de física, depois da locomoção.
-func update(locomotion: PlayerLocomotion, horizontal_speed: float, is_aiming: bool, delta: float) -> void:
+func update(locomotion: PlayerLocomotion, is_aiming: bool, free_arms: bool, delta: float) -> void:
 	_combat_timer = maxf(_combat_timer - delta, 0.0)
 	_alert_timer = maxf(_alert_timer - delta, 0.0)
 	if is_aiming:
 		_alert_timer = ALERT_SECONDS
 	var raised := is_aiming or _combat_timer > 0.0
-	_play_locomotion(locomotion.state, horizontal_speed, raised)
+	_gait_free_arms = free_arms
+	_play_locomotion(locomotion.state, locomotion.horizontal_speed, raised, delta)
 	var weight := 1.0 - exp(-WEIGHT_SPEED * delta)
 	_upper_weight = lerpf(_upper_weight, 1.0 if raised else 0.0, weight)
 	if absf(_upper_weight - (1.0 if raised else 0.0)) < 0.002:
@@ -125,13 +149,34 @@ func update(locomotion: PlayerLocomotion, horizontal_speed: float, is_aiming: bo
 			_aim_correction.aim_direction = -_camera.global_basis.z
 
 
-func _play_locomotion(state: PlayerLocomotion.State, speed: float, raised: bool) -> void:
+func _play_locomotion(state: PlayerLocomotion.State, speed: float, raised: bool, delta: float) -> void:
+	var moving := state == PlayerLocomotion.State.WALK or state == PlayerLocomotion.State.SPRINT
+	var locomotion_weight := clampf(speed / 4.2, 0.0, 1.0) if moving else 0.0
+	gait_weight = lerpf(gait_weight, locomotion_weight, 1.0 - exp(-14.0 * delta))
+	if gait_weight < 0.002:
+		gait_weight = 0.0
+	if not moving:
+		_gait_clip = &""
+		_gait_sprinting = false
 	match state:
 		PlayerLocomotion.State.WALK, PlayerLocomotion.State.SPRINT:
-			if speed < WALK_ANIMATION_MAX_SPEED:
-				_visual.play(&"walk", 0.2, _speed_scale(speed / WALK_REFERENCE_SPEED))
-			else:
-				_visual.play(&"run", 0.2, _speed_scale(speed / RUN_REFERENCE_SPEED))
+			_gait_sprinting = state == PlayerLocomotion.State.SPRINT
+			var clip := &"run" if _gait_sprinting else &"walk"
+			var scale := _speed_scale(speed / (RUN_REFERENCE_SPEED if _gait_sprinting else WALK_REFERENCE_SPEED))
+			if clip != _gait_clip:
+				if _gait_clip == &"":
+					gait_phase = 0.0
+				_gait_phase_key = StringName("parameters/base_%s/current_position" % clip)
+				_gait_length_key = StringName("parameters/base_%s/current_length" % clip)
+				_gait_clip = clip
+			# Dois apoios por ciclo de esqueleto. A câmera e a pose adicional seguem a
+			# mesma frequência, desacelerando com o progresso real após colisão.
+			var player := _visual.get_animation_player()
+			var length := 0.8 if _gait_sprinting else 1.06
+			if player != null and player.has_animation(clip):
+				length = maxf(player.get_animation(clip).length, 0.1)
+			gait_phase = fposmod(gait_phase + TAU * delta * scale / length, TAU)
+			_visual.play(clip, 0.18, scale)
 		PlayerLocomotion.State.JUMP:
 			_visual.play(&"jump", 0.1)
 		PlayerLocomotion.State.FALL:
@@ -143,6 +188,57 @@ func _play_locomotion(state: PlayerLocomotion.State, speed: float, raised: bool)
 				_visual.play(&"idle_combat", 0.3)
 			else:
 				_visual.play(_rest_animation, 0.4)
+
+
+## A arma continua presa à mão pelo rig. Quando ela está visível, não
+## desalinhamos o apoio das duas mãos; o peito conduz a oscilação dos braços.
+func _apply_gait_pose() -> void:
+	if gait_weight <= 0.0 or _gait_skeleton == null:
+		return
+	if _gait_clip != &"":
+		# Reancora a fase no clipe efetivamente aplicado pelo AnimationTree.
+		# Isso mantém os apoios mesmo quando a transição reinicia o próximo clipe.
+		var tree := _visual.get_animation_tree()
+		var live_length := float(tree.get(_gait_length_key))
+		if live_length > 0.0:
+			gait_phase = fposmod(TAU * float(tree.get(_gait_phase_key)) / live_length, TAU)
+	var swing := sin(gait_phase)
+	var step := sin(gait_phase * 2.0 - 0.4)
+	var amplitude := (1.25 if _gait_sprinting else 0.8) * gait_weight
+	var body_mix := 0.13 if _reloading else lerpf(1.0, 0.12, _upper_weight)
+	_offset_gait_bone(&"spine", amplitude * body_mix,
+		Vector3(2.2 * step, -4.0 * swing, 2.5 * swing))
+	_offset_gait_bone(&"chest", amplitude * body_mix,
+		Vector3(3.5 * step, 7.5 * swing, -4.0 * swing))
+	_offset_gait_bone(&"neck", amplitude * body_mix,
+		Vector3(-1.5 * step, -2.4 * swing, 1.5 * swing))
+	if not _gait_free_arms:
+		return
+	for entry: Array in [[&"upper_arm.L", &"forearm.L", &"shoulder.L", 1.0],
+			[&"upper_arm.R", &"forearm.R", &"shoulder.R", -1.0]]:
+		var side: float = entry[3]
+		_offset_gait_bone(entry[2], amplitude, Vector3(side * swing * 4.0, 0.0, 0.0), true)
+		var swing_degrees := 30.0 if _gait_sprinting else 20.0
+		var elbow_bend := 63.0 if _gait_sprinting else 25.0
+		_offset_gait_bone(entry[0], gait_weight,
+			Vector3(-side * swing * swing_degrees, 0.0, 0.0), true)
+		_offset_gait_bone(entry[1], gait_weight,
+			Vector3(-elbow_bend - side * swing * 10.0, 0.0, 0.0), true)
+
+
+func _offset_gait_bone(bone_name: StringName, weight: float, angles: Vector3, from_rest: bool = false) -> void:
+	var bone: int = _gait_bones.get(bone_name, -1)
+	if bone < 0:
+		return
+	var axes: Basis = _gait_axes[bone]
+	var add := (
+		Quaternion(axes.x, deg_to_rad(angles.x))
+		* Quaternion(axes.y, deg_to_rad(angles.y))
+		* Quaternion(axes.z, deg_to_rad(angles.z))
+	)
+	var pose := _gait_skeleton.get_bone_pose_rotation(bone)
+	var origin := _gait_skeleton.get_bone_rest(bone).basis.get_rotation_quaternion() if from_rest else pose
+	_gait_skeleton.set_bone_pose_rotation(bone, pose.slerp((origin * add).normalized(), clampf(weight, 0.0, 1.0)))
 
 
 func _speed_scale(ratio: float) -> float:

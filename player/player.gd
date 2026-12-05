@@ -33,6 +33,8 @@ const MAX_HEALTH := 100.0
 const BODY_HIDE_DISTANCE := 0.8
 ## Fração da sensibilidade usada enquanto se mira.
 const AIM_SENSITIVITY_FACTOR := 0.6
+## Aceita pequenas imprecisões do analógico, não diagonais abertas.
+const GAMEPAD_SPRINT_FORWARD_DOT := 0.90
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 ## Arma equipada ao surgir (id de uma `WeaponDefinition`).
@@ -46,6 +48,8 @@ var _is_dead: bool = false
 var _is_aiming: bool = false
 ## No modo "alternar", o estado da mira muda a cada clique (ou gatilho) novo.
 var _aim_toggled: bool = false
+var _controller_sprint_toggled: bool = false
+var _sprint_requested: bool = false
 ## Pente vazio esconde a mira até o próximo disparo real, inclusive após recarregar.
 var _sight_suppressed: bool = false
 var _respawn_timer: float = 0.0
@@ -154,6 +158,8 @@ func _ready() -> void:
 	_health.setup(MAX_HEALTH)
 	_health.died.connect(_on_health_died)
 	_health.damaged.connect(_on_player_hit)
+	InputService.scheme_changed.connect(_on_sprint_scheme_changed)
+	InputService.gamepad_disconnected.connect(_on_sprint_gamepad_disconnected)
 	_read_armor()
 	PlayerData.loadout.equipped_changed.connect(_read_armor)
 	PlayerData.data_restored.connect(_read_armor)
@@ -194,6 +200,8 @@ func _process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
+	if event.is_action_pressed(InputActions.SPRINT_TOGGLE) and not event.is_echo():
+		_controller_sprint_toggled = not _controller_sprint_toggled
 	if not _combat_enabled:
 		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
 			_interaction.interact()
@@ -266,7 +274,7 @@ func _physics_process(delta: float) -> void:
 	_apply_look(delta)
 	_apply_movement(delta)
 	_apply_weapon_input()
-	_locomotion.update(self, delta)
+	_locomotion.update(self, delta, _sprint_requested)
 	# O protagonista (Fase 02.4) já olha para -Z, a frente do jogador: sem o giro de 180°
 	# do robô antigo. Sem esse giro, os eixos locais X/Z invertem; os sinais da
 	# inclinação são trocados para o corpo continuar inclinando para o mesmo lado no mundo.
@@ -287,6 +295,7 @@ func respawn() -> void:
 	_end_veil()
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
+	_rig.reset_ground_gait()
 	reset_physics_interpolation()
 
 
@@ -360,8 +369,9 @@ func _apply_look(delta: float) -> void:
 ## ver `PlayerBodyAnimator`. Roda também em 1ª pessoa (corpo escondido), para a
 ## pose já estar certa quando a câmera volta para trás.
 func _update_body_animation(delta: float) -> void:
-	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-	_body_animator.update(_locomotion, horizontal_speed, _is_aiming, delta)
+	_body_animator.update(_locomotion, _is_aiming, not _combat_enabled, delta)
+	_rig.set_ground_gait(_body_animator.gait_phase, _body_animator.gait_weight,
+		_locomotion.state == PlayerLocomotion.State.SPRINT)
 
 
 func get_body_animator() -> PlayerBodyAnimator:
@@ -378,12 +388,29 @@ func _apply_movement(delta: float) -> void:
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	var speed := SPRINT_SPEED if Input.is_action_pressed(InputActions.SPRINT) else WALK_SPEED
+	var pad_forward := InputService.current_scheme == InputService.Scheme.GAMEPAD \
+		and not input_vector.is_zero_approx() and -input_vector.normalized().y >= GAMEPAD_SPRINT_FORWARD_DOT
+	_sprint_requested = Input.is_action_pressed(InputActions.SPRINT) or (_controller_sprint_toggled and pad_forward)
+	var speed := SPRINT_SPEED if _sprint_requested else WALK_SPEED
 	var acceleration := GROUND_ACCELERATION if is_on_floor() else AIR_ACCELERATION
 	var target := direction * speed * _mobility * minf(input_vector.length(), 1.0)
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	move_and_slide()
+
+
+func _on_sprint_scheme_changed(scheme: InputService.Scheme) -> void:
+	if scheme != InputService.Scheme.GAMEPAD:
+		_controller_sprint_toggled = false
+
+
+func _on_sprint_gamepad_disconnected(_device: int) -> void:
+	_controller_sprint_toggled = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_controller_sprint_toggled = false
 
 
 func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
@@ -420,6 +447,8 @@ func _on_health_died(_info: DamageInfo) -> void:
 	_is_dead = true
 	_is_aiming = false
 	_aim_toggled = false
+	_controller_sprint_toggled = false
+	_rig.reset_ground_gait()
 	_rig.set_aiming(false)
 	_weapon.set_trigger(false)
 	_weapon.cancel_reload()

@@ -30,8 +30,8 @@ const BUTTON_LABELS := {
 	JOY_BUTTON_BACK: ["Select", "opções"],
 	JOY_BUTTON_GUIDE: ["Guide", "—"],
 	JOY_BUTTON_START: ["Start", "pausa"],
-	JOY_BUTTON_LEFT_STICK: ["L3", "correr"],
-	JOY_BUTTON_RIGHT_STICK: ["R3", "FPS/TPS"],
+	JOY_BUTTON_LEFT_STICK: ["L3", "FPS/TPS"],
+	JOY_BUTTON_RIGHT_STICK: ["R3", "alternar corrida"],
 	JOY_BUTTON_LEFT_SHOULDER: ["LB", "hab. 1 (+mirar)"],
 	JOY_BUTTON_RIGHT_SHOULDER: ["RB", "hab. 2 (+atirar)"],
 	JOY_BUTTON_DPAD_UP: ["↑", "menus"],
@@ -43,7 +43,7 @@ const ACTION_ROWS := [
 	[&"move_forward", "LS ↑ mover"], [&"move_back", "LS ↓"], [&"move_left", "LS ←"], [&"move_right", "LS →"],
 	[&"look_up", "RS câmera ↑"], [&"look_down", "RS ↓"], [&"look_left", "RS ←"], [&"look_right", "RS →"],
 	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "Y interagir"], [&"fire", "RT atirar"],
-	[&"aim", "LT mirar"], [&"sprint", "L3 correr"], [&"toggle_camera", "R3 FPS/TPS"], [&"pause", "Start pausa"],
+	[&"aim", "LT mirar"], [&"sprint_toggle", "R3 corrida"], [&"toggle_camera", "L3 FPS/TPS"], [&"pause", "Start pausa"],
 	[&"options", "Select opções"], [&"ability_1", "LB habilidade 1"], [&"ability_2", "RB habilidade 2"],
 	[&"weapon_swap", "D-pad ↑ trocar arma"],
 	[&"ui_accept", "A confirmar"], [&"ui_cancel", "B voltar"],
@@ -127,8 +127,8 @@ func _draw() -> void:
 	_pill(Rect2(20, 58, 120, 22), JOY_BUTTON_LEFT_SHOULDER)
 	_pill(Rect2(420, 58, 120, 22), JOY_BUTTON_RIGHT_SHOULDER)
 	# Analógicos.
-	_stick(Vector2(95, 140), JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "LS mover · L3 correr")
-	_stick(Vector2(370, 240), JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_BUTTON_RIGHT_STICK, "RS câmera · R3 FPS/TPS")
+	_stick(Vector2(95, 140), JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "LS mover · L3 FPS/TPS")
+	_stick(Vector2(370, 240), JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_BUTTON_RIGHT_STICK, "RS mira · R3 corrida")
 	# D-pad.
 	var dpad := Vector2(210, 255)
 	_round(dpad + Vector2(0, -26), 13, JOY_BUTTON_DPAD_UP)
