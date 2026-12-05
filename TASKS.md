@@ -1,3 +1,17 @@
+## Expansão NOVA · estado vigente
+
+- [x] Auditar os ZIPs, FBXs, branch e sistemas.
+- [x] Publicar Farol, Síntese, vista e locomoção.
+- [x] Publicar Terra, nave, mapa, patrulhas, campanha e melhorias de inimigos e áudio.
+- [x] Publicar Katana e loot persistente.
+- [ ] Verificar controles, visual, desempenho e aquecimento no RedMagic.
+
+- **0.3.13**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-bed795111322) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-bed795111322/projeto-nova-debug.apk)
+- **0.3.14**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-09d77340ec1a) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-09d77340ec1a/projeto-nova-debug.apk)
+- **0.3.15**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-bbb6485f7b07) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-bbb6485f7b07/projeto-nova-debug.apk)
+
+Pendente no RedMagic 11 Pro+: aprovação visual, verificação física do Machenike G5 Pro, FPS sustentados e aquecimento com texturas normais/Ultra. Planícies de Vidro é a primeira região, não o planeta inteiro.
+
 ## Remoção da plataforma abaixo do Farol
 
 A superfície LowerCity foi removida da cena e do gerador a pedido do usuário. Teste visual no RedMagic pendente. Os problemas de dois sóis e dos inimigos continuam registrados.

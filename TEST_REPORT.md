@@ -1,3 +1,15 @@
+## Validação Android · 05/12/2026
+
+| Versão | Testes aprovados | Falhas | Verificações | Exportação |
+| --- | ---: | ---: | ---: | --- |
+| 0.3.13 | 401 | 0 | 4664 | [Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47558431108) |
+| 0.3.14 | 416 | 0 | 4847 | [Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47559549714) |
+| 0.3.15 | 422 | 0 | 4921 | [Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47560377787) |
+
+Godot 4.7: importação, carregamento, execução das suítes e exportação aprovados. APKs com a mesma assinatura de depuração da 0.3.12, esquemas v2/v3 verificados. As suítes cobrem Farol, Síntese e save, animações, viagem e desembarque, colisões, objetivos, golpe sem munição e loot real.
+
+Pendente no RedMagic 11 Pro+: aprovação visual, verificação física do Machenike G5 Pro, FPS sustentados e aquecimento com texturas normais/Ultra. Planícies de Vidro é a primeira região, não o planeta inteiro.
+
 ## Ícone corrigido no NOVA 0.3.11
 
 APK publicado, assinatura e suíte automatizada verificadas. Bordas preenchidas com imagem derivada da arte oficial e nome preservado. Visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-142125714199/projeto-nova-debug.apk). Commit 142125714199ea283beb8fe145cea495cf113f38.

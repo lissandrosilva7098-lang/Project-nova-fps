@@ -1,3 +1,13 @@
+## Expansão NOVA 0.3.13–0.3.15 · 05/12/2026
+
+- 0.3.13: passarela física até o Farol, Síntese, horizonte florestal, corrida R3 e locomoção em FPS/TPS.
+- 0.3.14: Terra inicial (288 × 288 m), recursos dos ZIPs, nave, mapa, seis patrulhas, campanha, cache, som e animações inimigas.
+- 0.3.15: Katana Carmesim do ZIP original sem munição, novos perfis de loot e persistência das recompensas.
+
+- **0.3.13**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-bed795111322) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-bed795111322/projeto-nova-debug.apk)
+- **0.3.14**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-09d77340ec1a) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-09d77340ec1a/projeto-nova-debug.apk)
+- **0.3.15**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-bbb6485f7b07) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-bbb6485f7b07/projeto-nova-debug.apk)
+
 ## Ícone Android 0.3.11
 
 Bordas preenchidas por uma ampliação desfocada da arte oficial. Máscara arredondada elimina os cantos pretos e preserva o nome NOVA. Validação no aparelho pendente.

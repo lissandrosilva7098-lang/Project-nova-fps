@@ -1,3 +1,17 @@
+## NOVA 0.3.15 publicado · 05/12/2026
+
+Última compilação Android da branch principal: bbb6485f7b07c2eb7c6c13a54f6a077420ecf7d6.
+
+- 0.3.13: passarela física até o Farol, Síntese, horizonte florestal, corrida R3 e locomoção em FPS/TPS.
+- 0.3.14: Terra inicial (288 × 288 m), recursos dos ZIPs, nave, mapa, seis patrulhas, campanha, cache, som e animações inimigas.
+- 0.3.15: Katana Carmesim do ZIP original sem munição, novos perfis de loot e persistência das recompensas.
+
+- **0.3.13**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-bed795111322) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-bed795111322/projeto-nova-debug.apk)
+- **0.3.14**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-09d77340ec1a) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-09d77340ec1a/projeto-nova-debug.apk)
+- **0.3.15**: [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-bbb6485f7b07) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-bbb6485f7b07/projeto-nova-debug.apk)
+
+Pendente no RedMagic 11 Pro+: aprovação visual, verificação física do Machenike G5 Pro, FPS sustentados e aquecimento com texturas normais/Ultra. Planícies de Vidro é a primeira região, não o planeta inteiro.
+
 ## Ícone corrigido no NOVA 0.3.11
 
 APK publicado, assinatura e suíte automatizada verificadas. Bordas preenchidas com imagem derivada da arte oficial e nome preservado. Visual no RedMagic pendente. [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-142125714199/projeto-nova-debug.apk). Commit 142125714199ea283beb8fe145cea495cf113f38.
