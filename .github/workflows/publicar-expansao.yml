@@ -21,7 +21,7 @@ jobs:
         include:
           - {release: '0.3.13', ref: nova/expansao-terra, sha: bed7951113226687cc6e745a28ee6af7549e7464}
           - {release: '0.3.14', ref: nova/expansao-terra-mundo, sha: 09d77340ec1a8d16237f1e23b1ff7e36097e470e}
-          - {release: '0.3.15', ref: nova/expansao-terra-polimento, sha: a94a67cb116faf149025c20f7ed69edda626659d}
+          - {release: '0.3.15', ref: nova/expansao-terra-polimento, sha: bbb6485f7b07c2eb7c6c13a54f6a077420ecf7d6}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -84,8 +84,8 @@ jobs:
           ref="repos/$GITHUB_REPOSITORY/git/refs/heads/ccr-8c2eba1e-5sc3c5"
           current=$(gh api "$ref" --jq .object.sha)
           case "$current" in
-            a94a67cb116faf149025c20f7ed69edda626659d) exit 0 ;;
+            bbb6485f7b07c2eb7c6c13a54f6a077420ecf7d6) exit 0 ;;
             06a990b0e7cbbdcdfb7614b96e0ec8245db3b7cd|bed7951113226687cc6e745a28ee6af7549e7464|09d77340ec1a8d16237f1e23b1ff7e36097e470e) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=a94a67cb116faf149025c20f7ed69edda626659d -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=bbb6485f7b07c2eb7c6c13a54f6a077420ecf7d6 -F force=false --jq .object.sha
