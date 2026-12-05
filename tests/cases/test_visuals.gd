@@ -179,8 +179,12 @@ func test_player_body_is_the_animated_robot_in_third_person() -> void:
 	check([&"idle", &"idle_combat"].has(body.get_current_animation()), "parado: animação de espera (%s)" % body.get_current_animation())
 	Input.action_press(InputActions.MOVE_FORWARD)
 	await wait_physics_frames(30)
+	check_eq(body.get_current_animation(), &"walk", "andando: ciclo de caminhada")
+	Input.action_press(InputActions.SPRINT)
+	await wait_physics_frames(30)
+	check_eq(body.get_current_animation(), &"run", "correndo: ciclo de corrida")
+	Input.action_release(InputActions.SPRINT)
 	Input.action_release(InputActions.MOVE_FORWARD)
-	check_eq(body.get_current_animation(), &"run", "andando: animação de corrida")
 
 
 func test_arena_uses_pbr_materials_and_blender_models() -> void:
