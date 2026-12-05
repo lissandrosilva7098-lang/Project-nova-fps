@@ -20,8 +20,8 @@ jobs:
       matrix:
         include:
           - {release: '0.3.13', ref: nova/expansao-terra, sha: bed7951113226687cc6e745a28ee6af7549e7464}
-          - {release: '0.3.14', ref: nova/expansao-terra-mundo, sha: 006f430b5ff4f3093b1752b5c96c41e977fa2705}
-          - {release: '0.3.15', ref: nova/expansao-terra-polimento, sha: ed9ae60f1182047c69bca0485d6a9bd3f4af3aaf}
+          - {release: '0.3.14', ref: nova/expansao-terra-mundo, sha: 09d77340ec1a8d16237f1e23b1ff7e36097e470e}
+          - {release: '0.3.15', ref: nova/expansao-terra-polimento, sha: a94a67cb116faf149025c20f7ed69edda626659d}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -40,18 +40,12 @@ jobs:
             test "$(gh api "repos/$repo/git/ref/heads/$CANDIDATE_REF" --jq .object.sha)" = "$CANDIDATE_SHA"
           }
           assert_ref
-          verified_asset && exit 0
-          approved=false
-          for _ in $(seq 1 85); do
-            ci=$(gh api --method GET "repos/$repo/actions/workflows/godot-validate.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=push --jq '.workflow_runs[0].conclusion // ""')
-            case "$ci" in
-              success) approved=true; break ;;
-              failure|cancelled|timed_out) echo "Validação terminou: $ci."; exit 1 ;;
-            esac
-            sleep 8
-          done
-          test "$approved" = true
-          assert_ref
+          ci_conclusion() {
+            gh api --method GET "repos/$repo/actions/workflows/godot-validate.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=push --jq '.workflow_runs[0].conclusion // ""'
+          }
+          if verified_asset && [ "$(ci_conclusion)" = success ]; then exit 0; fi
+          # A exportação roda os mesmos testes antes da publicação.
+          # Validar a cena de ponta a ponta em paralelo, sem duplicar a espera.
           if ! verified_asset; then
             existing=$(gh api --method GET "repos/$repo/actions/workflows/android-debug.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=workflow_dispatch --jq '.workflow_runs[0].id // ""')
             if [ -z "$existing" ]; then
@@ -59,10 +53,13 @@ jobs:
             fi
           fi
           for _ in $(seq 1 105); do
-            if verified_asset; then
+            if verified_asset && [ "$(ci_conclusion)" = success ]; then
               gh api "repos/$repo/releases/tags/$tag" --jq '.html_url'
               exit 0
             fi
+            case "$(ci_conclusion)" in
+              failure|cancelled|timed_out) echo "Validação integrada não aprovada."; exit 1 ;;
+            esac
             outcome=$(gh api --method GET "repos/$repo/actions/workflows/android-debug.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=workflow_dispatch --jq '.workflow_runs[0].conclusion // ""')
             case "$outcome" in
               failure|cancelled|timed_out) echo "Exportação terminou: $outcome."; exit 1 ;;
@@ -87,8 +84,8 @@ jobs:
           ref="repos/$GITHUB_REPOSITORY/git/refs/heads/ccr-8c2eba1e-5sc3c5"
           current=$(gh api "$ref" --jq .object.sha)
           case "$current" in
-            ed9ae60f1182047c69bca0485d6a9bd3f4af3aaf) exit 0 ;;
-            06a990b0e7cbbdcdfb7614b96e0ec8245db3b7cd|bed7951113226687cc6e745a28ee6af7549e7464|006f430b5ff4f3093b1752b5c96c41e977fa2705) ;;
+            a94a67cb116faf149025c20f7ed69edda626659d) exit 0 ;;
+            06a990b0e7cbbdcdfb7614b96e0ec8245db3b7cd|bed7951113226687cc6e745a28ee6af7549e7464|09d77340ec1a8d16237f1e23b1ff7e36097e470e) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=ed9ae60f1182047c69bca0485d6a9bd3f4af3aaf -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=a94a67cb116faf149025c20f7ed69edda626659d -F force=false --jq .object.sha
