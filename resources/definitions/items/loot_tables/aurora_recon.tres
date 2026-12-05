@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://progression/data/loot_table.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rolls = 1
+drop_chance = 0.18
+item_pool = Array[StringName]([&"starwolf_helmet", &"starwolf_gauntlets", &"starwolf_legs"])
+rarity_weights = Dictionary[StringName, float]({&"rare": 100.0})
+level_margin = 1
+fallback_item_id = &"ion_shard"
+fallback_min_amount = 1
+fallback_max_amount = 2
+id = &"aurora_recon"
+display_name = "Vanguarda Aurora"
+description = "Reconhecimento: chance de recuperar uma peça Starwolf leve ou material."

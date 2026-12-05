@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://progression/data/loot_table.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rolls = 1
+drop_chance = 0.21
+item_pool = Array[StringName]([&"starwolf_chest", &"starwolf_cloak", &"starwolf_gauntlets", &"eclipse_gauntlets", &"eclipse_chest"])
+guaranteed_items = Array[StringName]([&"ion_shard"])
+rarity_weights = Dictionary[StringName, float]({&"rare": 94.0, &"legendary": 6.0})
+level_margin = 0
+fallback_item_id = &"ion_shard"
+fallback_min_amount = 1
+fallback_max_amount = 2
+id = &"aurora_guard"
+display_name = "Guardiões Aurora"
+description = "Um Fragmento Iônico garantido e chance de peça distinta, respeitando a faixa de nível."

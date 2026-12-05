@@ -18,6 +18,7 @@ patrol_wait_seconds = 2.0
 difficulty_tier = 1
 body_color = Color(0.35, 0.08, 0.16, 1)
 eye_color = Color(1, 0.25, 0.35, 1)
+loot_table_id = &"aurora_guard"
 id = &"knighty"
 display_name = "Guarda do Farol"
 description = "Guarda do Farol da guarnição de Zênite."

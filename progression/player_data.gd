@@ -250,13 +250,22 @@ func apply_mission_rewards(mission_id: StringName, rewards: Dictionary) -> void:
 
 ## xp e loot de uma derrota. Devolve os itens sorteados.
 func handle_enemy_defeated(enemy_id: StringName, position: Vector3, is_boss: bool) -> Array[Dictionary]:
-	var grants := loot.roll_for_enemy(enemy_id, is_boss, progression.get_level(), inventory)
-	for grant: Dictionary in grants:
-		grant_item(grant[LootService.KEY_ITEM_ID], int(grant[LootService.KEY_AMOUNT]))
+	var rolled := loot.roll_for_enemy(enemy_id, is_boss, progression.get_level(), inventory)
+	var actual: Array[Dictionary] = []
+	var previous_shards := inventory.get_amount(SALVAGE_ITEM_ID)
+	for grant: Dictionary in rolled:
+		var item_id: StringName = grant[LootService.KEY_ITEM_ID]
+		var added := grant_item(item_id, int(grant[LootService.KEY_AMOUNT]))
+		if added > 0 and item_id != SALVAGE_ITEM_ID:
+			actual.append({LootService.KEY_ITEM_ID: item_id, LootService.KEY_AMOUNT: added})
+	var gained_shards := inventory.get_amount(SALVAGE_ITEM_ID) - previous_shards
+	if gained_shards > 0:
+		actual.append({LootService.KEY_ITEM_ID: SALVAGE_ITEM_ID, LootService.KEY_AMOUNT: gained_shards})
 	progression.add_xp(loot.get_xp_reward(enemy_id, is_boss))
-	if not grants.is_empty():
-		loot_granted.emit(grants, position)
-	return grants
+	if not actual.is_empty():
+		_save_if_active()
+		loot_granted.emit(actual, position)
+	return actual
 
 
 ## Descarta itens do inventário. Equipamento em uso não sai.
