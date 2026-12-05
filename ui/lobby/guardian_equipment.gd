@@ -21,6 +21,7 @@ func setup(owner_data: PlayerDataService) -> void:
 		_add_picker(column, slot)
 	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(stats)
+	_add_weapon_comparison()
 	add_child(message)
 	_refresh_stats()
 
@@ -85,9 +86,10 @@ func _add_picker(column: VBoxContainer, slot: StringName) -> void:
 		if not data.inventory.has_item(item.id) and not item.tags.has(&"aurora"):
 			continue
 		var index := picker.item_count
-		picker.add_item(item.display_name)
+		var at_forge := data.get_synthesis_cost(item.id) > 0 and not data.inventory.has_item(item.id)
+		picker.add_item(item.display_name + (" · Síntese no Farol" if at_forge else ""))
 		picker.set_item_metadata(index,item.id)
-		picker.set_item_disabled(index, data.get_level() < item.required_level)
+		picker.set_item_disabled(index, at_forge or data.get_level() < item.required_level)
 		if item.id == present:
 			selected = index
 	if picker.item_count == 0:
@@ -97,7 +99,9 @@ func _add_picker(column: VBoxContainer, slot: StringName) -> void:
 		picker.select(selected)
 	picker.item_selected.connect(func(index: int) -> void:
 		var id := StringName(picker.get_item_metadata(index))
-		if not data.inventory.has_item(id) and data.inventory.add_item(id) == 0:
+		if not data.inventory.has_item(id) and data.get_synthesis_cost(id) > 0:
+			message.text = "Crie esta arma na Síntese, no Farol."
+		elif not data.inventory.has_item(id) and data.inventory.add_item(id) == 0:
 			message.text = "Inventário cheio. Libere um espaço para retirar esta arma."
 		else:
 			var result := data.equip_item(id)
@@ -119,7 +123,66 @@ func _refresh_stats() -> void:
 	var values := PackedStringArray()
 	for stat: StringName in EquipmentStats.ALL:
 		values.append("%s  %d" % [EquipmentStats.get_display_name(stat), data.get_stat_points(stat)])
-	stats.text = "   ·   ".join(values)
+	stats.text = "NÍVEL %d  ·  %s" % [data.get_level(), "   ·   ".join(values)]
+
+
+func _add_weapon_comparison() -> void:
+	var choices: Array[ItemDefinition] = []
+	for slot: StringName in LoadoutSlots.ALL:
+		if not LoadoutSlots.is_weapon_slot(slot):
+			continue
+		for item: ItemDefinition in data.catalog.get_items_for_slot(slot):
+			if DataRegistry.get_definition(WeaponDefinition.CATEGORY, item.weapon_id) is WeaponDefinition:
+				choices.append(item)
+	if choices.size() < 2:
+		return
+	add_child(LobbyStyle.label("COMPARAR ARMAS", 18, LobbyStyle.GOLD))
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override(&"separation", 15)
+	add_child(pair)
+	var selectors: Array[OptionButton] = []
+	var details: Array[Label] = []
+	for i in 2:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(col)
+		var selector := OptionButton.new()
+		selector.custom_minimum_size.y = 42
+		selector.fit_to_longest_item = false
+		col.add_child(selector)
+		selectors.append(selector)
+		for weapon_item: ItemDefinition in choices:
+			selector.add_item(weapon_item.display_name)
+		selector.select(i)
+		var detail := LobbyStyle.label("", 15, LobbyStyle.ICE)
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(detail)
+		details.append(detail)
+	var refresh := func() -> void:
+		for i in 2:
+			var item := choices[selectors[i].selected]
+			var other := choices[selectors[1 - i].selected]
+			var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, item.weapon_id) as WeaponDefinition
+			var against := DataRegistry.get_definition(WeaponDefinition.CATEGORY, other.weapon_id) as WeaponDefinition
+			var rarity := data.catalog.get_rarity(item.rarity)
+			details[i].text = comparison_text(item, weapon, against, rarity.display_name if rarity != null else str(item.rarity))
+			details[i].add_theme_color_override(&"font_color", data.catalog.get_rarity_color(item.rarity))
+	for selector: OptionButton in selectors:
+		selector.item_selected.connect(func(_index: int) -> void: refresh.call())
+	refresh.call()
+
+
+static func comparison_text(item: ItemDefinition, weapon: WeaponDefinition, against: WeaponDefinition, rarity: String) -> String:
+	var damage := weapon.damage * weapon.pellets
+	var difference := damage - against.damage * against.pellets
+	var owner_line := "%s  ·  Nível mín. %d" % [rarity, item.required_level]
+	var damage_line := "Dano por disparo: %.0f" % damage
+	if not is_zero_approx(difference):
+		damage_line += " (%+.0f)" % difference
+	if weapon.pellets > 1:
+		damage_line += " · %d projéteis" % weapon.pellets
+	return "%s\n%s\n%.0f disp./min · %d no carregador\n%.0f m de alcance · %.2f s de recarga" % [
+		owner_line, damage_line, weapon.fire_rate_rpm, weapon.magazine_size, weapon.range_meters, weapon.reload_seconds]
 
 
 func _add_preview(row: HBoxContainer) -> void:
@@ -154,3 +217,4 @@ func _add_preview(row: HBoxContainer) -> void:
 	fill.light_color = Color(0.72,0.83,1)
 	fill.light_energy = 0.8
 	viewport.add_child(fill)
+

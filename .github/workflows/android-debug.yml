@@ -411,7 +411,7 @@ jobs:
             Espaco pular, botao esquerdo atirar, direito mirar, R recarregar, E interagir,
             V alterna 1a/3a pessoa, Esc ou P pausa, F1 opcoes.
           - Controle (Bluetooth/USB): analogicos mover/olhar, RT atirar, LT mirar, A pular,
-            X recarregar, Y interagir, L3 correr, R3 alterna camera, Start pausa, Select opcoes.
+            X recarregar, Y interagir, R3 alterna corrida para frente, L3 alterna camera, Start pausa, Select opcoes.
           - Painel de desempenho: DESLIGADO por padrao. Opcoes -> Depuracao -> Painel de desempenho,
             ou a tecla F10 com teclado.
 

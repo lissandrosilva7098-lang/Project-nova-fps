@@ -1,36 +1,6 @@
-## Guarda do Farol · 0.3.12
+## Panorâmica do Observatório · 0.3.13
 
-A inspeção do FBX confirmou 129 malhas, 754.636 vértices, uma malha com UV e zero materiais, imagens, ações ou armaduras. O modelo do jogo preserva a geometria simplificada de Megalord. A nova versão reúne as peças em três superfícies, projeta UVs e aplica uma redução de Metal Plate 02 de Rob Tuytel (Poly Haven, CC0), tecido e bronze. O rig e as seis animações são do projeto. O FBX original permanece na entrega privada.
-
-## Horizonte natural de Órion
-
-Qwantani Noon, fotografia Greg Zaal e processamento Jarod Guest, Poly Haven, CC0. Panorama estático reamostrado para 2048 × 1024, usado apenas na faixa do horizonte do lobby com mistura atmosférica. [Fonte](https://polyhaven.com/a/qwantani_noon) · [Licença](https://polyhaven.com/license).
-
-## NOVA 0.3.7 · Arsenal, Véu e inimigos de Zênite
-
-| Recurso e autor | Uso e adaptações | Licença e origem |
-| --- | --- | --- |
-| Knight in armor, Megalord | O sentinela usa o FBX enviado como Knighty. Malha simplificada e materiais ajustados para o jogo. | [Modelo e condições no CGTrader](https://www.cgtrader.com/free-3d-models/character/man/knighty-knight), licença Royalty Free. Distribuição no jogo. |
-| WOLF REAPER, Megalord | O Lobo Ceifador usa uma das variantes de WW.fbx. Placas simplificadas e agrupadas por pata, metal e animação adaptados para o Android. | [Modelo e condições no CGTrader](https://www.cgtrader.com/free-3d-models/character/sci-fi-character/metal-wolf-fenrir), licença Royalty Free. Distribuição no jogo. |
-| Fox, caminhada | Movimento de quatro articulações da animação Walk reaplicado às patas mecânicas. Rig e animação por Tomkranis, conversão por AsoboStudio e scurest. | [Fonte e créditos](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
-| Modular Sci-Fi MegaKit, Quaternius | Cyclop e Scolitex extraídos dos FBXs do pacote, adaptados para surgirem na arena e no assalto. | [Quaternius](https://quaternius.com/packs/modularscifimegakit.html), CC0. |
-| Invisible VFX for Godot, Vefects | Shader, material e ruído do envio utilizados no Véu espectral de dez segundos. | EULA original em `Vefects/Invisible VFX/LICENSE.txt`. Uso comercial integrado ao jogo, sem distribuição avulsa no ZIP de fontes. |
-| Arsenal NOVA | Vésper S9, Lúmen P4, Meridiano R7, Caldeira M6 e Relé A3. Cinco malhas originais inspiradas na referência fornecida, com materiais e colimadores próprios. | Produção do projeto. |
-
-O ZIP de fontes da release omite as malhas derivadas de Megalord e os recursos Vefects. A equipe encontra os arquivos integrados no repositório privado.
-
-## Bastião Órion 0.3.6
-
-| Origem | Aplicação no jogo | Adaptação e licença |
-| --- | --- | --- |
-| AssetSmithy, [5 Free Sci-Fi Spaceship & Station Textures](https://assetsmithy.itch.io/5-free-sci-fi-spaceship-station-textures-stylized-seamless-pbr-sampler) | Painted Hull Panels nas naves, Corridor Wall Panels nas fachadas, Metal Floor Plates na praça, hangar e pedestal | Mapas OpenGL, cor e ORM em JPG 1K/2K. Arte assistida por IA segundo o autor. A licença permite uso comercial no jogo e veda compartilhar os mapas avulsos. O ZIP de fontes da Release omite a pasta station. |
-| RBGamedesign (2026), APOLLO — Modular Space Station Collection, Collection 01, [autor](https://rbgamedesign.itch.io/) | Cúpulas dos observatórios, terminal de navegação e contêiner do cais | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Originais da edição Godot. Geometria reunida, simplificada e redimensionada para metros, com materiais próprios da cena. Licença em assets/thirdparty/orion/apollo/LICENSE.txt. |
-| ambientCG, [Day Sky HDRI 054 A](https://ambientcg.com/view?id=DaySkyHDRI054A) | Céu do lobby e da Arena Zênite | CC0. Panorama tonemapped do ZIP 4K, reamostrado para duas resoluções. O shader combina luz, nuvens e, no Ultra, integração em oito amostras de densidade. |
-| Rob Tuytel / Poly Haven, [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Aço do Farol, armação das cúpulas e carga | [CC0](https://polyhaven.com/license). Download externo dos mapas 1K de cor, normal GL e ARM. |
-
-Os três primeiros vieram dos anexos 803042912, 803016889 e 803042345 da release em rascunho 461264983. A auditoria verificou SHA-256 dos seis ZIPs. Para restaurar o ZIP de fontes da Release, instale Pillow e rode `python tools/restore_station_maps.py caminho/do/pacote-godot.zip`. O checkout da equipe já contém os derivados. A versão Android inclui os recursos importados no jogo.
-
-Modular SciFi MegaKit, Sci-Fi Starter Kit e Vefects foram inventariados e reservados para curadoria posterior. Knighty.fbx e WW.fbx foram localizados nos anexos e aguardam identificação de autoria, licença e adequação.
+Textura original do NOVA, criada com geração de imagem para este projeto, reamostrada para 2048 × 1024 e corrigida no encontro horizontal. O horizonte anterior foi preservado no repositório, mas não é mais carregado no Bastião. Não usa mapas, modelos ou arte copiados de Destiny.
 
 # Créditos de recursos externos — Projeto NOVA
 
@@ -119,13 +89,3 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 ## Tela de entrada e menu (Fase 3, A1)
 - **Montserrat (fonte variável, subconjunto latino)** — The Montserrat Project Authors, https://github.com/JulietaUla/Montserrat, obtida de https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf em 2026-11-26. Licença: **SIL Open Font License 1.1** (uso comercial e modificação permitidos; sem nome reservado). Arquivos: `assets/ui/title/fonts/Montserrat-Latin.ttf` e `OFL.txt`. Uso: tela de entrada e menu.
 - **Arte de fundo da tela de entrada** — derivada da arte do próprio dono do projeto (`docs/referencias/imagens/ref1_tela_entrada.png`): textos gravados removidos por inpainting, ampliação, recortes e máscaras por `tools/ui/build_title_assets.py`. Logotipo NOVA, estrela, órbita, emblema e ruído: originais, gerados por script.
-
-
-## Ícone NOVA — 29/11/2026
-
-Imagem fornecida pelo dono no chat (1000115461.png); integrada a pedido dele em assets/ui/app/nova_app_icon.png. Uso como ícone Android e do projeto; dimensões de exportação ajustadas pelo Godot. Não é um asset obtido de biblioteca externa.
-
-
-## Curadoria de materiais — 29/11/2026
-
-Concrete (diffuse, normal OpenGL e ARM, 1024 px JPEG), Rob Tuytel / Poly Haven, https://polyhaven.com/a/concrete . CC0 1.0, conferida em https://polyhaven.com/license . Originais sem alteração em assets/thirdparty/polyhaven/concrete/ (hashes no README). Usado em world/hub/materials/hub_stone.tres e hub_wet_stone.tres. Metais da TPS Demo já registrados acima reaplicados com rugosidade e relevo moderados em estruturas/naves/armas. Sem novos modelos 3D ou gastos nesta entrega.

@@ -156,14 +156,15 @@ void sky() {
 		}
 	}
 	col = orion_cloudscape(col, d, 0.65);
-	// Panoramic photograph at infinity, blended into the existing atmosphere.
-	// Raise the distant shore slightly below the elevated plaza.
+	// Panorâmica terrestre original, sob a camada do céu do Bastião.
+	// O horizonte fica abaixo do planeta, com as ruínas voltadas para o Farol.
 	vec2 landscape_uv = equirect(d);
-	landscape_uv.y = clamp(landscape_uv.y + 0.025, 0.001, 0.999);
-	vec3 landscape = textureLod(natural_horizon, landscape_uv, 0.0).rgb;
-	float distance_haze = 0.24 * (1.0 - smoothstep(0.0, 0.16, abs(d.y)));
+	landscape_uv.y = clamp(landscape_uv.y - 0.015, 0.001, 0.999);
+	vec3 landscape = texture(natural_horizon, landscape_uv).rgb;
+	float distance_haze = 0.10 * (1.0 - smoothstep(0.0, 0.28, abs(d.y)));
 	landscape = mix(landscape, col, distance_haze);
-	float terrain_visibility = 1.0 - smoothstep(0.015, 0.10, d.y);
+	float terrain_visibility = 1.0 - smoothstep(0.16, 0.34, d.y);
 	col = mix(col, landscape, terrain_visibility);
 	COLOR = col;
 }
+

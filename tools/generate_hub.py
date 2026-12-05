@@ -45,6 +45,11 @@ TERRACE_BACK_Z = -46.0
 STAIRS_BOTTOM_Z = -11.2
 TOWER_Z = -92.0
 TOWER_SCALE = 0.72
+# Passarela no mesmo nível do terraço; o centro da torre permanece o Farol existente.
+FAROL_DECK_START_Z = -45.98
+FAROL_DECK_END_Z = -87.0
+FAROL_DECK_HALF_WIDTH = 4.0
+FAROL_SYNTH_Z = -84.6
 # Altura do modelo do Farol (tools/blender/build_hub.py, tower(height=104)).
 TOWER_HEIGHT = 104.0
 HOLO_POS = (0.0, TERRACE_Y, -27.0)
@@ -352,7 +357,7 @@ def environment(h: Hub) -> None:
         f'shader_parameter/planet_disc = ExtResource("{h.res("Texture2D", HUB_TEX + "/planet_disc.png")}")',
         f'shader_parameter/city_profile = ExtResource("{h.res("Texture2D", HUB_TEX + "/city_profile.png")}")',
         f'shader_parameter/cloud_panorama = ExtResource("{h.res("Texture2D", "res://assets/thirdparty/orion/clouds_2048.jpg")}")',
-        f'shader_parameter/natural_horizon = ExtResource("{h.res("Texture2D", "res://assets/thirdparty/orion/horizon/qwantani_noon.jpg")}")',
+        f'shader_parameter/natural_horizon = ExtResource("{h.res("Texture2D", "res://assets/thirdparty/orion/horizon/orion_terra_observatorio.jpg")}")',
         # Planeta grande atrás da torre (a agulha e o feixe cortam o disco, como nos
         # conceitos), iluminado de cima/direita (fase gibosa) com halo de atmosfera.
         "shader_parameter/planet_direction = Vector3(-0.10, 0.37, -0.92)",
@@ -444,7 +449,8 @@ def plaza(h: Hub) -> None:
                    (0.8, TERRACE_Y + 0.6, -run + 0.8))
     # Limites (paredes invisíveis): laterais, mirante ao sul, fundo do terraço.
     for name, center, size in (("BoundsWest", (-24.5, 3, 0), (1, 8, 100)), ("BoundsEast", (24.5, 3, 0), (1, 8, 100)),
-                               ("BoundsSouth", (0, 3, 22.6), (50, 8, 1)), ("BoundsNorth", (0, 5, TERRACE_BACK_Z + 0.4), (50, 8, 1))):
+                               ("BoundsSouth", (0, 3, 22.6), (50, 8, 1)), ("BoundsNorth", (-14.5, 5, TERRACE_BACK_Z + 0.4), (21, 8, 1)),
+                               ("BoundsNorthEast", (14.5, 5, TERRACE_BACK_Z + 0.4), (21, 8, 1))):
         h.collider(name, "Colliders", center, size)
     # Mirante ao sul e fundo do terraço: guarda-corpos.
     for k in range(12):
@@ -453,6 +459,8 @@ def plaza(h: Hub) -> None:
                 extra={"glass": "hub_glass"}, shadow=False)
     for k in range(10):
         x = -18 + k * 4
+        if abs(x) < FAROL_DECK_HALF_WIDTH:
+            continue
         h.piece(f"RailNorth{k}", "Decor", (x, TERRACE_Y, TERRACE_BACK_Z + 0.4), 0, "hub_railing", "arch_steel", "hub_glow_ice",
                 extra={"glass": "hub_glass"}, shadow=False, layers=LAYER_WORLD | ZONE_TERRACE)
 
@@ -737,6 +745,57 @@ def particles(h: Hub) -> None:
             f'material_override = SubResource("{draw}")', "cast_shadow = 0"])
 
 
+def farol_access(h: Hub) -> None:
+    """Passarela jogável e estação física da Síntese no vestíbulo do Farol."""
+    length = FAROL_DECK_START_Z - FAROL_DECK_END_Z
+    midpoint = (FAROL_DECK_START_Z + FAROL_DECK_END_Z) * 0.5
+    width = FAROL_DECK_HALF_WIDTH * 2.0
+
+    def panel(name, pos, size, material, shadow=False, mesh=None):
+        shape = mesh or h.sub("BoxMesh", f"size = Vector3({size[0]:g}, {size[1]:g}, {size[2]:g})")
+        h.node(name, "MeshInstance3D", "Geometry", [
+            f"transform = {xf(pos)}", f'mesh = SubResource("{shape}")',
+            f'material_override = ExtResource("{h.mat(material)}")', f"cast_shadow = {int(shadow)}"])
+        return shape
+
+    deck_pos = (0, TERRACE_Y - 0.45, midpoint)
+    deck_size = (width, 0.9, length)
+    panel("FarolDeck", deck_pos, deck_size, "hub_wet_stone", True)
+    h.collider("FarolDeck", "Colliders", deck_pos, deck_size)
+
+    # Duas longarinas, até o piso do terraço, sem vão no encaixe.
+    for tag, sign in (("West", -1), ("East", 1)):
+        x = sign * (FAROL_DECK_HALF_WIDTH - 0.12)
+        h.collider(f"FarolGuard{tag}", "Colliders", (x, TERRACE_Y + 0.62, midpoint), (0.24, 1.3, length))
+        panel(f"FarolParapet{tag}", (x, TERRACE_Y + 0.30, midpoint), (0.24, 0.60, length), "hub_facade_metal")
+        panel(f"FarolHandrail{tag}", (x, TERRACE_Y + 1.05, midpoint), (0.13, 0.08, length), "hub_tower_metal")
+        panel(f"FarolDeckLight{tag}", (x - sign * 0.18, TERRACE_Y + 0.31, midpoint), (0.025, 0.04, length),
+              "hub_glow_ice")
+    bulkhead = (0, TERRACE_Y + 1.4, FAROL_DECK_END_Z + 0.14)
+    h.collider("FarolBulkhead", "Colliders", bulkhead, (width, 2.8, 0.28))
+    panel("FarolBulkhead", bulkhead, (width, 2.8, 0.28), "hub_tower_metal")
+    post, brace = None, None
+    for i, z in enumerate((-52.0, -61.0, -70.0, -79.0)):
+        brace = panel(f"FarolBrace{i}", (0, TERRACE_Y - 1.45, z), (9.2, 1.25, 1.0), "hub_facade_metal", mesh=brace)
+        for tag, sign in (("West", -1), ("East", 1)):
+            post = panel(f"FarolPost{tag}{i}", (sign * 3.87, TERRACE_Y + 0.75, z), (0.24, 0.6, 0.24),
+                         "hub_painted_metal", mesh=post)
+    # A estação reaproveita a linguagem visual do posto da praça.
+    h.piece("FarolSynthConsole", "Geometry", (0, TERRACE_Y, FAROL_SYNTH_Z), 180, "hub_terminal",
+            "hub_painted_metal", "hub_glow_ice", extra={"screen": "hub_screen_ice"})
+    h.collider("FarolSynthConsole", "Colliders", (0, TERRACE_Y + 0.60, FAROL_SYNTH_Z), (1.45, 1.2, 0.65))
+    interaction = h.res("Script", "res://world/interaction/interactable.gd")
+    h.node("WeaponSynthesis", "Area3D", "Npcs", [
+        f"transform = {xf((0, TERRACE_Y + 1.0, FAROL_SYNTH_Z + 0.56))}", f'script = ExtResource("{interaction}")',
+        'interaction_id = &"farol_weapon_synthesis"', 'kind = &"terminal"', 'prompt_text = "Abrir Síntese de Armas"'])
+    shape = h.sub("SphereShape3D", "radius = 1.8")
+    h.node("Shape", "CollisionShape3D", "Npcs/WeaponSynthesis", [f'shape = SubResource("{shape}")'])
+    marker = h.res("Script", "res://world/hub/hub_marker.gd")
+    h.node("WeaponSynthesisMarker", "Marker3D", "Markers", [
+        f"transform = {xf((0, TERRACE_Y + 2.35, FAROL_SYNTH_Z))}", f'script = ExtResource("{marker}")',
+        'label = "Síntese de Armas"', 'role = "Farol de Órion"', 'max_distance = 65.0'])
+
+
 def hud_and_tools(h: Hub) -> None:
     h.node("ArrivalCamera", "Camera3D", ".", [f"transform = {xf((0, 30, 40))}", "fov = 62.0", "far = 900.0", "current = false"])
     h.node("Arrival", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_arrival.gd")}")',
@@ -773,6 +832,7 @@ def build_scene() -> str:
     figurants(h)
     particles(h)
     hud_and_tools(h)
+    farol_access(h)
     return h.text()
 
 
@@ -785,3 +845,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
