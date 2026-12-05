@@ -16,6 +16,8 @@ signal item_added(item_id: StringName, amount: int)
 signal item_removed(item_id: StringName, amount: int)
 signal cleared
 
+enum ExchangeResult { OK, INVALID, EXISTING_ITEM, INSUFFICIENT_MATERIALS, NO_CAPACITY }
+
 const DEFAULT_CAPACITY := 80
 const SAVE_KEY_ID := "id"
 const SAVE_KEY_AMOUNT := "amount"
@@ -84,6 +86,38 @@ func remove_item(item_id: StringName, amount: int = 1) -> int:
 		_amounts[item_id] = current - removed
 	item_removed.emit(item_id, removed)
 	return removed
+
+
+## Valida a troca antes de alterar o inventário. Uma pilha consumida por
+## inteiro abre espaço para o produto, inclusive se o inventário estava cheio.
+func get_exchange_result(item_id: StringName, material_id: StringName, amount: int) -> ExchangeResult:
+	if item_id == material_id or amount < 1 or get_max_stack(item_id) != 1 or get_max_stack(material_id) <= 1:
+		return ExchangeResult.INVALID
+	if has_item(item_id):
+		return ExchangeResult.EXISTING_ITEM
+	var available := get_amount(material_id)
+	if available < amount:
+		return ExchangeResult.INSUFFICIENT_MATERIALS
+	if get_entry_count() - int(available == amount) >= capacity:
+		return ExchangeResult.NO_CAPACITY
+	return ExchangeResult.OK
+
+
+## Registra ambos os lados antes de sinalizar aquisição/consumo. Nenhuma pilha
+## é modificada se a troca falhar; observadores veem o estado final completo.
+func exchange_for_item(item_id: StringName, material_id: StringName, amount: int) -> ExchangeResult:
+	var result := get_exchange_result(item_id, material_id, amount)
+	if result != ExchangeResult.OK:
+		return result
+	var remaining := get_amount(material_id) - amount
+	if remaining == 0:
+		_amounts.erase(material_id)
+	else:
+		_amounts[material_id] = remaining
+	_amounts[item_id] = 1
+	item_removed.emit(material_id, amount)
+	item_added.emit(item_id, 1)
+	return ExchangeResult.OK
 
 
 func get_item_ids() -> Array[StringName]:
@@ -157,3 +191,4 @@ func load_save_data(entries: Variant) -> int:
 			continue
 		_amounts[item_id] = mini(amount, get_max_stack(item_id))
 	return discarded
+

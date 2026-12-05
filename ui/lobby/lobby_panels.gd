@@ -12,16 +12,18 @@ const ABILITIES := &"abilities"
 const MAP := &"map"
 const ACTIVITIES := &"activities"
 const INFO := &"info"
+const SYNTHESIS := &"weapon_synthesis"
+const SYNTHESIS_TERMINAL := &"farol_weapon_synthesis"
 
 ## Ordem da barra inferior.
 const BAR_ORDER: Array[StringName] = [CHARACTER, ARSENAL, INVENTORY, ABILITIES, MAP]
 const TITLES := {
 	CHARACTER: "Personagem", ARSENAL: "Arsenal", INVENTORY: "Inventário", ABILITIES: "Habilidades",
-	MAP: "Mapa", ACTIVITIES: "Atividades", INFO: "Informações",
+	MAP: "Mapa", ACTIVITIES: "Atividades", INFO: "Informações", SYNTHESIS: "Síntese de Armas",
 }
 const ICONS := {
 	CHARACTER: LobbyIcon.CHARACTER, ARSENAL: LobbyIcon.ARSENAL, INVENTORY: LobbyIcon.INVENTORY,
-	ABILITIES: LobbyIcon.ABILITIES, MAP: LobbyIcon.MAP, ACTIVITIES: LobbyIcon.ACTIVITIES, INFO: LobbyIcon.EMBLEM,
+	ABILITIES: LobbyIcon.ABILITIES, MAP: LobbyIcon.MAP, ACTIVITIES: LobbyIcon.ACTIVITIES, INFO: LobbyIcon.EMBLEM, SYNTHESIS: LobbyIcon.ARSENAL,
 }
 ## Atalhos de teclado (lobby, fora dos menus). Ver docs/ENTRADA.md.
 const KEYS := {
@@ -65,6 +67,8 @@ static func build(id: StringName, tree: SceneTree, context: Dictionary = {}) -> 
 			_build_activities(panel, data)
 		INFO:
 			_build_info(panel)
+		SYNTHESIS:
+			_build_synthesis(panel, data)
 	var npc := context.get("npc") as NpcDefinition
 	if npc != null and not npc.greeting.is_empty():
 		var quote := LobbyStyle.label("%s: “%s”" % [npc.display_name, npc.greeting], 18, npc.accent)
@@ -143,6 +147,65 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	panel.add_section("Suprimentos")
 	panel.add_row("Fragmentos iônicos", str(shard_count(data)), LobbyStyle.GOLD,
 		"Material de aprimoramento; vem de inimigos e de equipamento repetido.")
+
+
+static func _build_synthesis(panel: LobbyPanel, data: PlayerDataService) -> void:
+	panel.setup(SYNTHESIS, title_of(SYNTHESIS), "Farol de Órion · terminal de fabricação", ICONS[SYNTHESIS])
+	if data == null:
+		panel.add_text("Dados do jogador indisponíveis.")
+		return
+	var balance := panel.add_text("", LobbyStyle.ICE)
+	balance.name = "SynthesisBalance"
+	var status := panel.add_text("Os fragmentos vêm de saques e do reaproveitamento de equipamentos.")
+	status.name = "SynthesisStatus"
+	panel.add_section("Receitas disponíveis")
+	var buttons: Dictionary = {}
+	for id: StringName in data.get_synthesis_recipe_ids():
+		var item := data.catalog.get_item(id)
+		if item == null:
+			continue
+		var rarity := data.catalog.get_rarity(item.rarity)
+		var rarity_name := rarity.display_name if rarity != null else String(item.rarity)
+		var row := panel.add_row(item.display_name, rarity_name, rarity_color(data, id),
+			"%s · %d fragmentos iônicos · %s" % [
+				LoadoutSlots.get_display_name(item.slot), data.get_synthesis_cost(id), item.description])
+		var button := LobbyStyle.button("Sintetizar", LobbyStyle.ICE, 18)
+		button.name = "Synthesize_%s" % id
+		button.custom_minimum_size = Vector2(185.0, 46.0)
+		button.pressed.connect(_on_synthesis_pressed.bind(data, id, balance, status, buttons))
+		row.add_child(button)
+		buttons[id] = button
+	_refresh_synthesis(data, balance, buttons)
+
+
+static func _on_synthesis_pressed(data: PlayerDataService, id: StringName, balance: Label, status: Label, buttons: Dictionary) -> void:
+	var result := data.synthesize_weapon(id)
+	status.text = "%s adicionada ao seu inventário." % item_name(data, id) if result == Inventory.ExchangeResult.OK \
+		else _synthesis_button_text(result)
+	_refresh_synthesis(data, balance, buttons)
+
+
+static func _refresh_synthesis(data: PlayerDataService, balance: Label, buttons: Dictionary) -> void:
+	balance.text = "FRAGMENTOS IÔNICOS DISPONÍVEIS: %d" % shard_count(data)
+	for id: StringName in buttons:
+		var button := buttons[id] as Button
+		var result := data.get_synthesis_result(id)
+		button.text = _synthesis_button_text(result)
+		button.disabled = result != Inventory.ExchangeResult.OK
+
+
+static func _synthesis_button_text(result: Inventory.ExchangeResult) -> String:
+	match result:
+		Inventory.ExchangeResult.OK:
+			return "Sintetizar"
+		Inventory.ExchangeResult.EXISTING_ITEM:
+			return "Já no inventário"
+		Inventory.ExchangeResult.INSUFFICIENT_MATERIALS:
+			return "Faltam fragmentos"
+		Inventory.ExchangeResult.NO_CAPACITY:
+			return "Inventário cheio"
+		_:
+			return "Receita indisponível"
 
 
 static func _build_inventory(panel: LobbyPanel, data: PlayerDataService) -> void:
@@ -275,3 +338,4 @@ static func _format_timestamp(unix_seconds: int) -> String:
 		return "-"
 	var bias_minutes := int(Time.get_time_zone_from_system().get("bias", 0))
 	return Time.get_datetime_string_from_unix_time(unix_seconds + bias_minutes * 60, true)
+

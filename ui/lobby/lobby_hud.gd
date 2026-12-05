@@ -658,6 +658,9 @@ func _on_options_requested() -> void:
 
 
 func _on_interacted(target_id: StringName, kind: StringName) -> void:
+	if target_id == LobbyPanels.SYNTHESIS_TERMINAL and kind == Interactable.KIND_TERMINAL:
+		open_panel(LobbyPanels.SYNTHESIS)
+		return
 	if kind != Interactable.KIND_NPC:
 		return
 	var npc := DataRegistry.get_definition(NpcDefinition.CATEGORY, target_id) as NpcDefinition
@@ -733,3 +736,4 @@ func _show_entry_notice() -> void:
 func _hide_toast() -> void:
 	if is_instance_valid(_toast):
 		_toast.visible = false
+

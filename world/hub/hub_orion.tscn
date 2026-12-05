@@ -1,4 +1,4 @@
-[gd_scene load_steps=163 format=3]
+[gd_scene load_steps=180 format=3]
 
 [ext_resource type="Script" path="res://world/hub/hub_world.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="r2"]
@@ -109,6 +109,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/hub_sphere_hum.wav" id="r107"]
 [ext_resource type="Script" path="res://world/hub/hub_glint_batcher.gd" id="r108"]
 [ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="r109"]
+
+[ext_resource type="Script" path="res://world/interaction/interactable.gd" id="farol_e_r109"]
 
 [sub_resource type="ShaderMaterial" id="s1"]
 shader = ExtResource("r3")
@@ -426,6 +428,54 @@ billboard_mode = 1
 vertex_color_use_as_albedo = true
 albedo_color = Color(1, 0.62, 0.3, 0.9)
 
+[sub_resource type="BoxShape3D" id="farol_s13"]
+size = Vector3(21, 8, 1)
+
+[sub_resource type="BoxMesh" id="farol_s54"]
+size = Vector3(8, 0.9, 41.02)
+
+[sub_resource type="BoxShape3D" id="farol_s55"]
+size = Vector3(8, 0.9, 41.02)
+
+[sub_resource type="BoxShape3D" id="farol_s56"]
+size = Vector3(0.24, 1.3, 41.02)
+
+[sub_resource type="BoxMesh" id="farol_s57"]
+size = Vector3(0.24, 0.6, 41.02)
+
+[sub_resource type="BoxMesh" id="farol_s58"]
+size = Vector3(0.13, 0.08, 41.02)
+
+[sub_resource type="BoxMesh" id="farol_s59"]
+size = Vector3(0.025, 0.04, 41.02)
+
+[sub_resource type="BoxMesh" id="farol_s60"]
+size = Vector3(0.24, 0.6, 41.02)
+
+[sub_resource type="BoxMesh" id="farol_s61"]
+size = Vector3(0.13, 0.08, 41.02)
+
+[sub_resource type="BoxMesh" id="farol_s62"]
+size = Vector3(0.025, 0.04, 41.02)
+
+[sub_resource type="BoxShape3D" id="farol_s63"]
+size = Vector3(8, 2.8, 0.28)
+
+[sub_resource type="BoxMesh" id="farol_s64"]
+size = Vector3(8, 2.8, 0.28)
+
+[sub_resource type="BoxMesh" id="farol_s65"]
+size = Vector3(9.2, 1.25, 1)
+
+[sub_resource type="BoxMesh" id="farol_s66"]
+size = Vector3(0.24, 0.6, 0.24)
+
+[sub_resource type="BoxShape3D" id="farol_s67"]
+size = Vector3(1.45, 1.2, 0.65)
+
+[sub_resource type="SphereShape3D" id="farol_s68"]
+radius = 1.8
+
 [node name="HubOrion" type="Node3D"]
 script = ExtResource("r1")
 player_scene = ExtResource("r2")
@@ -704,14 +754,6 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/BoundsSouth"]
-shape = SubResource("s12")
-
-[node name="BoundsNorth" type="StaticBody3D" parent="Colliders"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -45.6)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Shape" type="CollisionShape3D" parent="Colliders/BoundsNorth"]
 shape = SubResource("s12")
 
 [node name="RailSouth0" type="MeshInstance3D" parent="Decor"]
@@ -1009,48 +1051,6 @@ cast_shadow = 0
 
 [node name="RailNorth3Glass" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.4, -45.6)
-mesh = ExtResource("r27")
-material_override = ExtResource("r28")
-layers = 2049
-cast_shadow = 0
-
-[node name="RailNorth4" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
-layers = 2049
-cast_shadow = 0
-
-[node name="RailNorth4Glow" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, -45.6)
-mesh = ExtResource("r26")
-material_override = ExtResource("r23")
-layers = 2049
-cast_shadow = 0
-
-[node name="RailNorth4Glass" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2.4, -45.6)
-mesh = ExtResource("r27")
-material_override = ExtResource("r28")
-layers = 2049
-cast_shadow = 0
-
-[node name="RailNorth5" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -45.6)
-mesh = ExtResource("r24")
-material_override = ExtResource("r25")
-layers = 2049
-cast_shadow = 0
-
-[node name="RailNorth5Glow" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -45.6)
-mesh = ExtResource("r26")
-material_override = ExtResource("r23")
-layers = 2049
-cast_shadow = 0
-
-[node name="RailNorth5Glass" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -45.6)
 mesh = ExtResource("r27")
 material_override = ExtResource("r28")
 layers = 2049
@@ -2630,3 +2630,212 @@ source_root = NodePath("../Glints")
 [node name="StaticMeshBatcher" type="Node" parent="."]
 script = ExtResource("r109")
 source_roots = Array[NodePath]([NodePath("../Geometry"), NodePath("../Decor")])
+
+[node name="BoundsNorth" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 5, -45.6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/BoundsNorth"]
+shape = SubResource("farol_s13")
+
+[node name="BoundsNorthEast" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 5, -45.6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/BoundsNorthEast"]
+shape = SubResource("farol_s13")
+
+[node name="FarolDeck" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -66.49)
+mesh = SubResource("farol_s54")
+material_override = ExtResource("r16")
+cast_shadow = 1
+
+[node name="FarolDeck" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -66.49)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FarolDeck"]
+shape = SubResource("farol_s55")
+
+[node name="FarolGuardWest" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.88, 3.02, -66.49)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FarolGuardWest"]
+shape = SubResource("farol_s56")
+
+[node name="FarolParapetWest" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.88, 2.7, -66.49)
+mesh = SubResource("farol_s57")
+material_override = ExtResource("r15")
+cast_shadow = 0
+
+[node name="FarolHandrailWest" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.88, 3.45, -66.49)
+mesh = SubResource("farol_s58")
+material_override = ExtResource("r38")
+cast_shadow = 0
+
+[node name="FarolDeckLightWest" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 2.71, -66.49)
+mesh = SubResource("farol_s59")
+material_override = ExtResource("r23")
+cast_shadow = 0
+
+[node name="FarolGuardEast" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.88, 3.02, -66.49)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FarolGuardEast"]
+shape = SubResource("farol_s56")
+
+[node name="FarolParapetEast" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.88, 2.7, -66.49)
+mesh = SubResource("farol_s60")
+material_override = ExtResource("r15")
+cast_shadow = 0
+
+[node name="FarolHandrailEast" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.88, 3.45, -66.49)
+mesh = SubResource("farol_s61")
+material_override = ExtResource("r38")
+cast_shadow = 0
+
+[node name="FarolDeckLightEast" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 2.71, -66.49)
+mesh = SubResource("farol_s62")
+material_override = ExtResource("r23")
+cast_shadow = 0
+
+[node name="FarolBulkhead" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, -86.86)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FarolBulkhead"]
+shape = SubResource("farol_s63")
+
+[node name="FarolBulkhead" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, -86.86)
+mesh = SubResource("farol_s64")
+material_override = ExtResource("r38")
+cast_shadow = 0
+
+[node name="FarolBrace0" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -52)
+mesh = SubResource("farol_s65")
+material_override = ExtResource("r15")
+cast_shadow = 0
+
+[node name="FarolPostWest0" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -52)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolPostEast0" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -52)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolBrace1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -61)
+mesh = SubResource("farol_s65")
+material_override = ExtResource("r15")
+cast_shadow = 0
+
+[node name="FarolPostWest1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -61)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolPostEast1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -61)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolBrace2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -70)
+mesh = SubResource("farol_s65")
+material_override = ExtResource("r15")
+cast_shadow = 0
+
+[node name="FarolPostWest2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -70)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolPostEast2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -70)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolBrace3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -79)
+mesh = SubResource("farol_s65")
+material_override = ExtResource("r15")
+cast_shadow = 0
+
+[node name="FarolPostWest3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -79)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolPostEast3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -79)
+mesh = SubResource("farol_s66")
+material_override = ExtResource("r30")
+cast_shadow = 0
+
+[node name="FarolSynthConsole" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0, 2.4, -84.6)
+mesh = ExtResource("r57")
+material_override = ExtResource("r30")
+
+[node name="FarolSynthConsoleGlow" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0, 2.4, -84.6)
+mesh = ExtResource("r58")
+material_override = ExtResource("r23")
+cast_shadow = 0
+
+[node name="FarolSynthConsoleScreen" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0, 2.4, -84.6)
+mesh = ExtResource("r59")
+material_override = ExtResource("r71")
+
+[node name="FarolSynthConsole" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -84.6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FarolSynthConsole"]
+shape = SubResource("farol_s67")
+
+[node name="WeaponSynthesis" type="Area3D" parent="Npcs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, -84.04)
+script = ExtResource("farol_e_r109")
+interaction_id = &"farol_weapon_synthesis"
+kind = &"terminal"
+prompt_text = "Abrir Síntese de Armas"
+
+[node name="Shape" type="CollisionShape3D" parent="Npcs/WeaponSynthesis"]
+shape = SubResource("farol_s68")
+
+[node name="WeaponSynthesisMarker" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, -84.6)
+script = ExtResource("r101")
+label = "Síntese de Armas"
+role = "Farol de Órion"
+max_distance = 65.0

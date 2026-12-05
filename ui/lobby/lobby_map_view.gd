@@ -5,7 +5,7 @@ extends Control
 ## jogador. Norte = a torre (-Z).
 
 ## Área do mundo mostrada (x, z mínimos e tamanho), em metros.
-const WORLD_RECT := Rect2(-26.0, -50.0, 52.0, 74.0)
+const WORLD_RECT := Rect2(-26.0, -99.0, 52.0, 123.0)
 const PLAZA_CENTER := Vector2(0.0, 2.0)
 const PLAZA_RADIUS := 20.0
 
@@ -58,6 +58,11 @@ func _draw() -> void:
 		draw_line(_to_view(Vector2(x, WORLD_RECT.position.y)), _to_view(Vector2(x, WORLD_RECT.end.y)), grid, 1.0)
 	for z in range(int(WORLD_RECT.position.y), int(WORLD_RECT.end.y) + 1, 4):
 		draw_line(_to_view(Vector2(WORLD_RECT.position.x, z)), _to_view(Vector2(WORLD_RECT.end.x, z)), grid, 1.0)
+	# Ligação até o vestíbulo do Farol e a estação de síntese.
+	var access := Rect2(_to_view(Vector2(-4, -87)), Vector2(8, 41) * scale_factor)
+	draw_rect(access, Color(0.18, 0.28, 0.42, 0.72))
+	draw_rect(access, Color(LobbyStyle.ICE, 0.64), false, 1.5)
+	draw_circle(_to_view(Vector2(0, -92)), 5.0 * scale_factor, Color(LobbyStyle.ICE, 0.32))
 	# Terraço, escadaria e praça.
 	var terrace := Rect2(_to_view(Vector2(-20, -46)), Vector2(40, 30) * scale_factor)
 	draw_rect(terrace, Color(0.12, 0.18, 0.3, 0.6))
@@ -124,3 +129,4 @@ func _free_label_spot(v: Vector2, text_size: Vector2, taken: Array[Rect2]) -> Ve
 		if free:
 			return candidate
 	return candidates[0]
+

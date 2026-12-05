@@ -33,6 +33,15 @@ signal data_restored
 
 ## Material que substitui equipamento repetido (ou sem espaço no inventário).
 const SALVAGE_ITEM_ID := &"ion_shard"
+## Receitas de serviço em Fragmentos Iônicos (drop e reciclagem existentes).
+## O produto é o item de arma do catálogo, não uma cópia ou moeda de loja.
+const WEAPON_SYNTHESIS_COSTS := {
+	&"lumen": 6,
+	&"vesper": 8,
+	&"relay": 10,
+	&"meridian": 13,
+	&"caldera": 16,
+}
 ## Loadout de um jogo novo; os itens também entram no inventário.
 const STARTER_LOADOUT := {
 	LoadoutSlots.KINETIC: &"nemesis_vortex",
@@ -188,6 +197,34 @@ func grant_item(item_id: StringName, amount: int = 1) -> int:
 	return added
 
 
+func get_synthesis_recipe_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(WEAPON_SYNTHESIS_COSTS.keys())
+	return ids
+
+
+func get_synthesis_cost(item_id: StringName) -> int:
+	return int(WEAPON_SYNTHESIS_COSTS.get(item_id, 0))
+
+
+func get_synthesis_result(item_id: StringName) -> Inventory.ExchangeResult:
+	var item := catalog.get_item(item_id)
+	var cost := get_synthesis_cost(item_id)
+	if cost <= 0 or item == null or not item.is_weapon() or not DataRegistry.has_definition(WeaponDefinition.CATEGORY, item.weapon_id):
+		return Inventory.ExchangeResult.INVALID
+	return inventory.get_exchange_result(item_id, SALVAGE_ITEM_ID, cost)
+
+
+func synthesize_weapon(item_id: StringName) -> Inventory.ExchangeResult:
+	var result := get_synthesis_result(item_id)
+	if result != Inventory.ExchangeResult.OK:
+		return result
+	result = inventory.exchange_for_item(item_id, SALVAGE_ITEM_ID, get_synthesis_cost(item_id))
+	if result == Inventory.ExchangeResult.OK:
+		_save_if_active()
+	return result
+
+
 func grant_xp(amount: int) -> int:
 	return progression.add_xp(amount)
 
@@ -339,3 +376,4 @@ func _on_xp_gained(amount: int, total: int) -> void:
 func _on_level_up(new_level: int) -> void:
 	if emit_global_events and not _muted:
 		EventBus.level_up.emit(new_level)
+
