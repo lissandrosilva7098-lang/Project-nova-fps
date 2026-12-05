@@ -1,6 +1,6 @@
 # Katana Carmesim
 
-**Crimson Katana**, por Dari (@dariiiii), [modelo original](https://sketchfab.com/3d-models/crimson-katana-28eeda0e118744f2bcd0e320a2330ce8). A [API do distribuidor](https://api.sketchfab.com/v3/models/28eeda0e118744f2bcd0e320a2330ce8) registra Creative Commons Attribution 4.0 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Adaptações do NOVA: seleção da katana sem a bainha de exposição, alinhamento da empunhadura, escala uniforme e redução de mapas para Android; geometria e UV originais mantidos.
+**Crimson Katana**, por Dari (@dariiiii), [modelo original](https://sketchfab.com/3d-models/crimson-katana-28eeda0e118744f2bcd0e320a2330ce8). A [API do distribuidor](https://api.sketchfab.com/v3/models/28eeda0e118744f2bcd0e320a2330ce8) registra Creative Commons Attribution 4.0 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Adaptações do NOVA: preservação da katana (a bainha de exposição só é excluída quando a topologia garante separação), alinhamento da empunhadura, escala uniforme e redução de mapas para Android; geometria e UV originais mantidos.
 
 - Entrada verificada: anexo 814708048 da entrega privada 461264983.
 - GLB no checkout privado: `assets/earth/crimson_katana.glb`.

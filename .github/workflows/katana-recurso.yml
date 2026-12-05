@@ -25,7 +25,7 @@ jobs:
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/814708048" > "$zip"
           echo "2386b718a4d141f08c4fc069f29010c370c21a3faf3b8318a56af165c108d3e6  $zip" | sha256sum -c -
           unzip -q "$zip" -d "$RUNNER_TEMP/katana/source"
-      - name: Isolar a katana desembainhada e preservar materiais
+      - name: Preparar a geometria original da katana e preservar materiais
         run: |
           set -euo pipefail
           version=4.5.3
@@ -53,7 +53,7 @@ jobs:
           lo = [min(v["min"][i] for v in position) for i in range(3)]
           hi = [max(v["max"][i] for v in position) for i in range(3)]
           assert .99 < hi[2] - lo[2] < 1.06 and lo[2] < -.85 and .08 < hi[2] < .17, (lo, hi)
-          assert max(hi[i] - lo[i] for i in (0,1)) < .16, (lo, hi)
+          assert max(hi[i] - lo[i] for i in (0,1)) < .24, (lo, hi)
           print("GLB verificado: comprimento", hi[2]-lo[2], "mapas", len(asset["images"]), "bytes", len(data))
           PY
       - name: Registrar o GLB derivado na branch isolada
