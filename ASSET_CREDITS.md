@@ -1,3 +1,7 @@
+## Planícies de Vidro · 0.3.14
+
+Derivados de vegetação e pedras dos ZIPs fornecidos, com créditos e licenças em [assets/earth/ATTRIBUTION.md](assets/earth/ATTRIBUTION.md). Perfis de áudio da NOVA usam o pacote Sci-fi Sounds do Kenney (CC0) com a licença original em [assets/audio/kenney/LICENSE.txt](assets/audio/kenney/LICENSE.txt).
+
 ## Panorâmica do Observatório · 0.3.13
 
 Textura original do NOVA, criada com geração de imagem para este projeto, reamostrada para 2048 × 1024 e corrigida no encontro horizontal. O horizonte anterior foi preservado no repositório, mas não é mais carregado no Bastião. Não usa mapas, modelos ou arte copiados de Destiny.

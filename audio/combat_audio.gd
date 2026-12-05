@@ -50,7 +50,7 @@ func _definition() -> WeaponDefinition:
 
 func _on_fired(definition: WeaponDefinition) -> void:
 	AudioManager.play_weapon_cue(definition, WeaponSoundSet.FIRE)
-	if definition != null and definition.sound_set != null and definition.sound_set.energy_layer_on_every_shot:
+	if definition != null and ((definition.sound_set != null and definition.sound_set.energy_layer_on_every_shot) or definition.id == &"caldera"):
 		AudioManager.play_weapon_cue(definition, WeaponSoundSet.FIRE_ENERGY)
 	InputService.haptic(0.15, 0.25, SHOT_HAPTIC_SECONDS)
 

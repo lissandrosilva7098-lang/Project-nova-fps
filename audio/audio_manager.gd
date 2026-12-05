@@ -69,6 +69,8 @@ func _ready() -> void:
 	_create_players()
 	_ui_sounds = UiToneFactory.create_default_set()
 	_cues = AudioCueLibrary.build()
+	NovaCombatProfiles.add_to(_cues)
+	EventBus.ability_used.connect(_on_ability_audio)
 	for definition: GameDefinition in DataRegistry.get_all(WeaponDefinition.CATEGORY):
 		register_weapon_sounds(definition as WeaponDefinition)
 	GameSettings.setting_changed.connect(_on_setting_changed)
@@ -158,6 +160,24 @@ func resolve_weapon_cue(definition: WeaponDefinition, event: StringName) -> Stri
 			register_weapon_sounds(definition)
 		if _cues.has(own):
 			return own
+	var category_cue := &""
+	if definition != null:
+		match event:
+			WeaponSoundSet.FIRE:
+				if definition.fire_cue == AudioCueLibrary.WEAPON_PULSE_FIRE and definition.id in [&"lumen", &"relay", &"vesper", &"meridian", &"caldera"]:
+					category_cue = NovaCombatProfiles.fire_profile(definition)
+			WeaponSoundSet.FIRE_ENERGY:
+				if definition.id == &"caldera":
+					category_cue = NovaCombatProfiles.HEAVY_TAIL
+			WeaponSoundSet.IMPACT_PROJECTILE:
+				if definition.id == &"caldera":
+					category_cue = NovaCombatProfiles.BLAST
+			WeaponSoundSet.RELOAD_MID:
+				category_cue = NovaCombatProfiles.RELOAD_ACTION
+			WeaponSoundSet.EQUIP:
+				category_cue = NovaCombatProfiles.DRAW
+	if _cues.has(category_cue):
+		return category_cue
 	return AudioCueLibrary.generic_weapon_cue(definition, event)
 
 
@@ -361,3 +381,8 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 		if setting_key == key and (value is float or value is int):
 			set_bus_volume_linear(bus_name, float(value))
 			return
+
+
+func _on_ability_audio(_ability_id: StringName, _slot: int) -> void:
+	if has_cue(NovaCombatProfiles.ABILITY):
+		play_cue(NovaCombatProfiles.ABILITY)

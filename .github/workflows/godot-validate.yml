@@ -12,6 +12,7 @@ on:
       - claude/nova-fase-02-4-540dd9
       - ccr-0ef3c016-6p3xap
       - nova/expansao-terra
+      - nova/expansao-terra-mundo
   pull_request:
     branches:
       - ccr-8c2eba1e-5sc3c5

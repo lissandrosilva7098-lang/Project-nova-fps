@@ -18,3 +18,11 @@
 ## Referências de linguagem visual e sonora
 
 O menu de destino, os painéis de personagem e atividades e a organização por slots seguem princípios de leitura e hierarquia, não elementos copiados. Referências primárias: [Diretor de Destiny 2](https://help.bungie.net/hc/en-us/articles/45946334996756--7-Understanding-The-Director), [tela de menus](https://help.bungie.net/hc/en-us/articles/45753961638292--6-Navigating-The-Menu-Screen), [inventário](https://help.bungie.net/hc/en-us/articles/360049199931-Destiny-2-Inventory-Management-Postmaster-Vault-and-Character-Inventory) e [Sci-Fi Sounds CC0](https://kenney.nl/assets/sci-fi-sounds).
+
+## Entrega 0.3.14: Terra / Planícies de Vidro
+
+- Primeiro setor contínuo da Terra, 288 × 288 m, com floresta e rochas dos ZIPs fornecidos, estrada antiga, base Bastilha, Relé Norte, laboratório subterrâneo e esconderijos. Vegetação instanciada por setores de 48 m e colisões simplificadas. Atribuição dos derivados em `assets/earth/ATTRIBUTION.md`.
+- No Hangar Oeste do Bastião, interagir com o console NAVEGAÇÃO ao lado da nave, selecionar Terra, confirmar a decolagem e desembarcar. Na Terra, o console do campo de pouso faz o retorno pelo mesmo sistema de viagens. O mapa local mostra terreno, estradas, marcos e jogador, sem revelar caches.
+- Seis patrulhas, a campanha inicial Sinal Partido e um cache secreto usam o MissionRunner e o inventário existentes. A campanha e o cache não premiam duas vezes. Os itens reais e o progresso são armazenados no save.
+- Áudio original da Nêmesis e da Zéfiro preservado. Cinco armas Aurora receberam perfis de disparo distintos com variações Kenney CC0, e o arsenal usa sons adicionais de troca, recarga intermediária, explosão da Caldeira e habilidade. Não há nova arma corpo a corpo nesta etapa.
+- Verificação no RedMagic: entrar na Terra, seguir uma trilha e entrar no Arquivo a pé, concluir uma patrulha, voltar ao Bastião, fechar e abrir o jogo e conferir o saldo/itens. Medir estabilidade e aquecimento com texto Ultra desativado/ativado. Não afirmar 60 FPS até medir no aparelho.
