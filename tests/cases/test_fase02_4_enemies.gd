@@ -282,12 +282,15 @@ func test_animations_follow_the_states_against_the_real_player() -> void:
 
 # --- 4. Reação a qualquer arma ----------------------------------------------------------
 
-func test_any_weapon_definition_damages_flashes_and_kills() -> void:
+func test_each_firearm_damages_flashes_and_kills() -> void:
 	add_node(make_floor())
 	var definitions := _weapon_definitions()
 	check(definitions.size() >= 2, "há armas registradas e a sintética (%d)" % definitions.size())
 	var index := 0
 	for weapon_definition: WeaponDefinition in definitions:
+		# A Katana tem cobertura de golpe, alcance e colisão em test_crimson_katana.
+		if weapon_definition.is_melee():
+			continue
 		index += 1
 		# Cada arma numa faixa própria; atirador a 16 m (fora da percepção: o tiro é que chama o inimigo).
 		var lane_x := float(index) * 8.0
