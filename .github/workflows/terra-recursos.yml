@@ -38,18 +38,23 @@ jobs:
       - name: Exportar malhas texturizadas com orçamento móvel
         run: |
           set -euo pipefail
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y blender python3-numpy
-          export PYTHONPATH=/usr/lib/python3/dist-packages
+          # apt ships Blender 4.0; its exporter treats 2D UV attributes as 3D vectors.
+          version=4.5.3
+          archive="blender-$version-linux-x64.tar.xz"
+          curl -fsSL --retry 3 "https://download.blender.org/release/Blender4.5/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          blender="$RUNNER_TEMP/blender-$version-linux-x64/blender"
+          "$blender" --version | sed -n '1p'
           dir="$RUNNER_TEMP/assets"
           mkdir -p assets/earth
-          blender --disable-autoexec -b "$dir/tree/tree_small_02_4k.blend" --python-use-system-env --python-exit-code 1 -P tools/terra/prepare_canopy.py -- "$PWD/assets/earth/tree_small_02.glb"
+          "$blender" --disable-autoexec -b "$dir/tree/tree_small_02_4k.blend" --python-exit-code 1 -P tools/terra/prepare_canopy.py -- "$PWD/assets/earth/tree_small_02.glb"
           for kind in conifer deciduous boulder; do
             case "$kind" in
               conifer|boulder) src="$dir/conifer/source/Coniferous Forest Assets Pack.glb";;
               deciduous) src="$dir/various/source/ForestAssetsLibrary.glb";;
             esac
-            blender --disable-autoexec -b --factory-startup --python-use-system-env --python-exit-code 1 -P tools/terra/prepare_forest.py -- "$src" "$kind" "$PWD/assets/earth/$kind.glb"
+            "$blender" --disable-autoexec -b --factory-startup --python-exit-code 1 -P tools/terra/prepare_forest.py -- "$src" "$kind" "$PWD/assets/earth/$kind.glb"
           done
           python tools/terra/verify_mobile_glb.py assets/earth
       - name: Selecionar variações do Kenney Sci-Fi Sounds CC0
