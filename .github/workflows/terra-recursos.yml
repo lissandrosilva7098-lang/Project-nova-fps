@@ -1,0 +1,67 @@
+name: Preparar recursos licenciados da Terra
+on:
+  workflow_dispatch:
+  push:
+    branches: [nova/terra-assets-prep]
+    paths:
+      - ".github/workflows/terra-recursos.yml"
+      - "tools/terra/**"
+permissions:
+  contents: write
+jobs:
+  prep:
+    if: github.ref == 'refs/heads/nova/terra-assets-prep'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar e conferir os três arquivos fornecidos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/assets"
+          mkdir -p "$dir"
+          gh api "repos/$GITHUB_REPOSITORY/releases/461264983/assets?per_page=100" > "$dir/release.json"
+          download() {
+            local name="$1" expected="$2" id
+            id=$(jq -er --arg n "$name" '.[] | select(.name==$n) | .id' "$dir/release.json")
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$dir/$name"
+            echo "$expected  $dir/$name" | sha256sum -c -
+          }
+          download tree_small_02_4k.blend.zip 05c5ea63a2aa41112ccd0752d706b4ff670231664bbc05223da21972731ea294
+          download coniferous-forest-assets-pack.zip 57297361768a60bedfe98da87a02fb3f749617d34cdf873ddd2ac1c8b8dd12cb
+          download various-forest-assets-pack.zip 419b4fc473044dbca36f2388ba1cebbb848ee7bc4076266447199dc08d05c3f2
+          unzip -q "$dir/tree_small_02_4k.blend.zip" -d "$dir/tree"
+          unzip -q "$dir/coniferous-forest-assets-pack.zip" -d "$dir/conifer"
+          unzip -q "$dir/various-forest-assets-pack.zip" -d "$dir/various"
+      - name: Exportar malhas texturizadas com orçamento móvel
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y blender python3-numpy
+          export PYTHONPATH=/usr/lib/python3/dist-packages
+          dir="$RUNNER_TEMP/assets"
+          mkdir -p assets/earth
+          blender --disable-autoexec -b "$dir/tree/tree_small_02_4k.blend" --python-use-system-env --python-exit-code 1 -P tools/terra/prepare_canopy.py -- "$PWD/assets/earth/tree_small_02.glb"
+          for kind in conifer deciduous boulder; do
+            case "$kind" in
+              conifer|boulder) src="$dir/conifer/source/Coniferous Forest Assets Pack.glb";;
+              deciduous) src="$dir/various/source/ForestAssetsLibrary.glb";;
+            esac
+            blender --disable-autoexec -b --factory-startup --python-use-system-env --python-exit-code 1 -P tools/terra/prepare_forest.py -- "$src" "$kind" "$PWD/assets/earth/$kind.glb"
+          done
+          python tools/terra/verify_mobile_glb.py assets/earth
+      - name: Selecionar variações do Kenney Sci-Fi Sounds CC0
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://opengameart.org/sites/default/files/sci-fi_sounds.zip -o "$RUNNER_TEMP/kenney.zip"
+          echo "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04  $RUNNER_TEMP/kenney.zip" | sha256sum -c -
+          python tools/terra/extract_kenney.py "$RUNNER_TEMP/kenney.zip" assets/audio/kenney
+      - name: Registrar somente os derivados e atribuições na branch de preparo
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/earth/ATTRIBUTION.md assets/earth/*.glb assets/audio/kenney/LICENSE.txt assets/audio/kenney/*.ogg
+          git diff --cached --quiet || { git commit -m "Preparar vegetação, rocha e áudio licenciados para Terra"; git push origin HEAD:refs/heads/nova/terra-assets-prep; }
