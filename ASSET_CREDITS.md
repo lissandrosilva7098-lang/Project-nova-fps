@@ -1,3 +1,7 @@
+## Katana Carmesim · NOVA 0.3.15
+
+Adaptação para Godot do modelo [Crimson Katana](https://sketchfab.com/3d-models/crimson-katana-28eeda0e118744f2bcd0e320a2330ce8), de Dari (@dariiiii), com a identificação [CC BY 4.0](https://api.sketchfab.com/v3/models/28eeda0e118744f2bcd0e320a2330ce8) na API do distribuidor. Preservadas malha e UV; feitas normalização da escala, orientação e redução dos mapas para Android. Som de corte e impacto original do NOVA. O GLB derivado é incorporado ao jogo e não segue como ativo avulso no ZIP de fontes.
+
 ## Movimento inimigo e materiais · 0.3.14
 
 O Lobo Ceifador preserva a geometria original adaptada. Material triplanar usa Metal Plate 02 de Rob Tuytel ([Poly Haven, CC0](https://polyhaven.com/a/metal_plate_02)), com albedo, normal, rugosidade e metal. Cíclope e Scolitex preservam os clipes licenciados de repouso; ciclos adicionais nos esqueletos são originais do NOVA.
@@ -97,3 +101,4 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 ## Tela de entrada e menu (Fase 3, A1)
 - **Montserrat (fonte variável, subconjunto latino)** — The Montserrat Project Authors, https://github.com/JulietaUla/Montserrat, obtida de https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf em 2026-11-26. Licença: **SIL Open Font License 1.1** (uso comercial e modificação permitidos; sem nome reservado). Arquivos: `assets/ui/title/fonts/Montserrat-Latin.ttf` e `OFL.txt`. Uso: tela de entrada e menu.
 - **Arte de fundo da tela de entrada** — derivada da arte do próprio dono do projeto (`docs/referencias/imagens/ref1_tela_entrada.png`): textos gravados removidos por inpainting, ampliação, recortes e máscaras por `tools/ui/build_title_assets.py`. Logotipo NOVA, estrela, órbita, emblema e ruído: originais, gerados por script.
+

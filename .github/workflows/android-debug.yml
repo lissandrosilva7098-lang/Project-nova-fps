@@ -409,9 +409,9 @@ jobs:
           - Toque: analogico a esquerda, arraste a direita para olhar, botoes na tela.
           - Teclado e mouse (modo desktop do celular ou monitor externo): WASD, Shift correr,
             Espaco pular, botao esquerdo atirar, direito mirar, R recarregar, E interagir,
-            V alterna 1a/3a pessoa, Esc ou P pausa, F1 opcoes.
+            C alterna 1a/3a pessoa, V corpo a corpo, Esc ou P pausa, F1 opcoes.
           - Controle (Bluetooth/USB): analogicos mover/olhar, RT atirar, LT mirar, A pular,
-            X recarregar, Y interagir, R3 alterna corrida para frente, L3 alterna camera, Start pausa, Select opcoes.
+            X recarregar, Y interagir, B corpo a corpo, R3 alterna corrida para frente, L3 alterna camera, Start pausa, Select opcoes.
           - Painel de desempenho: DESLIGADO por padrao. Opcoes -> Depuracao -> Painel de desempenho,
             ou a tecla F10 com teclado.
 
@@ -441,7 +441,7 @@ jobs:
           out="$RUNNER_TEMP/apk"
           (cd "$out" && zip -q -j "projeto-nova-fase02-4-apk.zip" projeto-nova-debug.apk INSTALAR.txt verificacao-apk.txt launcher-deskpad.txt)
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou segredos.
-          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb'
+          git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb' ':(exclude)assets/earth/crimson_katana.glb'
           unzip -tq "$out/projeto-nova-fase02-4-apk.zip"
           unzip -tq "$out/projeto-nova-fase02-4-projeto-completo.zip"
           unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" > "$RUNNER_TEMP/source-list.txt"

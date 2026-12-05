@@ -35,6 +35,8 @@ const LAYOUTS: Array[String] = [
 ## Botões do controle de cada ação de jogo.
 const ACTION_BUTTONS := {
 	&"jump": [JOY_BUTTON_A],
+	# Em jogo: golpe. Nos menus, B continua em `ui_cancel`.
+	&"melee": [JOY_BUTTON_B],
 	&"reload": [JOY_BUTTON_X],
 	&"interact": [JOY_BUTTON_Y],
 	&"sprint_toggle": [JOY_BUTTON_RIGHT_STICK],

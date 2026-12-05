@@ -24,7 +24,7 @@ const COLOR_DIM := Color(0.6, 0.66, 0.76)
 ## Mapeamento esperado do Projeto NOVA (tabela única em `GamepadMapping`).
 const BUTTON_LABELS := {
 	JOY_BUTTON_A: ["A", "pular / confirmar"],
-	JOY_BUTTON_B: ["B", "voltar (menus)"],
+	JOY_BUTTON_B: ["B", "golpe / voltar (menu)"],
 	JOY_BUTTON_X: ["X", "recarregar"],
 	JOY_BUTTON_Y: ["Y", "interagir"],
 	JOY_BUTTON_BACK: ["Select", "opções"],
@@ -42,7 +42,7 @@ const BUTTON_LABELS := {
 const ACTION_ROWS := [
 	[&"move_forward", "LS ↑ mover"], [&"move_back", "LS ↓"], [&"move_left", "LS ←"], [&"move_right", "LS →"],
 	[&"look_up", "RS câmera ↑"], [&"look_down", "RS ↓"], [&"look_left", "RS ←"], [&"look_right", "RS →"],
-	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "Y interagir"], [&"fire", "RT atirar"],
+	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "Y interagir"], [&"melee", "B golpe"], [&"fire", "RT atirar"],
 	[&"aim", "LT mirar"], [&"sprint_toggle", "R3 corrida"], [&"toggle_camera", "L3 FPS/TPS"], [&"pause", "Start pausa"],
 	[&"options", "Select opções"], [&"ability_1", "LB habilidade 1"], [&"ability_2", "RB habilidade 2"],
 	[&"weapon_swap", "D-pad ↑ trocar arma"],

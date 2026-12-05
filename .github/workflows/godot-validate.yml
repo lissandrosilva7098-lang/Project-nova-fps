@@ -13,6 +13,7 @@ on:
       - ccr-0ef3c016-6p3xap
       - nova/expansao-terra
       - nova/expansao-terra-mundo
+      - nova/expansao-terra-polimento
   pull_request:
     branches:
       - ccr-8c2eba1e-5sc3c5
@@ -335,7 +336,7 @@ jobs:
           stage="$RUNNER_TEMP/pacote"
           mkdir -p "$stage"
           # git archive só inclui arquivos versionados: sem .git, .godot, caches ou temporários.
-          git archive --format=tar HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb' | tar -x -C "$stage"
+          git archive --format=tar HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb' ':(exclude)assets/earth/crimson_katana.glb' | tar -x -C "$stage"
           test -f "$stage/project.godot"
           echo "Arquivos no pacote: $(find "$stage" -type f | wc -l)"
           echo "PACKAGE_DIR=$stage" >> "$GITHUB_ENV"

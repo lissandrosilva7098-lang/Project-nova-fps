@@ -13,8 +13,7 @@ extends CharacterBody3D
 signal died
 ## Emitido ao reaparecer depois de morrer.
 signal respawned
-## Ação de corpo a corpo pedida (Fase 3: registrada sem efeito; a glaive e o
-## `MeleeController` da onda B escutam este sinal).
+## Ação de corpo a corpo pedida: lâmina equipada ou golpe desarmado.
 signal melee_requested
 
 const WALK_SPEED := 5.0
@@ -64,6 +63,7 @@ var _combat_enabled: bool = true
 @onready var _weapon: WeaponController = %Weapon
 var _body_animator: PlayerBodyAnimator = null
 var _interaction: PlayerInteraction = null
+var _katana: PlayerKatana = null
 
 
 const VEIL = preload("res://resources/definitions/abilities/veil.tres")
@@ -171,7 +171,12 @@ func _ready() -> void:
 	_body_animator = PlayerBodyAnimator.new()
 	_body_animator.name = "BodyAnimator"
 	add_child(_body_animator)
-	_weapon.set_body_socket(_body_animator.setup(_body_mesh, _weapon, _rig.get_camera()))
+	var body_socket := _body_animator.setup(_body_mesh, _weapon, _rig.get_camera())
+	_weapon.set_body_socket(body_socket)
+	_katana = PlayerKatana.new()
+	_katana.name = "Katana"
+	add_child(_katana)
+	_katana.bind(self, _weapon, _rig, _body_mesh, body_socket)
 	_weapon.set_loadout(_resolve_loadout())
 	var loadout := _weapon.get_loadout()
 	_weapon.equip_by_id(starting_weapon_id if loadout.is_empty() or loadout.has(starting_weapon_id) else loadout[0])
@@ -206,7 +211,7 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
 			_interaction.interact()
 		return
-	if event.is_action_pressed(InputActions.FIRE):
+	if event.is_action_pressed(InputActions.FIRE) and not _katana.is_swinging():
 		_weapon.set_trigger(true)
 	elif event.is_action_released(InputActions.FIRE):
 		_weapon.set_trigger(false)
@@ -215,15 +220,18 @@ func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
 	# Troca de arma: a roda, o D-pad e o botão de toque alternam; 1/2 escolhem o espaço.
-	if event.is_action_pressed(InputActions.WEAPON_SWAP):
-		_weapon.cycle_weapon(_swap_step(event))
-	elif event.is_action_pressed(InputActions.WEAPON_SLOT_1):
-		_weapon.switch_to_slot(0)
-	elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
-		_weapon.switch_to_slot(1)
+	if not _katana.is_swinging():
+		if event.is_action_pressed(InputActions.WEAPON_SWAP):
+			_weapon.cycle_weapon(_swap_step(event))
+		elif event.is_action_pressed(InputActions.WEAPON_SLOT_1):
+			_weapon.switch_to_slot(0)
+		elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
+			_weapon.switch_to_slot(1)
 	if event.is_action_pressed(InputActions.ABILITY_1):
 		activate_veil()
 	if event.is_action_pressed(InputActions.MELEE):
+		# B também é Cancelar: consuma em combate, mas não em menus/lobby.
+		get_viewport().set_input_as_handled()
 		melee_requested.emit()
 		_punch_pending = true
 	if event.is_action_pressed(InputActions.INTERACT):
@@ -239,7 +247,8 @@ func _resolve_loadout() -> Array[StringName]:
 	if data != null and data.has_method(&"get_weapon_loadout"):
 		for value: Variant in data.call(&"get_weapon_loadout"):
 			var weapon_id := StringName(str(value))
-			if weapon_id != &"" and weapon_id != &"eclipse_glaive":
+			var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+			if definition != null and not definition.is_melee():
 				ids.append(weapon_id)
 	return ids if ids.size() >= 2 else loadout_weapon_ids
 
@@ -254,17 +263,6 @@ static func _swap_step(event: InputEvent) -> int:
 func _physics_process(delta: float) -> void:
 	_advance_veil(delta)
 	_punch_delay = maxf(_punch_delay - delta, 0.0)
-	if _punch_pending:
-		_punch_pending = false
-		if not _is_dead and _combat_enabled and _punch_delay <= 0.0:
-			_punch_delay = 0.65
-			var start := global_position + Vector3.UP * 1.22
-			var direction := -_rig.get_camera().global_basis.z
-			var ray := PhysicsRayQueryParameters3D.create(start, start + direction * 2.5, PhysicsLayers.WORLD | PhysicsLayers.ENEMIES)
-			var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-			if hit.get("collider") is Enemy:
-				var target := hit["collider"] as Enemy
-				target.get_health().apply_damage(DamageInfo.create(24.0 * PlayerData.get_stat_modifier(EquipmentStats.STRENGTH), self, hit["position"]))
 	if _is_dead:
 		_process_death(delta)
 		return
@@ -273,6 +271,7 @@ func _physics_process(delta: float) -> void:
 		_health.heal(4.0 * _recovery * delta)
 	_apply_look(delta)
 	_apply_movement(delta)
+	_update_melee(delta)
 	_apply_weapon_input()
 	_locomotion.update(self, delta, _sprint_requested)
 	# O protagonista (Fase 02.4) já olha para -Z, a frente do jogador: sem o giro de 180°
@@ -284,6 +283,29 @@ func _physics_process(delta: float) -> void:
 		respawn()
 
 
+func _update_melee(delta: float) -> void:
+	_katana.advance(delta)
+	if not _punch_pending:
+		return
+	_punch_pending = false
+	if not _combat_enabled or _punch_delay > 0.0 or _katana.is_swinging():
+		return
+	var blade_cooldown := _katana.try_swing()
+	if blade_cooldown > 0.0:
+		_punch_delay = blade_cooldown
+		return
+	_punch_delay = 0.65
+	var start := global_position + Vector3.UP * 1.22
+	var direction := -_rig.get_camera().global_basis.z
+	var ray := PhysicsRayQueryParameters3D.create(start, start + direction * 2.5,
+		PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.get("collider") is Enemy:
+		var target := hit["collider"] as Enemy
+		target.get_health().apply_damage(DamageInfo.create(
+			24.0 * PlayerData.get_stat_modifier(EquipmentStats.STRENGTH), self, hit["position"]))
+
+
 ## Posiciona o personagem e define este local como o ponto de retorno.
 func place_at_spawn(spawn_transform: Transform3D) -> void:
 	_spawn_transform = spawn_transform
@@ -292,6 +314,8 @@ func place_at_spawn(spawn_transform: Transform3D) -> void:
 
 ## Devolve o personagem ao ponto de surgimento.
 func respawn() -> void:
+	_punch_pending = false
+	_katana.cancel()
 	_end_veil()
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
@@ -305,6 +329,8 @@ func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
 	_weapon.set_models_visible(enabled)
 	if not enabled:
+		_punch_pending = false
+		_katana.cancel()
 		_end_veil()
 		_weapon.set_trigger(false)
 		_weapon.cancel_reload()
@@ -423,9 +449,17 @@ func _update_body_visibility() -> void:
 	var third_person := _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
 	_body_mesh.visible = third_person
 	_weapon.set_third_person(third_person)
+	if _katana != null:
+		_katana.set_third_person(third_person)
+		_weapon.set_models_visible(_combat_enabled and not _katana.is_swinging())
 
 
 func _apply_weapon_input() -> void:
+	if _katana.is_swinging():
+		_weapon.clear_trigger_intent()
+		_is_aiming = false
+		_rig.set_aiming(false)
+		return
 	if not _combat_enabled:
 		_weapon.set_trigger(false)
 		_is_aiming = false
@@ -443,6 +477,8 @@ func _apply_weapon_input() -> void:
 
 
 func _on_health_died(_info: DamageInfo) -> void:
+	_punch_pending = false
+	_katana.cancel()
 	_end_veil()
 	_is_dead = true
 	_is_aiming = false

@@ -176,11 +176,13 @@ static func comparison_text(item: ItemDefinition, weapon: WeaponDefinition, agai
 	var damage := weapon.damage * weapon.pellets
 	var difference := damage - against.damage * against.pellets
 	var owner_line := "%s  ·  Nível mín. %d" % [rarity, item.required_level]
-	var damage_line := "Dano por disparo: %.0f" % damage
-	if not is_zero_approx(difference):
+	var damage_line := "Dano por golpe: %.0f" % damage if weapon.is_melee() else "Dano por disparo: %.0f" % damage
+	if weapon.is_melee() == against.is_melee() and not is_zero_approx(difference):
 		damage_line += " (%+.0f)" % difference
 	if weapon.pellets > 1:
 		damage_line += " · %d projéteis" % weapon.pellets
+	if weapon.is_melee():
+		return "%s\n%s\n%.1f m de alcance · %.0f golpes/min · sem munição" % [owner_line, damage_line, weapon.melee_reach_meters, weapon.fire_rate_rpm]
 	return "%s\n%s\n%.0f disp./min · %d no carregador\n%.0f m de alcance · %.2f s de recarga" % [
 		owner_line, damage_line, weapon.fire_rate_rpm, weapon.magazine_size, weapon.range_meters, weapon.reload_seconds]
 

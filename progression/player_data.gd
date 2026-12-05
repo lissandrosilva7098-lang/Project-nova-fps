@@ -41,6 +41,7 @@ const WEAPON_SYNTHESIS_COSTS := {
 	&"relay": 10,
 	&"meridian": 13,
 	&"caldera": 16,
+	WeaponDefinition.CRIMSON_KATANA_ID: 8,
 }
 ## Loadout de um jogo novo; os itens também entram no inventário.
 const STARTER_LOADOUT := {
@@ -200,6 +201,8 @@ func grant_item(item_id: StringName, amount: int = 1) -> int:
 func get_synthesis_recipe_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	ids.assign(WEAPON_SYNTHESIS_COSTS.keys())
+	if not WeaponDefinition.crimson_katana_is_available():
+		ids.erase(WeaponDefinition.CRIMSON_KATANA_ID)
 	return ids
 
 
@@ -210,6 +213,8 @@ func get_synthesis_cost(item_id: StringName) -> int:
 func get_synthesis_result(item_id: StringName) -> Inventory.ExchangeResult:
 	var item := catalog.get_item(item_id)
 	var cost := get_synthesis_cost(item_id)
+	if item_id == WeaponDefinition.CRIMSON_KATANA_ID and not WeaponDefinition.crimson_katana_is_available():
+		return Inventory.ExchangeResult.INVALID
 	if cost <= 0 or item == null or not item.is_weapon() or not DataRegistry.has_definition(WeaponDefinition.CATEGORY, item.weapon_id):
 		return Inventory.ExchangeResult.INVALID
 	return inventory.get_exchange_result(item_id, SALVAGE_ITEM_ID, cost)

@@ -200,6 +200,8 @@ func _uses_body_model() -> bool:
 
 
 func set_models_visible(enabled: bool) -> void:
+	if enabled == _models_visible:
+		return
 	_models_visible = enabled
 	_apply_perspective()
 
@@ -222,6 +224,8 @@ func equip_by_id(weapon_id: StringName) -> bool:
 	var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
 	if weapon == null:
 		Log.warn(_TAG, "Arma inexistente: %s" % weapon_id)
+		return false
+	if weapon.is_melee():
 		return false
 	equip(weapon)
 	return true
@@ -261,10 +265,12 @@ func set_loadout(weapon_ids: Array[StringName]) -> void:
 	for weapon_id: StringName in weapon_ids:
 		if _loadout.has(weapon_id):
 			continue
-		if DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) == null:
+		var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+		if weapon == null:
 			Log.warn(_TAG, "Loadout: arma inexistente ignorada: %s" % weapon_id)
 			continue
-		_loadout.append(weapon_id)
+		if not weapon.is_melee():
+			_loadout.append(weapon_id)
 	_active_slot = _loadout.find(definition.id) if definition != null else -1
 
 
@@ -381,6 +387,12 @@ func set_trigger(is_pressed: bool) -> void:
 	if is_pressed and not _trigger_down:
 		_buffered_press_seconds = SEMI_AUTO_BUFFER_SECONDS
 	_trigger_down = is_pressed
+
+
+## Guarda a arma sem disparar um toque curto que ainda estava na fila.
+func clear_trigger_intent() -> void:
+	_trigger_down = false
+	_buffered_press_seconds = 0.0
 
 
 ## Inicia a recarga. Devolve `false` se não for possível (pente cheio, sem

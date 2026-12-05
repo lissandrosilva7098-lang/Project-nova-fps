@@ -25,4 +25,11 @@ O menu de destino, os painéis de personagem e atividades e a organização por 
 - No Hangar Oeste do Bastião, interagir com o console NAVEGAÇÃO ao lado da nave, selecionar Terra, confirmar a decolagem e desembarcar. Na Terra, o console do campo de pouso faz o retorno pelo mesmo sistema de viagens. O mapa local mostra terreno, estradas, marcos e jogador, sem revelar caches.
 - Seis patrulhas, a campanha inicial Sinal Partido e um cache secreto usam o MissionRunner e o inventário existentes. A campanha e o cache não premiam duas vezes. Os itens reais e o progresso são armazenados no save.
 - Áudio original da Nêmesis e da Zéfiro preservado. Cinco armas Aurora receberam perfis de disparo distintos com variações Kenney CC0, e o arsenal usa sons adicionais de troca, recarga intermediária, explosão da Caldeira e habilidade. Não há nova arma corpo a corpo nesta etapa.
-- Verificação no RedMagic: entrar na Terra, seguir uma trilha e entrar no Arquivo a pé, concluir uma patrulha, voltar ao Bastião, fechar e abrir o jogo e conferir o saldo/itens. Medir estabilidade e aquecimento com texto Ultra desativado/ativado. Não afirmar 60 FPS até medir no aparelho.
+- Verificação no RedMagic: entrar na Terra, seguir uma trilha e entrar no Arquivo a pé, concluir uma patrulha, voltar ao Bastião, fechar e abrir o jogo e conferir o saldo/itens. Medir estabilidade e aquecimento com Texturas Ultra desativado/ativado. Não afirmar 60 FPS até medir no aparelho.
+
+## Entrega 0.3.15: recompensas e Katana Carmesim
+
+- Reconhecimento e guardiões têm tabelas próprias, com faixa de nível, material utilizável na Síntese, conservação da distribuição de chefes e chance pequena de equipamento lendário onde houver candidatos.
+- O HUD recebe somente itens e materiais realmente adicionados. Quando equipamento se converte em material, o resultado mostrado é o material, não a peça inexistente. O ganho de item grava o save ativo.
+- A Katana de Dari usa a versão preparada do ZIP fornecido; equipamento do slot corpo a corpo via Síntese e teste por ação corpo a corpo (V, botão de toque e B no controle). O ativo derivado fica no APK, não no pacote de fontes.
+- Checagem no dispositivo: testar um golpe em primeira e terceira pessoa, conferir que não consome munição, derrotar um guardião e verificar a recompensa depois de recarregar o save.

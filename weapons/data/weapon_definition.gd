@@ -8,8 +8,15 @@ extends GameDefinition
 ## armas (pistola, fuzil, escopeta, rifle de precisão) entrem como dados.
 
 const CATEGORY := &"weapon"
+const CRIMSON_KATANA_ID := &"crimson_katana"
+const CRIMSON_KATANA_MODEL := "res://assets/earth/crimson_katana.glb"
 
-enum Category { SIDEARM, AUTO_RIFLE, PULSE_RIFLE, SHOTGUN, SNIPER }
+
+static func crimson_katana_is_available() -> bool:
+	return ResourceLoader.exists(CRIMSON_KATANA_MODEL, "PackedScene")
+
+
+enum Category { SIDEARM, AUTO_RIFLE, PULSE_RIFLE, SHOTGUN, SNIPER, MELEE }
 enum FireMode {
 	## Um disparo por toque no gatilho.
 	SEMI_AUTO,
@@ -26,7 +33,7 @@ enum SightStyle { HOLOGRAPHIC_RING, CHEVRON }
 @export var fire_mode: FireMode = FireMode.FULL_AUTO
 ## Dano de cada projétil.
 @export_range(0.1, 1000.0, 0.1) var damage: float = 10.0
-## Disparos por minuto.
+## Disparos ou golpes por minuto.
 @export_range(10.0, 1500.0, 1.0) var fire_rate_rpm: float = 600.0
 ## Projéteis por disparo (escopetas usam mais de um).
 @export_range(1, 20, 1) var pellets: int = 1
@@ -36,6 +43,8 @@ enum SightStyle { HOLOGRAPHIC_RING, CHEVRON }
 ## Munição reserva ao equipar a arma.
 @export_range(0, 999, 1) var reserve_ammo: int = 180
 @export_range(0.0, 10.0, 0.05) var reload_seconds: float = 1.6
+## Alcance do golpe para armas da categoria MELEE.
+@export_range(0.1, 4.0, 0.05) var melee_reach_meters: float = 2.2
 ## Alcance máximo do disparo, em metros.
 @export_range(5.0, 500.0, 1.0) var range_meters: float = 80.0
 ## Cor do rastro do disparo.
@@ -67,12 +76,22 @@ func get_fire_interval() -> float:
 	return 60.0 / maxf(fire_rate_rpm, 1.0)
 
 
+func is_melee() -> bool:
+	return weapon_category == Category.MELEE
+
+
 func validate() -> PackedStringArray:
 	var problems: PackedStringArray = super()
 	if damage <= 0.0:
 		problems.append("dano deve ser positivo")
 	if fire_rate_rpm <= 0.0:
 		problems.append("cadência deve ser positiva")
+	if is_melee():
+		if not is_finite(melee_reach_meters) or melee_reach_meters <= 0.0 or melee_reach_meters > 4.0:
+			problems.append("alcance do golpe inválido")
+		if magazine_size != 0 or reserve_ammo != 0 or not is_zero_approx(reload_seconds):
+			problems.append("lâmina não usa pente, reserva nem recarga")
+		return problems
 	if magazine_size < 1:
 		problems.append("pente deve ter ao menos 1 munição")
 	if pellets < 1:

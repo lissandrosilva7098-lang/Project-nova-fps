@@ -16,6 +16,13 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 					"o jogador desembarca no ponto terra earth_landfall")
 				check(earth.find_child("TouchControls", true, false) != null, "Terra inclui controles de toque")
 				check(earth.player.is_combat_enabled(), "Terra restaura combate")
+				var atlas := earth.get_node_or_null(^"AtlasTerra") as NovaEarthAtlas
+				check(atlas != null, "Terra instala o mapa de exploração")
+				if atlas != null:
+					atlas.call("_open")
+					check(tree.paused and GameManager.state == GameState.Id.PAUSED, "mapa pausa o jogador real")
+					atlas.call("_close")
+					check(not tree.paused and GameManager.state == GameState.Id.GAMEPLAY, "voltar ao mapa devolve o controle")
 				if await _fly_from(earth, &"hub_orion"):
 					if await _await_landing(SceneIds.LOBBY):
 						hub = tree.current_scene as HubWorld
