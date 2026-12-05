@@ -57,6 +57,7 @@ var target: Node3D = null
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _stride_phase := 0.0
+var _has_aurora_rig_motion := false
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _home: Vector3 = Vector3.ZERO
 var _patrol_point: Vector3 = Vector3.ZERO
@@ -103,6 +104,7 @@ func _ready() -> void:
 		Log.error(_TAG, "Definição de inimigo inexistente: %s" % enemy_id)
 		loaded = EnemyDefinition.new()
 	apply_definition(loaded)
+	_has_aurora_rig_motion = AuroraEnemyMotion.install(_visual, enemy_id)
 	_idle_timer = definition.patrol_wait_seconds * rng.randf()
 	_update_animation()
 
@@ -124,7 +126,9 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			_process_attack(delta)
 	move_and_slide()
-	if enemy_id != &"crawler" and _visual.material == null:
+	if _has_aurora_rig_motion:
+		_update_rigged_gait_speed()
+	elif enemy_id != &"crawler" and _visual.material == null:
 		var speed := Vector2(velocity.x, velocity.z).length()
 		_stride_phase = fmod(_stride_phase + delta * (2.0 + 2.2 * speed), TAU)
 		var stride := minf(speed / definition.move_speed, 1.0)
@@ -330,9 +334,22 @@ func _update_animation() -> void:
 		State.CHASE:
 			_visual.play(&"run" if _visual.has_animation(&"run") else &"walk", 0.2, 1.25)
 		State.ATTACK:
-			_visual.play(&"attack", 0.1, 1.6)
+			var speed := AuroraEnemyMotion.STRIKE_TIME / maxf(definition.attack_windup_seconds, 0.05) if _has_aurora_rig_motion else 1.6
+			_visual.play(&"attack", 0.1, speed)
 		State.DEAD:
 			_visual.play(&"hurt_heavy", 0.1)
+
+
+## Sem adicionar passada quando a criatura fica presa em um obstáculo.
+func _update_rigged_gait_speed() -> void:
+	if state != State.PATROL and state != State.CHASE:
+		return
+	if _visual.get_current_animation() not in [&"walk", &"run"]:
+		return
+	var speed := get_real_velocity()
+	var target_speed := definition.move_speed * (definition.patrol_speed_factor if state == State.PATROL else 1.0)
+	var fraction := Vector2(speed.x, speed.z).length() / maxf(target_speed, 0.05)
+	_visual.get_animation_player().speed_scale = clampf(fraction, 0.0, 1.35)
 
 
 # --- Movimento -------------------------------------------------------------------
@@ -378,8 +395,10 @@ func _on_damaged(info: DamageInfo, applied: float) -> void:
 		if _is_target_alive():
 			_set_state(State.CHASE)
 
-	if _visual.has_animation(&"hurt") and not _health.is_dead:
-		_visual.play(&"hurt", 0.06)
+	# O bote precisa continuar legível até o golpe. Durante ele, o clarão
+	# continua sinalizando dano sem reiniciar a preparação visual.
+	if _visual.has_animation(&"hurt") and not _health.is_dead and (state != State.ATTACK or not (_has_aurora_rig_motion or enemy_id == &"wolf")):
+		_visual.play(&"hurt", 0.06, 2.1 if enemy_id == &"wolf" else 1.0)
 		if not _visual.get_animation_player().animation_finished.is_connected(_after_hurt):
 			_visual.get_animation_player().animation_finished.connect(_after_hurt)
 
@@ -405,6 +424,11 @@ func _on_died(_info: DamageInfo) -> void:
 
 
 func _flash_hit() -> void:
+	# O backend sem renderizador acusa RID nulo ao remover o overlay de
+	# uma malha GLB com materiais por superfície. Não há flash para desenhar
+	# nesse backend; a reação animada continua rodando e sendo testada.
+	if _visual.material == null and DisplayServer.get_name() == "headless":
+		return
 	_visual.flash(0.8, HIT_FLASH_SECONDS)
 
 

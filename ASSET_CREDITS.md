@@ -1,3 +1,7 @@
+## Movimento inimigo e materiais · 0.3.14
+
+O Lobo Ceifador preserva a geometria original adaptada. Material triplanar usa Metal Plate 02 de Rob Tuytel ([Poly Haven, CC0](https://polyhaven.com/a/metal_plate_02)), com albedo, normal, rugosidade e metal. Cíclope e Scolitex preservam os clipes licenciados de repouso; ciclos adicionais nos esqueletos são originais do NOVA.
+
 ## Planícies de Vidro · 0.3.14
 
 Derivados de vegetação e pedras dos ZIPs fornecidos, com créditos e licenças em [assets/earth/ATTRIBUTION.md](assets/earth/ATTRIBUTION.md). Perfis de áudio da NOVA usam o pacote Sci-fi Sounds do Kenney (CC0) com a licença original em [assets/audio/kenney/LICENSE.txt](assets/audio/kenney/LICENSE.txt).
