@@ -442,3 +442,25 @@ func test_wolf_reaper_uses_the_imported_model_and_combat_animations() -> void:
 		check(visual.has_animation(clip), "o GLB importado fornece a animação %s" % clip)
 	wolf._set_state(Enemy.State.PATROL)
 	check_eq(visual.get_current_animation(), &"walk", "o início da patrulha toca a marcha adaptada")
+
+
+func test_knight_uses_skinned_mesh_and_moves_the_upper_body() -> void:
+	var knight := ENEMY_SCENE.instantiate() as Enemy
+	knight.enemy_id = &"knighty"
+	add_node(knight)
+	var model := knight.get_node("%Model") as CharacterVisual
+	var skeleton := model.get_skeleton()
+	check(skeleton != null, "guarda com esqueleto importado")
+	if skeleton == null:
+		return
+	var chest := skeleton.find_bone("chest")
+	var player := model.get_animation_player()
+	for clip: StringName in [&"idle", &"walk", &"run", &"attack", &"hurt", &"hurt_heavy"]:
+		check(model.has_animation(clip), "clipe do guarda: %s" % clip)
+		if not model.has_animation(clip):
+			continue
+		player.play(clip, 0)
+		player.seek(0.0, true)
+		var start := skeleton.get_bone_pose_rotation(chest)
+		player.seek(player.current_animation_length * 0.23, true)
+		check(start.angle_to(skeleton.get_bone_pose_rotation(chest)) > 0.001, "tronco animado: %s" % clip)

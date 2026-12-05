@@ -328,7 +328,7 @@ func _update_animation() -> void:
 		State.PATROL:
 			_visual.play(&"walk", 0.25, 0.8)
 		State.CHASE:
-			_visual.play(&"walk", 0.2, 1.25)
+			_visual.play(&"run" if _visual.has_animation(&"run") else &"walk", 0.2, 1.25)
 		State.ATTACK:
 			_visual.play(&"attack", 0.1, 1.6)
 		State.DEAD:
@@ -377,6 +377,15 @@ func _on_damaged(info: DamageInfo, applied: float) -> void:
 			target = info.source as Node3D
 		if _is_target_alive():
 			_set_state(State.CHASE)
+
+	if _visual.has_animation(&"hurt") and not _health.is_dead:
+		_visual.play(&"hurt", 0.06)
+		if not _visual.get_animation_player().animation_finished.is_connected(_after_hurt):
+			_visual.get_animation_player().animation_finished.connect(_after_hurt)
+
+func _after_hurt(clip: StringName) -> void:
+	if clip == &"hurt" and state != State.DEAD:
+		_update_animation()
 
 
 func _on_died(_info: DamageInfo) -> void:

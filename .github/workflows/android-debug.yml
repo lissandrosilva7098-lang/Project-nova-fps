@@ -444,8 +444,9 @@ jobs:
           git archive --format=zip --prefix=projeto-nova/ -o "$out/projeto-nova-fase02-4-projeto-completo.zip" HEAD -- . ':(exclude)assets/thirdparty/orion/station/**' ':(exclude)Vefects/**' ':(exclude)assets/models/enemies/aurora/knighty.glb' ':(exclude)assets/models/enemies/aurora/wolf.glb'
           unzip -tq "$out/projeto-nova-fase02-4-apk.zip"
           unzip -tq "$out/projeto-nova-fase02-4-projeto-completo.zip"
-          unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" | grep -q '^projeto-nova/project.godot$'
-          if unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" | grep -Ei '\.keystore$|senha|\.jks$|\.env$'; then
+          unzip -Z1 "$out/projeto-nova-fase02-4-projeto-completo.zip" > "$RUNNER_TEMP/source-list.txt"
+          grep -q '^projeto-nova/project.godot$' "$RUNNER_TEMP/source-list.txt"
+          if grep -Ei '\.keystore$|senha|\.jks$|\.env$' "$RUNNER_TEMP/source-list.txt"; then
             echo "ERRO: o ZIP do projeto contém algo parecido com credencial."; exit 1
           fi
           ls -la "$out"
@@ -458,10 +459,12 @@ jobs:
           set -euo pipefail
           tag="nova-android-${GITHUB_SHA:0:12}"
           out="$RUNNER_TEMP/apk"
-          printf 'NOVA 0.3.11 — Bastião Órion, aurora de Zênite, arsenal, radar e Véu espectral. O ZIP de fontes omite recursos restritos de AssetSmithy, Megalord e Vefects; veja ASSET_CREDITS.md. Commit %s. Teste físico no Android pendente.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
+          version=$(sed -n 's/^version\/name="\([^"]*\)"/\1/p' export_presets.cfg | head -1)
+          summary=$(git log -1 --format=%s)
+          printf '%s\n\nCommit %s. APK de teste Android. Fontes restritas omitidas do ZIP conforme ASSET_CREDITS.md.\n' "$summary" "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
           gh release create "$tag" "$out/projeto-nova-debug.apk" "$out/projeto-nova-fase02-4-projeto-completo.zip" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "NOVA 0.3.11 — Bastião Órion" --notes-file "$RUNNER_TEMP/notas.txt"
+            --title "NOVA $version — $summary" --notes-file "$RUNNER_TEMP/notas.txt"
 
       - name: Resumo
         if: always()

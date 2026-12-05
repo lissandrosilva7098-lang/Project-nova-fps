@@ -1,3 +1,7 @@
+## Guarda do Farol · 0.3.12
+
+A inspeção do FBX confirmou 129 malhas, 754.636 vértices, uma malha com UV e zero materiais, imagens, ações ou armaduras. O modelo do jogo preserva a geometria simplificada de Megalord. A nova versão reúne as peças em três superfícies, projeta UVs e aplica uma redução de Metal Plate 02 de Rob Tuytel (Poly Haven, CC0), tecido e bronze. O rig e as seis animações são do projeto. O FBX original permanece na entrega privada.
+
 ## Horizonte natural de Órion
 
 Qwantani Noon, fotografia Greg Zaal e processamento Jarod Guest, Poly Haven, CC0. Panorama estático reamostrado para 2048 × 1024, usado apenas na faixa do horizonte do lobby com mistura atmosférica. [Fonte](https://polyhaven.com/a/qwantani_noon) · [Licença](https://polyhaven.com/license).
