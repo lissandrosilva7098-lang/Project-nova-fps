@@ -93,15 +93,23 @@ func test_earth_understory_batches_use_near_far_meshes_and_sky() -> void:
 		var middle := cell.get_node_or_null("GramaMedia") as MultiMeshInstance3D
 		var far := cell.get_node_or_null("GramaDistante") as MultiMeshInstance3D
 		var plants := cell.get_node_or_null("Samambaias") as MultiMeshInstance3D
-		if near != null and far != null:
+		if near != null and middle != null and far != null:
 			detailed += near.multimesh.instance_count
-			if (near.multimesh.instance_count != far.multimesh.instance_count
-					or near.multimesh.mesh == far.multimesh.mesh
-					or near.visibility_range_end != far.visibility_range_begin
+			distant_count += far.multimesh.instance_count
+			if (near.multimesh.instance_count < middle.multimesh.instance_count
+					or middle.multimesh.instance_count < far.multimesh.instance_count
+					or near.multimesh.mesh == middle.multimesh.mesh
+					or middle.multimesh.mesh == far.multimesh.mesh
+					or near.visibility_range_end != middle.visibility_range_begin
+					or middle.visibility_range_end != far.visibility_range_begin
 					or far.visibility_range_end <= far.visibility_range_begin
-					or not near.multimesh.use_colors
-					or near.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):
+					or not near.multimesh.use_colors or not far.multimesh.use_colors
+					or near.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					or middle.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					or far.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):
 				lod_errors += 1
+		else:
+			lod_errors += 1
 		if plants != null:
 			plant_count += plants.multimesh.instance_count
 	check(cover.get_child_count() > 100, "Cobertura distribuída por células, não um lote gigante")

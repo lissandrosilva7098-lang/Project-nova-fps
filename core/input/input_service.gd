@@ -184,7 +184,11 @@ func _input(event: InputEvent) -> void:
 			return
 		var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 		# `screen_relative` não é afetado pelo redimensionamento da janela.
-		var pixels := motion.screen_relative if not motion.screen_relative.is_zero_approx() else motion.relative
+		var pixels := motion.screen_relative
+		if pixels.is_zero_approx():
+			# Quando o callback só fornece o relativo lógico, desfaça a escala
+			# do viewport para não multiplicar a sensibilidade em janelas pequenas.
+			pixels = get_viewport().get_final_transform().basis_xform(motion.relative)
 		_look_delta_degrees += pixels * MOUSE_DEGREES_PER_PIXEL * sensitivity
 
 
@@ -250,7 +254,10 @@ func _detect_scheme(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		# Toque emulado pelo mouse (teste no desktop) não troca o esquema.
 		if event.device != InputEvent.DEVICE_ID_EMULATION:
-			detected = Scheme.TOUCH
+			# Um dedo solto ainda pode estar na fila quando o mouse nativo
+			# já retomou o controle. Só um novo toque/arrasto muda o modo.
+			if event is InputEventScreenDrag or (event as InputEventScreenTouch).pressed:
+				detected = Scheme.TOUCH
 	elif event is InputEventMouseButton or event is InputEventMouseMotion:
 		# Mouse emulado pelo toque (padrão do Godot no celular) não conta.
 		if event.device != InputEvent.DEVICE_ID_EMULATION:
