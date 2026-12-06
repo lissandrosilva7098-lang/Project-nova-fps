@@ -1,3 +1,7 @@
+## Mix de armas e ambiência da estação
+
+Amostras de disparo da [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), de Ben Jaszczak, Brian Nelson, Kevin Heras e Matthew Nanney, sob CC0 1.0. Os 18 cortes foram editados e normalizados para o jogo; ver [créditos e download do pacote](assets/audio/ordnance/README.md). Órion usa agora um laço tonal original discreto, sem ruído de vento/mar; o zumbido localizado da esfera não foi alterado.
+
 ## Katana Carmesim · NOVA 0.3.15
 
 Adaptação para Godot do modelo [Crimson Katana](https://sketchfab.com/3d-models/crimson-katana-28eeda0e118744f2bcd0e320a2330ce8), de Dari (@dariiiii), com a identificação [CC BY 4.0](https://api.sketchfab.com/v3/models/28eeda0e118744f2bcd0e320a2330ce8) na API do distribuidor. Preservadas malha e UV; feitas normalização da escala, orientação e redução dos mapas para Android. Som de corte e impacto original do NOVA. O GLB derivado é incorporado ao jogo e não segue como ativo avulso no ZIP de fontes.
