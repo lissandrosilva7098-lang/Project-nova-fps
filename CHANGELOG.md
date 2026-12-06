@@ -1,3 +1,15 @@
+## 0.3.28 · 06/12/2026
+
+- Protagonista remodelado: ombreiras curvas com encaixe assimétrico, peitoral redesenhado, cintura afunilada, placas nas pernas e botas novas. Capacete, capa, rig e os 11 clipes permanecem.
+- O Arsenal valida nove modelos próprios: oito armas jogáveis e a Glaive Eclipse somente para inspeção. A recompensa do Assalto foi preservada.
+- [Antes e depois](docs/capturas/atelie/heroi_silhueta_antes_depois.jpg) · [Poses animadas](docs/capturas/atelie/heroi_silhueta_em_movimento.jpg) · [Catálogo](docs/auditoria/CATALOGO_ARMAS_MODELADAS.md). Teste físico no RedMagic pendente.
+
+## 0.3.25–0.3.27 · 06/12/2026
+
+- **0.3.27** · Três passadas no herói, correção de pesos das placas, Katana Carmesim e prévia da Glaive Eclipse. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-0a832e51576f)
+- **0.3.26** · Primeira edição de modelagem do herói e sete armas de fogo. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-98e4c0ec7775)
+- **0.3.25** · Correções da mira depois de recarregar, controles do gamepad, loot visível, nitidez, áudio e diagnósticos de entrada no Android. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-1721fdbee70f)
+
 ## 0.3.24 · 06/12/2026
 
 - Corrigida a mira do mouse com HUD de toque e o artefato preto do braço FPS.
