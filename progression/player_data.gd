@@ -365,7 +365,10 @@ func _on_registry_reloaded(_total: int) -> void:
 
 
 func _on_enemy_defeated(enemy_id: StringName, position: Vector3, is_boss: bool) -> void:
-	handle_enemy_defeated(enemy_id, position, is_boss)
+	var actual := handle_enemy_defeated(enemy_id, position, is_boss)
+	var world := get_tree().current_scene as Node3D
+	if not actual.is_empty() and world != null:
+		LootDropDisplay.present.call_deferred(world, position, actual, catalog)
 
 
 func _on_mission_completed(mission_id: StringName, rewards: Dictionary) -> void:
