@@ -36,7 +36,7 @@ func test_earth_landing_routes_and_activities() -> void:
 	for id: StringName in [&"campaign", &"eliminate", &"investigate", &"recover", &"defend", &"destroy",
 			&"find", &"objective_recover", &"return_ship", &"campaign_combat", &"defense_zone", &"relay_target"]:
 		check(world.call(&"get_anchor", id) is Marker3D, "marcador real: %s" % id)
-	check_eq(world.get_node("PatrulhasLocais").get_child_count(), 9, "patrulhas instanciam inimigos do jogo")
+	check_eq(world.get_node("PatrulhasLocais").get_child_count(), 17, "seis grupos de patrulhas instanciam o elenco ampliado")
 
 
 func test_walk_into_underground_archive() -> void:

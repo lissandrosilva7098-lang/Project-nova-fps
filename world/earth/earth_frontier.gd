@@ -831,19 +831,5 @@ func _scrub_mesh() -> Mesh:
 
 
 func _spawn_patrols() -> void:
-	var patrols: Array[Vector4] = [
-		Vector4(-38, 63, 1, 0), Vector4(-35, 69, 1, 0), Vector4(-44, 67, 2, 0),
-		Vector4(-75, -36, 0, 0), Vector4(-73, -42, 1, 0), Vector4(-79, -40, 2, 0),
-		Vector4(32, -104, 0, 0), Vector4(36, -103, 1, 0), Vector4(39, -106, 2, 0),
-	]
-	var roster: Array[StringName] = [&"knighty", &"cyclop", &"wolf"]
-	var enemy_scene := load("res://enemies/enemy.tscn") as PackedScene
-	if enemy_scene == null:
-		return
-	var container := _container("PatrulhasLocais")
-	for entry: Vector4 in patrols:
-		var enemy := enemy_scene.instantiate() as Enemy
-		enemy.enemy_id = roster[int(entry.z)]
-		enemy.position = _terrain_point(Vector2(entry.x, entry.y), 0.16)
-		container.add_child(enemy)
-
+	var roster := preload("res://enemies/earth_patrol_roster.gd")
+	roster.install(_container("PatrulhasLocais"), _terrain_point)
