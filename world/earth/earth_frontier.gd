@@ -61,7 +61,7 @@ var _terrain: Node3D
 var _built: Node3D
 var _decor: Node3D
 var _ground: ShaderMaterial
-var _road_mat: StandardMaterial3D
+var _road_mat: ShaderMaterial
 var _deck: StandardMaterial3D
 var _hull: StandardMaterial3D
 var _wall: StandardMaterial3D
@@ -176,7 +176,8 @@ func ground_height(p: Vector2) -> float:
 func _make_materials() -> void:
 	_ground = ShaderMaterial.new()
 	_ground.shader = preload("res://world/earth/earth_ground.gdshader")
-	_road_mat = _material(Color(0.27, 0.286, 0.29), 0.14, 0.92)
+	_road_mat = ShaderMaterial.new()
+	_road_mat.shader = preload("res://world/earth/earth_road_finish.gdshader")
 	_dirt = _material(DIRT, 0.0, 0.98)
 	_rust = _material(RUST, 0.58, 0.82)
 	_rock = _material(Color(0.27, 0.28, 0.25), 0.0, 0.97)
@@ -261,7 +262,7 @@ func _build_mountain_ring() -> void:
 	var horizon := SurfaceTool.new()
 	horizon.begin(Mesh.PRIMITIVE_TRIANGLES)
 	horizon.set_material(_material(Color(0.24, 0.32, 0.34), 0.0, 1.0))
-	const SEGMENTS := 96
+	const SEGMENTS := 144
 	const ROWS := 8
 	for row: int in range(ROWS + 1):
 		for col: int in range(SEGMENTS + 1):
@@ -271,7 +272,10 @@ func _build_mountain_ring() -> void:
 			var radius := float(row) / ROWS
 			var p := edge + ray * radius * 215.0
 			var peak := pow(maxf(0.0, 0.48 + 0.32 * sin(a * 5.0) + 0.20 * cos(a * 11.0)), 1.1)
-			var crest := sin(radius * PI) * (30.0 + peak * 90.0)
+			var profile := sin(radius * PI)
+			var erosion := _detail.get_noise_2dv(ray * 183.0) * 12.0
+			var twin_ridges := sin(radius * TAU - a * 3.0) * 8.0
+			var crest := profile * (30.0 + peak * 79.0 + erosion + twin_ridges)
 			var y := ground_height(edge) + crest + radius * _noise.get_noise_2dv(p) * 32.0
 			horizon.add_vertex(Vector3(p.x, y, p.y))
 	for row: int in ROWS:
@@ -301,6 +305,7 @@ func _road_strip(points: Array[Vector2], width: float, material: Material, broke
 	var strip := SurfaceTool.new()
 	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
 	strip.set_material(material)
+	var offset_m := 0.0
 	for i: int in range(points.size() - 1):
 		var edge := points[i + 1] - points[i]
 		var left := edge.orthogonal().normalized()
@@ -315,8 +320,11 @@ func _road_strip(points: Array[Vector2], width: float, material: Material, broke
 				end + left * half_width, end - left * half_width]
 			for c: int in [0, 2, 1, 1, 2, 3]:
 				var p: Vector2 = corners[c]
+				var along := float(j + (1 if c > 1 else 0)) / steps
+				strip.set_uv(Vector2(float(c % 2), offset_m + along * edge.length()))
 				strip.set_normal(_normal(p))
 				strip.add_vertex(_terrain_point(p, 0.04))
+		offset_m += edge.length()
 	var view := MeshInstance3D.new()
 	view.mesh = strip.commit()
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

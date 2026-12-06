@@ -68,9 +68,10 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 			cell.name = "Solo_%d_%d" % [x, z]
 			cell.position = anchor
 			root.add_child(cell)
-			_batch(cell, "GramaDetalhe", _near_mesh, grasses, grass_colors, 0.0, NEAR_LIMIT)
-			_batch(cell, "GramaDistante", _far_mesh, grasses, grass_colors, NEAR_LIMIT, FAR_LIMIT)
-			_batch(cell, "Samambaias", _plant_mesh, plants, plant_colors, 0.0, 47.0)
+			var grass_buffer := pack_instances(grasses, grass_colors)
+			_batch(cell, "GramaDetalhe", _near_mesh, grass_buffer, 0.0, NEAR_LIMIT)
+			_batch(cell, "GramaDistante", _far_mesh, grass_buffer, NEAR_LIMIT, FAR_LIMIT)
+			_batch(cell, "Samambaias", _plant_mesh, pack_instances(plants, plant_colors), 0.0, 47.0)
 	_map.clear()
 
 
@@ -121,18 +122,45 @@ func _ground(p: Vector2, height: Callable) -> Vector3:
 	return Vector3(p.x, y, p.y)
 
 
-func _batch(cell: Node3D, label: String, mesh: ArrayMesh, transforms: Array[Transform3D],
-		colors: PackedColorArray, begin: float, end: float) -> void:
-	if transforms.is_empty():
+## ABI do MultiMesh 3D colorido: 3 linhas de transformação, seguidas de RGBA.
+## Preencher uma vez preserva o mesmo posicionamento e reduz chamadas ao servidor.
+static func pack_instances(transforms: Array[Transform3D], colors: PackedColorArray) -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	result.resize(transforms.size() * 16)
+	var offset := 0
+	for i: int in transforms.size():
+		var t := transforms[i]
+		result[offset] = t.basis.x.x
+		result[offset + 1] = t.basis.y.x
+		result[offset + 2] = t.basis.z.x
+		result[offset + 3] = t.origin.x
+		result[offset + 4] = t.basis.x.y
+		result[offset + 5] = t.basis.y.y
+		result[offset + 6] = t.basis.z.y
+		result[offset + 7] = t.origin.y
+		result[offset + 8] = t.basis.x.z
+		result[offset + 9] = t.basis.y.z
+		result[offset + 10] = t.basis.z.z
+		result[offset + 11] = t.origin.z
+		var tint := colors[i]
+		result[offset + 12] = tint.r
+		result[offset + 13] = tint.g
+		result[offset + 14] = tint.b
+		result[offset + 15] = tint.a
+		offset += 16
+	return result
+
+
+func _batch(cell: Node3D, label: String, mesh: ArrayMesh, buffer: PackedFloat32Array,
+		begin: float, end: float) -> void:
+	if buffer.is_empty():
 		return
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
 	batch.mesh = mesh
-	batch.instance_count = transforms.size()
-	for i: int in transforms.size():
-		batch.set_instance_transform(i, transforms[i])
-		batch.set_instance_color(i, colors[i])
+	batch.instance_count = buffer.size() >> 4
+	batch.buffer = buffer
 	var view := MultiMeshInstance3D.new()
 	view.name = label
 	view.multimesh = batch

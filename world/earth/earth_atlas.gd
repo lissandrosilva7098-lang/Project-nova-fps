@@ -19,6 +19,7 @@ var _button: Button
 var _panel: Control
 var _plot: AtlasPlot
 var _active := false
+var _ammo_panel: Control
 
 
 static func install(world: WorldRoot, routes: Array) -> void:
@@ -37,13 +38,15 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button = LobbyStyle.button("MAPA · M", ICE, 17)
+	_button.name = "MapShortcut"
 	root.add_child(_button)
 	_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_button.offset_left = -148.0
 	_button.offset_right = -22.0
-	_button.offset_top = 146.0
-	_button.offset_bottom = 190.0
+	_button.offset_top = 220.0
+	_button.offset_bottom = 264.0
 	_button.pressed.connect(_open)
+	call_deferred(&"_align_to_hud")
 
 	var backdrop := ColorRect.new()
 	_panel = backdrop
@@ -79,6 +82,28 @@ func _ready() -> void:
 	var help := LobbyStyle.label(HELP, 16, Color("#a9b8c4"))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(help)
+
+
+## A arma muda de altura ao recarregar, trocar de slot ou alterar a escala de interface.
+func _align_to_hud() -> void:
+	_ammo_panel = _earth.get_node_or_null("GameHUD/GameplayHud/Safe/Layout/WeaponPanel") as Control
+	if _ammo_panel == null:
+		return
+	_ammo_panel.item_rect_changed.connect(_place_shortcut)
+	_place_shortcut()
+
+
+func _place_shortcut() -> void:
+	if not is_instance_valid(_ammo_panel) or not is_instance_valid(_button):
+		return
+	var canvas_rect := _ammo_panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _ammo_panel.size)
+	var parent := _button.get_parent() as Control
+	var local_rect := parent.get_global_transform_with_canvas().affine_inverse() * canvas_rect
+	var button_size := Vector2(126.0, 44.0)
+	var y := local_rect.end.y + 12.0
+	var safe_right := clampf(local_rect.end.x, button_size.x + 12.0, parent.size.x - 12.0)
+	_button.position = Vector2(safe_right - button_size.x, y)
+	_button.size = button_size
 
 
 func _process(_delta: float) -> void:

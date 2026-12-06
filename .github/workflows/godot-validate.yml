@@ -329,6 +329,14 @@ jobs:
             exit 1
           fi
 
+      - name: Medir o Bastião e a Terra usando o próprio Godot
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/logs/11-perfil-terra-orion.log"
+          timeout 120 "$GODOT" --headless --path . --script res://tools/measure_refinamento.gd 2>&1 | tee "$log"
+          grep -q '^PERFIL_NOVA cena=hub_orion ' "$log"
+          grep -q '^PERFIL_NOVA cena=earth_frontier ' "$log"
+
       - name: Montar o ZIP do projeto (arquivos versionados, sem .git nem caches)
         id: package
         if: always()
