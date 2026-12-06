@@ -1,0 +1,50 @@
+name: Validar correções de HUD do RedMagic
+on:
+  push:
+    branches: [nova/verificar-redmagic-touch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.7 verificado
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          target=Godot_v4.7-stable_linux.x86_64.zip
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSL --retry 3 "$base/$target" -o "$target"
+          curl -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $target\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$target"
+          chmod +x "${target%.zip}"
+          echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
+      - name: Importar e verificar recursos
+        run: |
+          set -euo pipefail
+          python3 -I tools/validate_project.py
+          "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/cobalto-import.log" 2>&1
+          grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/cobalto-import.log" && exit 1
+          true
+      - name: Controles, gesto de troca, HUD do jogador, editor e salvamento
+        run: |
+          set -euo pipefail
+          mkdir -p .nova_coletor_preflight
+          cp tests/cases/test_touch_controls.gd tests/cases/test_touch_layout_profile.gd tests/cases/test_pulse_touch_hud.gd tests/cases/test_hud_editor_interface.gd tests/cases/test_touch_restoration.gd .nova_coletor_preflight/
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --cases-dir=res://.nova_coletor_preflight 2>&1 | tee "$RUNNER_TEMP/coletor-focus.log"
+          grep -E '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$RUNNER_TEMP/coletor-focus.log" && exit 1
+          true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: coletor-log
+          path: |
+            ${{ runner.temp }}/cobalto-import.log
+            ${{ runner.temp }}/coletor-focus.log
+          if-no-files-found: ignore
+          retention-days: 3
