@@ -24,3 +24,17 @@ func test_nemesis_geometry_preserves_the_first_person_asset_contract() -> void:
 			total += int(float(count) / 3.0)
 			check(count > 0, "%s não foi exportado como peça vazia" % key)
 	check(total > 10000 and total < 14000, "detalhe de perto dentro do orçamento medido: %d faces triangulares" % total)
+
+
+func test_readable_emblems_are_not_light_sources_or_new_attach_points() -> void:
+	var rifle := NEMESIS.instantiate() as Node3D
+	add_node(rifle)
+	var panels := rifle.get_node_or_null(^"FieldTabs") as MeshInstance3D
+	check(panels != null and panels.mesh != null, "rótulos cerâmicos modelados")
+	if panels != null and panels.mesh != null:
+		var material := panels.get_active_material(0) as StandardMaterial3D
+		check(material != null and not material.emission_enabled, "marcas decorativas sem emissão")
+		var arrays := panels.mesh.surface_get_arrays(0)
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var triangles := float(indices.size()) / 3.0
+		check(triangles > 48.0 and triangles < 1000.0, "detalhe leve para o Android")

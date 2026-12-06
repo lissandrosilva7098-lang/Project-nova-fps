@@ -22,7 +22,7 @@ func _ready() -> void:
 			if original == null or original.emission_enabled:
 				continue
 			var paint := str(original.resource_name).get_slice(".", 0).to_lower()
-			if paint.begins_with("tit") or paint.begins_with("graf") or paint.begins_with("cer"):
+			if paint.begins_with("tit") or paint.begins_with("graf") or paint.begins_with("cer") or _has_field_palette(paint):
 				_surfaces.append({"part": part, "slot": slot, "source": original, "paint": paint})
 	if not _surfaces.is_empty():
 		GameSettings.setting_changed.connect(_on_setting_changed)
@@ -45,6 +45,12 @@ func _apply() -> void:
 		var part: MeshInstance3D = entry["part"]
 		if is_instance_valid(part):
 			part.set_surface_override_material(entry["slot"], _finish(entry["source"], entry["paint"], detailed))
+
+
+static func _has_field_palette(paint: String) -> bool:
+	return paint in ["grafite polido a seco", "cerâmica porcelana zéfiro",
+		"alerta coral", "pintura azul ultramar", "grafite óxido",
+		"cerâmica azul ardósia", "registro ambar"]
 
 
 static func _finish(source: StandardMaterial3D, paint: String, detailed: bool) -> StandardMaterial3D:
@@ -78,6 +84,22 @@ static func _finish(source: StandardMaterial3D, paint: String, detailed: bool) -
 	else:
 		material.metallic_specular = 0.33
 	material.albedo_color = Color(base.r * glaze, base.g * glaze, base.b * glaze, base.a)
+	# Keep the original NOVA pieces but improve separation of their materials
+	# in the actual first-person view. Indicators remain painted, not emissive.
+	match paint:
+		"grafite polido a seco", "grafite óxido":
+			material.albedo_color = Color(0.24, 0.29, 0.35)
+			material.metallic = 0.16
+		"cerâmica porcelana zéfiro":
+			material.albedo_color = Color(0.57, 0.66, 0.73)
+		"cerâmica azul ardósia":
+			material.albedo_color = Color(0.24, 0.41, 0.51)
+		"pintura azul ultramar":
+			material.albedo_color = Color(0.26, 0.39, 0.56)
+		"alerta coral", "registro ambar":
+			material.albedo_color = Color(0.77, 0.35, 0.16)
+			material.metallic = 0.04
+			material.roughness = 0.69
 	if detailed:
 		var prefix := DIR + ("alloy" if alloy else "paint") + "_2k_"
 		material.albedo_texture = load(prefix + "color.webp") as Texture2D
