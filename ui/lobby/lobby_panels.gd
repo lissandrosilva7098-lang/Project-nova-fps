@@ -136,11 +136,34 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
 		return
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override(&"separation", 8)
+	panel.add_custom(tabs)
+	var catalog_tab := LobbyStyle.button("Catálogo de armas", LobbyStyle.ICE, 16)
+	var builds_tab := LobbyStyle.button("Builds de armas e armadura", LobbyStyle.GOLD, 16)
+	builds_tab.name = "OpenArsenalBuilds"
+	catalog_tab.name = "OpenArsenalCatalog"
+	for tab: Button in [catalog_tab, builds_tab]:
+		tab.toggle_mode = true
+		tab.custom_minimum_size.y = 44
+		tabs.add_child(tab)
 	var workbench := preload("res://ui/lobby/guardian_armory.gd").new()
 	panel.add_custom(workbench)
 	workbench.setup(data, false)
-	panel.set_initial_focus(workbench.get_entry_focus())
-
+	var builds := preload("res://ui/lobby/guardian_equipment.gd").new()
+	panel.add_custom(builds)
+	builds.hide()
+	var switch := func(to_builds: bool) -> void:
+		if to_builds and builds.data == null:
+			builds.setup(data)
+		builds.visible = to_builds
+		workbench.visible = not to_builds
+		builds_tab.set_pressed_no_signal(to_builds)
+		catalog_tab.set_pressed_no_signal(not to_builds)
+	builds_tab.pressed.connect(switch.bind(true))
+	catalog_tab.pressed.connect(switch.bind(false))
+	catalog_tab.set_pressed_no_signal(true)
+	panel.set_initial_focus(builds_tab)
 
 static func _build_armament_counter(panel: LobbyPanel, data: PlayerDataService, id: StringName) -> void:
 	var vendor := id == WEAPON_VENDOR
