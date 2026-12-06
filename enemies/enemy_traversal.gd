@@ -5,6 +5,9 @@ const STEP_HEIGHT := 0.62
 const STEP_FORWARD := 0.57
 const GROUND_AHEAD := 0.56
 const SAFE_DROP := 0.9
+const CHASE_DROP_LIMIT := 2.10
+const CHASE_DROP_FORWARD := 1.26
+const MIN_CHASE_DROP := 0.55
 const FLOOR_UP_DOT := 0.72
 const SURFACE_PAD := 0.03
 const STEER_INTERVAL := 0.18
@@ -20,7 +23,8 @@ var _direction := Vector3.ZERO
 var _detour_side := 1.0
 var _delay := 0.0
 var _mantle_delay := 0.0
-var _mantle_points: Array[Vector3] = []
+var _traversal_points: Array[Vector3] = []
+var _drop_collision := KinematicCollision3D.new()
 var _mantle_collision := KinematicCollision3D.new()
 
 
@@ -131,20 +135,64 @@ func try_begin_mantle(body: CharacterBody3D, destination: Vector3, delta: float)
 		var floor_hit := space.intersect_ray(_ground_query)
 		if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).dot(Vector3.UP) < FLOOR_UP_DOT:
 			return false
-	_mantle_points.assign([high.origin, beyond.origin, landing + Vector3.UP * 0.015])
+	_traversal_points.assign([high.origin, beyond.origin, landing + Vector3.UP * 0.015])
 	return true
 
 
-func advance_mantle(body: CharacterBody3D, delta: float) -> bool:
-	if _mantle_points.is_empty():
+## Só persegue para baixo quando a cápsula inteira tem um caminho livre até
+## um piso mais baixo. Patrulhas e alvos no mesmo nível mantêm o desvio normal.
+func try_begin_descent(body: CharacterBody3D, destination: Vector3) -> bool:
+	if not body.is_on_floor():
+		return false
+	var start := body.global_transform
+	var toward := destination - start.origin
+	if toward.y > -MIN_CHASE_DROP:
+		return false
+	var heading := Vector3(toward.x, 0.0, toward.z).normalized()
+	if heading.is_zero_approx():
+		return false
+	var space := body.get_world_3d().direct_space_state
+	# Só ao chegar à borda: evita transformar a travessia de piso plano num
+	# salto sempre que o jogador esteja em outro nível.
+	_ground_query.from = start.origin + heading * GROUND_AHEAD + Vector3.UP * 0.17
+	_ground_query.to = _ground_query.from - Vector3.UP * (MIN_CHASE_DROP + 0.17)
+	if not space.intersect_ray(_ground_query).is_empty():
+		return false
+	var across := heading * CHASE_DROP_FORWARD
+	if body.test_move(start, across):
+		return false
+	var beyond := start.translated(across)
+	# Não usa ray apenas: a cápsula também precisa caber na queda e na chegada.
+	if not body.test_move(beyond, Vector3.DOWN * (CHASE_DROP_LIMIT + SURFACE_PAD), _drop_collision):
+		return false
+	if _drop_collision.get_normal().dot(Vector3.UP) < FLOOR_UP_DOT:
+		return false
+	var landing := beyond.origin + _drop_collision.get_travel()
+	var drop := start.origin.y - landing.y
+	if drop < MIN_CHASE_DROP or drop > CHASE_DROP_LIMIT:
+		return false
+	var side := heading.cross(Vector3.UP) * 0.30
+	for sample: Vector3 in [Vector3.ZERO, side, -side, heading * 0.27, -heading * 0.27]:
+		_ground_query.from = landing + sample + Vector3.UP * 0.11
+		_ground_query.to = landing + sample - Vector3.UP * 0.22
+		var floor_hit := space.intersect_ray(_ground_query)
+		if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).dot(Vector3.UP) < FLOOR_UP_DOT:
+			return false
+	_delay = 0.0
+	_traversal_points.assign([beyond.origin, landing + Vector3.UP * 0.015])
+	return true
+
+
+func advance_traversal(body: CharacterBody3D, delta: float) -> bool:
+	if _traversal_points.is_empty():
 		return false
 	body.velocity = Vector3.ZERO
-	var to_point := _mantle_points[0] - body.global_position
+	var to_point := _traversal_points[0] - body.global_position
 	var motion := to_point.limit_length(MANTLE_SPEED * delta)
 	if body.move_and_collide(motion) != null:
-		_mantle_points.clear()
+		_traversal_points.clear()
 	elif to_point.length_squared() <= motion.length_squared() + 0.000001:
-		_mantle_points.pop_front()
+		_traversal_points.pop_front()
 	return true
 
 
