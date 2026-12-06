@@ -65,6 +65,7 @@ func test_crouch_blocks_stand_until_headroom_is_clear() -> void:
 	Input.action_release(InputActions.MOVE_FORWARD)
 	check(not player.is_crouched(), "pedido de levantar é concluído ao sair")
 	check_near((capsule.shape as CapsuleShape3D).height, height, 0.001, "altura original é restaurada")
+	Input.joy_connection_changed.emit(17, false)
 
 
 func test_crouch_touch_uses_toggle_not_hold() -> void:
@@ -166,5 +167,6 @@ func test_hidden_stick_keeps_gamepad_and_other_touch_controls() -> void:
 	zero.device = 17
 	Input.parse_input_event(zero)
 	Input.flush_buffered_events()
+	Input.joy_connection_changed.emit(17, false)
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, saved)
 	GameSettings.save_now()
