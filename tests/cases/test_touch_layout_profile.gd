@@ -21,7 +21,7 @@ func test_saved_layout_round_trip_deep_copy_and_invalid_fields() -> void:
 	saved[&"fire"]["scale"] = 1.0
 	check_near(GameSettings.get_touch_layout()[&"fire"].scale, 1.5, 0.01, "rascunhos não mudam o perfil")
 	check(GameSettings.save_now(), "settings.cfg foi gravado")
-	var reader := GameSettings.get_script().new() as Node
+	var reader := preload("res://core/settings/game_settings.gd").new() as Node
 	reader._load_from_disk()
 	check_eq(reader.get_touch_layout(), GameSettings.get_touch_layout(), "nova instância lê o mesmo layout do arquivo real")
 	GameSettings.reset_touch_layout()
