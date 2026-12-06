@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/data/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_coletor_guardiao"
+display_name = "Guardião do Coletor"
+description = "Carapaça blindada da galeria. Afaste-se do anel âmbar ou procure cobertura antes da descarga."
+max_health = 148.0
+move_speed = 2.55
+patrol_speed_factor = 0.53
+detection_range = 12.0
+lose_target_range = 17.0
+attack_range = 4.8
+attack_damage = 23.0
+attack_windup_seconds = 1.18
+attack_cooldown_seconds = 2.35
+patrol_radius = 2.5
+patrol_wait_seconds = 2.2
+difficulty_tier = 4
+xp_reward = 34
+loot_table_id = &"aurora_guard"
+eye_color = Color(1.0, 0.49, 0.12, 1.0)
