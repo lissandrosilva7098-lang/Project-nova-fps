@@ -15,6 +15,8 @@ signal died
 signal respawned
 ## Soco pedido, independentemente do equipamento nas mãos.
 signal melee_requested
+## Explica como equipar quando o gesto longo não tem uma opção disponível.
+signal weapon_swap_notice(message: String)
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -101,6 +103,7 @@ var _blade_swing_pending := false
 var _blade_delay := 0.0
 var _last_light_slot := -1
 var _last_heavy_slot := -1
+var _refresh_weapon_slots := false
 var _original_materials: Dictionary = {}
 
 
@@ -211,6 +214,8 @@ func _ready() -> void:
 	InputService.gamepad_disconnected.connect(_on_sprint_gamepad_disconnected)
 	_read_armor()
 	PlayerData.loadout.equipped_changed.connect(_read_armor)
+	PlayerData.loadout.equipped_changed.connect(_on_combat_slots_changed)
+	PlayerData.data_restored.connect(_queue_combat_slots_refresh)
 	PlayerData.data_restored.connect(_read_armor)
 	_weapon.ammo_changed.connect(_on_sight_ammo_changed)
 	_weapon.weapon_equipped.connect(_on_sight_weapon_equipped)
@@ -328,6 +333,26 @@ func _input(event: InputEvent) -> void:
 		_interaction.interact()
 
 
+func _on_combat_slots_changed(slot: StringName, _item_id: StringName) -> void:
+	if LoadoutSlots.is_weapon_slot(slot) and slot != LoadoutSlots.GLAIVE:
+		_queue_combat_slots_refresh()
+
+
+func _queue_combat_slots_refresh() -> void:
+	_refresh_weapon_slots = true
+
+
+func _apply_combat_slots_refresh() -> void:
+	if not _refresh_weapon_slots or _weapon.is_swapping():
+		return
+	_refresh_weapon_slots = false
+	_weapon.set_loadout(_resolve_loadout())
+	_last_heavy_slot = -1
+	_last_light_slot = -1
+	if _weapon.get_active_slot() < 0 and not _weapon.cycle_light_weapon():
+		_weapon.switch_to_slot(0)
+
+
 ## Loadout de armas de fogo: o do autoload `PlayerData` (ids [cinética, energia,
 ## glaive], quando existir) ou `loadout_weapon_ids`. A glaive (onda B) não entra na
 ## troca de armas de fogo; ids sem `WeaponDefinition` são ignorados pelo controlador.
@@ -378,6 +403,8 @@ func _switch_heavy_weapon() -> void:
 		# Sem arma pesada de fogo, outro gesto longo recolhe a lâmina.
 		if _katana.is_drawn():
 			_katana.cancel()
+		else:
+			_explain_heavy_loadout()
 		return
 	var index := heavy.find(active if not _katana.is_drawn() else _last_heavy_slot)
 	var slot := heavy[posmod(index + 1, heavy.size())]
@@ -385,6 +412,18 @@ func _switch_heavy_weapon() -> void:
 		_katana.cancel()
 	if _weapon.switch_to_slot(slot) or active == slot:
 		_last_heavy_slot = slot
+
+
+func _explain_heavy_loadout() -> void:
+	for item_id: StringName in PlayerData.inventory.get_item_ids():
+		var item := PlayerData.catalog.get_item(item_id)
+		if item == null or not item.is_weapon():
+			continue
+		var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, item.weapon_id) as WeaponDefinition
+		if weapon != null and weapon.is_heavy():
+			weapon_swap_notice.emit("Equipe %s no Arsenal." % weapon.display_name)
+			return
+	weapon_swap_notice.emit("Sem pesada equipada. Fabrique uma arma pesada ou lâmina na Síntese e equipe no Arsenal.")
 
 
 ## Roda para baixo volta uma arma; o resto (roda para cima, toque) avança.
@@ -403,6 +442,7 @@ func _physics_process(delta: float) -> void:
 		_gamepad_weapon.reset()
 		_process_death(delta)
 		return
+	_apply_combat_slots_refresh()
 	if _combat_enabled and _gamepad_weapon.advance(delta) == WeaponButtonGesture.Result.HOLD:
 		_weapon.set_trigger(false)
 		_switch_heavy_weapon()

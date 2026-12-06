@@ -1,4 +1,4 @@
-name: Validar combate RedMagic: soco, propulsor, granada e arsenal
+name: "Validar combate RedMagic: soco, propulsor, granada e arsenal"
 on:
   push:
     branches: [nova/verificar-combate-redmagic]
