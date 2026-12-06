@@ -74,3 +74,76 @@ func test_earth_imported_vegetation_is_instanced() -> void:
 			batches += 1
 			tree_instances += batch.multimesh.instance_count
 	check(batches > 12 and tree_instances > 180, "floresta real agrupada em lotes por célula")
+
+
+func test_earth_understory_batches_use_near_far_meshes_and_sky() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(2)
+	var cover := world.get_node_or_null("Vegetacao/CoberturaRasteira")
+	check(is_instance_valid(cover), "cobertura 3D separada do material de terreno")
+	if cover == null:
+		return
+	var detailed: int = 0
+	var plant_count: int = 0
+	var lod_errors: int = 0
+	for cell: Node in cover.get_children():
+		var near := cell.get_node_or_null("GramaDetalhe") as MultiMeshInstance3D
+		var far := cell.get_node_or_null("GramaDistante") as MultiMeshInstance3D
+		var plants := cell.get_node_or_null("Samambaias") as MultiMeshInstance3D
+		if near != null and far != null:
+			detailed += near.multimesh.instance_count
+			if (near.multimesh.instance_count != far.multimesh.instance_count
+					or near.multimesh.mesh == far.multimesh.mesh
+					or near.visibility_range_end != far.visibility_range_begin
+					or far.visibility_range_end <= far.visibility_range_begin
+					or not near.multimesh.use_colors
+					or near.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):
+				lod_errors += 1
+		if plants != null:
+			plant_count += plants.multimesh.instance_count
+	check(cover.get_child_count() > 100, "Cobertura distribuída por células, não um lote gigante")
+	check(detailed > 9000 and plant_count > 250, "Grama e plantas 3D em quantidade")
+	check_eq(lod_errors, 0, "Configurações de LOD e sombra corretas")
+	check(not world.call(&"_can_place_understory", Vector2(0, 111)), "área de pouso sem grama sobre o piso")
+	check(not world.call(&"_can_place_understory", Vector2(91, -56)), "arquivo subterrâneo livre de vegetação")
+	check(not world.call(&"_can_place_understory", Vector2(-27, 34)), "estrada livre de vegetação")
+	var sky_world := world.get_node("Environment") as WorldEnvironment
+	var sky_mat := sky_world.environment.sky.sky_material as ShaderMaterial
+	check(sky_mat != null and sky_mat.get_shader_parameter(&"cloud_density") is NoiseTexture2D,
+		"céu procedural usa mapa de densidade de nuvem")
+	check(sky_world.environment.fog_enabled and sky_world.environment.fog_density > 0.0,
+		"neblina atmosférica nas serras")
+
+
+func test_earth_imported_foliage_keeps_cutout_and_pbr() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(2)
+	var vegetation := world.get_node("Vegetacao")
+	var found: Dictionary = {}
+	var checked_meshes: Dictionary = {}
+	for candidate: Node in vegetation.find_children("*", "MultiMeshInstance3D", true, false):
+		var label := String(candidate.name)
+		var species := ""
+		for prefix: String in ["ArvoresBaixas", "ArvoresAltas", "FolhasLargas"]:
+			if label.begins_with(prefix):
+				species = prefix
+				break
+		if species.is_empty():
+			continue
+		var mesh := (candidate as MultiMeshInstance3D).multimesh.mesh
+		if checked_meshes.has(mesh):
+			continue
+		checked_meshes[mesh] = true
+		for surface: int in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(surface) as StandardMaterial3D
+			if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			check_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,
+				"%s escreve profundidade, sem ordenação por lote" % species)
+			check_eq(mat.cull_mode, BaseMaterial3D.CULL_DISABLED, "folhas visíveis de ambos os lados")
+			check(mat.albedo_texture != null and mat.normal_texture != null, "PBR e transparência da textura")
+			found[species] = true
+	check_eq(found.size(), 3, "todas as três espécies renderizam folhas recortadas")
+

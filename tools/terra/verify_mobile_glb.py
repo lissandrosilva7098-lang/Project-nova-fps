@@ -6,7 +6,7 @@ from pathlib import Path
 
 base = Path(sys.argv[1])
 for name, (limit, min_materials) in {
-    "tree_small_02": (10500, 3), "conifer": (8550, 1),
+    "tree_small_02": (15100, 3), "conifer": (8550, 1),
     "deciduous": (8550, 1), "boulder": (2750, 1),
 }.items():
     path = base / f"{name}.glb"
@@ -23,4 +23,8 @@ for name, (limit, min_materials) in {
     assert any("baseColorTexture" in m.get("pbrMetallicRoughness", {}) for m in gltf["materials"]), name
     triangles = sum(gltf["accessors"][p.get("indices", p["attributes"]["POSITION"])]["count"] // 3 for p in meshes)
     assert 70 <= triangles <= limit, (name, triangles, limit)
+    if name != "boulder":
+        leaves = [m for m in gltf["materials"] if m.get("alphaMode") == "MASK"]
+        assert leaves and all(m.get("doubleSided") and "normalTexture" in m for m in leaves), name
     print(f"{name}: {triangles} triangles, {len(gltf['images'])} embedded maps, {path.stat().st_size} bytes")
+

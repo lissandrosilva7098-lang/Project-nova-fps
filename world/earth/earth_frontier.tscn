@@ -1,19 +1,30 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://world/earth/earth_frontier.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="3"]
 [ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="4"]
 
-[sub_resource type="ProceduralSkyMaterial" id="EarthSkyMaterial"]
-sky_top_color = Color(0.14, 0.31, 0.48, 1)
-sky_horizon_color = Color(0.74, 0.83, 0.84, 1)
-ground_bottom_color = Color(0.10, 0.17, 0.19, 1)
-ground_horizon_color = Color(0.69, 0.77, 0.79, 1)
-sun_angle_max = 9.0
-sun_curve = 0.13
+[ext_resource type="Shader" path="res://world/earth/earth_sky.gdshader" id="5"]
+
+[sub_resource type="FastNoiseLite" id="CloudNoise"]
+seed = 46204
+frequency = 0.017
+fractal_octaves = 4
+fractal_gain = 0.53
+
+[sub_resource type="NoiseTexture2D" id="CloudDensity"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("CloudNoise")
+
+[sub_resource type="ShaderMaterial" id="EarthSkyMaterial"]
+shader = ExtResource("5")
+shader_parameter/cloud_density = SubResource("CloudDensity")
 
 [sub_resource type="Sky" id="EarthSky"]
+radiance_size = 1
 sky_material = SubResource("EarthSkyMaterial")
 
 [sub_resource type="Environment" id="EarthEnvironment"]
@@ -23,9 +34,13 @@ ambient_light_source = 3
 ambient_light_energy = 0.62
 tonemap_mode = 3
 fog_enabled = true
-fog_light_color = Color(0.53, 0.69, 0.71, 1)
+fog_light_color = Color(0.66, 0.74, 0.79, 1)
 fog_light_energy = 0.86
-fog_density = 0.0035
+fog_sun_scatter = 0.19
+fog_height = 5.0
+fog_height_density = 0.035
+fog_density = 0.0045
+fog_sky_affect = 0.24
 
 [node name="EarthFrontier" type="Node3D"]
 script = ExtResource("1")
@@ -37,7 +52,7 @@ environment = SubResource("EarthEnvironment")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-34, -32, 0)
 light_color = Color(1, 0.87, 0.69, 1)
-light_energy = 1.08
+light_energy = 1.12
 shadow_enabled = true
 directional_shadow_max_distance = 125.0
 
@@ -47,3 +62,4 @@ directional_shadow_max_distance = 125.0
 script = ExtResource("4")
 sun = NodePath("../Sun")
 world_environment = NodePath("../Environment")
+

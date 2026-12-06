@@ -9,6 +9,9 @@ const TREE := "res://assets/earth/tree_small_02.glb"
 const CONIFER := "res://assets/earth/conifer.glb"
 const DECIDUOUS := "res://assets/earth/deciduous.glb"
 const ROCK := "res://assets/earth/boulder.glb"
+const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
+const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
+	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49)]
 const APOLLO := "res://assets/thirdparty/orion/apollo/"
 const STATION := "res://assets/thirdparty/orion/station/1024/"
 const ROAD: Array[Vector2] = [Vector2(0, 105), Vector2(-6, 81), Vector2(-23, 59),
@@ -68,6 +71,8 @@ var _rock: StandardMaterial3D
 var _dirt: StandardMaterial3D
 var _foliage: StandardMaterial3D
 var _mesh_cache: Dictionary = {}
+var _forest_shelter := PackedVector2Array()
+var _masked_meshes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -98,6 +103,8 @@ func _ready() -> void:
 	_build_roads()
 	_build_sites()
 	_build_forest()
+	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
+	_forest_shelter.clear()
 	_build_boundaries()
 	add_to_group(&"earth_frontier")
 	super()
@@ -492,9 +499,9 @@ func _build_boundaries() -> void:
 
 
 func _build_forest() -> void:
-	var young := _load_parts(TREE)
-	var high := _load_parts(CONIFER)
-	var deciduous := _load_parts(DECIDUOUS)
+	var young := _load_parts(TREE, true)
+	var high := _load_parts(CONIFER, true)
+	var deciduous := _load_parts(DECIDUOUS, true)
 	if deciduous.is_empty():
 		deciduous = young
 	if high.is_empty():
@@ -538,6 +545,7 @@ func _build_forest() -> void:
 							target = broadleaf
 						target.append(Transform3D(basis, pos))
 						_tree_collision(collision, pos, height)
+						_forest_shelter.append(p)
 					elif rng.randf() < 0.5:
 						var width := rng.randf_range(0.65, 2.3)
 						var height := width * rng.randf_range(0.47, 0.85)
@@ -545,6 +553,7 @@ func _build_forest() -> void:
 						stones.append(Transform3D(b, pos))
 						if width >= 1.4:
 							_rock_collision(collision, pos, width, height)
+							_forest_shelter.append(p)
 					else:
 						var size := rng.randf_range(0.38, 1.1)
 						shrubs.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
@@ -561,11 +570,20 @@ func _build_forest() -> void:
 func _can_place_decor(p: Vector2) -> bool:
 	if p.distance_to(_nearest(ROAD, p)) < 5.7 			or p.distance_to(_nearest(TRAIL, p)) < 3.0 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 2.7:
 		return false
-	for bounds: Rect2 in [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
-			Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49)]:
+	for bounds: Rect2 in PROTECTED_SITES:
 		if bounds.has_point(p):
 			return false
 	return _normal(p).y > 0.58
+
+
+func _can_place_understory(p: Vector2) -> bool:
+	if (p.distance_to(_nearest(ROAD, p)) < 4.1 or p.distance_to(_nearest(TRAIL, p)) < 1.44
+			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 1.28):
+		return false
+	for bounds: Rect2 in PROTECTED_SITES:
+		if bounds.grow(0.30).has_point(p):
+			return false
+	return true
 
 
 func _tree_collision(parent: StaticBody3D, pos: Vector3, height: float) -> void:
@@ -587,14 +605,14 @@ func _rock_collision(parent: StaticBody3D, pos: Vector3, width: float, height: f
 	parent.add_child(hitbox)
 
 
-func _load_parts(path: String) -> Array[Dictionary]:
+func _load_parts(path: String, is_tree: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if not ResourceLoader.exists(path, "PackedScene"):
 		return result
 	var root := (load(path) as PackedScene).instantiate() as Node3D
 	if root == null:
 		return result
-	_collect_parts(root, Transform3D.IDENTITY, result)
+	_collect_parts(root, Transform3D.IDENTITY, result, is_tree)
 	root.free()
 	if result.is_empty():
 		return result
@@ -612,15 +630,40 @@ func _load_parts(path: String) -> Array[Dictionary]:
 	return result
 
 
-func _collect_parts(node: Node3D, base: Transform3D, parts: Array[Dictionary]) -> void:
+func _collect_parts(node: Node3D, base: Transform3D, parts: Array[Dictionary], is_tree: bool) -> void:
 	var at := base * node.transform
 	if node is MeshInstance3D:
 		var view := node as MeshInstance3D
 		if view.mesh != null and view.visible:
-			parts.append({"mesh": view.mesh, "transform": at})
+			parts.append({"mesh": _masked_tree_mesh(view) if is_tree else view.mesh, "transform": at})
 	for child: Node in node.get_children():
 		if child is Node3D:
-			_collect_parts(child as Node3D, at, parts)
+			_collect_parts(child as Node3D, at, parts, is_tree)
+
+
+func _masked_tree_mesh(view: MeshInstance3D) -> Mesh:
+	# Os GLBs anteriores entregavam folhas BLEND. A ordenação acontecia por
+	# MultiMesh inteiro, não por folha: recorte opaco com profundidade resolve.
+	var source := view.mesh as ArrayMesh
+	if source == null:
+		return view.mesh
+	if _masked_meshes.has(source):
+		return _masked_meshes[source]
+	var mesh := source.duplicate() as ArrayMesh
+	for surface: int in mesh.get_surface_count():
+		var mat := view.get_active_material(surface) as StandardMaterial3D
+		if mat == null:
+			continue
+		if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			var leaf := mat.duplicate() as StandardMaterial3D
+			leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			leaf.alpha_scissor_threshold = 0.39
+			leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mesh.surface_set_material(surface, leaf)
+		else:
+			mesh.surface_set_material(surface, mat)
+	_masked_meshes[source] = mesh
+	return mesh
 
 
 func _batch_parts(parent: Node3D, parts: Array[Dictionary], instances: Array[Transform3D], label: String) -> void:
@@ -641,13 +684,20 @@ func _batch(parent: Node3D, mesh: Mesh, instances: Array[Transform3D], label: St
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
 	multi.instance_count = instances.size()
+	var center := Vector3.ZERO
+	for at: Transform3D in instances:
+		center += at.origin
+	center /= float(instances.size())
 	for i: int in instances.size():
-		multi.set_instance_transform(i, instances[i])
+		var at := instances[i]
+		at.origin -= center
+		multi.set_instance_transform(i, at)
 	var view := MultiMeshInstance3D.new()
+	view.position = center
 	view.name = label
 	view.multimesh = multi
 	view.visibility_range_end = 75.0 if label == "SubBosque" else 133.0
-	view.lod_bias = 0.65
+	view.lod_bias = 1.0
 	view.visibility_range_end_margin = 13.0
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if label == "SubBosque" 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(view)
@@ -713,3 +763,4 @@ func _spawn_patrols() -> void:
 		enemy.enemy_id = roster[int(entry.z)]
 		enemy.position = _terrain_point(Vector2(entry.x, entry.y), 0.16)
 		container.add_child(enemy)
+
