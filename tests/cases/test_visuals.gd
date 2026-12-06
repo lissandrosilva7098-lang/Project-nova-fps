@@ -21,8 +21,9 @@ const PBR_MATERIALS: Array[String] = [
 	"enemy_red_robot", "player_robot",
 ]
 const MAX_TEXTURE_SIZE := 1024
-const WEAPON_PARTS: Array[String] = ["Body", "Barrel", "Stock", "Grip", "Magazine", "Sight", "Accent"]
-const MAX_WEAPON_TRIANGLES := 9000
+const WEAPON_ASSEMBLIES: Array[String] = ["Core", "Magazine"]
+## Novo modelo do Zéfiro em conjuntos GLB, incluindo célula animada (14.928 tris medidos).
+const MAX_WEAPON_TRIANGLES := 16000
 const MAX_ENEMY_TRIANGLES := 9000
 const MAX_PLAYER_TRIANGLES := 22000  # Hero v4 completo; limites de inimigos e FP não mudam.
 const MAX_ARENA_TRIANGLES := 60000
@@ -91,17 +92,30 @@ func test_weapon_is_the_blender_model_with_all_parts() -> void:
 	var triangles := 0
 	var bounds := AABB()
 	var first := true
-	for part_name in WEAPON_PARTS:
-		var part := model.get_node_or_null(part_name) as MeshInstance3D
-		check(part != null, "o modelo tem '%s'" % part_name)
-		if part == null:
+	# A nova arte é composta de dois conjuntos GLB, não sete OBJs soltos.
+	# Percorra as superfícies reais e não conte o clarão invisível na silhueta.
+	for assembly_name: String in WEAPON_ASSEMBLIES:
+		var assembly := model.get_node_or_null(NodePath(assembly_name)) as Node3D
+		check(assembly != null, "o modelo tem conjunto '%s'" % assembly_name)
+		if assembly == null:
 			continue
-		check(part.mesh is ArrayMesh, "'%s' é malha modelada" % part_name)
-		check(part.get_active_material(0) != null, "'%s' tem material" % part_name)
-		triangles += _triangles(part.mesh)
-		var box := part.transform * part.mesh.get_aabb()
-		bounds = box if first else bounds.merge(box)
-		first = false
+		var pieces := assembly.find_children("*", "MeshInstance3D", true, false)
+		if assembly is MeshInstance3D:
+			pieces.push_front(assembly)
+		check(not pieces.is_empty(), "'%s' contém geometria importada" % assembly_name)
+		for node: Node in pieces:
+			var part := node as MeshInstance3D
+			check(part.mesh is ArrayMesh, "'%s' é malha modelada" % part.name)
+			if part.mesh == null:
+				continue
+			for surface: int in part.mesh.get_surface_count():
+				check(part.get_active_material(surface) != null, "'%s' superfície %d tem material" % [part.name, surface])
+			triangles += _triangles(part.mesh)
+			var box: AABB = model.global_transform.affine_inverse() * part.global_transform * part.mesh.get_aabb()
+			bounds = box if first else bounds.merge(box)
+			first = false
+	for anchor: String in ["GripLeft", "GripRight", "SightAnchor"]:
+		check(model.get_node_or_null(NodePath(anchor)) is Marker3D, "marcador de primeira pessoa %s preservado" % anchor)
 	check(triangles > 4000, "a arma tem detalhe de verdade: chanfros, cortes e aletas (%d triângulos)" % triangles)
 	check(triangles <= MAX_WEAPON_TRIANGLES, "e cabe no orçamento (%d)" % triangles)
 	check(bounds.size.z > 0.65 and bounds.size.z < 0.95, "comprimento de fuzil compacto (%.2f m)" % bounds.size.z)
