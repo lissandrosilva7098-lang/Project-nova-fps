@@ -43,6 +43,10 @@ var _left_grip: Node3D
 var _magazine: Node3D
 var _support_bones: Array[int] = []
 var _uncorrected_support: Array[Quaternion] = []
+var _mantle_digits: Array[int] = []
+var _mantle_hidden: Dictionary = {}
+var _mantle_weapon: Node3D
+var _mantle_blade: Node3D
 
 
 func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> void:
@@ -81,6 +85,14 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		if thumb_bone >= 0:
 			_support_thumb.append(thumb_bone)
 			_support_bones.append(thumb_bone)
+	for side: String in ["L", "R"]:
+		for digit: String in ["thumb", "index", "middle", "ring", "pinky"]:
+			for joint: int in [1, 2]:
+				var index := _skeleton.find_bone("%s.0%d.%s" % [digit, joint, side])
+				if index >= 0:
+					_mantle_digits.append(index)
+					if index not in _support_bones:
+						_support_bones.append(index)
 	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -117,9 +129,18 @@ func _on_shot(_origin: Vector3, _end: Vector3, _did_hit: bool) -> void:
 
 func _process(delta: float) -> void:
 	if _rig.perspective == CameraRig.Perspective.THIRD_PERSON and _weapon.is_third_person():
+		_restore_mantle_layers()
 		hide()
 		return
 	var blade := _katana.get_fps_blade()
+	var mantle := -1.0
+	if is_instance_valid(_body) and _body.has_method(&"get_mantle_animation_progress"):
+		mantle = float(_body.call(&"get_mantle_animation_progress"))
+	if mantle >= 0.0 and mantle < 0.78:
+		show()
+		_pose_mantle(mantle, blade)
+		return
+	_restore_mantle_layers()
 	visible = (is_instance_valid(_model) and _model.is_visible_in_tree()) or (blade != null and blade.is_visible_in_tree())
 	if not visible:
 		return
@@ -137,6 +158,9 @@ func _process(delta: float) -> void:
 	elif punch >= 0.0:
 		clip = MELEE
 		time = punch
+	elif mantle >= 0.78:
+		clip = EQUIP
+		time = inverse_lerp(0.78, 1.0, mantle)
 	elif _weapon.is_swapping():
 		clip = EQUIP
 		time = _weapon.get_swap_progress()
@@ -164,6 +188,74 @@ func _process(delta: float) -> void:
 			# O encaixe da mão direita fica com a arma; não prender o punho
 			# esquerdo ao guarda-mão durante o golpe do clipe fp_melee.
 			_pass_punch_back_to_grip(time)
+
+
+## Physical ledge contact comes from the player, not from the weapon. Keep camera
+## hands close enough to read even with a very wide fisheye or a head pitched away.
+func _pose_mantle(phase: float, blade: Node3D) -> void:
+	if not is_same(_mantle_weapon, _model) or not is_same(_mantle_blade, blade):
+		_restore_mantle_layers()
+		_mantle_weapon = _model
+		_mantle_blade = blade
+		_hide_mantle_geometry(_model)
+		_hide_mantle_geometry(blade)
+	if mini(_upper_l, mini(_lower_l, _hand_l)) < 0 or mini(_upper_r, mini(_lower_r, _hand_r)) < 0:
+		return
+	_run_anchor = 0.0
+	_sample(IDLE, 0.0)
+	transform = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.015, -0.022))
+	var center := Vector3(0.0, -0.20, -0.47)
+	var right := Vector3.RIGHT
+	if is_instance_valid(_body) and _body.has_method(&"get_mantle_visual_contact") and _body.has_method(&"get_mantle_visual_right"):
+		center = to_local(_body.call(&"get_mantle_visual_contact") as Vector3)
+		var tangent: Vector3 = _body.call(&"get_mantle_visual_right")
+		right = (global_basis.inverse() * tangent).normalized()
+		if right.length_squared() < 0.5:
+			right = Vector3.RIGHT
+	center = center.clamp(Vector3(-0.16, -0.33, -0.60), Vector3(0.16, 0.14, -0.34))
+	# Approach, catch and push down. Near release the hands follow the edge
+	# below the image before the firearm rises with its normal equip animation.
+	var reach := smoothstep(0.0, 0.11, phase)
+	var release := smoothstep(0.44, 0.78, phase)
+	center += Vector3(0.0, -0.16 * (1.0 - reach) - 0.20 * release, 0.10 * (1.0 - reach))
+	var forward := Vector3.FORWARD - right * Vector3.FORWARD.dot(right)
+	if forward.length_squared() < 0.1:
+		forward = Vector3.FORWARD
+	var finger_dir := (forward.normalized() + Vector3.UP * 0.14).normalized()
+	var across := (right - finger_dir * right.dot(finger_dir)).normalized()
+	if across.length_squared() < 0.1:
+		across = Vector3.RIGHT
+	var wrist := Basis(across, finger_dir, across.cross(finger_dir)).orthonormalized()
+	var rig_basis := _skeleton.global_basis.inverse() * global_basis
+	var orientation := (rig_basis * wrist).orthonormalized()
+	var left_goal := _skeleton.to_local(to_global(center - right * (0.14 + 0.035 * release)))
+	var right_goal := _skeleton.to_local(to_global(center + right * (0.14 + 0.035 * release)))
+	_solve_arm(_upper_l, _lower_l, _hand_l, left_goal, LEFT_PALM, orientation, 1.0, Vector3(-0.55, -1, 0))
+	_solve_arm(_upper_r, _lower_r, _hand_r, right_goal, RIGHT_PALM, orientation, 1.0, Vector3(0.55, -1, 0))
+	var hook := deg_to_rad(-9.0 - 29.0 * reach * (1.0 - release))
+	for i in _mantle_digits.size():
+		_skeleton.set_bone_pose_rotation(_mantle_digits[i], Quaternion(Vector3.RIGHT, hook * (0.72 if i % 2 == 0 else 1.0)))
+
+
+func _hide_mantle_geometry(model: Node3D) -> void:
+	if not is_instance_valid(model):
+		return
+	var meshes := model.find_children("*", "GeometryInstance3D", true, false)
+	if model is GeometryInstance3D:
+		meshes.append(model)
+	for mesh: GeometryInstance3D in meshes:
+		if not _mantle_hidden.has(mesh):
+			_mantle_hidden[mesh] = mesh.layers
+			mesh.layers = 0
+
+
+func _restore_mantle_layers() -> void:
+	for mesh: Variant in _mantle_hidden.keys():
+		if is_instance_valid(mesh):
+			mesh.layers = int(_mantle_hidden[mesh])
+	_mantle_hidden.clear()
+	_mantle_weapon = null
+	_mantle_blade = null
 
 
 func _sample(clip: StringName, phase: float) -> void:

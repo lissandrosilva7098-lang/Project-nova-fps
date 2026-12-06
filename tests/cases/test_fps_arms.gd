@@ -222,3 +222,26 @@ func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
 			for joint: int in [1, 2]:
 				var bone_name := StringName("%s.0%d.%s" % [digit, joint, side])
 				check(skin_bones.has(bone_name), "%s dobra a sua própria malha" % bone_name)
+
+
+func test_mantle_pose_places_both_gloves_in_frame_and_never_touches_weapon_visibility_state() -> void:
+	var player := await _spawn()
+	var arm := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	if arm == null:
+		check(false, "rig FPS para animação de escalada")
+		return
+	var gun := player.get_weapon().get_view_model()
+	var piece := gun.find_children("*", "GeometryInstance3D", true, false)[0] as GeometryInstance3D
+	var before := piece.layers
+	var was_visible := gun.visible
+	arm._pose_mantle(0.18, null)
+	check_eq(piece.layers, 0, "só a câmera deixa de desenhar arma durante a pegada")
+	check_eq(gun.visible, was_visible, "nenhum estado de arma é alterado")
+	var skeleton := arm.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var left := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L")) * FpsArmRig.LEFT_PALM)
+	var right := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.R")) * FpsArmRig.RIGHT_PALM)
+	var cam := player.get_camera_rig().get_camera()
+	check(cam.is_position_in_frustum(left) and cam.is_position_in_frustum(right), "duas palmas visíveis no alcance")
+	check(left.distance_to(right) > 0.18 and left.distance_to(right) < 0.38, "as mãos não se cruzam ao segurar")
+	arm._restore_mantle_layers()
+	check_eq(piece.layers, before, "arma volta à camada exata ao soltar")
