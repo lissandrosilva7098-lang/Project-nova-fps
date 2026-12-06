@@ -1,3 +1,13 @@
+## NOVA 0.3.24 · 06/12/2026
+
+Godot 4.7-stable, 449 testes aprovados, 0 falhas e 5.253 verificações. [Validação Godot](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47616891934) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47616926965).
+
+APK debug arm64, pacote com.projetonova.game, versionCode 24, 188.115.527 bytes. SHA-256 `c762f560ef8bea68ea10f8a95d26e90081b45f61016a270c6e3dd7c756f2fab9`. Assinaturas v2/v3 verificadas, mesmo certificado do build 0.3.22 (`9d6a40dc36ff3a320e9de14972f50848849a6c43e0cb8dc98771b331799141e8`). [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-b2e5e00ba9aa) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-b2e5e00ba9aa/projeto-nova-debug.apk).
+
+Verificações novas: 20 testes de entrada física simulada; ausência de triângulos esticados no braço da Vésper; três níveis de grama; funções reais do Mapa; ida e volta sem o painel genérico; continuidade do chassis e orçamento de 175 mil triângulos e 110 objetos de malha visíveis após batching do Órion. O computador não reproduz DeskPad físico, FPS/VRAM reais do Android nem aquecimento.
+
+[Auditoria, causas e roteiro no celular](docs/auditoria/FIDELIDADE_DEZ_2026.md).
+
 ## Refinamento NOVA 0.3.16 a 0.3.22 · 06/12/2026
 
 Checagens e casos: 424/4.913, 426/4.932, 429/4.986, 430/5.015, 436/5.046, 441/5.138 e 443/5.147, por versão crescente. Todas as suítes de jogo com zero falhas. Godot 4.7: 443 testes, zero falhas, 5.147 verificações. [Validação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47608026013) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47608170678). APK 150.339.873 bytes, versionCode 22, assinatura v2/v3 com o mesmo certificado das versões 0.3.15–0.3.21. 

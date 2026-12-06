@@ -1,3 +1,11 @@
+## NOVA 0.3.24 · 06/12/2026
+
+APK cumulativo e código `b2e5e00ba9aab813c4670cf30ad7bb8818acb964`. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-b2e5e00ba9aa) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-b2e5e00ba9aa/projeto-nova-debug.apk)
+
+Mira com mouse sem desativar a HUD de toque; malha de braço em primeira pessoa corrigida; HUD sem cartões de perfil, vida/super e arma; Mapa no menu; corredores e anel do Farol ancorados ao casco; seis figurantes removidos, três vendedores funcionais preservados; naves metálicas e viagem direta após a animação sem o painel genérico; maior alcance de visão, vegetação e relevo na Terra; armas Aurora com superfícies 2K.
+
+[Auditoria, causas e roteiro no celular](docs/auditoria/FIDELIDADE_DEZ_2026.md) · [Validação Godot](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47616891934) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47616926965). Pendente: validar a conexão real USB/DeskPad, FPS sustentado e aquecimento no RedMagic 11 Pro+.
+
 ## NOVA 0.3.22 publicado · 06/12/2026
 
 APK cumulativo e código 7dc631e306fb49965208dcdbe694685dfe7b71ce.

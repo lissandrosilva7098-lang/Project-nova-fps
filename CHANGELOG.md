@@ -1,3 +1,13 @@
+## 0.3.24 · 06/12/2026
+
+- Corrigida a mira do mouse com HUD de toque e o artefato preto do braço FPS.
+- Removidos os fundos de vida/super, perfil e arma; mapa acessível pelo menu ou M.
+- Conectadas as galerias e os pilares do anel do Farol; retirados seis figurantes decorativos, preservados os três vendedores.
+- Casco metálico das naves, decolagem e chegada elaboradas, sem tela genérica de carregamento na travessia.
+- Maior alcance e cobertura vegetal, cordilheiras em camadas e materiais de chão; acabamento PBR 2K nas armas Aurora sob Texturas Ultra HD.
+
+[Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-b2e5e00ba9aa) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-b2e5e00ba9aa/projeto-nova-debug.apk)
+
 ## 0.3.16–0.3.22 · 06/12/2026
 
 - **0.3.16** · Primeira pessoa, braços e feedback das armas. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-86fb84eca5d4) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-86fb84eca5d4/projeto-nova-debug.apk)

@@ -1,4 +1,12 @@
-## Handoff vigente · NOVA 0.3.22
+## Handoff vigente · NOVA 0.3.24
+
+[Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-b2e5e00ba9aa) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-b2e5e00ba9aa/projeto-nova-debug.apk) · `b2e5e00ba9aab813c4670cf30ad7bb8818acb964`. A versão é cumulativa. O APK de teste usa o mesmo certificado das últimas versões; não é produto da Play Store.
+
+Depois de instalar por cima, teste o mouse com a HUD de toque visível. No Hangar Oeste selecione Terra: a decolagem, o voo e a chegada fazem a transição sem o painel genérico. Na Terra, Mapa fica em Pausa → Mapa ou M. Em Gráficos, Ultra tem o maior alcance e conserva o detalhe das superfícies. Se o mouse não responder, copie o relatório de F9 com o periférico conectado.
+
+[Auditoria, causas e roteiro no celular](docs/auditoria/FIDELIDADE_DEZ_2026.md)
+
+## Histórico · NOVA 0.3.22
 
 Use o [APK cumulativo](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7dc631e306fb/projeto-nova-debug.apk) ou a [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-7dc631e306fb). Código publicado: `7dc631e306fb49965208dcdbe694685dfe7b71ce`. Preservados saves, navegação, campanha, patrulhas e fabricação existentes.
 
@@ -8,7 +16,7 @@ Pendente: FPS sustentados, aquecimento, conferência touch e Machenike G5 Pro no
 
 [Auditoria do refinamento](docs/auditoria/REFINAMENTO_NOVA_ANDROID.md) · [Perfil e roteiro móvel](docs/auditoria/REFINAMENTO_PERFIL.md).
 
-## Handoff vigente · NOVA 0.3.15
+## Histórico · NOVA 0.3.15
 
 Três etapas validadas, assinadas e integradas à branch principal, preservando o histórico.
 

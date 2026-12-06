@@ -1,3 +1,13 @@
+## Fidelidade Android · NOVA 0.3.24
+
+- [x] Mouse com HUD de toque, braços e HUD.
+- [x] Estruturas do Órion, vendedores, viagem e casco metálico.
+- [x] Distância de visão, densidade da Terra e texturas de arma.
+- [x] Validar com Godot exato e publicar APK assinado.
+- [ ] Testar conexão do mouse/DeskPad, FPS e aquecimento no RedMagic físico.
+
+[Auditoria, causas e roteiro no celular](docs/auditoria/FIDELIDADE_DEZ_2026.md)
+
 ## Refinamento 06/12/2026
 
 - [x] Primeira pessoa, braços, vegetação, visual, colisões, arsenal e controles em sete entregas testadas.
