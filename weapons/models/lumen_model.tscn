@@ -1,12 +1,20 @@
 [gd_scene format=3]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/lumen.glb" id="model"]
 [ext_resource type="Script" path="res://weapons/models/aurora_finish.gd" id="finish"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/lumen_slide.glb" id="slide"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/lumen_mag.glb" id="magazine"]
+[ext_resource type="Script" path="res://weapons/models/aurora_sidearm_motion.gd" id="motion"]
 [sub_resource type="SphereMesh" id="flash"]
 radius = 0.04
 height = 0.08
 [node name="Arma" type="Node3D"]
 script = ExtResource("finish")
 [node name="Core" parent="." instance=ExtResource("model")]
+[node name="Slide" parent="Core" instance=ExtResource("slide")]
+[node name="Magazine" parent="." instance=ExtResource("magazine")]
+[node name="ReceiverMotion" type="Node" parent="."]
+script = ExtResource("motion")
+visual_travel = 0.014
 [node name="GripRight" type="Marker3D" parent="."]
 position = Vector3(0,-0.075,0.015)
 [node name="SightAnchor" type="Marker3D" parent="."]
