@@ -80,7 +80,6 @@ const BODY_CHECK_MIN_HEIGHT := 0.3
 const BODY_CHECK_MAX_HEIGHT := 1.6
 ## Jato do clarão do cano (criado por código sob o `MuzzleFlash` do modelo).
 const MUZZLE_JET_LENGTH := 0.2
-const MUZZLE_JET_RADIUS := 0.032
 ## Um toque no gatilho dado até este tempo antes de poder disparar ainda vale.
 const SEMI_AUTO_BUFFER_SECONDS := 0.12
 const MAX_SHOTS_PER_ADVANCE := 4
@@ -707,25 +706,7 @@ func _style_muzzle_flash(flash_node: Node3D) -> void:
 	if source != null:
 		model_color = source.albedo_color
 	var color := definition.get_muzzle_flash_color(model_color)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, 1.0)
-	flash.material_override = material
-	var jet_mesh := CylinderMesh.new()
-	jet_mesh.top_radius = 0.0
-	jet_mesh.bottom_radius = MUZZLE_JET_RADIUS
-	jet_mesh.height = MUZZLE_JET_LENGTH
-	jet_mesh.radial_segments = 6
-	jet_mesh.rings = 1
-	jet_mesh.cap_top = false
-	var jet := MeshInstance3D.new()
-	jet.name = "MuzzleJet"
-	jet.mesh = jet_mesh
-	jet.material_override = material
-	jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# O cilindro nasce em pé (+Y); deitado para a frente, com a base na boca.
-	jet.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.0, -MUZZLE_JET_LENGTH * 0.5))
-	flash.add_child(jet)
+	ShotEffects.add_muzzle_layers(flash, color, MUZZLE_JET_LENGTH)
 
 
 func _clear_model() -> void:

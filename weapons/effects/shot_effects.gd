@@ -26,6 +26,12 @@ const SPARK_END_BRIGHTNESS := 0.35
 ## Variação do tamanho do clarão a cada tiro (não parece um carimbo).
 const FLASH_SCALE_MIN := 0.8
 const FLASH_SCALE_MAX := 1.25
+const MUZZLE_STYLES: Array[Texture2D] = [
+	preload("res://assets/vfx/kenney_particle_pack/muzzle_01.png"),
+	preload("res://assets/vfx/kenney_particle_pack/muzzle_03.png"),
+	preload("res://assets/vfx/kenney_particle_pack/muzzle_05.png"),
+]
+const SPARK_CARD := preload("res://assets/vfx/kenney_particle_pack/spark_02.png")
 
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_time_left: Array[float] = []
@@ -52,6 +58,7 @@ func _ready() -> void:
 		_tracer_time_left.append(0.0)
 	for _i in IMPACT_POOL_SIZE:
 		var impact := _make_unshaded_mesh(_make_impact_mesh())
+		impact.material_override = _particle_card(SPARK_CARD, Color.WHITE)
 		_impacts.append(impact)
 		_impact_time_left.append(0.0)
 	var spark_mesh := _make_spark_mesh()
@@ -116,10 +123,13 @@ func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_colo
 	if _impacts.is_empty():
 		return
 	var impact := _impacts[_next_impact]
-	impact.position = point + normal * 0.03
-	impact.scale = Vector3.ONE
+	var outward := normal.normalized() if normal.length_squared() > 0.001 else Vector3.UP
+	var up := Vector3.RIGHT if absf(outward.y) > 0.99 else Vector3.UP
+	impact.transform = Transform3D(Basis.looking_at(-outward, up)
+		* Basis(Vector3.FORWARD, _rng.randf() * TAU), point + outward * 0.03)
 	impact.reset_physics_interpolation()
-	(impact.material_override as StandardMaterial3D).albedo_color = TARGET_IMPACT_COLOR if hit_a_target else world_color
+	var impact_color := TARGET_IMPACT_COLOR if hit_a_target else world_color
+	(impact.material_override as StandardMaterial3D).albedo_color = impact_color * Color(1.7, 1.7, 1.7, 1.0)
 	impact.visible = true
 	set_process(true)
 	_impact_time_left[_next_impact] = IMPACT_LIFETIME_SECONDS
@@ -160,6 +170,40 @@ func get_spark_emitters() -> Array[CPUParticles3D]:
 	return _sparks
 
 
+## Monta o clarão ao equipar: dois cartões cruzados ao longo do cano
+## mais a corona frontal. Nada é criado na hora do disparo.
+static func add_muzzle_layers(flash: MeshInstance3D, color: Color, length: float) -> void:
+	var corona := QuadMesh.new()
+	corona.size = Vector2.ONE * length * 0.65
+	corona.center_offset.z = -0.018
+	flash.mesh = corona
+	flash.material_override = _particle_card(SPARK_CARD, color * Color(1.3, 1.3, 1.3, 1.0))
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var jet_mesh := QuadMesh.new()
+	jet_mesh.size = Vector2(length * 0.85, length * 1.65)
+	var jet_material := _particle_card(MUZZLE_STYLES[0], color * Color(1.8, 1.8, 1.8, 1.0))
+	for orientation in 2:
+		var card := MeshInstance3D.new()
+		card.name = "MuzzleJet" if orientation == 0 else "MuzzleBlade"
+		card.mesh = jet_mesh
+		card.material_override = jet_material
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var basis := Basis(Vector3.FORWARD, orientation * PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5)
+		card.transform = Transform3D(basis, Vector3.FORWARD * length * 0.53)
+		flash.add_child(card)
+
+
+static func _particle_card(texture: Texture2D, tint: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = tint
+	material.albedo_texture = texture
+	return material
+
+
 ## Acende por um instante o clarão do cano (nó do modelo da arma).
 func flash_muzzle(flash: Node3D) -> void:
 	if flash == null or not is_instance_valid(flash):
@@ -169,6 +213,9 @@ func flash_muzzle(flash: Node3D) -> void:
 	_flash = flash
 	_flash.scale = Vector3.ONE * _rng.randf_range(FLASH_SCALE_MIN, FLASH_SCALE_MAX)
 	_flash.rotation.z = _rng.randf() * TAU
+	var jet := _flash.get_node_or_null(^"MuzzleJet") as MeshInstance3D
+	if jet != null:
+		(jet.material_override as StandardMaterial3D).albedo_texture = MUZZLE_STYLES[_rng.randi_range(0, MUZZLE_STYLES.size() - 1)]
 	_flash.visible = true
 	set_process(true)
 	_flash_time_left = MUZZLE_FLASH_SECONDS
@@ -194,11 +241,8 @@ func _make_tracer_mesh() -> Mesh:
 
 
 func _make_impact_mesh() -> Mesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = IMPACT_RADIUS
-	mesh.height = IMPACT_RADIUS * 2.0
-	mesh.radial_segments = 8
-	mesh.rings = 4
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * IMPACT_RADIUS * 3.6
 	return mesh
 
 

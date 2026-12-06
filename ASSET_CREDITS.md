@@ -112,3 +112,9 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 - [ambientCG Fabric036](https://ambientcg.com/view?id=Fabric036) e [Leather001](https://ambientcg.com/view?id=Leather001), Lennart Demes: mapas reduzidos para as roupas, o couro e a armadura dos vendedores/Guarda. [Proveniência e hashes](assets/thirdparty/nova_people/ATTRIBUTION.md).
 - [ambientCG Metal012](https://ambientcg.com/view?id=Metal012), Lennart Demes: mapas normais e de rugosidade no catálogo Aurora. [Proveniência e hashes](assets/materials/refinamento_aurora/ATTRIBUTION.md).
 - Os mapas foram distribuídos pela ambientCG sob [Creative Commons CC0 1.0](https://docs.ambientcg.com/license/).
+
+
+### NOVA · feedback de disparo e recarga · dezembro de 2026
+
+- [Kenney Particle Pack](assets/vfx/kenney_particle_pack/ATTRIBUTION.md): quatro texturas de efeitos de disparo e impacto, CC0.
+- [Quaternius Universal Animation Library](assets/animations/quaternius_reload/ATTRIBUTION.md): amostras de movimento de recarga portadas do clipe `Pistol_Reload`, CC0.
