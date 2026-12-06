@@ -56,7 +56,7 @@ FP_PLATE = (0.33, 0.37, 0.41, 1.0)
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
 GRIP_IDLE = Vector((0.205, 0.44, -0.255))
 SHOULDER = {"R": Vector((0.25, -0.03, -0.36)), "L": Vector((-0.06, 0.31, -0.38))}
-UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.104
+UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.111
 # Mão direita na empunhadura: eixos da mão no espaço da arma (direita, cima, trás).
 # y = punho → nós dos dedos (para a frente e para baixo, ao longo da empunhadura);
 # z = costas da mão (para a direita da arma); a palma fica 3 cm para o lado da arma.
@@ -101,7 +101,7 @@ def human_hand(s):
     scale = HAND_LEN / length
     wrist = np.array(_wrist(s))
 
-    pad = np.array([GLOVE_PAD, 1.0, GLOVE_PAD])  # luva acolchoada: mais larga/grossa que a mão nua
+    pad = np.array([GLOVE_PAD * 1.03, 1.0, GLOVE_PAD * .97])  # luva acolchoada: mais larga/grossa que a mão nua
 
     def to_fp(P):
         return wrist + ((np.asarray(P) - O) @ R.T) * scale * pad
@@ -121,7 +121,7 @@ def human_hand(s):
             * taper * taper * (3 - 2 * taper) * np.exp(-(local[:, 0] / .047) ** 2))
     # Most bulk is inside the padded palm. The back stays softly sculpted.
     local[:, 2] *= 1.0 + mass * np.where(local[:, 2] < 0, .40, .29)
-    local[:, 0] *= 1.0 + mass * .045
+    local[:, 0] *= 1.0 + mass * .155
     verts = wrist + local
     joints = {name: to_fp(J[name]) for name in J if name.startswith(f"{m}-finger") or name == f"{m}-hand"}
     HAND[s] = (verts, [[remap[v] for v in f] for f in faces], joints)

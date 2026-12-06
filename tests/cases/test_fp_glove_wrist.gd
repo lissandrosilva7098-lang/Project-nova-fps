@@ -72,3 +72,25 @@ func _angle(skeleton: Skeleton3D, side: String) -> float:
 	var wrist := skeleton.get_bone_global_pose(skeleton.find_bone("hand." + side)).origin
 	var palm := skeleton.get_bone_global_pose(skeleton.find_bone("middle.01." + side)).origin
 	return rad_to_deg((wrist - elbow).angle_to(palm - wrist))
+
+
+func test_vortex_glove_has_adult_span_and_violet_magazine_indicator() -> void:
+	var player := await _player()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"nemesis_vortex"])
+	check(weapon.equip_by_id(&"nemesis_vortex"), "Vórtex real equipado")
+	await wait_physics_frames(18)
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for side: String in ["L", "R"]:
+		var knuckle := skeleton.find_bone("middle.01." + side)
+		var palm_span := skeleton.get_bone_rest(knuckle).origin.length()
+		check(palm_span >= 0.108 and palm_span <= 0.116, "palma adulta esculpida: %s, %.3f m" % [side, palm_span])
+	var model := weapon.get_view_model()
+	var lamp := model.get_node(^"Magazine/MagazineGlow") as MeshInstance3D
+	var core := model.get_node(^"Core") as MeshInstance3D
+	var violet := (lamp.get_active_material(0) as StandardMaterial3D).emission
+	var core_tint := (core.get_active_material(0) as StandardMaterial3D).emission
+	check(violet.b > violet.r and violet.r > violet.g and absf(violet.h - core_tint.h) < 0.05,
+		"placa emissiva do carregador está na mesma família violeta que o núcleo")
+	check(_angle(skeleton, "L") < 40.0, "pulso de apoio alinhado no repouso: %.1f°" % _angle(skeleton, "L"))

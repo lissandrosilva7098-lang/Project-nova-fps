@@ -642,7 +642,7 @@ static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 		&"meridian":
 			return Vector3(-0.012, -0.053, 0.084)
 		&"nemesis_vortex":
-			return Vector3(-0.019, -0.063, 0.116)
+			return Vector3(-0.019, -0.073, 0.137)
 		_:
 			return Vector3(-0.012, -0.019, 0.004)
 
@@ -803,9 +803,19 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var grasp := Basis(fingers.cross(back), fingers, back).orthonormalized()
 		var magazine_alignment := 0.88 if _weapon.definition.id == &"lumen" else 0.78
 		wrist_basis = wrist_basis.slerp(grasp, magazine_weight * magazine_alignment)
+	if _weapon.definition.id == &"nemesis_vortex" and not _rig.is_aiming():
+		# Open the back of the glove to the viewer without moving its palm anchor.
+		# This is twist around the finger axis; the IK still owns wrist flexion.
+		var view_back := _skeleton.global_basis.orthonormalized().inverse() * _rig.get_camera().global_basis.z
+		var hand_axis := wrist_basis.y.normalized()
+		var visible_back := (view_back - hand_axis * view_back.dot(hand_axis)).normalized()
+		if not visible_back.is_zero_approx():
+			var twist := wrist_basis.z.signed_angle_to(visible_back, hand_axis) * 0.32
+			wrist_basis = Basis(hand_axis, clampf(twist, -0.24, 0.24)) * wrist_basis
+	var flex_limit := 34.0 if _weapon.definition.id == &"nemesis_vortex" else 49.0
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
 		influence, Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0)
-		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(49.0))
+		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(flex_limit))
 	if _is_sidearm and _support_thumb.size() == 2:
 		if magazine_weight > 0.08 and _magazine != null and _magazine_bounds.has_volume():
 			var face := Vector3(_magazine_bounds.position.x - 0.006,
