@@ -33,7 +33,7 @@ func test_real_glove_and_cuff_use_different_material_maps() -> void:
 			"acabamento não emissivo e não metálico: " + name_key)
 		for map_item: Texture2D in [m.albedo_texture, m.normal_texture, m.roughness_texture]:
 			check(map_item != null and map_item.resource_path.get_file().begins_with(expected)
-				and map_item.get_width() == 512, "mapa do material correto: " + name_key)
+				and map_item.get_size() == Vector2(1024, 1024), "mapa do material correto: " + name_key)
 
 
 func test_wrist_flex_stays_bounded_for_short_and_long_weapon_through_reload() -> void:

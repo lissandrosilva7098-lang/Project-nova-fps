@@ -23,7 +23,7 @@ const WEAPON_FINGER_FIT := {
 	&"lumen": {
 		&"middle.R": Vector3(0.0, 9.0, 18.0),
 		&"pinky.R": Vector3(9.0, 9.0, 0.0), &"ring.L": Vector3(-9.0, -4.0, 0.0),
-		&"ring.R": Vector3(0.0, 20.0, 0.0), &"pinky.L": Vector3(6.0, 12.0, 3.0),
+		&"ring.R": Vector3(0.0, 20.0, 0.0), &"pinky.L": Vector3(13.0, 16.0, 3.0),
 		&"thumb.R": Vector3(-18.0, -12.0, 0.0),
 	},
 	&"nemesis_vortex": {
@@ -629,9 +629,12 @@ func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 
 	for i in _fine_bones_left.size():
 		_fold_once(_fine_bones_left[i], _fine_bends_left[i] * (1.0 - support_release))
+	var exit_weight := _compact_magazine_escape(phase, _weapon.definition.reload_insert_fraction) if clip == RELOAD and _is_sidearm else 0.0
 	for i in _cell_bones_left.size():
-		_fold_once(_cell_bones_left[i], _cell_bends_left[i] * _mag_contact_weight)
-	_set_dominant_thumb_clearance(support_release)
+		# A mão não mantém a pinça fechada ao cruzar a borda do carregador.
+		_fold_once(_cell_bones_left[i], _cell_bends_left[i] * _mag_contact_weight * (1.0 - exit_weight * 0.70))
+	var lift_thumb := smoothstep(0.06, 0.17, phase) * (1.0 - smoothstep(0.26, 0.37, phase)) if clip == RELOAD else 0.0
+	_set_dominant_thumb_clearance(support_release, lift_thumb)
 
 
 func _fold_once(bone: int, radians: float) -> void:
@@ -641,13 +644,14 @@ func _fold_once(bone: int, radians: float) -> void:
 	_skeleton.set_bone_pose_rotation(bone, (pose * Quaternion(Vector3.RIGHT, radians)).normalized())
 
 
-func _set_dominant_thumb_clearance(reload_weight: float) -> void:
+func _set_dominant_thumb_clearance(reload_weight: float, lift: float) -> void:
 	if not _has_thumb_pose or _model == null:
 		return
 	var offset := Vector3.ZERO
 	match _weapon.definition.id:
 		&"lumen":
 			offset = Vector3(0.007, -0.008, -0.018).lerp(Vector3(0.007, -0.005, -0.019), reload_weight)
+			offset += Vector3(0.006, 0.0, -0.008) * lift
 		&"nemesis_vortex":
 			offset = Vector3(0.008, 0.0, 0.003)
 	if offset.is_zero_approx():
@@ -691,6 +695,10 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		target = target.lerp(authored_palm, release)
 		if _magazine != null:
 			target = target.lerp(_magazine.to_global(_magazine_contact), magazine_weight)
+			if _is_sidearm:
+				# Desvie pela face livre antes de recolher o punho; não atravesse
+				# a quina do carregador onde a pose troca de referencial.
+				target -= _magazine.global_basis.x * _compact_magazine_escape(phase, insert_at) * 0.018
 	if influence <= 0.0:
 		return
 	if not _rig.is_aiming() and _has_authored_left_shoulder:
@@ -745,6 +753,13 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		elif compact_weight > 0.0:
 			var face := _left_grip.position + Vector3(0.005, -0.018, -0.046)
 			_conform_support_thumb(_model.to_global(face), 0.59 * compact_weight * influence)
+
+
+static func _compact_magazine_escape(phase: float, insert_at: float) -> float:
+	var draw_clear := smoothstep(0.032, 0.087, phase) * (1.0 - smoothstep(0.17, 0.32, phase))
+	var insert_clear := smoothstep(insert_at - 0.040, insert_at + 0.015, phase) \
+		* (1.0 - smoothstep(insert_at + 0.040, insert_at + 0.160, phase))
+	return maxf(draw_clear, insert_clear)
 
 
 ## Polegar aproxima-se da borda visível de apoio, sem arrastar o resto

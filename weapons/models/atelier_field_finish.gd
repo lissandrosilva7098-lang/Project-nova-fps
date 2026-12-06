@@ -30,6 +30,24 @@ const SWATCHES := {
 	"titanio_pardo": ["879090", 0.55, 0.51, 0.19],
 	"esmalte_carmim": ["8c4f44", 0.12, 0.66, 0.13],
 }
+# Folgas, quinas de encaixe e apoios: cada tipo mantém sua resposta
+# sem repetir a mesma aspereza da tinta da carcaça.
+const CONTACT := {
+	"encaixe fosfatizado": [0.20, 0.69, 0.10],
+	"friso acetinado": [0.55, 0.45, 0.19],
+	"polímero de empunhadura": [0.015, 0.88, 0.08],
+	"polímero texturizado": [0.015, 0.87, 0.09],
+	"polímero fosco": [0.015, 0.87, 0.08],
+	"elastomero_escuro": [0.012, 0.88, 0.09],
+}
+# Frisos em ligas distintas, mas sem tornar a cor um emissivo.
+const SATIN_TINTS := {
+	"relay": "928b76",        # bronze envelhecido dos contatos
+	"zephyr_pulse": "899ba2", # titânio frio próximo da porcelana
+	"vesper": "919d9b",       # aço níquel para separar da cerâmica petróleo
+	"caldera": "9f8973",      # metal quente sem mexer nos avisos coral
+	"meridian": "8c9b8f",     # liga cinza-oliva junto à aramida
+}
 const CALDERA := {
 	"grafite_naval": "535856",
 	"ceramica_cinzapolar": "777470",
@@ -64,7 +82,7 @@ func _ready() -> void:
 				if original == null or original.emission_enabled:
 					continue
 				var name_key := original.resource_name.get_slice(".", 0).to_lower()
-				if not SWATCHES.has(name_key):
+				if not SWATCHES.has(name_key) and not CONTACT.has(name_key):
 					continue
 				_surfaces.append({"node": part, "slot": slot, "source": original, "swatch": name_key})
 	if _surfaces.is_empty():
@@ -91,10 +109,15 @@ func _apply() -> void:
 
 
 func _finish(source: StandardMaterial3D, swatch_key: String, ultra: bool) -> StandardMaterial3D:
-	var cache_key := "%s/%s/%s" % [profile, source.get_instance_id(), ultra]
+	var preset_key := "contact" if CONTACT.has(swatch_key) else str(ultra)
+	var cache_key := "%s/%s/%s" % [profile, source.get_instance_id(), preset_key]
 	if _materials.has(cache_key):
 		return _materials[cache_key] as StandardMaterial3D
 	var mat := source.duplicate() as StandardMaterial3D
+	if CONTACT.has(swatch_key):
+		_contact_finish(mat, swatch_key)
+		_materials[cache_key] = mat
+		return mat
 	var swatch: Array = SWATCHES[swatch_key]
 	var overrides: Dictionary = CALDERA if profile == "caldera" else (MERIDIAN if profile == "meridian" else {})
 	mat.albedo_color = Color.html(str(overrides.get(swatch_key, swatch[0])))
@@ -108,21 +131,47 @@ func _finish(source: StandardMaterial3D, swatch_key: String, ultra: bool) -> Sta
 	mat.uv1_scale = Vector3(6.0, 6.0, 5.0) if bare_metal else Vector3(4.5, 4.5, 3.8)
 	mat.normal_enabled = true
 	mat.normal_texture = METAL_NORMAL if bare_metal else LIGHT_NORMAL
-	mat.normal_scale = swatch[3]
+	# Nos manípulos de liga escovada a normal quebra o brilho sem vitrificar.
+	mat.normal_scale = float(swatch[3]) * (1.14 if bare_metal else 0.88)
 	mat.roughness_texture = METAL_ROUGH if bare_metal else LIGHT_ROUGH
 	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	# StandardMaterial3D multiplica o mapa pelo fator. Os mapas de pintura já são
 	# normalizados para fornecer a maior parte da rugosidade; mantenha metal seco.
-	if not bare_metal:
-		mat.roughness = clampf(float(swatch[2]) / 0.70, 0.80, 1.0)
+	# A mediana dos mapas leves fica perto de 0,68/0,69. Normalize
+	# antes do filtro para não ter a mesma peça opaca ou espelhada entre presets.
+	mat.roughness = clampf(float(swatch[2]) / (0.69 if bare_metal else 0.68), 0.58, 1.0)
 	if ultra:
 		# Caminhos completos permitem validar os três mapas no CI, sem
 		# pré-carregar texturas 2K quando o preset leve estiver ativo.
 		mat.albedo_texture = load("res://assets/materials/refinamento_aurora/alloy_2k_color.webp" if bare_metal else "res://assets/materials/atelier_finish/field_coat_2k_color.webp") as Texture2D
 		mat.normal_texture = load("res://assets/materials/refinamento_aurora/alloy_2k_normal.webp" if bare_metal else "res://assets/materials/atelier_finish/field_coat_2k_normal.webp") as Texture2D
-		mat.roughness_texture = load("res://assets/materials/refinamento_aurora/alloy_2k_rough.webp" if bare_metal else "res://assets/materials/atelier_finish/field_coat_2k_rough.webp") as Texture2D
+		mat.roughness_texture = load("res://assets/materials/atelier_finish/field_coat_2k_rough.webp") as Texture2D
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if bare_metal:
-			mat.roughness = 0.88
+			# O mapa anterior de liga tinha mediana ~0,35 e mascarava a
+			# diferença entre titânio, bronze e tinta com reflexos de cromo.
+			mat.roughness = clampf(float(swatch[2]) / 0.65, 0.61, 1.0)
 	_materials[cache_key] = mat
 	return mat
+
+
+func _contact_finish(mat: StandardMaterial3D, swatch_key: String) -> void:
+	var settings: Array = CONTACT[swatch_key]
+	var is_lip := swatch_key == "friso acetinado"
+	mat.metallic = settings[0]
+	mat.roughness = settings[1]
+	mat.metallic_specular = 0.38 if is_lip else 0.24
+	if is_lip:
+		mat.albedo_color = Color.html(SATIN_TINTS.get(profile, "7b8990"))
+	elif swatch_key == "encaixe fosfatizado":
+		# Rebaixo do aro na direção oposta ao brilho do friso; o indicador
+		# separa do corpo sem adicionar outro decalque ou luz.
+		mat.albedo_color = Color.html("282f35")
+	# Amostra só o micro-relevo já carregado. Não adiciona mapas maiores,
+	# superfícies, texturas de cor ou um segundo passe para as peças de contato.
+	mat.uv1_triplanar = true
+	mat.uv1_triplanar_sharpness = 7.0
+	mat.uv1_scale = Vector3(12.0, 12.0, 8.0) if is_lip else Vector3(18.0, 18.0, 14.0)
+	mat.normal_enabled = true
+	mat.normal_texture = METAL_NORMAL if is_lip else LIGHT_NORMAL
+	mat.normal_scale = settings[2]

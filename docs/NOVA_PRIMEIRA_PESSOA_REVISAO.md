@@ -70,3 +70,10 @@ com o jogador real, sem ser teste de FPS ou gravação externa.
   e é omitida muito perto da câmera para não encobrir as mãos ou a mira.
   Não há alteração na trajetória, dano ou som.
 - Nenhum resultado de computador equivale a FPS medido no RedMagic.
+
+- Relé, Pulso Zéfiro, Vésper, Caldera e Meridiano mantêm suas carcaças e
+  encaixes. Rebaixos fosfatizados, ligas acetinadas e empunhaduras ásperas
+  têm respostas distintas nos presets. Não há novas luzes nem texturas
+  grandes só para os frisos.
+- A proteção fina do visor da Vórtice tem vidro rebaixado e chanfros
+  modelados; o contador continua ligado à mesma carga do jogo.

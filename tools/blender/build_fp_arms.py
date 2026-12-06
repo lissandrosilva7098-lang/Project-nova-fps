@@ -280,18 +280,21 @@ def stitch_thumb_web(obj, side):
         bp.add("GloveTextile", patch, (.70,.73,.75,1.0), {})
         skin_glove(patch, side)
 
-    # Short, recessed cross-stitches at the worn edge of the palm patch.
-    # Project from both sides of the real mesh so the threads cannot float.
+    # Stitch the visible side of the thumb gusset, not only the center of
+    # the palm. The ray lands on the actual contoured edge of the glove.
     for i in range(4):
-        y = .040 + .0143 * i
-        x = inner * (.026 + 5.8 * (y - .057) ** 2)
-        p, normal, _, _ = tree.ray_cast(origin + Vector((x, y, -.062)), Vector((0, 0, 1)), .100)
-        if p is None or normal.z > -.20:
+        y = .036 + .0142 * i
+        edge = -.009 + .003 * math.sin(i * .75)
+        p, normal, _, _ = tree.ray_cast(
+            origin + Vector((inner * .075, y, edge)), Vector((-inner, 0, 0)), .13)
+        if p is None or normal.x * inner < .18:
             continue
-        thread = nb.ellipsoid("palm_seam_thread", (.00155, .00046, .00041), p + normal * .00016,
-                              rotation=(0, 0, 18 * inner), u_segments=5, v_segments=3)
-        bp.add("GloveTextile", thread, (.70, .65, .57, 1.0), {})
+        radius = (.00042, .00165, .00056)
+        thread = nb.ellipsoid("gusset_binding_thread", radius, p + normal * .00030,
+                              rotation=(13, 0, 0), u_segments=5, v_segments=3)
+        bp.add("GloveTextile", thread, (.85, .80, .71, 1.0), {})
         skin_glove(thread, side)
+
 
 
 def build_meshes():

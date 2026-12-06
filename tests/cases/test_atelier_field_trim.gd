@@ -49,3 +49,41 @@ func test_vesper_trim_follows_existing_cosmetic_slide() -> void:
 	slide.position += Vector3.BACK * 0.01
 	check_near(trim.global_position.distance_to(rest), 0.01, 0.0001,
 		"placas da Vésper acompanham o recuo cosmético da peça original")
+
+
+func test_contact_finishes_are_readable_without_new_hd_textures() -> void:
+	var prior := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	var preset := GameSettings.get_string(SettingKeys.GRAPHICS_PRESET)
+	GameSettings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, false)
+	for id: String in CATALOG:
+		var scene := load("res://weapons/models/%s_model.tscn" % id) as PackedScene
+		var model := scene.instantiate() as Node3D
+		add_node(model)
+		var lip := _material_for(model, "friso acetinado")
+		var housing := _material_for(model, "encaixe fosfatizado")
+		if lip == null or housing == null:
+			check(false, "%s: aro acetinado e encaixe fosco existem" % id)
+			continue
+		check(lip.normal_enabled and housing.normal_enabled, "%s: relevo de contato" % id)
+		check(lip.roughness < housing.roughness and lip.metallic > housing.metallic,
+			"%s: friso e carcaça se distinguem sem emissivo" % id)
+		check(lip.albedo_color.get_luminance() - housing.albedo_color.get_luminance() > 0.2,
+			"%s: contraste localizado nos encaixes" % id)
+		check(lip.albedo_texture == null and housing.albedo_texture == null,
+			"%s: contatos não carregam novo atlas base de cor" % id)
+		GameSettings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, true)
+		check_eq(_material_for(model, "friso acetinado"), lip,
+			"%s: mesmo recurso de acabamento no preset 2K" % id)
+		GameSettings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, false)
+	if preset != SettingsSchema.CUSTOM_PRESET:
+		GameSettings.apply_graphics_preset(StringName(preset))
+	GameSettings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, prior)
+
+
+func _material_for(model: Node3D, id: String) -> StandardMaterial3D:
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for slot in node.mesh.get_surface_count() if node.mesh != null else 0:
+			var source := node.mesh.surface_get_material(slot) as StandardMaterial3D
+			if source != null and source.resource_name.get_slice(".", 0).to_lower() == id:
+				return node.get_active_material(slot) as StandardMaterial3D
+	return null

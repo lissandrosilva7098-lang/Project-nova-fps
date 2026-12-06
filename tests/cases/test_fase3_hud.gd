@@ -389,8 +389,11 @@ func test_weapon_swap_preserves_each_weapon_ammo_and_announces_it() -> void:
 	swap.action = InputActions.WEAPON_SWAP
 	swap.pressed = true
 	Input.parse_input_event(swap)
-	await wait_physics_frames(2)
-	check(weapon.is_swapping(), "a ação 'weapon_swap' começa a troca")
+	# O loop gráfico e o headless podem agrupar os eventos em quadros
+	# diferentes. Despache a entrada real antes de medir a transição.
+	Input.flush_buffered_events()
+	var began := await wait_until(func() -> bool: return weapon.is_swapping(), 8)
+	check(began, "a ação 'weapon_swap' começa a troca")
 	check(not weapon.request_reload(), "não recarrega durante a troca")
 	var lowest := 0.0
 	for _i in 40:
@@ -399,6 +402,7 @@ func test_weapon_swap_preserves_each_weapon_ammo_and_announces_it() -> void:
 	var swap_release := InputEventAction.new()
 	swap_release.action = InputActions.WEAPON_SWAP
 	Input.parse_input_event(swap_release)
+	Input.flush_buffered_events()
 	check(lowest < -0.1, "a arma desce na troca (%.3f m)" % lowest)
 	check(not weapon.is_swapping(), "a troca termina")
 	check_eq(weapon.definition.id, ZEPHYR, "agora com a Pulso Zéfiro")
