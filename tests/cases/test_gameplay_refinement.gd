@@ -150,8 +150,9 @@ func test_hidden_stick_keeps_gamepad_and_other_touch_controls() -> void:
 	check_eq(config.load(GameSettings.SETTINGS_PATH), OK, "preferência gravada em disco")
 	check_eq(config.get_value("controls", "show_virtual_stick", true), false, "valor sobrevive ao fechamento")
 	var elements := touch.get_elements()
-	check(not (elements[TouchControls.ELEMENT_MOVE_STICK] as Control).visible, "analógico oculto")
-	check(not (touch.get_node("MoveZone") as Control).visible, "zona de captura desativa apenas movimento por toque")
+	var stick := elements[TouchControls.ELEMENT_MOVE_STICK] as VirtualStick
+	check(stick.visible and not stick.is_graphic_visible(), "somente o desenho do analógico está oculto")
+	check((touch.get_node("MoveZone") as Control).visible, "zona de captura mantém movimento por toque")
 	check((elements[TouchControls.ELEMENT_JUMP] as Control).visible, "pular continua disponível")
 	check((elements[TouchControls.ELEMENT_CROUCH] as Control).visible, "agachar continua disponível por toque")
 	var forward := InputEventJoypadMotion.new()

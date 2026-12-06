@@ -212,7 +212,8 @@ func test_every_touch_button_triggers_its_action() -> void:
 	var expected := {
 		TouchControls.ELEMENT_FIRE: InputActions.FIRE, TouchControls.ELEMENT_FIRE_LEFT: InputActions.FIRE,
 		TouchControls.ELEMENT_AIM: InputActions.AIM, TouchControls.ELEMENT_JUMP: InputActions.JUMP,
-		TouchControls.ELEMENT_RELOAD: InputActions.RELOAD, TouchControls.ELEMENT_SWAP: InputActions.WEAPON_SWAP,
+		TouchControls.ELEMENT_CROUCH: InputActions.CROUCH,
+		TouchControls.ELEMENT_RELOAD: InputActions.RELOAD, TouchControls.ELEMENT_SWAP: InputActions.WEAPON_GESTURE,
 		TouchControls.ELEMENT_MELEE: InputActions.MELEE, TouchControls.ELEMENT_PULSE: InputActions.PULSE_GRENADE,
 		TouchControls.ELEMENT_ABILITY_1: InputActions.ABILITY_1,
 		TouchControls.ELEMENT_ABILITY_2: InputActions.ABILITY_2, TouchControls.ELEMENT_INTERACT: InputActions.INTERACT,
