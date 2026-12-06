@@ -32,6 +32,8 @@ var _hang_time := 0.0
 var _climb_origin := Vector3.ZERO
 var _climb_high := Vector3.ZERO
 var _climb_landing := Vector3.ZERO
+var visual_contact := Vector3.ZERO
+var visual_right := Vector3.RIGHT
 
 
 func reset() -> void:
@@ -135,6 +137,8 @@ func begin_climb(body: CharacterBody3D, forward: Vector3, radius: float) -> bool
 		return false
 	if body.test_move(high_pose, landing - high, null, SAFE_MARGIN):
 		return false
+	visual_contact = Vector3(edge.x, top_point.y, edge.z)
+	visual_right = side
 	_climb_origin = feet
 	_climb_high = high
 	_climb_landing = landing

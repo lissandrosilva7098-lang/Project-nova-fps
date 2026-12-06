@@ -692,6 +692,15 @@ func get_mantle_animation_progress() -> float:
 	return _parkour.climb_progress(self)
 
 
+## Ponto e tangente mundiais da borda real, válidos durante a animação de apoio.
+func get_mantle_visual_contact() -> Vector3:
+	return _parkour.visual_contact if _parkour.is_climbing() else Vector3.ZERO
+
+
+func get_mantle_visual_right() -> Vector3:
+	return _parkour.visual_right if _parkour.is_climbing() else global_basis.x
+
+
 func _can_grab_ledges() -> bool:
 	# Órion é seguro por regra própria, e os mundos sem combate não ganham
 	# acesso involuntário a telhados e áreas fora da navegação.

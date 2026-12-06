@@ -87,6 +87,11 @@ func test_forward_jump_grabs_and_pulls_up_with_actual_floor_contact() -> void:
 	var grabbed := await wait_until(func() -> bool: return player.get_mantle_animation_progress() >= 0.0, 58)
 	_release_travel()
 	check(grabbed, "primeiro pulo para a frente agarra bordo de 2,02 m")
+	if grabbed:
+		var hand_contact := player.get_mantle_visual_contact()
+		check_near(hand_contact.z, -1.20, 0.012, "as mãos recebem a frente real, não o centro da aterrissagem")
+		check_near(hand_contact.y, 2.02, 0.012, "altura de apoio acompanha a face superior")
+		check(player.get_mantle_visual_right().dot(Vector3.RIGHT) > 0.99, "tangente para ancorar as mãos")
 	check(not player.has_air_jump_charge(), "subir não guarda um salto extra")
 	check(await wait_until(func() -> bool: return player.is_on_floor() and player.global_position.y > 1.94, 75), "puxa o jogador até pousar em cima")
 	check(player.global_position.z < -1.62, "cápsula inteira passou por cima, não atravessou a parede")
