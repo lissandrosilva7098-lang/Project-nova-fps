@@ -1,4 +1,4 @@
-name: APK e integração da edição Órion NOVA 0.3.30
+name: APK e integração da edição HUD NOVA 0.3.31
 on:
   push:
     branches: [nova/publicar-refino-*]
@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {release: '0.3.30', ref: nova/refino-orion-jogabilidade, sha: 9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb}
+          - {release: '0.3.31', ref: nova/refino-editor-hud, sha: b35e8fcf09550aef01405666dbb0f33797a83922}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -83,14 +83,14 @@ jobs:
           for _ in $(seq 1 100); do
             current=$(gh api "$ref" --jq .object.sha)
             case "$current" in
-              9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb|a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd) break ;;
-              6183507ae5d93a324914c69c707e573cb3e5f067|0a832e51576f40e8261a32857bf8c760eefe1bda) sleep 8 ;;
+              b35e8fcf09550aef01405666dbb0f33797a83922|9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb) break ;;
+              a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd|6183507ae5d93a324914c69c707e573cb3e5f067) sleep 8 ;;
               *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
             esac
           done
           case "$current" in
-            9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb) exit 0 ;;
-            a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd) ;;
+            b35e8fcf09550aef01405666dbb0f33797a83922) exit 0 ;;
+            9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=b35e8fcf09550aef01405666dbb0f33797a83922 -F force=false --jq .object.sha
