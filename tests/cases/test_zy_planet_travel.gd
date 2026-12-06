@@ -20,11 +20,13 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 	SceneManager.change_scene(SceneIds.LOBBY, {&"skip_arrival": true, &"spawn_id": &"orion_hangar"})
 	if await _await_landing(SceneIds.LOBBY):
 		var hub := tree.current_scene as HubWorld
+		_check_ship_finish(hub, true)
 		check_near(hub.player.global_position.distance_to((hub.get_node("HangarTravelSpawn") as Marker3D).global_position), 0.0, 1.2,
 			"o spawn de viagem no Bastião fica no hangar")
 		if await _fly_from(hub, &"earth_frontier"):
 			if await _await_landing(&"earth_frontier"):
 				var earth := tree.current_scene as WorldRoot
+				_check_ship_finish(earth, false)
 				var anchor := _spawn(earth, &"earth_landfall")
 				check(anchor != null and earth.player.global_position.distance_to(anchor.global_position) < 4.0,
 					"o jogador desembarca no ponto terra earth_landfall")
@@ -103,3 +105,27 @@ func _spawn(world: WorldRoot, id: StringName) -> SpawnPoint:
 		if spawn != null and world.is_ancestor_of(spawn) and spawn.spawn_id == id:
 			return spawn
 	return null
+
+
+func _check_ship_finish(world: WorldRoot, parked_in_hangar: bool) -> void:
+	var flight := world.get_node_or_null(^"FlightPad") as PlanetTravel
+	check(flight != null, "nave conserva o terminal e o controlador de viagem")
+	if flight == null:
+		return
+	var ship := flight.get_node_or_null(^"FlightShip")
+	var hull := ship.get_child(0) as MeshInstance3D if ship != null else null
+	var engines := ship.get_child(1) as MeshInstance3D if ship != null else null
+	check(hull != null and hull.material_override == PlanetTravel.SHIP_HULL, "casco de voo usa a liga preta compartilhada")
+	check(engines != null and engines.mesh == PlanetTravel.SHIP_GLOW, "motores de voo usam a malha compartilhada")
+	var material := PlanetTravel.SHIP_HULL as ShaderMaterial
+	check(material != null and material.shader != null, "material da liga carrega no Godot")
+	if material != null and material.shader != null:
+		var color: Color = material.get_shader_parameter(&"black_alloy")
+		check(maxf(color.r, maxf(color.g, color.b)) < 0.16, "casco preto, não cinza ou pintado")
+		check_near(float(material.get_shader_parameter(&"alloy_metallic")), 0.89, 0.01, "metal com refletância alta")
+		check_near(float(material.get_shader_parameter(&"alloy_roughness")), 0.28, 0.01, "reflexo suave, sem acabamento áspero")
+	var light_box := PlanetTravel.SHIP_GLOW.get_aabb()
+	check(light_box.position.z > 6.6 and light_box.size.z < 0.2, "sem faixas luminosas na asa ou no dorso")
+	if parked_in_hangar:
+		var parked := world.get_node_or_null(^"Geometry/ParkedShip") as MeshInstance3D
+		check(parked != null and parked.material_override == PlanetTravel.SHIP_HULL, "casco no hangar usa o mesmo metal preto")

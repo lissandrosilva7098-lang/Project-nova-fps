@@ -4,3 +4,7 @@
 
 [resource]
 shader = ExtResource("ship")
+
+shader_parameter/black_alloy = Color(0.115, 0.124, 0.137, 1)
+shader_parameter/alloy_metallic = 0.89
+shader_parameter/alloy_roughness = 0.28
