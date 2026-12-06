@@ -226,6 +226,10 @@ func ground_height(p: Vector2) -> float:
 		base = lerpf(base, _base(close), 0.76 * (1.0 - smoothstep(1.7, 6.0, p.distance_to(close))))
 	for site: Vector2 in [Vector2(0, 111), Vector2(-54, -72), Vector2(-48, -87), Vector2(21, -87)]:
 		base = lerpf(base, _base(site), 1.0 - smoothstep(10.0, 22.0, p.distance_to(site)))
+	# Reaterra apenas as três instalações. As trilhas continuam com o relevo
+	# original entre elas; o piso não corta a parede nem deixa uma base no ar.
+	for site: Vector2 in [Vector2(111, 31), Vector2(121, 11), Vector2(121, 44)]:
+		base = lerpf(base, _base(site), 1.0 - smoothstep(4.2, 8.4, p.distance_to(site)))
 	# Corte aberto, depois coberto com a laje e rocha do laboratório subterrâneo.
 	var shaft := smoothstep(-30.0, -37.0, p.y) * smoothstep(-80.0, -72.0, p.y) 		* (1.0 - smoothstep(5.5, 10.5, absf(p.x - 91.0)))
 	var cellar := _base(Vector2(91, -30)) - 5.5 * smoothstep(-31.0, -57.0, p.y)
@@ -532,12 +536,12 @@ func _prop(path: String, pos: Vector3, max_size: float, material: Material) -> v
 	_built.add_child(view)
 
 
-func _site_label(title: String, subtitle: String, pos: Vector3) -> void:
+func _site_label(title: String, subtitle: String, pos: Vector3, pixel: float = 0.012) -> void:
 	var label := Label3D.new()
 	label.text = "%s\n%s" % [title, subtitle]
 	label.outline_size = 6
 	label.font_size = 36
-	label.pixel_size = 0.012
+	label.pixel_size = pixel
 	label.position = pos
 	label.modulate = Color(0.75, 0.91, 0.94)
 	label.visibility_range_end = 34.0
@@ -958,50 +962,92 @@ func _build_cobalto() -> void:
 	amber.emission_energy_multiplier = 0.48
 	var outpost := surface_point(Vector2(111, 31))
 	_cobalto_arch("Pórtico da estação", outpost, 7.0, 3.85, cobalt, amber)
-	_prop(APOLLO + "cupola_body.obj", outpost + Vector3(2.9, 2.8, 0.7), 5.1, _hull)
-	_prop(APOLLO + "cupola_accent.obj", outpost + Vector3(2.9, 2.85, 0.7), 5.1, cobalt)
-	var beacon := surface_point(Vector2(117, 34))
-	_prop(APOLLO + "navigation_body.obj", beacon, 7.9, _hull)
-	_site_label("VÁRZEA COBALTO", "Estação de monitoramento desativada", outpost + Vector3.UP * 3.15)
-	# Refúgio pouco visível da trilha principal, sob uma cobertura em arco.
+	# A sala do operador tem fundação e cobertura próprias. Não pendure
+	# a cúpula do pacote Apollo na boca do pórtico: ela é só uma casca.
+	var booth := surface_point(Vector2(116.7, 31.1))
+	_cobalto_shelter("Central de monitoramento", booth, Vector2(2.8, 3.2), cobalt, _wall, amber)
+	var antenna := surface_point(Vector2(117.2, 34.2))
+	_cobalto_box("Base da antena", antenna + Vector3(0, 0.05, 0), Vector3(1.2, 0.60, 1.2), _deck)
+	_cobalto_box("Mastro da Várzea", antenna + Vector3(0, 2.68, 0), Vector3(0.27, 4.9, 0.27), cobalt)
+	_cobalto_box("Cabeça da antena", antenna + Vector3(0, 5.1, 0), Vector3(1.0, 0.28, 0.39), amber, false)
+	_cobalto_box("Placa da estação", outpost + Vector3(0, 3.27, -0.54), Vector3(2.4, 0.48, 0.12), _deck, false)
+	_site_label("VÁRZEA COBALTO", "Posto de monitoramento", outpost + Vector3(0, 3.31, -0.66), 0.005)
+
 	var concrete: Material = _wall
 	var concrete_path := "res://assets/thirdparty/terra_library/concrete_outpost.tres"
 	if ResourceLoader.exists(concrete_path, "Material"):
 		concrete = load(concrete_path) as Material
 	var refuge := surface_point(Vector2(121, 11))
-	_cobalto_arch("Refúgio de manutenção", refuge - Vector3.BACK * 1.5, 4.0, 2.8, concrete, cobalt)
-	_cobalto_arch("Fundos de manutenção", refuge - Vector3.BACK * 3.5, 4.0, 2.8, cobalt, amber)
-	_prop(APOLLO + "cargo_body.obj", refuge + Vector3(1.35, 0, -1.9), 1.45, _rust)
-	_site_label("REFÚGIO 04", "Manutenção • equipamento offline", refuge + Vector3(0, 2.78, -0.4))
+	_cobalto_shelter("Refúgio 04", refuge, Vector2(4.6, 4.7), cobalt, concrete, amber)
+	_prop(APOLLO + "cargo_body.obj", refuge + Vector3(1.35, 0.07, -1.47), 1.15, _rust)
+	_site_label("REFÚGIO 04", "Abrigo de manutenção", refuge + Vector3(-2.39, 2.47, 0), 0.005)
 	var signpost := surface_point(Vector2(110.2, 22.5))
 	_site_label("DERIVAÇÃO 04", "Desvio para o abrigo • trilha do coletor", signpost + Vector3.UP * 1.73)
-	# A vedação e o colisor ficam intactos; o elevador usa o terminal lateral.
+
+	# Vestíbulo técnico sem entradas falsas: moldura ancorada em plinto,
+	# painel PBR embutido de frente à trilha e colisor oculto atrás da chapa.
 	var threshold := surface_point(Vector2(121, 44))
-	_cobalto_arch("Entrada do coletor lacrado", threshold, 5.2, 3.45, cobalt, amber)
-	_box(_built, threshold + Vector3(0, 1.0, -0.49), Vector3(3.12, 3.15, 0.31), _wall, true)
-	# Decoração geométrica na face da vedação; o colisor sólido permanece atrás.
+	_cobalto_box("Plinto do coletor", threshold + Vector3(0, -0.24, 0),
+		Vector3(4.40, 0.53, 2.52), _deck)
+	_cobalto_box("Entrada do coletor lacrado", threshold + Vector3(0, 1.54, 0.22),
+		Vector3(3.55, 3.13, 0.70), cobalt)
+	for side: float in [-1.0, 1.0]:
+		_cobalto_box("Coluna do coletor", threshold + Vector3(side * 1.62, 1.36, -0.27),
+			Vector3(0.42, 2.73, 0.41), _deck)
+		_cobalto_box("Luz do coletor", threshold + Vector3(side * 1.63, 1.49, -0.51),
+			Vector3(0.09, 1.56, 0.04), amber, false)
+	_cobalto_box("Viseira do coletor", threshold + Vector3(0, 2.89, -0.39),
+		Vector3(3.69, 0.35, 0.70), _hull, false)
 	const SEAL := preload("res://world/earth/varzea/props/varzea_service_seal.glb")
 	var seal := SEAL.instantiate() as Node3D
 	seal.name = "VedacaoAcoCobalto"
-	seal.position = threshold + Vector3(0, 0.035, -0.35)
+	seal.position = threshold + Vector3(0, 0.037, -0.29)
 	seal.rotation.y = PI
 	_decor.add_child(seal)
 	var rock_path := "res://assets/thirdparty/terra_library/moss_rock_a.glb"
 	if ResourceLoader.exists(rock_path, "PackedScene"):
 		var blocks := _load_parts(rock_path)
 		var placements: Array[Transform3D] = []
-		for pos: Vector2 in [Vector2(103, 31), Vector2(118, 16), Vector2(124, 11), Vector2(125, 42)]:
+		for pos: Vector2 in [Vector2(103, 31), Vector2(118, 16), Vector2(125.5, 12.8), Vector2(127, 44)]:
 			var basis := Basis(Vector3.UP, pos.x * 0.97).scaled(Vector3(1.35, 1.42, 1.55))
 			placements.append(Transform3D(basis, surface_point(pos, -0.18)))
 		_batch_parts(_decor, blocks, placements, "RochasCobalto")
-	_site_label("COLETOR INFERIOR", "Elevador técnico • terminal lateral", threshold + Vector3(-0.3, 2.7, -1.3))
+	_site_label("COLETOR INFERIOR", "Elevador • terminal lateral", threshold + Vector3(0, 2.92, -0.81), 0.005)
 
 
 func _install_collector_route() -> void:
 	var console := surface_point(Vector2(123.3, 42.65))
 	var return_spot := surface_point(Vector2(121.0, 41.2), 0.34)
 	CollectorGate.mark_surface_spawn(self, return_spot, return_spot + Vector3.FORWARD)
-	CollectorGate.mount(self, Transform3D(Basis.IDENTITY, console), false)
+	CollectorGate.mount(self, Transform3D(Basis(Vector3.UP, PI), console), false)
+
+
+func _cobalto_box(label: String, pos: Vector3, size: Vector3, material: Material,
+		solid: bool = true) -> MeshInstance3D:
+	var part := _box(_built, pos, size, material, solid)
+	part.name = label
+	return part
+
+
+## Fachada aberta a oeste, fundação rasa, três lados e teto com viga frontal.
+func _cobalto_shelter(label: String, center: Vector3, footprint: Vector2,
+		frame: Material, walls: Material, lamp: Material) -> void:
+	var half := footprint * 0.5
+	_cobalto_box(label + " piso", center - Vector3.UP * 0.16,
+		Vector3(footprint.x, 0.44, footprint.y), _deck)
+	for side: float in [-1.0, 1.0]:
+		_cobalto_box(label + " lateral", center + Vector3(0, 1.23, side * half.y),
+			Vector3(footprint.x, 2.43, 0.29), walls)
+		_cobalto_box(label + " pilar", center + Vector3(-half.x + 0.08, 1.33, side * half.y),
+			Vector3(0.39, 2.70, 0.41), frame)
+		_cobalto_box(label + " junta de teto", center + Vector3(0, 2.48, side * half.y),
+			Vector3(footprint.x + 0.40, 0.26, 0.36), frame, false)
+	_cobalto_box(label + " fundo", center + Vector3(half.x, 1.23, 0),
+		Vector3(0.27, 2.43, footprint.y), walls)
+	_cobalto_box(label + " cobertura", center + Vector3(0, 2.61, 0),
+		Vector3(footprint.x + 0.46, 0.29, footprint.y + 0.48), _hull)
+	_cobalto_box(label + " luz", center + Vector3(-half.x - 0.20, 2.54, 0),
+		Vector3(0.08, 0.055, minf(footprint.y - 0.36, 2.1)), lamp, false)
 
 
 func _cobalto_arch(label: String, center: Vector3, width: float, height: float,
@@ -1028,5 +1074,9 @@ func _cobalto_arch(label: String, center: Vector3, width: float, height: float,
 	_built.add_child(view)
 	view.create_trimesh_collision()
 	for side: int in [-1, 1]:
+		var foot := center + Vector3(side * width * 0.445, 0.0, 0.0)
+		var ground := surface_point(Vector2(foot.x, foot.z))
+		_cobalto_box(label + " fundação", Vector3(foot.x, (foot.y + ground.y) * 0.5 - 0.15, foot.z),
+			Vector3(1.04, absf(foot.y - ground.y) + 0.49, 1.26), _deck)
 		_box(_built, center + Vector3(side * width * 0.445, 0.45, -0.52),
 			Vector3(0.10, 0.88, 0.05), light, false)
