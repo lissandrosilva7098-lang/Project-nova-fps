@@ -61,7 +61,10 @@ func _run() -> void:
 			# has settled. Compare first frame of the FX at identical geometry.
 			var previous: Node.ProcessMode = player.process_mode
 			player.process_mode = Node.PROCESS_MODE_DISABLED
-			await RenderingServer.frame_post_draw
+			# A câmera usa interpolação. Deixe-a assentar nos transforms
+			# já congelados antes de comparar imagens durante a corrida.
+			for _i in 3:
+				await RenderingServer.frame_post_draw
 			var off := root.get_texture().get_image()
 			effects._rng.seed = 111
 			effects.flash_muzzle(flash)
@@ -115,7 +118,11 @@ func _report(out: String, key: String, camera: Camera3D, muzzle_transform: Trans
 			if not camera.is_position_behind(global):
 				var pixel := camera.unproject_position(global)
 				flash_bounds.append([pixel.x, pixel.y])
+	var projection_size := root.content_scale_size
+	if projection_size.x <= 0 or projection_size.y <= 0:
+		projection_size = Vector2i(root.get_visible_rect().size)
 	var report := {
+		"projection_size": [projection_size.x, projection_size.y],
 		"source": "Godot real first-person player and weapon rig in test stage; same frozen pose on/off",
 		"aiming": aiming, "sprinting": sprinting, "muzzle": [tip.x, tip.y],
 		"hands_screen": hand_data, "quads_screen": flash_bounds,

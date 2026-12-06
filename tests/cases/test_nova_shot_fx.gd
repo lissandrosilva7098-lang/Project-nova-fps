@@ -166,3 +166,16 @@ func test_nova_overlapping_bursts_do_not_stack_additive_cards() -> void:
 	effects._process(0.052)
 	effects.show_impact(point, Vector3.BACK, false, Color.CYAN)
 	check_eq(effects.get_active_counts().y, 2, "um tiro posterior não perde seu feedback visual")
+
+
+func test_nova_emitters_hide_after_their_residual_sparks() -> void:
+	var effects := ShotEffects.new()
+	add_node(effects)
+	var emitters := effects.get_spark_emitters()
+	for emitter in emitters:
+		check(not emitter.visible, "pool vazio não envia draws")
+	effects.show_impact(Vector3.FORWARD * 4.0, Vector3.BACK, false, Color.CYAN)
+	check(emitters[0].emitting and emitters[0].visible, "o primeiro emissor acorda")
+	await tree.create_timer(ShotEffects.SPARK_LIFETIME_SECONDS * 2.0 + 0.2).timeout
+	check(not emitters[0].emitting and not emitters[0].visible, "depois das partículas o emissor some")
+	check(not effects.is_processing(), "a lógica também fica em repouso")

@@ -313,8 +313,14 @@ func _burst_sparks(point: Vector3, normal: Vector3, hit_a_target: bool, color: C
 	ramp.set_color(0, Color(color.r, color.g, color.b, 1.0))
 	ramp.set_color(1, Color(end_color.r * SPARK_END_BRIGHTNESS, end_color.g * SPARK_END_BRIGHTNESS,
 		end_color.b * SPARK_END_BRIGHTNESS, 0.0))
+	emitter.visible = true
 	emitter.restart()
 	emitter.emitting = true
+
+
+func _hide_finished_spark(emitter: CPUParticles3D) -> void:
+	if not emitter.emitting:
+		emitter.visible = false
 
 
 ## Cores inicial e final das faíscas do emissor (para testes).
@@ -483,5 +489,10 @@ func _make_spark_emitter(mesh: Mesh, hit_a_target: bool) -> CPUParticles3D:
 	emitter.scale_amount_min = 0.6
 	emitter.scale_amount_max = 1.3
 	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A AABB explícita protege o efeito de sumir no meio da rajada.
+	# Um MultiMesh vazio ainda pode aparecer na lista de draws do Vulkan.
+	# Deixe-o escondido até a próxima emissão e depois de acabar.
+	emitter.visible = false
+	emitter.finished.connect(_hide_finished_spark.bind(emitter))
 	add_child(emitter)
 	return emitter
