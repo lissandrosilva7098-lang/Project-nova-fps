@@ -94,3 +94,32 @@ func test_vortex_glove_has_adult_span_and_violet_magazine_indicator() -> void:
 	check(violet.b > violet.r and violet.r > violet.g and absf(violet.h - core_tint.h) < 0.05,
 		"placa emissiva do carregador está na mesma família violeta que o núcleo")
 	check(_angle(skeleton, "L") < 40.0, "pulso de apoio alinhado no repouso: %.1f°" % _angle(skeleton, "L"))
+
+
+func test_combat_finish_covers_the_whole_glove_without_retexturing_the_sleeve() -> void:
+	var player := await _player()
+	var rig := player.get_camera_rig().find_child("FpsArmRig", true, false)
+	check(rig != null, "malha real de primeira pessoa")
+	if rig == null:
+		return
+	var seen := 0
+	for name_key: String in ["Gloves", "GloveTextile", "Suit"]:
+		var mesh := rig.find_child(name_key, true, false) as MeshInstance3D
+		check(mesh != null, "peça presente: " + name_key)
+		if mesh == null:
+			continue
+		var mat := mesh.get_active_material(0) as StandardMaterial3D
+		check(mat != null and (name_key == "Suit" or mat.vertex_color_use_as_albedo), "mantém a leitura das regiões da malha")
+		if mat == null:
+			continue
+		var maps: Array[Texture2D] = [mat.albedo_texture, mat.normal_texture, mat.roughness_texture]
+		for texture: Texture2D in maps:
+			check(texture != null and texture.get_size() == Vector2(1024, 1024)
+				and ("_combat_" in texture.resource_path) == (name_key != "Suit"),
+				"mapa Combat exclusivo da mão e do punho: " + name_key)
+		if name_key != "Suit":
+			seen += 1
+			check(mat.roughness_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_RED and mat.ao_enabled
+				and mat.ao_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN,
+				"canais de rugosidade e oclusão separados: " + name_key)
+	check_eq(seen, 2, "couro e partes tecidas cobrem a luva")

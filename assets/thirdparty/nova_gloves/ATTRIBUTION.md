@@ -22,3 +22,16 @@ gera WebP de 1024×1024 com albedo recolorido, normais OpenGL normalizadas e
 rugosidade em R. O tecido usa AO em G. Nenhuma imagem de referência foi usada
 como textura. A manga em primeira pessoa usa a trama; o material do corpo
 e dos NPCs não muda.
+
+### Acabamento NOVA Combat (1K)
+
+Os seis arquivos `*_combat_1024.webp` são texturas procedurais originais do
+Project NOVA, reproduzíveis com `tools/textures/build_fp_glove_finish.py`.
+Não reutilizam as fotografias acima. O couro cobre toda a mão e os dedos;
+a sarja cobre dorso, painéis dos dedos, almofada da palma e punho conforme
+as partes existentes da luva. As versões anteriores continuam disponíveis,
+inclusive a textura do uniforme usada na manga.
+
+O albedo guarda cor e grão; o normal usa o espaço tangente; a textura
+`surface` armazena rugosidade em R e oclusão em G. São usados mapas 1K com
+mipmaps e compressão de textura da GPU para conservar o detalhe em movimento.
