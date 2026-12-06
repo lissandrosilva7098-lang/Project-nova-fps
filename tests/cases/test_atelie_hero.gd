@@ -13,7 +13,7 @@ func test_atelie_keeps_original_rig_and_separate_skinning() -> void:
 		return
 	check_eq(skeleton.get_bone_count(), 32, "mesmas juntas")
 	check_eq(animation.get_animation_list().size(), 11, "mesmos clipes")
-	check(visual.get_triangle_count() > 20500 and visual.get_triangle_count() <= 22000, "orçamento do modelo completo")
+	check(visual.get_triangle_count() > 20500 and visual.get_triangle_count() <= 23500, "orçamento do modelo completo")
 	var animated_bones := [&"upper_arm.R", &"forearm.R", &"thigh.L", &"shin.L", &"foot.L", &"head"]
 	for action: StringName in [&"walk", &"run", &"aim", &"reload"]:
 		if not animation.has_animation(action):

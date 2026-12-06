@@ -25,7 +25,7 @@ const WEAPON_ASSEMBLIES: Array[String] = ["Core", "Magazine"]
 ## Novo modelo do Zéfiro em conjuntos GLB, incluindo célula animada (14.928 tris medidos).
 const MAX_WEAPON_TRIANGLES := 16000
 const MAX_ENEMY_TRIANGLES := 9000
-const MAX_PLAYER_TRIANGLES := 22000  # Hero v4 completo; limites de inimigos e FP não mudam.
+const MAX_PLAYER_TRIANGLES := 23500  # Herói com armadura curva completo; limites de inimigos e FP não mudam.
 const MAX_ARENA_TRIANGLES := 60000
 
 

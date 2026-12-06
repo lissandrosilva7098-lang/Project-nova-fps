@@ -20,7 +20,7 @@ func test_combat_helmet_has_visor_skin_and_retains_the_human_head() -> void:
 	check(helmet.visible and not face.visible and not hair.visible, "troca só as peças da cabeça")
 	check(helmet.mesh.get_surface_count() >= 4 and helmet.mesh.get_surface_count() <= 10, "casco, juntas e visor com subdivisão limitada")
 	check(helmet.skin != null and helmet.skin.get_bind_count() == 32, "reusa o esqueleto de 32 ossos")
-	check(visual.get_triangle_count() <= 22000, "permanece no orçamento móvel")
+	check(visual.get_triangle_count() <= 23500, "permanece no orçamento móvel")
 	var blue_emissive := false
 	for slot in helmet.mesh.get_surface_count():
 		var surface := helmet.get_active_material(slot) as StandardMaterial3D

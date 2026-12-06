@@ -17,7 +17,7 @@ const PARTS: Array[StringName] = [&"Helmet", &"Torso", &"Pauldron_L", &"Pauldron
 const ANIMATIONS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"jump", &"air", &"fall", &"aim", &"shoot", &"reload"]
 const LOOPS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"air", &"fall", &"aim"]
 const ONE_SHOTS: Array[StringName] = [&"jump", &"shoot", &"reload"]
-const MAX_TRIANGLES := 22000  # Hero v4: corpo inteiro com capacete opcional, ≤ 22 mil triângulos
+const MAX_TRIANGLES := 23500  # Herói com armadura curva: corpo inteiro com capacete opcional, ≤ 23,5 mil triângulos
 const MAX_TEXTURE_SIZE := 1024
 const CAPE_COLUMNS: Array[String] = ["L", "C", "R"]
 
