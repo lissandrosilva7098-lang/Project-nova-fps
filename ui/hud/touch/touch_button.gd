@@ -179,7 +179,7 @@ func _draw() -> void:
 	draw_circle(center, button_radius, Color(accent, 0.50) if is_down else fill)
 	draw_arc(center, button_radius - 1.0, 0, TAU, 56, ring, 1.5, true)
 	var content_alpha := 0.35 if empty_ability else 1.0
-	var show_caption := button_radius >= CAPTION_MIN_RADIUS or action == InputActions.WEAPON_GESTURE
+	var show_caption := button_radius >= CAPTION_MIN_RADIUS or action in [InputActions.WEAPON_GESTURE, InputActions.MELEE]
 	var has_caption := show_caption and not label_text.is_empty() and not glyph.is_empty()
 	var glyph_center := center - Vector2(0.0, button_radius * 0.14) if has_caption else center
 	var glyph_size := button_radius * (0.42 if has_caption else 0.5)
