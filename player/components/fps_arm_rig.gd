@@ -206,13 +206,19 @@ func _pose_mantle(phase: float, blade: Node3D) -> void:
 	transform = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.015, -0.022))
 	var center := Vector3(0.0, -0.20, -0.47)
 	var right := Vector3.RIGHT
-	if is_instance_valid(_body) and _body.has_method(&"get_mantle_visual_contact") and _body.has_method(&"get_mantle_visual_right"):
+	# The idle component intentionally has no contact. Do not project its inactive
+	# zero position into a forced pose (e.g. a preview or a late frame).
+	if is_instance_valid(_body) and _body.has_method(&"get_mantle_animation_progress") \
+			and _body.has_method(&"get_mantle_visual_contact") and _body.has_method(&"get_mantle_visual_right") \
+			and float(_body.call(&"get_mantle_animation_progress")) >= 0.0:
 		center = to_local(_body.call(&"get_mantle_visual_contact") as Vector3)
 		var tangent: Vector3 = _body.call(&"get_mantle_visual_right")
 		right = (global_basis.inverse() * tangent).normalized()
 		if right.length_squared() < 0.5:
 			right = Vector3.RIGHT
-	center = center.clamp(Vector3(-0.16, -0.33, -0.60), Vector3(0.16, 0.14, -0.34))
+	center = center.clamp(Vector3(-0.12, -0.28, -0.62), Vector3(0.12, 0.13, -0.40))
+	# Stay readable when the head is up or the ledge is right against the lens.
+	center.y = maxf(center.y, center.z * 0.47)
 	# Approach, catch and push down. Near release the hands follow the edge
 	# below the image before the firearm rises with its normal equip animation.
 	var reach := smoothstep(0.0, 0.11, phase)
