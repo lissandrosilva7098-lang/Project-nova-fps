@@ -1,7 +1,7 @@
 class_name HubAmbience
 extends Node
 ## Ambiência sonora do Bastião Órion (tools/generate_hub_audio.py, síntese original):
-## um laço 2D (cidade, vento, naves ao longe) e o zumbido 3D da esfera holográfica.
+## um laço 2D discreto (motor/ventilação da estação, sem ondas ou vento) e o zumbido 3D da esfera holográfica.
 ## Os WAV são laços sem emenda; o laço é ligado aqui (não depende do .import, que não
 ## é versionado). Barramento SFX (o volume segue as configurações). Continua tocando
 ## atrás do menu do lobby (process_mode ALWAYS na cena).

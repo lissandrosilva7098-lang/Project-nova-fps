@@ -4,14 +4,14 @@ tools/generate_audio.py): nada de gravações nem bibliotecas de terceiros.
 
 Saída (WAV mono, 22,05 kHz, 16 bits, em assets/audio/ambience/), em laço sem emenda
 (o fim faz uma transição cruzada com o começo):
-  - hub_orion_ambience.wav (16 s): zumbido grave da cidade (drones em 55/82,5 Hz que
-    respiram devagar), ruído marrom filtrado (vento e tráfego distante), "passagens"
-    de naves ao longe (ruído com varredura) e sinos suaves e raros;
+  - hub_orion_ambience.wav (8 s): ventilação técnica tonal e estável,
+    sem ruído de vento, tráfego, ondas ou passagens de nave;
   - hub_sphere_hum.wav (6 s): zumbido da esfera holográfica (harmônicos com batimento),
     tocado em 3D perto do terraço.
 
 Uso: python3 tools/generate_hub_audio.py   (só precisa de numpy)
 """
+import sys
 import wave
 from pathlib import Path
 
@@ -19,19 +19,7 @@ import numpy as np
 
 RATE = 22050
 OUT = Path(__file__).resolve().parent.parent / "assets" / "audio" / "ambience"
-SEED = 20261127
 CROSSFADE = 1.5
-
-
-def lowpass(x, cutoff):
-    """Passa-baixa de um polo (suficiente para ruído de fundo)."""
-    a = np.exp(-2.0 * np.pi * cutoff / RATE)
-    y = np.empty_like(x)
-    acc = 0.0
-    for i, v in enumerate(x):
-        acc = (1 - a) * v + a * acc
-        y[i] = acc
-    return y
 
 
 def loop_seamless(x):
@@ -55,35 +43,14 @@ def save(name, x, peak=0.6):
     print(f"  assets/audio/ambience/{name} {len(x) / RATE:.1f} s")
 
 
-def ambience(seconds=16.0):
-    rng = np.random.default_rng(SEED)
-    total = seconds + CROSSFADE
-    t = np.arange(int(total * RATE)) / RATE
-    # Drones graves que respiram (período = duração do laço, sem emenda).
-    breath = 0.75 + 0.25 * np.sin(2 * np.pi * t / seconds)
-    drone = (np.sin(2 * np.pi * 55 * t) * 0.5 + np.sin(2 * np.pi * 82.5 * t + 0.7) * 0.3
-             + np.sin(2 * np.pi * 110.4 * t) * 0.12) * breath
-    # Vento/tráfego: ruído marrom filtrado, com rajadas lentas.
-    brown = np.cumsum(rng.normal(0, 1, t.size))
-    brown -= lowpass(brown, 0.3)
-    wind = lowpass(brown, 400.0)
-    wind = wind / np.max(np.abs(wind)) * (0.55 + 0.45 * np.sin(2 * np.pi * t * 2 / seconds + 1.3) ** 2)
-    # Passagens de naves ao longe: ruído com filtro que abre e fecha.
-    passes = np.zeros_like(t)
-    for start, length in ((2.5, 5.0), (10.0, 4.0)):
-        k0 = int(start * RATE)
-        k1 = min(t.size, k0 + int(length * RATE))
-        seg = rng.normal(0, 1, k1 - k0)
-        env = np.sin(np.linspace(0, np.pi, k1 - k0)) ** 2
-        passes[k0:k1] += lowpass(seg, 900.0) * env
-    # Sinos suaves e raros (sinal da cidade).
-    chimes = np.zeros_like(t)
-    for start, freq in ((4.0, 659.3), (4.35, 880.0), (12.5, 587.3)):
-        k0 = int(start * RATE)
-        tt = np.arange(t.size - k0) / RATE
-        chimes[k0:] += (np.sin(2 * np.pi * freq * tt) + 0.3 * np.sin(2 * np.pi * freq * 2.01 * tt)) * np.exp(-tt * 1.8)
-    mix = drone * 0.45 + wind * 0.5 + passes * 0.25 + chimes * 0.05
-    return loop_seamless(mix)
+def ambience(seconds=8.0):
+    """Tons inteiramente periódicos; não há faixa de ruído nem pulsos em ondas."""
+    t = np.arange(int(seconds * RATE)) / RATE
+    # Um motor elétrico distante: frequências estáveis, sem rajadas de volume.
+    return (0.64 * np.sin(2 * np.pi * 64.0 * t)
+            + 0.22 * np.sin(2 * np.pi * 96.0 * t + 0.43)
+            + 0.10 * np.sin(2 * np.pi * 128.0 * t + 1.18)
+            + 0.04 * np.sin(2 * np.pi * 192.0 * t + 0.62))
 
 
 def sphere_hum(seconds=6.0):
@@ -96,8 +63,9 @@ def sphere_hum(seconds=6.0):
 
 
 def main():
-    save("hub_orion_ambience.wav", ambience())
-    save("hub_sphere_hum.wav", sphere_hum(), peak=0.5)
+    save("hub_orion_ambience.wav", ambience(), peak=0.13)
+    if "--station-only" not in sys.argv:
+        save("hub_sphere_hum.wav", sphere_hum(), peak=0.5)
 
 
 if __name__ == "__main__":
