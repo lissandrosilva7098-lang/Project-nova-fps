@@ -1,0 +1,36 @@
+name: Ingerir os três mapas livres de aço da Várzea
+on:
+  push:
+    branches: [nova/ingest-varzea-aco]
+    paths: ['.github/workflows/ingest-varzea-steel.yml']
+permissions:
+  contents: write
+concurrency:
+  group: nova-ingest-varzea-aco
+  cancel-in-progress: false
+jobs:
+  ingest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nova/terra-aco-varzea
+      - name: Verificar e salvar os mapas CC0 na branch de arte
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "1f56924d7191c78bbd253672007f45bd2c3464f6"
+          curl --fail --show-error --silent --retry 2 --proto '=https' --location 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_sheet/rusty_metal_sheet_diff_2k.jpg' --output 'assets/earth/varzea/industrial/albedo.jpg'
+          curl --fail --show-error --silent --retry 2 --proto '=https' --location 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_sheet/rusty_metal_sheet_nor_gl_2k.jpg' --output 'assets/earth/varzea/industrial/normal.jpg'
+          curl --fail --show-error --silent --retry 2 --proto '=https' --location 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_sheet/rusty_metal_sheet_arm_2k.jpg' --output 'assets/earth/varzea/industrial/orm.jpg'
+          sha256sum --check <<'HASHES'
+          1bba003f3da47728b7108fb54a8f51fec17b3d62d89eefb2bf711688e2e929b6  assets/earth/varzea/industrial/albedo.jpg
+          dbcdb93c3cd9d332ed29e144540ef81798f637a8c5ccd057e52cad28b60f3750  assets/earth/varzea/industrial/normal.jpg
+          74b60652855d424870baf353cc1535ad85602b6889ea1f0e064b00886b333ce9  assets/earth/varzea/industrial/orm.jpg
+          HASHES
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- assets/earth/varzea/industrial/albedo.jpg assets/earth/varzea/industrial/normal.jpg assets/earth/varzea/industrial/orm.jpg
+          git commit -m 'Integrar três mapas PBR 2K CC0 de aço da Várzea'
+          git push origin HEAD:refs/heads/nova/terra-aco-varzea
