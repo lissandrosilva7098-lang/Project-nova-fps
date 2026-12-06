@@ -1,3 +1,9 @@
+## 0.3.37 · 06/12/2026
+
+- Luvas FPS de couro grafite com painel e punho de tecido trançado: malhas separadas, grão, relevo e rugosidade próprios, sem brilho plástico ou mapas fictícios. Seis mapas 512 × 512 derivados de materiais ambientCG CC0, com créditos.
+- Reencaixe da mão de apoio e do polegar nas armas, com flexão limitada do punho na empunhadura e na recarga. Mão direita e manopla mantêm o encaixe sem aquele ângulo rígido em L. Pose de recarga retorna progressivamente à pega.
+- Preservados o rig FPS, parkour, pulo duplo, builds de armas e céu por imagem da 0.3.36.
+
 ## 0.3.36 · 06/12/2026
 
 - Inimigos perseguem por descidas alcançáveis e retomam o combate depois de aterrissar. Evitam quedas altas ou sem piso.

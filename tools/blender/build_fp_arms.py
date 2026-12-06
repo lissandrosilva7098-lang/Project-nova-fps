@@ -41,15 +41,15 @@ GLB = ROOT / "assets/models/characters/nova_fp_arms.glb"
 FPS = 30
 MESH_MATERIALS = {
     "Armor": "protagonist_arms", "Suit": "protagonist_undersuit",
-    "Gloves": "protagonist_fp_gloves", "Lights": "protagonist_core",
+    "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
 }
 # Original NOVA equipment: matte graphite, warmer grippy fingers and a woven
 # slate dorsal insert. No meshes or textures taken from screenshot references.
-GLOVE_COAL = (0.27, 0.32, 0.37, 1.0)
-GLOVE_SLATE = (0.45, 0.51, 0.57, 1.0)
-GLOVE_GRIP = (0.34, 0.30, 0.27, 1.0)
-GLOVE_STITCH = (0.70, 0.68, 0.59, 1.0)
-FP_PLATE = (0.55, 0.62, 0.67, 1.0)
+GLOVE_COAL = (0.85, 0.87, 0.89, 1.0)
+GLOVE_SLATE = (0.88, 0.93, 0.96, 1.0)
+GLOVE_GRIP = (0.92, 0.87, 0.80, 1.0)
+GLOVE_STITCH = (1.0, 0.94, 0.82, 1.0)
+FP_PLATE = (0.42, 0.47, 0.52, 1.0)
 
 # --- Posição da arma em repouso (coordenadas da câmera no Blender: x direita, y frente,
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
@@ -59,7 +59,7 @@ UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.104
 # Mão direita na empunhadura: eixos da mão no espaço da arma (direita, cima, trás).
 # y = punho → nós dos dedos (para a frente e para baixo, ao longo da empunhadura);
 # z = costas da mão (para a direita da arma); a palma fica 3 cm para o lado da arma.
-_Y = Vector((0.0, -0.6, -0.8)).normalized()
+_Y = Vector((0.0, -0.035, -0.9994)).normalized()
 _Z = Vector((1.0, 0.0, 0.0))
 HAND_IN_GUN_R = Matrix((_Y.cross(_Z), _Y, _Z)).transposed()
 PALM_R = Vector((0.0, 0.05, -0.03))     # palma no espaço da mão (GripRight)
@@ -194,17 +194,18 @@ def build_meshes():
         bp.add("Armor", elbow, bp.DARK, {fore: 0.6, up: 0.4})
         # Manopla: placa superior branca, inferior cinza, faixa vermelha e LED azul.
         gaunt = lambda t: (0.046 - 0.011 * t, 0.044 - 0.012 * t)  # noqa: E731
-        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.76), gaunt, k, 0.013, 0.004, 8, 4), 0.004), FP_PLATE, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.74), gaunt, k, 0.008, 0.020, 3, 2), 0.003), bp.GREY, {fore: 1.0})
-        bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.8), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.69), gaunt, k, 0.012, 0.004, 8, 4), 0.004), FP_PLATE, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.67), gaunt, k, 0.008, 0.020, 3, 2), 0.003), bp.GREY, {fore: 1.0})
+        bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.71), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
         # v3.1: placa vermelha no antebraço, perto do cotovelo (como o corpo)
         bp.add("Armor", bp.bevel(plate("gauntlet_red", fore, (-30, 100), (0.03, 0.13), gaunt, k, 0.012, 0.016, 5, 1), 0.003), bp.RED, {fore: 1.0})
         bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.77, 0.84), (0.035, 0.033), k, 0.006, 0.002, 8, 1), 0.002), bp.RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
-        cuff = nb.loft("cuff", [fa[1] - Vector((0, 0.012, 0)), fa[1] + Vector((0, 0.016, 0))], [(0.035, 0.030), (0.036, 0.030)], sides=12, up=(0, 0, 1))
-        bp.add("Suit", cuff, bp.GREY, {hand: 0.5, fore: 0.5})
+        cuff = nb.loft("elastic_glove_cuff", [fa[1] - Vector((0, 0.054, 0)), fa[1] - Vector((0, 0.020, 0)),
+                       fa[1] + Vector((0, 0.017, 0))], [(0.032, 0.029), (0.031, 0.027), (0.029, 0.025)], sides=12, up=(0, 0, 1))
+        bp.add("GloveTextile", cuff, GLOVE_SLATE, [fore, hand])
         # Luva = mão humana (MakeHuman CC0) reduzida, com pesos pelos ossos da mão/dedos.
         verts, faces, _ = human_hand(s)
         glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho
@@ -214,12 +215,12 @@ def build_meshes():
         top = max(v[2] for v in verts if 0.03 < v[1] - hd[0].y < 0.075)
         # Recessed wrist plate, curved fabric back, and separate grippy wraps.
         # Each fingertip detail is weighted to its own phalanx.
-        back = nb.ellipsoid("dorsal_pad", (0.029, 0.033, 0.009),
+        back = nb.ellipsoid("dorsal_pad", (0.026, 0.035, 0.0058),
                             (hd[0].x + 0.002*k, hd[0].y + 0.048, top - 0.002), u_segments=10, v_segments=4)
-        bp.add("Gloves", back, GLOVE_SLATE, {hand: 1.0})
+        bp.add("GloveTextile", back, GLOVE_SLATE, {hand: 1.0})
         stitch = nb.ellipsoid("seam_spine", (0.0014, 0.025, 0.0016),
                               (hd[0].x - 0.011*k, hd[0].y + 0.045, top + 0.004), u_segments=6, v_segments=3)
-        bp.add("Gloves", stitch, GLOVE_STITCH, {hand: 1.0})
+        bp.add("GloveTextile", stitch, GLOVE_STITCH, {hand: 1.0})
         for name in ("thumb", "index", "middle", "ring", "pinky"):
             for segment, f, color in ((1, 0.47, GLOVE_SLATE), (2, 0.34, GLOVE_GRIP)):
                 bone = f"{name}.0{segment}.{s}"
@@ -231,7 +232,7 @@ def build_meshes():
                 width = 0.0072 if name in ("thumb", "index", "middle") else 0.0060
                 d = b - a
                 rotation = (0, 0, math.degrees(math.atan2(-d.x, d.y)))
-                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.40, 0.011), 0.0039),
+                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.40, 0.011), 0.0027),
                                        (mid.x, mid.y, ztop - 0.0009), rotation=rotation, u_segments=7, v_segments=3)
                 bp.add("Gloves", knuckle, color, {bone: 1.0})
 
@@ -285,7 +286,7 @@ def set_hand(arm, s, wrist, rotation, pole):
     if twist.magnitude > 1e-6:
         twist.normalize()
         angle = 2.0 * math.atan2(twist.y, twist.w)
-        new = rf @ Matrix.Rotation(angle * 0.5, 3, "Y")
+        new = rf @ Matrix.Rotation(angle * 0.62, 3, "Y")
         bp.set_world_rotation(arm, f"forearm.{s}", new)
     bp.set_world_rotation(arm, f"hand.{s}", rotation)
     return error
@@ -317,8 +318,8 @@ def right_on_grip(arm, grip, gun):
 def left_rotation_on_handguard(gun):
     """Mão esquerda sob o guarda-mão: palma para cima, dedos para a direita e à frente."""
     right, upv, back = gun.col[0], gun.col[1], gun.col[2]
-    y = (right * 0.62 - back * 0.55 + upv * 0.1).normalized()
-    z = (-upv * 0.95 - right * 0.3)
+    y = (right * 0.28 - back * 0.94 + upv * 0.06).normalized()
+    z = (-upv * 0.88 - right * 0.46)
     z = (z - y * z.dot(y)).normalized()
     return Matrix((y.cross(z), y, z)).transposed()
 
@@ -336,13 +337,13 @@ ERRORS: dict = {}
 CURRENT = [""]
 
 
-def hold(arm, grip, gun, trigger=(-28.0, -30.0), left=True):
+def hold(arm, grip, gun, trigger=(-24.0, -25.0), left=True):
     right_on_grip(arm, grip, gun)
-    fingers(arm, "R", -78, -82, index=trigger, thumb=(-35.0, 30.0, -30.0))
+    fingers(arm, "R", -69, -64, index=trigger, thumb=(-25.0, 18.0, -26.0))
     if left:
         e = left_palm(arm, grip_left_point(grip, gun), left_rotation_on_handguard(gun))
         ERRORS[CURRENT[0]] = max(ERRORS.get(CURRENT[0], 0.0), e)
-        fingers(arm, "L", -62, -70, thumb=(-10.0, 35.0, -15.0))
+        fingers(arm, "L", -39, -42, thumb=(-19.0, 14.0, -20.0))
 
 
 def pose_idle(arm, t, f):
@@ -404,7 +405,7 @@ def pose_reload(arm, t, f):
     tilt = math.sin(math.pi * min(1.0, t / 0.9)) if t < 0.9 else 0.0
     grip, gun = gun_frame(GRIP_IDLE + Vector((-0.03 * tilt, -0.02 * tilt, 0.03 * tilt)), 1.0 + 12 * tilt, 2.0 + 10 * tilt, 28 * tilt)
     right_on_grip(arm, grip, gun)
-    fingers(arm, "R", -78, -82, index=(-12.0, -10.0), thumb=(-35.0, 30.0, -30.0))
+    fingers(arm, "R", -69, -64, index=(-12.0, -10.0), thumb=(-25.0, 18.0, -26.0))
     handguard = grip_left_point(grip, gun)
     cup = Matrix((Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))).transposed()
     right, upv = gun.col[0], gun.col[1]
@@ -426,9 +427,10 @@ def pose_reload(arm, t, f):
         palm, rot, curl = magazine_grab_point(grip, gun, t), cup, (-50, -55) if t < 0.68 else (-20, -15)
     else:
         palm = magazine_grab_point(grip, gun, 0.76).lerp(handguard, _smooth(0.76, 0.94, t))
-        rot, curl = (cup if t < 0.85 else left_rotation_on_handguard(gun)), (-62, -70)
+        rot = cup.to_quaternion().slerp(left_rotation_on_handguard(gun).to_quaternion(), _smooth(0.76, 0.98, t)).to_matrix()
+        curl = (-39, -42)
     left_palm(arm, palm, rot)
-    fingers(arm, "L", curl[0], curl[1], thumb=(-10.0, 30.0, -15.0))
+    fingers(arm, "L", curl[0], curl[1], thumb=(-19.0, 16.0, -20.0))
 
 
 def pose_equip(arm, t, f):
@@ -436,12 +438,12 @@ def pose_equip(arm, t, f):
     low = 1.0 - e
     grip, gun = gun_frame(GRIP_IDLE + Vector((0.05 * low, -0.08 * low, -0.30 * low)), 1.0 - 55 * low, 2.0 - 20 * low, 35 * low)
     right_on_grip(arm, grip, gun)
-    fingers(arm, "R", -78, -82, index=(-28.0, -30.0), thumb=(-35.0, 30.0, -30.0))
+    fingers(arm, "R", -69, -64, index=(-24.0, -25.0), thumb=(-25.0, 18.0, -26.0))
     join = _smooth(0.45, 0.85, t)
     rest = Vector((-0.06, 0.32, -0.55))
     palm = rest.lerp(grip_left_point(grip, gun), join)
     left_palm(arm, palm, left_rotation_on_handguard(gun))
-    fingers(arm, "L", -20 - 42 * join, -20 - 50 * join, thumb=(-10.0, 35.0, -15.0))
+    fingers(arm, "L", -20 - 19 * join, -20 - 22 * join, thumb=(-19.0, 14.0, -20.0))
 
 
 def pose_sprint(arm, t, f):
@@ -456,7 +458,7 @@ def pose_melee(arm, t, f):
     out = _smooth(0.05, 0.25, t) * (1.0 - _smooth(0.55, 0.9, t))
     grip, gun = gun_frame(GRIP_IDLE + Vector((0.05 * out, -0.03 * out, -0.07 * out)), 1.0 - 16 * out, 2.0 - 14 * out, -18 * out)
     right_on_grip(arm, grip, gun)
-    fingers(arm, "R", -78, -82, index=(-28.0, -30.0), thumb=(-35.0, 30.0, -30.0))
+    fingers(arm, "R", -69, -64, index=(-24.0, -25.0), thumb=(-25.0, 18.0, -26.0))
     handguard = grip_left_point(grip, gun)
     wind = Vector((-0.10, 0.30, -0.22))
     strike = Vector((-0.02, 0.62, -0.10))
@@ -470,10 +472,10 @@ def pose_melee(arm, t, f):
         palm = strike.lerp(handguard, _smooth(0.5, 0.92, t))
     fist = Matrix((Vector((0, 0, -1)), Vector((0, 1, 0)), Vector((1, 0, 0)))).transposed()  # nós dos dedos para a frente
     blend = _smooth(0.04, 0.2, t) * (1.0 - _smooth(0.7, 0.9, t))
-    rot = left_rotation_on_handguard(gun) if blend < 0.5 else fist
+    rot = left_rotation_on_handguard(gun).to_quaternion().slerp(fist.to_quaternion(), blend).to_matrix()
     left_palm(arm, palm, rot)
     close = blend
-    fingers(arm, "L", -62 - 30 * close, -70 - 35 * close, thumb=(-10.0 - 40 * close, 35.0, -15.0 - 30 * close))
+    fingers(arm, "L", -39 - 48 * close, -42 - 47 * close, thumb=(-19.0 - 26 * close, 14.0, -20.0 - 23 * close))
 
 
 ANIMATIONS = [  # nome, quadros (30 fps), pose
@@ -512,6 +514,7 @@ def build():
         bp.BONE_SEGMENTS[name] = (Vector(head), Vector(tail))
     build_meshes()
     bp.SMOOTH_ANGLE["Gloves"] = 78.0
+    bp.SMOOTH_ANGLE["GloveTextile"] = 82.0
     report = bp.assemble(armature, bp.PARTS, MESH_MATERIALS)
     build_animations(armature)
     bpy.context.scene.frame_set(0)

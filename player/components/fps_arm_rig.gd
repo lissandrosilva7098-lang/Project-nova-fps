@@ -304,7 +304,8 @@ func _fit_to(target: Node3D, grip: Vector3) -> void:
 	var target_local := _skeleton.to_local(camera_pivot.to_global(grip_point))
 	var target_basis := _skeleton.global_basis.orthonormalized().inverse() * target.global_basis.orthonormalized()
 	var aligned_wrist := (target_basis * authored_socket.basis.orthonormalized().inverse() * authored_wrist.basis).orthonormalized()
-	_solve_arm(_upper_r, _lower_r, _hand_r, target_local, authored_wrist.affine_inverse() * authored_socket.origin, aligned_wrist, 1.0, Vector3(0.45, -1.0, 0.0) * _run_anchor)
+	_solve_arm(_upper_r, _lower_r, _hand_r, target_local, authored_wrist.affine_inverse() * authored_socket.origin,
+		aligned_wrist, 1.0, Vector3(0.45, -1.0, 0.0) * _run_anchor, deg_to_rad(56.0))
 
 
 func _pass_punch_back_to_grip(phase: float) -> void:
@@ -342,17 +343,22 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	if compact_weight > 0.0:
 		var gun_basis := _skeleton.global_basis.orthonormalized().inverse() * _model.global_basis.orthonormalized()
 		# Palma contra a lateral da mão principal em vez da pose sob o fuzil.
-		var fingers := Vector3(0.0, -0.35, -0.94).normalized()
-		var back := Vector3.LEFT
-		var support := gun_basis * Basis(fingers.cross(back), fingers, back)
-		wrist_basis = wrist_basis.slerp(support, 0.80 * compact_weight * influence)
+		var brace_target := _skeleton.to_local(target)
+		var elbow := _skeleton.get_bone_global_pose(_lower_l).origin
+		var fingers := (brace_target - elbow).normalized().lerp(gun_basis * Vector3.FORWARD, 0.30).normalized()
+		var back := gun_basis * Vector3.LEFT
+		back = (back - fingers * back.dot(fingers)).normalized()
+		if not back.is_zero_approx() and not fingers.is_zero_approx():
+			var support := Basis(fingers.cross(back), fingers, back).orthonormalized()
+			wrist_basis = wrist_basis.slerp(support, 0.86 * compact_weight * influence)
 		# Dobra adicional nos eixos locais da luva, para o polegar não
 		# apontar para cima pela pose original de suporte do fuzil.
 		for bone: int in _support_thumb:
 			var pose := _skeleton.get_bone_pose_rotation(bone)
 			var curl := Quaternion(Vector3.RIGHT, deg_to_rad(-21.0 * compact_weight * influence))
 			_skeleton.set_bone_pose_rotation(bone, (pose * curl).normalized())
-	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis, influence, Vector3(-0.48, -1.0, 0.0) * _run_anchor)
+	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
+		influence, Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(49.0))
 
 
 func _pose_katana(blade: Node3D, phase: float) -> void:
@@ -387,7 +393,8 @@ func _pose_katana(blade: Node3D, phase: float) -> void:
 
 
 ## IK de 2 ossos, preservando comprimentos e o plano do cotovelo do clipe.
-func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_offset: Vector3, wrist_basis: Basis, weight: float, elbow_bias := Vector3.ZERO) -> void:
+func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_offset: Vector3,
+		wrist_basis: Basis, weight: float, elbow_bias := Vector3.ZERO, max_wrist_flex: float = PI) -> void:
 	var shoulder := _skeleton.get_bone_global_pose(upper)
 	var elbow := _skeleton.get_bone_global_pose(lower)
 	var wrist := _skeleton.get_bone_global_pose(hand)
@@ -395,29 +402,51 @@ func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_of
 	var lower_len := elbow.origin.distance_to(wrist.origin)
 	if minf(upper_len, lower_len) < 0.01:
 		return
-	var wrist_target := wrist.origin.lerp(palm_target - wrist_basis * palm_offset, weight)
-	var along := wrist_target - shoulder.origin
-	var axis := along.normalized()
-	if axis.is_zero_approx():
-		return
-	var distance := clampf(along.length(), absf(upper_len - lower_len) + 0.004, upper_len + lower_len - 0.004)
+	var desired_elbow := elbow.origin
+	var desired_wrist := wrist.origin
+	var orientation := wrist_basis.orthonormalized()
 	var bend := (elbow.origin - shoulder.origin).normalized() + elbow_bias
-	var outward := (bend - axis * bend.dot(axis)).normalized()
-	if outward.is_zero_approx():
-		outward = axis.cross(Vector3.UP).normalized()
-	if outward.is_zero_approx():
-		return
-	var projected := (upper_len * upper_len - lower_len * lower_len + distance * distance) / (2.0 * distance)
-	var height := sqrt(maxf(upper_len * upper_len - projected * projected, 0.0))
-	var desired_elbow := shoulder.origin + axis * projected + outward * height
-	var desired_wrist := shoulder.origin + axis * distance
+	# Recompute the elbow after limiting the wrist instead of sliding the hand
+	# off the weapon. One pass is enough for deliberately authored melee poses.
+	var passes := 3 if max_wrist_flex < PI else 1
+	for step in passes:
+		var wrist_target := wrist.origin.lerp(palm_target - orientation * palm_offset, weight)
+		var along := wrist_target - shoulder.origin
+		var axis := along.normalized()
+		if axis.is_zero_approx():
+			return
+		var distance := clampf(along.length(), absf(upper_len - lower_len) + 0.004, upper_len + lower_len - 0.004)
+		var outward := (bend - axis * bend.dot(axis)).normalized()
+		if outward.is_zero_approx():
+			outward = axis.cross(Vector3.UP).normalized()
+		if outward.is_zero_approx():
+			return
+		var projected := (upper_len * upper_len - lower_len * lower_len + distance * distance) / (2.0 * distance)
+		var height := sqrt(maxf(upper_len * upper_len - projected * projected, 0.0))
+		desired_elbow = shoulder.origin + axis * projected + outward * height
+		desired_wrist = shoulder.origin + axis * distance
+		if step < passes - 1:
+			orientation = _limit_wrist_flex(orientation, desired_wrist - desired_elbow, max_wrist_flex)
 	var upper_turn := _shortest_rotation(elbow.origin - shoulder.origin, desired_elbow - shoulder.origin)
 	_set_support_rotation(upper, Basis(upper_turn) * shoulder.basis)
 	elbow = _skeleton.get_bone_global_pose(lower)
 	wrist = _skeleton.get_bone_global_pose(hand)
 	var lower_turn := _shortest_rotation(wrist.origin - elbow.origin, desired_wrist - elbow.origin)
 	_set_support_rotation(lower, Basis(lower_turn) * elbow.basis)
-	_set_support_rotation(hand, wrist_basis)
+	_set_support_rotation(hand, orientation)
+
+
+static func _limit_wrist_flex(orientation: Basis, forearm: Vector3, limit: float) -> Basis:
+	if forearm.is_zero_approx():
+		return orientation
+	var axis := forearm.normalized()
+	var hand_axis := orientation.y.normalized()
+	var angle := hand_axis.angle_to(axis)
+	if angle <= limit:
+		return orientation
+	var turn := _shortest_rotation(hand_axis, axis)
+	var weight := clampf((angle - limit) / angle, 0.0, 1.0)
+	return (Basis(Quaternion.IDENTITY.slerp(turn, weight)) * orientation).orthonormalized()
 
 
 ## Só altera rotação local: escala e comprimentos da malha vêm do clipe.
