@@ -1,0 +1,35 @@
+name: Captura isolada do Arsenal NOVA
+on:
+  push:
+    branches: [nova/preview-menus-armadura]
+permissions:
+  contents: read
+jobs:
+  screenshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Renderizador
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth mesa-vulkan-drivers
+          cd "$RUNNER_TEMP"
+          url="https://github.com/godotengine/godot-builds/releases/download/4.7-stable"
+          zip="Godot_v4.7-stable_linux.x86_64.zip"
+          curl -fLsS --retry 3 -O "$url/$zip" -O "$url/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+      - name: Captura real (menu aberto no Bastião)
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          godot_bin="$RUNNER_TEMP/Godot_v4.7-stable_linux.x86_64"
+          "$godot_bin" --headless --path . --import > "$RUNNER_TEMP/out/import.log" 2>&1
+          export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
+          xvfb-run -a -s "-screen 0 1600x900x24" "$godot_bin" --path . --audio-driver Dummy --rendering-method mobile --resolution 1600x900 --script res://tools/proof_build_room.gd -- "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/render.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nova-build-room-render
+          retention-days: 4
+          path: ${{ runner.temp }}/out/
