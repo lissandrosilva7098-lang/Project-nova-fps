@@ -1,28 +1,106 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://combat/ammo_pickup.gd" id="1"]
-[sub_resource type="StandardMaterial3D" id="case"]
-albedo_color = Color(0.14,0.16,0.13,1)
-metallic = 0.65
-[sub_resource type="StandardMaterial3D" id="band"]
-albedo_color = Color(1,0.72,0.12,1)
-emission_enabled = true
-emission = Color(1,0.53,0.05,1)
-[sub_resource type="BoxMesh" id="box"]
-size = Vector3(0.4,0.19,0.26)
-material = SubResource("case")
-[sub_resource type="BoxMesh" id="clip"]
-size = Vector3(0.09,0.2,0.27)
-material = SubResource("band")
+
+[sub_resource type="StandardMaterial3D" id="brass"]
+shading_mode = 0
+albedo_color = Color(0.98, 0.75, 0.24, 1)
+
+[sub_resource type="StandardMaterial3D" id="tip_material"]
+shading_mode = 0
+albedo_color = Color(1, 0.43, 0.19, 1)
+
+[sub_resource type="StandardMaterial3D" id="rack_material"]
+shading_mode = 0
+albedo_color = Color(0.25, 0.32, 0.37, 1)
+
+[sub_resource type="StandardMaterial3D" id="signal_material"]
+shading_mode = 0
+albedo_color = Color(1, 0.81, 0.29, 1)
+
+[sub_resource type="CylinderMesh" id="cartridge"]
+top_radius = 0.042
+bottom_radius = 0.045
+height = 0.18
+radial_segments = 10
+rings = 0
+material = SubResource("brass")
+
+[sub_resource type="CylinderMesh" id="point"]
+top_radius = 0.01
+bottom_radius = 0.042
+height = 0.092
+radial_segments = 10
+rings = 0
+material = SubResource("tip_material")
+
+[sub_resource type="BoxMesh" id="rack"]
+size = Vector3(0.5, 0.067, 0.26)
+material = SubResource("rack_material")
+
+[sub_resource type="BoxMesh" id="rim"]
+size = Vector3(0.49, 0.025, 0.042)
+material = SubResource("signal_material")
+
 [sub_resource type="SphereShape3D" id="radius"]
 radius = 1.45
+
 [node name="Munitions" type="Area3D"]
 collision_layer = 0
 collision_mask = 2
+monitorable = false
 script = ExtResource("1")
-[node name="Case" type="MeshInstance3D" parent="."]
-mesh = SubResource("box")
-[node name="Clip" type="MeshInstance3D" parent="."]
-mesh = SubResource("clip")
+
+[node name="Rack" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.02, 0)
+mesh = SubResource("rack")
+cast_shadow = 0
+
+[node name="IdentificationStrip" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.01, 0.122)
+mesh = SubResource("rim")
+cast_shadow = 0
+
+[node name="CartridgeLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.14, 0.104, 0)
+mesh = SubResource("cartridge")
+cast_shadow = 0
+
+[node name="TipLeft" type="MeshInstance3D" parent="CartridgeLeft"]
+position = Vector3(0, 0.136, 0)
+mesh = SubResource("point")
+cast_shadow = 0
+
+[node name="CartridgeCenter" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.104, 0)
+mesh = SubResource("cartridge")
+cast_shadow = 0
+
+[node name="TipCenter" type="MeshInstance3D" parent="CartridgeCenter"]
+position = Vector3(0, 0.136, 0)
+mesh = SubResource("point")
+cast_shadow = 0
+
+[node name="CartridgeRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.14, 0.104, 0)
+mesh = SubResource("cartridge")
+cast_shadow = 0
+
+[node name="TipRight" type="MeshInstance3D" parent="CartridgeRight"]
+position = Vector3(0, 0.136, 0)
+mesh = SubResource("point")
+cast_shadow = 0
+
+[node name="PickupName" type="Label3D" parent="."]
+position = Vector3(0, 0.53, 0)
+visibility_range_end = 16.0
+billboard = 1
+modulate = Color(1, 0.88, 0.48, 1)
+outline_modulate = Color(0.03, 0.05, 0.08, 1)
+text = "MUNIÇÃO"
+font_size = 34
+outline_size = 10
+pixel_size = 0.004
+
 [node name="Reach" type="CollisionShape3D" parent="."]
 shape = SubResource("radius")
