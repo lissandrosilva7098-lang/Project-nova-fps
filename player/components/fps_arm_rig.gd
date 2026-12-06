@@ -30,6 +30,8 @@ var _model: Node3D
 var _right_grip: Node3D
 var _left_grip: Node3D
 var _magazine: Node3D
+var _support_bones: Array[int] = []
+var _uncorrected_support: Array[Quaternion] = []
 
 
 func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> void:
@@ -55,10 +57,14 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_upper_l = _skeleton.find_bone(&"upperarm.L")
 	_lower_l = _skeleton.find_bone(&"forearm.L")
 	_hand_l = _skeleton.find_bone(&"hand.L")
+	if mini(_upper_l, mini(_lower_l, _hand_l)) >= 0:
+		_support_bones = [_upper_l, _lower_l, _hand_l]
 	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.layers = 1 << 2
+		# A topologia dos dedos e da manga não deve trocar a centímetros da câmera.
+		mesh.lod_bias = 64.0
 	_weapon.shot_fired.connect(_on_shot)
 	_weapon.weapon_equipped.connect(_on_equip)
 	_on_equip(_weapon.definition)
@@ -126,12 +132,19 @@ func _process(delta: float) -> void:
 
 
 func _sample(clip: StringName, phase: float) -> void:
+	# O importador descarta canais constantes. Retirar a correção anterior antes
+	# de amostrar impede que um canal ausente herde a IK do quadro anterior.
+	for i in _uncorrected_support.size():
+		_skeleton.set_bone_pose_rotation(_support_bones[i], _uncorrected_support[i])
+	_uncorrected_support.clear()
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
 	if _animation.current_animation != name_to_play:
 		_animation.play(name_to_play)
 		_animation.advance(0.0)
 	var length := _animation.get_animation(name_to_play).length
 	_animation.seek(clampf(phase, 0.0, 0.999) * length, true)
+	for bone: int in _support_bones:
+		_uncorrected_support.append(_skeleton.get_bone_pose_rotation(bone))
 
 
 func _fit_to(target: Node3D, grip: Vector3) -> void:
@@ -141,8 +154,11 @@ func _fit_to(target: Node3D, grip: Vector3) -> void:
 	grip_point.z = minf(grip_point.z, -MIN_VIEW_DISTANCE)
 	var in_root := global_transform.affine_inverse() * _skeleton.global_transform
 	var authored_grip := in_root * _skeleton.get_bone_global_pose(_weapon_bone)
+	if not grip_point.is_finite() or not authored_grip.origin.is_finite():
+		return
 	var expected := Transform3D(target_transform.basis.orthonormalized(), grip_point)
-	transform = expected * authored_grip.affine_inverse()
+	var authored_frame := Transform3D(authored_grip.basis.orthonormalized(), authored_grip.origin)
+	transform = expected * authored_frame.inverse()
 
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
@@ -193,14 +209,34 @@ func _left_arm_ik(palm_target: Vector3, weight: float) -> void:
 	var desired_elbow := shoulder.origin + axis * projected + outward * height
 	var desired_wrist := shoulder.origin + axis * distance
 	var held_wrist_basis := wrist.basis
-	var upper_turn := Quaternion((elbow.origin - shoulder.origin).normalized(), (desired_elbow - shoulder.origin).normalized())
-	shoulder.basis = Basis(upper_turn) * shoulder.basis
-	_skeleton.set_bone_global_pose(_upper_l, shoulder)
+	var upper_turn := _shortest_rotation(elbow.origin - shoulder.origin, desired_elbow - shoulder.origin)
+	_set_support_rotation(_upper_l, Basis(upper_turn) * shoulder.basis)
 	elbow = _skeleton.get_bone_global_pose(_lower_l)
 	wrist = _skeleton.get_bone_global_pose(_hand_l)
-	var lower_turn := Quaternion((wrist.origin - elbow.origin).normalized(), (desired_wrist - elbow.origin).normalized())
-	elbow.basis = Basis(lower_turn) * elbow.basis
-	_skeleton.set_bone_global_pose(_lower_l, elbow)
-	wrist = _skeleton.get_bone_global_pose(_hand_l)
-	wrist.basis = held_wrist_basis
-	_skeleton.set_bone_global_pose(_hand_l, wrist)
+	var lower_turn := _shortest_rotation(wrist.origin - elbow.origin, desired_wrist - elbow.origin)
+	_set_support_rotation(_lower_l, Basis(lower_turn) * elbow.basis)
+	_set_support_rotation(_hand_l, held_wrist_basis)
+
+
+## Só altera rotação local: escala e comprimentos da malha vêm do clipe.
+func _set_support_rotation(bone: int, skeleton_basis: Basis) -> void:
+	var parent := _skeleton.get_bone_parent(bone)
+	var parent_basis := _skeleton.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	var local := (parent_basis.transposed() * skeleton_basis).orthonormalized().get_rotation_quaternion()
+	if local.is_finite():
+		_skeleton.set_bone_pose_rotation(bone, local.normalized())
+
+
+## Evita eixo quase nulo quando os dois vetores apontam em sentidos opostos.
+static func _shortest_rotation(from: Vector3, to: Vector3) -> Quaternion:
+	if not from.is_finite() or not to.is_finite() or from.is_zero_approx() or to.is_zero_approx():
+		return Quaternion.IDENTITY
+	var a := from.normalized()
+	var b := to.normalized()
+	var dot := clampf(a.dot(b), -1.0, 1.0)
+	if dot > 0.99999:
+		return Quaternion.IDENTITY
+	if dot < -0.99999:
+		var reference := Vector3.UP if absf(a.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+		return Quaternion(a.cross(reference).normalized(), PI)
+	return Quaternion(a, b)

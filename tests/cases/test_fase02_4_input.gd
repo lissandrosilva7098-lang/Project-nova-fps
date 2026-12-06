@@ -324,6 +324,58 @@ func test_raw_android_relative_keeps_rotating_at_the_edge_without_double_countin
 	_end()
 
 
+func test_peripheral_mouse_aims_even_with_touch_hud_always_visible() -> void:
+	var previous := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, "always")
+	_begin(false)
+	await _enter_mouse_gameplay()
+	check(InputService.are_touch_controls_shown(), "HUD de toque continua visível")
+	check(InputService.is_mouse_look_active(), "HUD visível não bloqueia mouse físico")
+	InputService.clear_look_delta()
+	var event := _motion(Vector2(0, -8))
+	event.screen_relative = Vector2.ZERO
+	Input.parse_input_event(event)
+	await wait_frames(2)
+	check_near(InputService.consume_look_delta().y, -8.0 * _degrees_per_pixel(), 0.01,
+		"relativo do motor continua utilizável sem screen_relative")
+	InputService.clear_look_delta()
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(240.0, 240.0)
+	Input.parse_input_event(touch)
+	await wait_frames(1)
+	check_eq(InputService.current_scheme, InputService.Scheme.TOUCH, "toque ainda assume o modo")
+	touch.pressed = false
+	Input.parse_input_event(touch)
+	check(_bridge.are_raw_listeners_enabled(), "ouvintes Android ativos sem usar F9")
+	_bridge.push_raw_relative(Vector2(4, 6))
+	await wait_frames(3)
+	check_eq(InputService.current_scheme, InputService.Scheme.KEYBOARD_MOUSE, "amostra nativa seleciona o mouse")
+	var native := InputService.consume_look_delta()
+	check_near(native.x, 4.0 * _degrees_per_pixel(), 0.01, "amostra nativa gira horizontalmente sem evento Godot")
+	check_near(native.y, 6.0 * _degrees_per_pixel(), 0.01, "amostra nativa gira verticalmente sem evento Godot")
+	_set_state(GameState.Id.PAUSED, GameState.Id.GAMEPLAY)
+	_bridge.push_raw_relative(Vector2(18, 8))
+	await wait_frames(2)
+	check_eq(InputService.consume_look_delta(), Vector2.ZERO, "pausa não aceita movimento nativo")
+	_end()
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, previous)
+
+
+func test_captured_native_mouse_motion_is_not_counted_twice() -> void:
+	_begin(true)
+	await _enter_mouse_gameplay()
+	check(_bridge.has_pointer_capture(), "sistema concedeu captura")
+	InputService.clear_look_delta()
+	_bridge.push_raw_relative(Vector2(7.0, -4.0), true)
+	Input.parse_input_event(_motion(Vector2(7.0, -4.0), Vector2(640.0, 360.0)))
+	await wait_frames(3)
+	var look := InputService.consume_look_delta()
+	check_near(look.x, 7.0 * _degrees_per_pixel(), 0.01, "delta X capturado processado exatamente uma vez")
+	check_near(look.y, -4.0 * _degrees_per_pixel(), 0.01, "delta Y capturado processado exatamente uma vez")
+	_end()
+
+
 func test_desktop_keeps_the_engine_capture_without_bridge() -> void:
 	var backend := LinkedBackend.new()
 	InputService.set_mouse_backend(backend)

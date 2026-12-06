@@ -86,9 +86,11 @@ var _ui_runs: int = 0
 # --- Escuta bruta (ouvintes chamados na thread de interface do Android) ---
 var _listeners_enabled: bool = false
 var _motion_listener: Object = null
+var _captured_motion_listener: Object
 var _key_listener: Object = null
 var _mutex: Mutex = Mutex.new()
 var _raw_relative: Vector2 = Vector2.ZERO
+var _raw_relative_captured := false
 var _raw_relative_events: int = 0
 var _raw_relative_last_msec: int = -100000
 var _raw_motion_calls: int = 0
@@ -190,6 +192,7 @@ func set_raw_listeners_enabled(enabled: bool) -> bool:
 	if not enabled:
 		_mutex.lock()
 		_raw_relative = Vector2.ZERO
+		_raw_relative_last_msec = -100000
 		_raw_keys.clear()
 		_mutex.unlock()
 	return true
@@ -200,22 +203,23 @@ func are_raw_listeners_enabled() -> bool:
 
 
 ## Movimento relativo bruto do mouse (AXIS_RELATIVE_X/Y, pixels) desde a última leitura.
-func consume_raw_relative() -> Vector2:
+func consume_raw_relative(captured: bool = false) -> Vector2:
 	_mutex.lock()
-	var result := _raw_relative
+	var result := _raw_relative if _raw_relative_captured == captured else Vector2.ZERO
 	_raw_relative = Vector2.ZERO
 	_mutex.unlock()
 	return result
 
 
 ## Verdadeiro se o Android está entregando o relativo bruto do mouse agora.
-func is_raw_relative_active() -> bool:
+func is_raw_relative_active(captured: bool = false) -> bool:
 	if not _listeners_enabled:
 		return false
 	_mutex.lock()
 	var last := _raw_relative_last_msec
+	var matches_mode := _raw_relative_captured == captured
 	_mutex.unlock()
-	return Time.get_ticks_msec() - last <= RAW_RELATIVE_ACTIVE_MSEC
+	return matches_mode and Time.get_ticks_msec() - last <= RAW_RELATIVE_ACTIVE_MSEC
 
 
 ## Teclas recebidas pela view desde a última leitura: `[código, fonte, dispositivo, ação, repetição]`.
@@ -236,8 +240,11 @@ func get_raw_log() -> Array[String]:
 
 
 ## Entrada dos ouvintes (também usada pelos testes). Thread-safe.
-func push_raw_relative(delta: Vector2) -> void:
+func push_raw_relative(delta: Vector2, captured: bool = false) -> void:
 	_mutex.lock()
+	if _raw_relative_captured != captured:
+		_raw_relative = Vector2.ZERO
+		_raw_relative_captured = captured
 	_raw_relative += delta
 	_raw_relative_events += 1
 	_raw_relative_last_msec = Time.get_ticks_msec()
@@ -292,7 +299,7 @@ func get_info() -> Dictionary:
 		"ui_runs": _ui_runs,
 		"listeners": _listeners_enabled,
 		"raw_relative_events": raw_events,
-		"raw_relative_active": is_raw_relative_active(),
+		"raw_relative_active": is_raw_relative_active(_has_capture),
 		"raw_keys": raw_keys,
 		"raw_motion_calls": motion_calls,
 	}
@@ -370,6 +377,7 @@ func _native_set_listeners(enabled: bool) -> bool:
 		JavaClassWrapper.wrap("android.view.KeyEvent")
 		JavaClassWrapper.wrap("android.view.InputDevice")
 		_motion_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnGenericMotionListener", _on_generic_motion)
+		_captured_motion_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnCapturedPointerListener", _on_captured_motion)
 		_key_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnKeyListener", _on_key)
 		if _motion_listener == null or _key_listener == null:
 			_motion_listener = null
@@ -452,9 +460,13 @@ func _ui_set_listeners() -> void:
 		return
 	if _pending_listeners:
 		_view.call("setOnGenericMotionListener", _motion_listener)
+		if _captured_motion_listener != null:
+			_view.call("setOnCapturedPointerListener", _captured_motion_listener)
 		_view.call("setOnKeyListener", _key_listener)
 	else:
 		_view.call("setOnGenericMotionListener", null)
+		if _captured_motion_listener != null:
+			_view.call("setOnCapturedPointerListener", null)
 		_view.call("setOnKeyListener", null)
 
 
@@ -491,6 +503,21 @@ func _on_generic_motion(_target: Variant, event: Variant) -> bool:
 				if (value is float or value is int) and absf(float(value)) >= 0.05:
 					parts.append("%d=%+.2f" % [axis, float(value)])
 			push_raw_log("Android eixos disp=%s %s" % [str(device_value), " ".join(parts) if not parts.is_empty() else "(centro)"])
+	return false
+
+## No evento capturado, o Android fornece X/Y relativos, não posição de tela.
+## Retornar false deixa teclas, cliques e roda continuarem no caminho do Godot.
+func _on_captured_motion(_target: Variant, event: Variant) -> bool:
+	if not event is Object:
+		return false
+	var motion := event as Object
+	var action: Variant = motion.call("getActionMasked")
+	if action != MOTION_ACTION_MOVE and action != MOTION_ACTION_HOVER_MOVE:
+		return false
+	var dx: Variant = motion.call("getX")
+	var dy: Variant = motion.call("getY")
+	if (dx is float or dx is int) and (dy is float or dy is int):
+		push_raw_relative(Vector2(float(dx), float(dy)), true)
 	return false
 
 
