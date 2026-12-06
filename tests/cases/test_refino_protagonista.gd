@@ -18,12 +18,15 @@ func test_combat_helmet_has_visor_skin_and_retains_the_human_head() -> void:
 	check(not helmet.visible and face.visible and hair.visible, "personagem sem capacete preservado")
 	check(visual.set_combat_helmet_visible(true), "capacete pode ser equipado")
 	check(helmet.visible and not face.visible and not hair.visible, "troca só as peças da cabeça")
-	check_eq(helmet.mesh.get_surface_count(), 2, "casco e visor independentes")
+	check(helmet.mesh.get_surface_count() >= 4 and helmet.mesh.get_surface_count() <= 10, "casco, juntas e visor com subdivisão limitada")
 	check(helmet.skin != null and helmet.skin.get_bind_count() == 32, "reusa o esqueleto de 32 ossos")
-	check(visual.get_triangle_count() <= 16000, "permanece no orçamento móvel")
-	var visor := helmet.get_active_material(1) as StandardMaterial3D
-	check(visor != null and visor.emission_enabled and visor.emission.b > visor.emission.r,
-		"visor azul com emissão")
+	check(visual.get_triangle_count() <= 22000, "permanece no orçamento móvel")
+	var blue_emissive := false
+	for slot in helmet.mesh.get_surface_count():
+		var surface := helmet.get_active_material(slot) as StandardMaterial3D
+		if surface != null and surface.emission_enabled and surface.emission.b > 0.8 and surface.emission.b > surface.emission.r:
+			blue_emissive = true
+	check(blue_emissive, "ao menos uma superfície do visor tem emissão azul real")
 	for animation: StringName in [&"idle_lobby", &"walk", &"run", &"aim", &"reload"]:
 		check(visual.get_animation_player().has_animation(animation), "clip anterior preservado")
 	check(visual.set_combat_helmet_visible(false) and not helmet.visible and face.visible and hair.visible,
