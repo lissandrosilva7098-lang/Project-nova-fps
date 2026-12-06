@@ -271,6 +271,20 @@ def accent(nb):
     return nb.finish(obj, smooth_angle=10.0)
 
 
+def field_tabs(nb):
+    """Small non-mechanical ceramic warning inlays recessed against the NOVA casing."""
+    parts = []
+    for side in (-1, 1):
+        for idx, y in enumerate((0.290, 0.312, 0.334)):
+            outline = [(y - .007, .047), (y + .008, .045), (y + .012, .034), (y - .003, .036)]
+            parts.append(_silhouette_plate(nb, f"tab{side}_{idx}", outline, side*.0435, side*.0454, edge=.0007))
+        # A tiny ceramic tick near the sight hood, close enough to read at rest.
+        parts.append(_silhouette_plate(nb, f"sight_tab{side}",
+                     [(-.073, .108), (-.061, .108), (-.061, .104), (-.073, .104)],
+                     side*.009, side*.0108, edge=.0005))
+    return nb.finish(nb.join("nemesis_field_tabs", parts))
+
+
 def core(nb):
     """Núcleo de energia (pulsa no disparo). Pivô no centro."""
     shell = nb.ellipsoid("core_orb", (0.026, 0.040, 0.026), CORE_CENTER, u_segments=14, v_segments=9)
@@ -281,7 +295,7 @@ def core(nb):
     return obj
 
 
-BUILDERS = (body, frame, barrel, stock, grip, magazine, magazine_glow, sight, accent, core)
+BUILDERS = (body, frame, barrel, stock, grip, magazine, magazine_glow, sight, accent, core, field_tabs)
 
 
 def build(parts: set[str] | None = None) -> dict:
@@ -393,13 +407,13 @@ def write_materials() -> None:
     # Cerâmica perolada (placas): albedo perolado próprio (~0,80 sRGB) × tom
     # levemente frio (0,90/0,91/0,96); dielétrica (metal 0); acetinada — o G do ORM da tinta da
     # TPS Demo (~0,52) × 0,7 dá rugosidade efetiva ~0,36.
-    _pbr("weapon_nemesis_shell", "tile_painted_gun_metal", (0.64, 0.66, 0.73), metallic=0.0, roughness=0.7,
-         normal_scale=0.5, albedo=f"res://{PEARL_TEXTURE.relative_to(ROOT).as_posix()}")
+    _pbr("weapon_nemesis_shell", "tile_painted_gun_metal", (0.50, 0.59, 0.68), metallic=0.0, roughness=0.76,
+         normal_scale=0.31, albedo=f"res://{PEARL_TEXTURE.relative_to(ROOT).as_posix()}")
     # Estrutura grafite (receptor, berço, coronha, empunhadura, mira, cartucho):
     # tinta escura dielétrica e fria (albedo efetivo ~0,16 sRGB), rugosidade ~0,47.
     # Antes era metal 1,0 com albedo ~0,02 linear: mais escuro que qualquer metal
     # real, lia como preto chapado.
-    _pbr("weapon_nemesis_frame", "tile_painted_gun_metal", (0.62, 0.64, 0.72), metallic=0.0, roughness=0.9)
+    _pbr("weapon_nemesis_frame", "tile_painted_gun_metal", (0.32, 0.39, 0.49), metallic=0.36, roughness=0.73, normal_scale=0.52)
     # Aço (cano, anéis, coroa): metal 1,0, albedo ~0,52 sRGB, rugosidade
     # efetiva ~0,19 (G do ORM do tile_steel ~0,21 × 0,9).
     _pbr("weapon_nemesis_steel", "tile_steel", (0.94, 0.95, 1.0), metallic=1.0, roughness=0.9)
@@ -422,14 +436,18 @@ def _xform(p):
 
 
 def write_scene() -> None:
-    meshes = ["body", "frame", "barrel", "stock", "grip", "magazine", "magazine_glow", "sight", "accent", "core"]
+    meshes = ["body", "frame", "barrel", "stock", "grip", "magazine", "magazine_glow", "sight", "accent", "core", "field_tabs"]
     mats = ["shell", "frame", "steel", "glow", "core", "cell"]
-    lines = [f"[gd_scene load_steps={len(meshes) + len(mats) + 3} format=3]", ""]
+    lines = [f"[gd_scene load_steps={len(meshes) + len(mats) + 6} format=3]", ""]
     for i, m in enumerate(meshes, 1):
         lines.append(f'[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_{m}.obj" id="{i}_{m}"]')
     for i, m in enumerate(mats, len(meshes) + 1):
         lines.append(f'[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_{m}.tres" id="{i}_m{m}"]')
+    lines += ['[ext_resource type="Material" path="res://assets/materials/nova_ceramic_ember.tres" id="field_ember"]',
+              '[ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/nemesis_mark.obj" id="atelier_mesh"]',
+              '[ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]']
     mid = {m: f"{i}_m{m}" for i, m in enumerate(mats, len(meshes) + 1)}
+    mid["ember"] = "field_ember"
     gid = {m: f"{i}_{m}" for i, m in enumerate(meshes, 1)}
     lines += ["", '[sub_resource type="StandardMaterial3D" id="mat_flash"]', "shading_mode = 0",
               "albedo_color = Color(0.82, 0.62, 1, 1)", "emission_enabled = true",
@@ -453,6 +471,7 @@ def write_scene() -> None:
     lines += mesh_node("Grip", "grip", "frame")
     lines += mesh_node("Sight", "sight", "frame")
     lines += mesh_node("Accent", "accent", "glow")
+    lines += mesh_node("FieldTabs", "field_tabs", "ember")
     lines += mesh_node("Core", "core", "core", transform=_xform(CORE_CENTER))
     lines += mesh_node("Magazine", "magazine", "frame", transform=_xform(MAG_PIVOT))
     lines += mesh_node("MagazineGlow", "magazine_glow", "cell", parent="Magazine")
@@ -461,6 +480,11 @@ def write_scene() -> None:
     lines += ['[node name="Muzzle" type="Marker3D" parent="."]', f"transform = {_xform((0.0, MUZZLE_Y, BORE_Z))}", "",
               '[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]', "visible = false",
               'mesh = SubResource("mesh_flash")', "cast_shadow = 0"]
+    lines += ["", '[node name="SightAnchor" type="Marker3D" parent="."]',
+              "position = Vector3(0, 0.105, -0.07)", "",
+              '[node name="MarcaAtelie" type="MeshInstance3D" parent="."]',
+              'mesh = ExtResource("atelier_mesh")', 'material_override = ExtResource("atelier_ink")',
+              "cast_shadow = 0"]
     SCENE.write_text("\n".join(lines) + "\n")
 
 

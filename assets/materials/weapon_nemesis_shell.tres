@@ -6,12 +6,12 @@
 
 [resource]
 resource_name = "weapon_nemesis_shell"
-albedo_color = Color(0.56, 0.59, 0.67, 1)
+albedo_color = Color(0.50, 0.59, 0.68, 1)
 albedo_texture = ExtResource("1_albedo")
 metallic = 0.0
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
-roughness = 0.83
+roughness = 0.76
 metallic_specular = 0.35
 roughness_texture = ExtResource("3_orm")
 roughness_texture_channel = 1

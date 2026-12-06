@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_body.obj" id="1_body"]
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_frame.obj" id="2_frame"]
@@ -19,6 +19,9 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/nemesis_mark.obj" id="atelier_mesh"]
 [ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_field_tabs.obj" id="field_tabs"]
+[ext_resource type="Material" path="res://assets/materials/nova_ceramic_ember.tres" id="field_ember"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
@@ -110,3 +113,8 @@ mesh = ExtResource("atelier_mesh")
 material_override = ExtResource("atelier_ink")
 cast_shadow = 0
 
+
+[node name="FieldTabs" type="MeshInstance3D" parent="."]
+mesh = ExtResource("field_tabs")
+material_override = ExtResource("field_ember")
+cast_shadow = 0

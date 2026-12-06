@@ -197,3 +197,28 @@ func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> v
 			var grip := gun_model.get_node(^"GripRight") as Node3D
 			var grip_world := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"fp_weapon")).origin)
 			check(grip_world.distance_to(grip.global_position) < 0.045, "mão direita segura a arma durante a corrida")
+
+
+func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
+	var player := await _spawn()
+	var arm := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	var gloves := arm.find_child("Gloves", true, false) as MeshInstance3D if arm != null else null
+	check(gloves != null and gloves.skin != null and gloves.is_visible_in_tree(), "luvas registradas no rig de gameplay")
+	if gloves == null or gloves.skin == null:
+		return
+	var material := gloves.get_active_material(0) as StandardMaterial3D
+	check(material != null and material.resource_path.ends_with("protagonist_fp_gloves.tres"), "material de tecido só nas mãos")
+	if material != null:
+		check(material.normal_enabled and material.normal_texture != null and material.roughness_texture != null, "normal e relevo de tecido reais")
+	var skin_bones := {}
+	var arrays := gloves.mesh.surface_get_arrays(0)
+	var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	for i in joints.size():
+		if weights[i] > 0.2:
+			skin_bones[gloves.skin.get_bind_name(joints[i])] = true
+	for side: String in ["R", "L"]:
+		for digit: String in ["thumb", "index", "middle", "ring", "pinky"]:
+			for joint: int in [1, 2]:
+				var bone_name := StringName("%s.0%d.%s" % [digit, joint, side])
+				check(skin_bones.has(bone_name), "%s dobra a sua própria malha" % bone_name)

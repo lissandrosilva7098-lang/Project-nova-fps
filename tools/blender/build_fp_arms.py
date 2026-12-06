@@ -39,7 +39,17 @@ from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 ROOT = bp.ROOT
 GLB = ROOT / "assets/models/characters/nova_fp_arms.glb"
 FPS = 30
-MESH_MATERIALS = {"Armor": "protagonist_arms", "Suit": "protagonist_undersuit", "Lights": "protagonist_core"}
+MESH_MATERIALS = {
+    "Armor": "protagonist_arms", "Suit": "protagonist_undersuit",
+    "Gloves": "protagonist_fp_gloves", "Lights": "protagonist_core",
+}
+# Original NOVA equipment: matte graphite, warmer grippy fingers and a woven
+# slate dorsal insert. No meshes or textures taken from screenshot references.
+GLOVE_COAL = (0.27, 0.32, 0.37, 1.0)
+GLOVE_SLATE = (0.45, 0.51, 0.57, 1.0)
+GLOVE_GRIP = (0.34, 0.30, 0.27, 1.0)
+GLOVE_STITCH = (0.70, 0.68, 0.59, 1.0)
+FP_PLATE = (0.55, 0.62, 0.67, 1.0)
 
 # --- Posição da arma em repouso (coordenadas da câmera no Blender: x direita, y frente,
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
@@ -179,18 +189,17 @@ def build_meshes():
                fa[0].lerp(fa[1], 0.5), fa[0].lerp(fa[1], 0.86), fa[1] + Vector((0, 0.012, 0))]
         radii = [0.056, 0.052, 0.047, 0.046, 0.042, 0.039, 0.033, 0.030]
         bp.add("Suit", nb.loft("sleeve", pts, radii, sides=12, up=(0, 0, 1)), bp.SUIT, [up, fore, hand])
-        # Braço: placa branca do bíceps e cotoveleira preta.
-        bp.add("Armor", bp.bevel(plate("bicep", up, (-60, 150), (0.35, 0.86), (0.06, 0.058), k, 0.016, 0.0, 6, 3), 0.004), bp.WHITE, {up: 1.0})
+        # Mantém o antebraço unido à manga; a peça do bíceps fica fora da câmera.
         elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=10, v_segments=6)
         bp.add("Armor", elbow, bp.DARK, {fore: 0.6, up: 0.4})
         # Manopla: placa superior branca, inferior cinza, faixa vermelha e LED azul.
         gaunt = lambda t: (0.046 - 0.011 * t, 0.044 - 0.012 * t)  # noqa: E731
-        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.76), gaunt, k, 0.014, 0.004, 9, 5), 0.005), bp.WHITE, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.74), gaunt, k, 0.008, 0.022, 3, 3), 0.003), bp.WHITE_2, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.76), gaunt, k, 0.013, 0.004, 8, 4), 0.004), FP_PLATE, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.74), gaunt, k, 0.008, 0.020, 3, 2), 0.003), bp.GREY, {fore: 1.0})
         bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.8), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
         # v3.1: placa vermelha no antebraço, perto do cotovelo (como o corpo)
         bp.add("Armor", bp.bevel(plate("gauntlet_red", fore, (-30, 100), (0.03, 0.13), gaunt, k, 0.012, 0.016, 5, 1), 0.003), bp.RED, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.77, 0.87), (0.040, 0.037), k, 0.009, 0.003, 10, 1), 0.003), bp.RED, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.77, 0.84), (0.035, 0.033), k, 0.006, 0.002, 8, 1), 0.002), bp.RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
@@ -201,22 +210,33 @@ def build_meshes():
         glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho
         bp._decimate(glove, GLOVE_RATIO, keep_uv=False)
         fingers_b = [f"{n}.0{i}.{s}" for n in MH_FINGERS for i in (1, 2)]
-        bp.add("Suit", glove, bp.GLOVE, [fore, hand] + fingers_b)
+        bp.add("Gloves", glove, GLOVE_COAL, [fore, hand] + fingers_b)
         top = max(v[2] for v in verts if 0.03 < v[1] - hd[0].y < 0.075)
-        back = bp.rounded("hand_plate", (0.058, 0.05, 0.008), Vector((hd[0].x + 0.004 * k, hd[0].y + 0.052, top + 0.002)), cuts=0)
-        bp.add("Armor", bp.bevel(back, 0.003, 1), bp.GREY, {hand: 1.0})
-        bp.add("Lights", nb.box("hand_led", (0.010, 0.010, 0.003), Vector((hd[0].x + 0.018 * k, hd[0].y + 0.04, top + 0.0065))), bp.LIGHT_RED, {hand: 1.0})
-        for name in ("index", "middle", "ring", "pinky"):
-            bone = f"{name}.01.{s}"
-            a, b = bp.BONE_SEGMENTS[bone]
-            mid = a.lerp(b, 0.45)
-            near = [v for v in verts if (Vector(v) - mid).length < 0.014]
-            ztop = max(v[2] for v in near) if near else mid.z + 0.009
-            knuckle = nb.box("knuckle", (0.014, 0.018, 0.004), Vector((mid.x, mid.y, ztop + 0.0015)))
-            bp.add("Armor", bp.bevel(knuckle, 0.0015, 1), bp.DARK, {bone: 1.0})
+        # Recessed wrist plate, curved fabric back, and separate grippy wraps.
+        # Each fingertip detail is weighted to its own phalanx.
+        back = nb.ellipsoid("dorsal_pad", (0.029, 0.033, 0.009),
+                            (hd[0].x + 0.002*k, hd[0].y + 0.048, top - 0.002), u_segments=10, v_segments=4)
+        bp.add("Gloves", back, GLOVE_SLATE, {hand: 1.0})
+        stitch = nb.ellipsoid("seam_spine", (0.0014, 0.025, 0.0016),
+                              (hd[0].x - 0.011*k, hd[0].y + 0.045, top + 0.004), u_segments=6, v_segments=3)
+        bp.add("Gloves", stitch, GLOVE_STITCH, {hand: 1.0})
+        for name in ("thumb", "index", "middle", "ring", "pinky"):
+            for segment, f, color in ((1, 0.47, GLOVE_SLATE), (2, 0.34, GLOVE_GRIP)):
+                bone = f"{name}.0{segment}.{s}"
+                a, b = bp.BONE_SEGMENTS[bone]
+                mid = a.lerp(b, f)
+                near = [v for v in verts if (Vector(v) - mid).length < 0.010]
+                ztop = max(v[2] for v in near) if near else mid.z + 0.006
+                # Taper with finger circumference so folds stay human-sized.
+                width = 0.0072 if name in ("thumb", "index", "middle") else 0.0060
+                d = b - a
+                rotation = (0, 0, math.degrees(math.atan2(-d.x, d.y)))
+                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.40, 0.011), 0.0039),
+                                       (mid.x, mid.y, ztop - 0.0009), rotation=rotation, u_segments=7, v_segments=3)
+                bp.add("Gloves", knuckle, color, {bone: 1.0})
 
 
-GLOVE_RATIO = 0.36
+GLOVE_RATIO = 0.29
 GLOVE_PAD = 1.14
 
 
@@ -491,6 +511,7 @@ def build():
     for name, head, tail, _ in bone_layout():
         bp.BONE_SEGMENTS[name] = (Vector(head), Vector(tail))
     build_meshes()
+    bp.SMOOTH_ANGLE["Gloves"] = 78.0
     report = bp.assemble(armature, bp.PARTS, MESH_MATERIALS)
     build_animations(armature)
     bpy.context.scene.frame_set(0)
