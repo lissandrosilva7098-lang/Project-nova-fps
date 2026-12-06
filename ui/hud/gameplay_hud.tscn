@@ -442,7 +442,8 @@ theme_override_constants/separation = 4
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="Safe/Layout/BottomCenter/HealthPanel/Box/Header"]
+[node name="HealthTitle" type="Label" parent="Safe/Layout/BottomCenter/HealthPanel/Box/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.208, 0.839, 1, 1)

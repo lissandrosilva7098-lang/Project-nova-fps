@@ -13,6 +13,7 @@ var _settings_screen: Control = null
 
 @onready var _resume_button: Button = %ResumeButton
 @onready var _settings_button: Button = %SettingsButton
+@onready var _map_button: Button = %MapButton
 @onready var _save_button: Button = %SaveButton
 @onready var _lobby_button: Button = %LobbyButton
 @onready var _status_label: Label = %Status
@@ -23,6 +24,7 @@ func _ready() -> void:
 	visible = false
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_settings_button.pressed.connect(_on_settings_pressed)
+	_map_button.pressed.connect(_on_map_pressed)
 	_save_button.pressed.connect(_on_save_pressed)
 	_lobby_button.pressed.connect(_on_lobby_pressed)
 	EventBus.game_state_changed.connect(_on_game_state_changed)
@@ -36,6 +38,7 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 	visible = should_show
 	if should_show:
 		_status_label.text = ""
+		_map_button.visible = get_tree().get_first_node_in_group(&"pause_map") != null
 		if InputService.current_scheme != InputService.Scheme.TOUCH:
 			_resume_button.grab_focus()
 	elif is_instance_valid(_settings_screen):
@@ -64,6 +67,13 @@ func _on_settings_closed() -> void:
 	_settings_screen = null
 	if visible and InputService.current_scheme != InputService.Scheme.TOUCH:
 		_settings_button.grab_focus()
+
+
+func _on_map_pressed() -> void:
+	if visible and not is_instance_valid(_settings_screen):
+		var atlas := get_tree().get_first_node_in_group(&"pause_map")
+		if atlas != null:
+			atlas.call(&"open_from_pause", _map_button)
 
 
 func _on_save_pressed() -> void:

@@ -181,14 +181,20 @@ func _process(delta: float) -> void:
 
 
 func _apply_styles() -> void:
-	for panel: PanelContainer in [%StatusPanel, %ObjectivePanel, _target_panel, _weapon_panel, %HealthPanel, _interact_prompt]:
+	for panel: PanelContainer in [%ObjectivePanel, _target_panel, _interact_prompt]:
 		panel.add_theme_stylebox_override(&"panel", HudStyle.panel())
+	for panel: PanelContainer in [%StatusPanel, _weapon_panel, %HealthPanel]:
+		panel.add_theme_stylebox_override(&"panel", HudStyle.clear_panel())
+	for label: Label in [%PlayerName, _level_label, _weapon_name, _ammo_label, _secondary_name,
+			_secondary_ammo, _swap_hint, _health_label, %HealthTitle]:
+		HudStyle.outline_label(label)
 	(_boss_panel as PanelContainer).add_theme_stylebox_override(&"panel", HudStyle.panel(BOSS_COLOR))
 	(_result_panel as PanelContainer).add_theme_stylebox_override(&"panel",
 		HudStyle.panel(HudStyle.CYAN, HudStyle.PANEL_BG_STRONG, 18, 28.0, 18.0))
-	for bar: ProgressBar in [_health_bar, _target_bar, _reload_bar, _objective_bar, _boss_bar]:
+	for bar: ProgressBar in [_target_bar, _reload_bar, _objective_bar, _boss_bar]:
 		HudStyle.style_bar(bar)
-	HudStyle.style_bar(%SuperEnergy, Color(1.0, 0.70, 0.18))
+	HudStyle.style_open_bar(_health_bar)
+	HudStyle.style_open_bar(%SuperEnergy, Color(1.0, 0.70, 0.18))
 	HudStyle.style_bar(_boss_trail)
 	_health_bar.self_modulate = HEALTH_COLOR
 	_target_bar.self_modulate = HudStyle.DANGER
@@ -198,10 +204,10 @@ func _apply_styles() -> void:
 	_boss_trail.self_modulate = Color(1.0, 1.0, 1.0, 0.75)
 	# A trilha fica atrás: só o fundo dela aparece; a barra da frente não desenha fundo.
 	_boss_bar.add_theme_stylebox_override(&"background", StyleBoxEmpty.new())
-	for chip: Label in [_swap_hint, _interact_key]:
-		var box := HudStyle.panel(HudStyle.CYAN, Color(HudStyle.CYAN, 0.92), 4, 6.0, 1.0)
-		box.border_width_left = 1
-		chip.add_theme_stylebox_override(&"normal", box)
+	_swap_hint.add_theme_color_override(&"font_color", HudStyle.CYAN)
+	var box := HudStyle.panel(HudStyle.CYAN, Color(HudStyle.CYAN, 0.92), 4, 6.0, 1.0)
+	box.border_width_left = 1
+	_interact_key.add_theme_stylebox_override(&"normal", box)
 
 
 # --- Jogador -----------------------------------------------------------------

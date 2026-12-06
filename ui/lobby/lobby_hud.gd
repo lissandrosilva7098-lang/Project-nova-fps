@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   `PlayerData`) e a missão principal atual;
 ## - canto superior direito: fragmentos iônicos (a moeda do `PlayerData`) e o
 ##   botão do menu;
-## - embaixo: barra Personagem/Arsenal/Inventário/Habilidades/Mapa e o botão
+## - embaixo: barra Personagem/Arsenal/Inventário/Habilidades e o botão
 ##   ATIVIDADES; aviso de interação; marcadores flutuantes dos NPCs e lugares;
 ## - controles de toque do jogo, sem os de combate.
 ##
@@ -294,15 +294,15 @@ func _build_profile() -> void:
 	_hud.add_child(box)
 	var profile := PanelContainer.new()
 	profile.name = "Profile"
-	profile.add_theme_stylebox_override(&"panel", LobbyStyle.glass_panel(LobbyStyle.ICE, false, 12.0, 8.0))
+	profile.add_theme_stylebox_override(&"panel", HudStyle.clear_panel())
 	profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(profile)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
 	profile.add_child(row)
 	var badge := PanelContainer.new()
-	var badge_style := HudStyle.panel(LobbyStyle.GOLD, Color(0.1, 0.06, 0.03, 0.9), 6, 4.0, 4.0)
-	badge.add_theme_stylebox_override(&"panel", badge_style)
+	badge.add_theme_stylebox_override(&"panel", HudStyle.clear_panel(3.0, 4.0))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(badge)
 	var emblem := LobbyIcon.new()
 	emblem.icon = LobbyIcon.EMBLEM
@@ -329,7 +329,9 @@ func _build_profile() -> void:
 	_xp_bar.max_value = 1.0
 	_xp_bar.show_percentage = false
 	_xp_bar.custom_minimum_size = Vector2(210, 6)
-	HudStyle.style_bar(_xp_bar, LobbyStyle.ICE)
+	for label: Label in [_name_label, _level_label, _xp_label]:
+		HudStyle.outline_label(label)
+	HudStyle.style_open_bar(_xp_bar, LobbyStyle.ICE)
 	column.add_child(_xp_bar)
 	var mission := PanelContainer.new()
 	mission.name = "MainMission"
@@ -424,6 +426,9 @@ func _build_bottom() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(bar)
 	for id: StringName in LobbyPanels.BAR_ORDER:
+		# Cartografia acessível pelo menu e por M, não no HUD do jogo.
+		if id == LobbyPanels.MAP:
+			continue
 		var button := _bar_button(id, LobbyPanels.title_of(id), LobbyPanels.ICONS[id], LobbyStyle.ICE)
 		bar.add_child(button)
 		_bar_buttons[id] = button

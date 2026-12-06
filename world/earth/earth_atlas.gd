@@ -14,18 +14,16 @@ const LANDMARKS := {
 }
 const HELP := "Planícies de Vidro · trilhas em azul, estrada antiga em dourado. Os pontos secretos não aparecem no mapa."
 
-var _earth: WorldRoot
-var _button: Button
 var _panel: Control
 var _plot: AtlasPlot
 var _active := false
-var _ammo_panel: Control
+var _return_to_pause: Button
+var _close_button: Button
 
 
 static func install(world: WorldRoot, routes: Array) -> void:
 	var atlas := NovaEarthAtlas.new()
 	atlas.name = "AtlasTerra"
-	atlas._earth = world
 	world.add_child(atlas)
 	atlas._plot.configure(world, routes)
 
@@ -37,16 +35,8 @@ func _ready() -> void:
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_button = LobbyStyle.button("MAPA · M", ICE, 17)
-	_button.name = "MapShortcut"
-	root.add_child(_button)
-	_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_button.offset_left = -148.0
-	_button.offset_right = -22.0
-	_button.offset_top = 220.0
-	_button.offset_bottom = 264.0
-	_button.pressed.connect(_open)
-	call_deferred(&"_align_to_hud")
+	add_to_group(&"pause_map")
+	EventBus.game_state_changed.connect(_on_game_state_changed)
 
 	var backdrop := ColorRect.new()
 	_panel = backdrop
@@ -73,6 +63,14 @@ func _ready() -> void:
 	var close := LobbyStyle.button("VOLTAR", ICE, 18)
 	close.custom_minimum_size = Vector2(120, 42)
 	bar.add_child(close)
+	# Um único controle no atlas: a navegação não deve vazar para o menu atrás dele.
+	close.focus_neighbor_left = ^"."
+	close.focus_neighbor_top = ^"."
+	close.focus_neighbor_right = ^"."
+	close.focus_neighbor_bottom = ^"."
+	close.focus_next = ^"."
+	close.focus_previous = ^"."
+	_close_button = close
 	close.pressed.connect(_close)
 
 	_plot = AtlasPlot.new()
@@ -84,48 +82,41 @@ func _ready() -> void:
 	layout.add_child(help)
 
 
-## A arma muda de altura ao recarregar, trocar de slot ou alterar a escala de interface.
-func _align_to_hud() -> void:
-	_ammo_panel = _earth.get_node_or_null("GameHUD/GameplayHud/Safe/Layout/WeaponPanel") as Control
-	if _ammo_panel == null:
-		return
-	_ammo_panel.item_rect_changed.connect(_place_shortcut)
-	_place_shortcut()
-
-
-func _place_shortcut() -> void:
-	if not is_instance_valid(_ammo_panel) or not is_instance_valid(_button):
-		return
-	var canvas_rect := _ammo_panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _ammo_panel.size)
-	var parent := _button.get_parent() as Control
-	var local_rect := parent.get_global_transform_with_canvas().affine_inverse() * canvas_rect
-	var button_size := Vector2(126.0, 44.0)
-	var y := local_rect.end.y + 12.0
-	var safe_right := clampf(local_rect.end.x, button_size.x + 12.0, parent.size.x - 12.0)
-	_button.position = Vector2(safe_right - button_size.x, y)
-	_button.size = button_size
-
-
-func _process(_delta: float) -> void:
-	_button.visible = not _active and GameManager.state == GameState.Id.GAMEPLAY and is_instance_valid(_earth.player)
-
-
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_M and event.pressed and not event.echo:
-		if _active:
-			_close()
-		elif GameManager.state == GameState.Id.GAMEPLAY:
-			_open()
-		get_viewport().set_input_as_handled()
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode != KEY_M and event.physical_keycode != KEY_M:
+		return
+	if _active:
+		_close()
+	elif GameManager.state == GameState.Id.GAMEPLAY:
+		_open()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+## O menu de pausa fornece o botão que deve recuperar o foco ao voltar.
+func open_from_pause(return_focus: Button) -> void:
+	if _active or GameManager.state != GameState.Id.PAUSED:
+		return
+	_return_to_pause = return_focus
+	_show_atlas()
 
 
 func _open() -> void:
 	if _active or GameManager.state != GameState.Id.GAMEPLAY:
 		return
-	_active = true
 	GameManager.set_paused(true)
+	_show_atlas()
+
+
+func _show_atlas() -> void:
+	_active = true
 	GameManager.push_back_handler(_close)
 	_panel.show()
+	if InputService.current_scheme != InputService.Scheme.TOUCH:
+		_close_button.grab_focus()
 	_plot.queue_redraw()
 
 
@@ -135,8 +126,17 @@ func _close() -> void:
 	_active = false
 	_panel.hide()
 	GameManager.remove_back_handler(_close)
-	if GameManager.state == GameState.Id.PAUSED:
+	if is_instance_valid(_return_to_pause):
+		if GameManager.state == GameState.Id.PAUSED and InputService.current_scheme != InputService.Scheme.TOUCH:
+			_return_to_pause.grab_focus()
+	elif GameManager.state == GameState.Id.PAUSED:
 		GameManager.set_paused(false)
+	_return_to_pause = null
+
+
+func _on_game_state_changed(_old_state: int, new_state: int) -> void:
+	if _active and new_state != GameState.Id.PAUSED:
+		_close()
 
 
 func _exit_tree() -> void:
