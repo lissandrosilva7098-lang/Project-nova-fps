@@ -503,6 +503,7 @@ def centerpiece(h: Hub) -> None:
         h.mesh("Glow", f"Animated/TowerHalo{k}", xf((0, 0, 0)), "hub_tower_halo_glow", "hub_glow_ice", shadow=False)
     h.piece("ArchRing", g, (0, -8, TOWER_Z), 0, "hub_arch_ring", "hub_facade_metal", "hub_glow_gold", scale=(0.75, 1.25, 0.75),
             shadow=False)
+    farol_ring_substructure(h)
 
 
 def flanks(h: Hub) -> None:
@@ -641,6 +642,59 @@ def skybridge_supports(h: Hub) -> None:
              1.55, 1.38, "hub_painted_metal")
         part(f"AnchorFlange{suffix}", (side * 19.78, -3.55, -43.95),
              (1.0, 2.8, 4.47), "hub_tower_metal")
+
+
+def farol_ring_substructure(h: Hub) -> None:
+    """Subestrutura contínua para os pilares do anel externo do Farol.
+
+    Usa a mesma trajetória do modelo hub_arch_ring.obj (build_hub.py). Os
+    pilares decorativos deixam de acabar no ar: o casco inferior os liga
+    ao Farol e o Farol ao terraço. A circulação fica no tabuleiro superior.
+    """
+    parent = h.node("FarolRingSubstructure", "Node3D", "Geometry")
+
+    def shell(name, center, size, yaw=0.0, material="hub_tower_metal"):
+        ext = h.mat(material)
+        dims = ", ".join(f"{v:.5g}" for v in size)
+        mesh = h.sub("BoxMesh", f"size = Vector3({dims})")
+        h.node(name, "MeshInstance3D", parent, [f"transform = {xf(center, yaw)}",
+               f'mesh = SubResource("{mesh}")', f'material_override = ExtResource("{ext}")',
+               "cast_shadow = 0"])
+
+    def ring_point(mid, y, radius=52.5):
+        rad = math.radians(mid)
+        return (math.cos(rad) * radius, y, TOWER_Z - math.sin(rad) * radius)
+
+    def runner(name, a, b, width, height, material="hub_tower_metal"):
+        center = tuple((v + w) * 0.5 for v, w in zip(a, b))
+        length = math.hypot(a[0] - b[0], a[2] - b[2])
+        shell(name, center, (width, height, length + .66), yaw_toward(a, b), material)
+
+    start = -15.0
+    sweep = 210.0
+    steps = 28
+    base_y = -8.55
+    for k in range(steps):
+        a0 = start + sweep * k / steps
+        a1 = a0 + sweep / steps
+        runner(f"LowerRing{k:02}", ring_point(a0, base_y), ring_point(a1, base_y), 3.5, 2.2)
+        if k % 4 == 0 or k == steps - 1:
+            mid = (a0 + a1) * 0.5
+            x, _, z = ring_point(mid, base_y)
+            shell(f"PierFoot{k:02}", (x, -8.12, z), (4.25, 1.55, 4.90),
+                  mid, "hub_facade_metal")
+            if k in (0, 4, 12, 20, 24, steps - 1):
+                runner(f"Rib{k:02}", ring_point(mid, base_y, 2.9), ring_point(mid, base_y, 52.7),
+                       2.38, 1.26, "hub_painted_metal")
+    # A última ponta tinha três vãos além do último pilar; os dois terminais
+    # agora têm colunas de calado equivalente e capitéis próprios.
+    for label, end in (("West", start + sweep - 1.4), ("East", start + 1.4)):
+        shell(f"EndPier{label}", ring_point(end, 12.54), (2.22, 43.0, 2.22), end)
+        shell(f"EndCap{label}", ring_point(end, 34.62), (4.55, 1.7, 2.8),
+              end + 90, "hub_painted_metal")
+    shell("FarolAnchor", (0, -8.45, TOWER_Z), (10.0, 2.7, 9.0))
+    runner("ServiceSpine", (0, -8.15, TERRACE_BACK_Z + .8), (0, -8.15, TOWER_Z),
+           5.3, 2.1, "hub_facade_metal")
 
 
 def apollo_landmarks(h: Hub) -> None:

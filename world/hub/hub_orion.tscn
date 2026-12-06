@@ -1,4 +1,4 @@
-[gd_scene load_steps=190 format=3]
+[gd_scene load_steps=238 format=3]
 
 [ext_resource type="Script" path="res://world/hub/hub_world.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="r2"]
@@ -235,182 +235,326 @@ cap_bottom = false
 [sub_resource type="QuadMesh" id="s20"]
 size = Vector2(22, 22)
 
-[sub_resource type="CylinderMesh" id="s21"]
+[sub_resource type="BoxMesh" id="s21"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s22"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s23"]
+size = Vector3(2.38, 1.26, 50.46)
+
+[sub_resource type="BoxMesh" id="s24"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s25"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s26"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s27"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s28"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s29"]
+size = Vector3(2.38, 1.26, 50.46)
+
+[sub_resource type="BoxMesh" id="s30"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s31"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s32"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s33"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s34"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s35"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s36"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s37"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s38"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s39"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s40"]
+size = Vector3(2.38, 1.26, 50.46)
+
+[sub_resource type="BoxMesh" id="s41"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s42"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s43"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s44"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s45"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s46"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s47"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s48"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s49"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s50"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s51"]
+size = Vector3(2.38, 1.26, 50.46)
+
+[sub_resource type="BoxMesh" id="s52"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s53"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s54"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s55"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s56"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s57"]
+size = Vector3(2.38, 1.26, 50.46)
+
+[sub_resource type="BoxMesh" id="s58"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s59"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s60"]
+size = Vector3(3.5, 2.2, 7.5273)
+
+[sub_resource type="BoxMesh" id="s61"]
+size = Vector3(4.25, 1.55, 4.9)
+
+[sub_resource type="BoxMesh" id="s62"]
+size = Vector3(2.38, 1.26, 50.46)
+
+[sub_resource type="BoxMesh" id="s63"]
+size = Vector3(2.22, 43, 2.22)
+
+[sub_resource type="BoxMesh" id="s64"]
+size = Vector3(4.55, 1.7, 2.8)
+
+[sub_resource type="BoxMesh" id="s65"]
+size = Vector3(2.22, 43, 2.22)
+
+[sub_resource type="BoxMesh" id="s66"]
+size = Vector3(4.55, 1.7, 2.8)
+
+[sub_resource type="BoxMesh" id="s67"]
+size = Vector3(10, 2.7, 9)
+
+[sub_resource type="BoxMesh" id="s68"]
+size = Vector3(5.3, 2.1, 47.46)
+
+[sub_resource type="CylinderMesh" id="s69"]
 top_radius = 9.6
 bottom_radius = 9.45
 height = 12.8
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s22"]
+[sub_resource type="CylinderMesh" id="s70"]
 top_radius = 10.1
 bottom_radius = 9.95
 height = 1.6
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s23"]
+[sub_resource type="CylinderMesh" id="s71"]
 top_radius = 11.1
 bottom_radius = 10.95
 height = 0.6
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s24"]
+[sub_resource type="CylinderMesh" id="s72"]
 top_radius = 11.0
 bottom_radius = 10.85
 height = 0.09
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s25"]
+[sub_resource type="CylinderMesh" id="s73"]
 top_radius = 9.6
 bottom_radius = 9.45
 height = 14.0
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s26"]
+[sub_resource type="CylinderMesh" id="s74"]
 top_radius = 10.1
 bottom_radius = 9.95
 height = 1.6
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s27"]
+[sub_resource type="CylinderMesh" id="s75"]
 top_radius = 11.1
 bottom_radius = 10.95
 height = 0.6
 radial_segments = 48
 rings = 1
 
-[sub_resource type="CylinderMesh" id="s28"]
+[sub_resource type="CylinderMesh" id="s76"]
 top_radius = 11.0
 bottom_radius = 10.85
 height = 0.09
 radial_segments = 48
 rings = 1
 
-[sub_resource type="BoxMesh" id="s29"]
+[sub_resource type="BoxMesh" id="s77"]
 size = Vector3(4.28, 0.74, 4.7)
 
-[sub_resource type="BoxMesh" id="s30"]
+[sub_resource type="BoxMesh" id="s78"]
 size = Vector3(4.38, 0.28, 0.9)
 
-[sub_resource type="BoxMesh" id="s31"]
+[sub_resource type="BoxMesh" id="s79"]
 size = Vector3(3.48, 0.56, 20.24549)
 
-[sub_resource type="BoxMesh" id="s32"]
+[sub_resource type="BoxMesh" id="s80"]
 size = Vector3(3.85, 0.26, 20.24549)
 
-[sub_resource type="BoxMesh" id="s33"]
+[sub_resource type="BoxMesh" id="s81"]
 size = Vector3(0.09, 2.25, 20.24549)
 
-[sub_resource type="BoxMesh" id="s34"]
+[sub_resource type="BoxMesh" id="s82"]
 size = Vector3(0.085, 0.085, 20.24549)
 
-[sub_resource type="BoxMesh" id="s35"]
+[sub_resource type="BoxMesh" id="s83"]
 size = Vector3(3.97, 0.22, 0.32)
 
-[sub_resource type="BoxMesh" id="s36"]
+[sub_resource type="BoxMesh" id="s84"]
 size = Vector3(0.22, 2.45, 0.3)
 
-[sub_resource type="BoxMesh" id="s37"]
+[sub_resource type="BoxMesh" id="s85"]
 size = Vector3(0.27, 1.68, 0.75)
 
-[sub_resource type="BoxMesh" id="s38"]
+[sub_resource type="BoxMesh" id="s86"]
 size = Vector3(2.35, 18.9, 2.9)
 
-[sub_resource type="BoxShape3D" id="s39"]
+[sub_resource type="BoxShape3D" id="s87"]
 size = Vector3(2.35, 18.9, 2.9)
 
-[sub_resource type="BoxMesh" id="s40"]
+[sub_resource type="BoxMesh" id="s88"]
 size = Vector3(3.47, 0.68, 3.8)
 
-[sub_resource type="BoxMesh" id="s41"]
+[sub_resource type="BoxMesh" id="s89"]
 size = Vector3(0.12, 10.6, 0.055)
 
-[sub_resource type="BoxMesh" id="s42"]
+[sub_resource type="BoxMesh" id="s90"]
 size = Vector3(11.3, 1.85, 3.8)
 
-[sub_resource type="BoxMesh" id="s43"]
+[sub_resource type="BoxMesh" id="s91"]
 size = Vector3(1.55, 1.38, 11.43673)
 
-[sub_resource type="BoxMesh" id="s44"]
+[sub_resource type="BoxMesh" id="s92"]
 size = Vector3(1, 2.8, 4.47)
 
-[sub_resource type="BoxMesh" id="s45"]
+[sub_resource type="BoxMesh" id="s93"]
 size = Vector3(3.48, 0.56, 19.97735)
 
-[sub_resource type="BoxMesh" id="s46"]
+[sub_resource type="BoxMesh" id="s94"]
 size = Vector3(3.85, 0.26, 19.97735)
 
-[sub_resource type="BoxMesh" id="s47"]
+[sub_resource type="BoxMesh" id="s95"]
 size = Vector3(0.09, 2.25, 19.97735)
 
-[sub_resource type="BoxMesh" id="s48"]
+[sub_resource type="BoxMesh" id="s96"]
 size = Vector3(0.085, 0.085, 19.97735)
 
-[sub_resource type="BoxShape3D" id="s49"]
+[sub_resource type="BoxShape3D" id="s97"]
 size = Vector3(0.9, 0.9, 0.9)
 
-[sub_resource type="BoxShape3D" id="s50"]
+[sub_resource type="BoxShape3D" id="s98"]
 size = Vector3(0.9, 1.4, 0.7)
 
-[sub_resource type="BoxShape3D" id="s51"]
+[sub_resource type="BoxShape3D" id="s99"]
 size = Vector3(6, 3.2, 13)
 
-[sub_resource type="CylinderShape3D" id="s52"]
+[sub_resource type="CylinderShape3D" id="s100"]
 radius = 6.92
 height = 0.3
 
-[sub_resource type="CylinderMesh" id="s53"]
+[sub_resource type="CylinderMesh" id="s101"]
 top_radius = 0.9
 bottom_radius = 1.0
 height = 0.12
 radial_segments = 24
 rings = 1
 
-[sub_resource type="PlaneMesh" id="s54"]
+[sub_resource type="PlaneMesh" id="s102"]
 size = Vector2(2.7, 6.0)
 subdivide_width = 3
 subdivide_depth = 12
 orientation = 2
 
-[sub_resource type="BoxShape3D" id="s55"]
+[sub_resource type="BoxShape3D" id="s103"]
 size = Vector3(0.8, 3, 0.8)
 
-[sub_resource type="CylinderMesh" id="s56"]
+[sub_resource type="CylinderMesh" id="s104"]
 top_radius = 0.79
 bottom_radius = 0.66
 height = 0.40
 radial_segments = 12
 
-[sub_resource type="CylinderMesh" id="s57"]
+[sub_resource type="CylinderMesh" id="s105"]
 top_radius = 0.70
 bottom_radius = 0.70
 height = 0.035
 radial_segments = 12
 
-[sub_resource type="BoxShape3D" id="s58"]
+[sub_resource type="BoxShape3D" id="s106"]
 size = Vector3(1.6, 2, 1.6)
 
-[sub_resource type="BoxShape3D" id="s59"]
+[sub_resource type="BoxShape3D" id="s107"]
 size = Vector3(3, 0.8, 1.4)
 
-[sub_resource type="BoxMesh" id="s60"]
+[sub_resource type="BoxMesh" id="s108"]
 size = Vector3(1.12, 0.44, 12.1)
 
-[sub_resource type="BoxMesh" id="s61"]
+[sub_resource type="BoxMesh" id="s109"]
 size = Vector3(1.12, 0.44, 12.1)
 
-[sub_resource type="BoxShape3D" id="s62"]
+[sub_resource type="BoxShape3D" id="s110"]
 size = Vector3(1.4, 1.5, 0.8)
 
-[sub_resource type="BoxShape3D" id="s63"]
+[sub_resource type="BoxShape3D" id="s111"]
 size = Vector3(2.4, 1.52, 2)
 
-[sub_resource type="CylinderMesh" id="s64"]
+[sub_resource type="CylinderMesh" id="s112"]
 top_radius = 0.05
 bottom_radius = 0.45
 height = 9.0
@@ -419,13 +563,13 @@ rings = 1
 cap_top = false
 cap_bottom = false
 
-[sub_resource type="SphereShape3D" id="s65"]
+[sub_resource type="SphereShape3D" id="s113"]
 radius = 2.2
 
-[sub_resource type="QuadMesh" id="s66"]
+[sub_resource type="QuadMesh" id="s114"]
 size = Vector2(0.06, 0.06)
 
-[sub_resource type="ParticleProcessMaterial" id="s67"]
+[sub_resource type="ParticleProcessMaterial" id="s115"]
 emission_shape = 3
 emission_box_extents = Vector3(6.0, 6.0, 6.0)
 direction = Vector3(0, 1, 0)
@@ -437,7 +581,7 @@ scale_min = 0.5
 scale_max = 1.4
 turbulence_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="s68"]
+[sub_resource type="StandardMaterial3D" id="s116"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
@@ -445,7 +589,7 @@ billboard_mode = 1
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.6, 0.85, 1, 0.9)
 
-[sub_resource type="ParticleProcessMaterial" id="s69"]
+[sub_resource type="ParticleProcessMaterial" id="s117"]
 emission_shape = 3
 emission_box_extents = Vector3(18.0, 2.5, 18.0)
 direction = Vector3(0, 1, 0)
@@ -457,7 +601,7 @@ scale_min = 0.5
 scale_max = 1.4
 turbulence_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="s70"]
+[sub_resource type="StandardMaterial3D" id="s118"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
@@ -465,7 +609,7 @@ billboard_mode = 1
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.6, 0.85, 1, 0.9)
 
-[sub_resource type="ParticleProcessMaterial" id="s71"]
+[sub_resource type="ParticleProcessMaterial" id="s119"]
 emission_shape = 3
 emission_box_extents = Vector3(4.0, 1.5, 3.0)
 direction = Vector3(0, 1, 0)
@@ -477,7 +621,7 @@ scale_min = 0.5
 scale_max = 1.4
 turbulence_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="s72"]
+[sub_resource type="StandardMaterial3D" id="s120"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
@@ -485,46 +629,46 @@ billboard_mode = 1
 vertex_color_use_as_albedo = true
 albedo_color = Color(1, 0.62, 0.3, 0.9)
 
-[sub_resource type="BoxMesh" id="s73"]
+[sub_resource type="BoxMesh" id="s121"]
 size = Vector3(8, 0.9, 41.02)
 
-[sub_resource type="BoxShape3D" id="s74"]
+[sub_resource type="BoxShape3D" id="s122"]
 size = Vector3(8, 0.9, 41.02)
 
-[sub_resource type="BoxMesh" id="s75"]
+[sub_resource type="BoxMesh" id="s123"]
 size = Vector3(0.24, 0.6, 41.02)
 
-[sub_resource type="BoxMesh" id="s76"]
+[sub_resource type="BoxMesh" id="s124"]
 size = Vector3(0.13, 0.08, 41.02)
 
-[sub_resource type="BoxMesh" id="s77"]
+[sub_resource type="BoxMesh" id="s125"]
 size = Vector3(0.025, 0.04, 41.02)
 
-[sub_resource type="BoxMesh" id="s78"]
+[sub_resource type="BoxMesh" id="s126"]
 size = Vector3(0.24, 0.6, 41.02)
 
-[sub_resource type="BoxMesh" id="s79"]
+[sub_resource type="BoxMesh" id="s127"]
 size = Vector3(0.13, 0.08, 41.02)
 
-[sub_resource type="BoxMesh" id="s80"]
+[sub_resource type="BoxMesh" id="s128"]
 size = Vector3(0.025, 0.04, 41.02)
 
-[sub_resource type="BoxShape3D" id="s81"]
+[sub_resource type="BoxShape3D" id="s129"]
 size = Vector3(8, 2.8, 0.28)
 
-[sub_resource type="BoxMesh" id="s82"]
+[sub_resource type="BoxMesh" id="s130"]
 size = Vector3(8, 2.8, 0.28)
 
-[sub_resource type="BoxMesh" id="s83"]
+[sub_resource type="BoxMesh" id="s131"]
 size = Vector3(9.2, 1.25, 1)
 
-[sub_resource type="BoxMesh" id="s84"]
+[sub_resource type="BoxMesh" id="s132"]
 size = Vector3(0.24, 0.6, 0.24)
 
-[sub_resource type="BoxShape3D" id="s85"]
+[sub_resource type="BoxShape3D" id="s133"]
 size = Vector3(1.45, 1.2, 0.65)
 
-[sub_resource type="SphereShape3D" id="s86"]
+[sub_resource type="SphereShape3D" id="s134"]
 radius = 1.8
 
 [node name="HubOrion" type="Node3D"]
@@ -949,44 +1093,335 @@ mesh = ExtResource("r41")
 material_override = ExtResource("r19")
 cast_shadow = 0
 
+[node name="FarolRingSubstructure" type="Node3D" parent="Geometry"]
+
+
+[node name="LowerRing00" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.980785, 0, -0.19509, 0, 1, 0, 0.19509, 0, 0.980785, 51.381, -8.55, -81.7797)
+mesh = SubResource("s21")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot00" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.980785, 0, -0.19509, 0, 1, 0, 0.19509, 0, 0.980785, 51.4912, -8.12, -81.7578)
+mesh = SubResource("s22")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="Rib00" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.19509, 0, -0.980785, 0, 1, 0, 0.980785, 0, -0.19509, 27.2658, -8.55, -86.5765)
+mesh = SubResource("s23")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="LowerRing01" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.997859, 0, -0.0654031, 0, 1, 0, 0.0654031, 0, 0.997859, 52.2754, -8.55, -88.5737)
+mesh = SubResource("s24")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing02" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.997859, 0, 0.0654031, 0, 1, 0, -0.0654031, 0, 0.997859, 52.2754, -8.55, -95.4263)
+mesh = SubResource("s25")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing03" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.980785, 0, 0.19509, 0, 1, 0, -0.19509, 0, 0.980785, 51.381, -8.55, -102.22)
+mesh = SubResource("s26")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing04" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.94693, 0, 0.321439, 0, 1, 0, -0.321439, 0, 0.94693, 49.6074, -8.55, -108.839)
+mesh = SubResource("s27")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot04" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.94693, 0, 0.321439, 0, 1, 0, -0.321439, 0, 0.94693, 49.7138, -8.12, -108.876)
+mesh = SubResource("s28")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="Rib04" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.321439, 0, -0.94693, 0, 1, 0, 0.94693, 0, 0.321439, 26.3247, -8.55, -100.936)
+mesh = SubResource("s29")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="LowerRing05" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.896873, 0, 0.442289, 0, 1, 0, -0.442289, 0, 0.896873, 46.985, -8.55, -115.17)
+mesh = SubResource("s30")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing06" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.83147, 0, 0.55557, 0, 1, 0, -0.55557, 0, 0.83147, 43.5587, -8.55, -121.105)
+mesh = SubResource("s31")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing07" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.75184, 0, 0.659346, 0, 1, 0, -0.659346, 0, 0.75184, 39.3871, -8.55, -126.542)
+mesh = SubResource("s32")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing08" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.659346, 0, 0.75184, 0, 1, 0, -0.75184, 0, 0.659346, 34.5415, -8.55, -131.387)
+mesh = SubResource("s33")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot08" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.659346, 0, 0.75184, 0, 1, 0, -0.75184, 0, 0.659346, 34.6157, -8.12, -131.472)
+mesh = SubResource("s34")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="LowerRing09" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.55557, 0, 0.83147, 0, 1, 0, -0.83147, 0, 0.55557, 29.105, -8.55, -135.559)
+mesh = SubResource("s35")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing10" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.442289, 0, 0.896873, 0, 1, 0, -0.896873, 0, 0.442289, 23.1704, -8.55, -138.985)
+mesh = SubResource("s36")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing11" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.321439, 0, 0.94693, 0, 1, 0, -0.94693, 0, 0.321439, 16.8394, -8.55, -141.607)
+mesh = SubResource("s37")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing12" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.19509, 0, 0.980785, 0, 1, 0, -0.980785, 0, 0.19509, 10.2203, -8.55, -143.381)
+mesh = SubResource("s38")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot12" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.19509, 0, 0.980785, 0, 1, 0, -0.980785, 0, 0.19509, 10.2422, -8.12, -143.491)
+mesh = SubResource("s39")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="Rib12" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.980785, 0, -0.19509, 0, 1, 0, 0.19509, 0, 0.980785, 5.42351, -8.55, -119.266)
+mesh = SubResource("s40")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="LowerRing13" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.0654031, 0, 0.997859, 0, 1, 0, -0.997859, 0, 0.0654031, 3.42631, -8.55, -144.275)
+mesh = SubResource("s41")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing14" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.0654031, 0, 0.997859, 0, 1, 0, -0.997859, 0, -0.0654031, -3.42631, -8.55, -144.275)
+mesh = SubResource("s42")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing15" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.19509, 0, 0.980785, 0, 1, 0, -0.980785, 0, -0.19509, -10.2203, -8.55, -143.381)
+mesh = SubResource("s43")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing16" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.321439, 0, 0.94693, 0, 1, 0, -0.94693, 0, -0.321439, -16.8394, -8.55, -141.607)
+mesh = SubResource("s44")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot16" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.321439, 0, 0.94693, 0, 1, 0, -0.94693, 0, -0.321439, -16.8756, -8.12, -141.714)
+mesh = SubResource("s45")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="LowerRing17" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.442289, 0, 0.896873, 0, 1, 0, -0.896873, 0, -0.442289, -23.1704, -8.55, -138.985)
+mesh = SubResource("s46")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing18" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.55557, 0, 0.83147, 0, 1, 0, -0.83147, 0, -0.55557, -29.105, -8.55, -135.559)
+mesh = SubResource("s47")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing19" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.659346, 0, 0.75184, 0, 1, 0, -0.75184, 0, -0.659346, -34.5415, -8.55, -131.387)
+mesh = SubResource("s48")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing20" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.75184, 0, 0.659346, 0, 1, 0, -0.659346, 0, -0.75184, -39.3871, -8.55, -126.542)
+mesh = SubResource("s49")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot20" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.75184, 0, 0.659346, 0, 1, 0, -0.659346, 0, -0.75184, -39.4716, -8.12, -126.616)
+mesh = SubResource("s50")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="Rib20" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.659346, 0, 0.75184, 0, 1, 0, -0.75184, 0, 0.659346, -20.9011, -8.55, -110.33)
+mesh = SubResource("s51")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="LowerRing21" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.83147, 0, 0.55557, 0, 1, 0, -0.55557, 0, -0.83147, -43.5587, -8.55, -121.105)
+mesh = SubResource("s52")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing22" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.896873, 0, 0.442289, 0, 1, 0, -0.442289, 0, -0.896873, -46.985, -8.55, -115.17)
+mesh = SubResource("s53")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing23" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.94693, 0, 0.321439, 0, 1, 0, -0.321439, 0, -0.94693, -49.6074, -8.55, -108.839)
+mesh = SubResource("s54")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing24" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.980785, 0, 0.19509, 0, 1, 0, -0.19509, 0, -0.980785, -51.381, -8.55, -102.22)
+mesh = SubResource("s55")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot24" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.980785, 0, 0.19509, 0, 1, 0, -0.19509, 0, -0.980785, -51.4912, -8.12, -102.242)
+mesh = SubResource("s56")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="Rib24" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.19509, 0, 0.980785, 0, 1, 0, -0.980785, 0, 0.19509, -27.2658, -8.55, -97.4235)
+mesh = SubResource("s57")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="LowerRing25" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.997859, 0, 0.0654031, 0, 1, 0, -0.0654031, 0, -0.997859, -52.2754, -8.55, -95.4263)
+mesh = SubResource("s58")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing26" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.997859, 0, -0.0654031, 0, 1, 0, 0.0654031, 0, -0.997859, -52.2754, -8.55, -88.5737)
+mesh = SubResource("s59")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="LowerRing27" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.980785, 0, -0.19509, 0, 1, 0, 0.19509, 0, -0.980785, -51.381, -8.55, -81.7797)
+mesh = SubResource("s60")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="PierFoot27" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.980785, 0, -0.19509, 0, 1, 0, 0.19509, 0, -0.980785, -51.4912, -8.12, -81.7578)
+mesh = SubResource("s61")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
+[node name="Rib27" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.19509, 0, 0.980785, 0, 1, 0, -0.980785, 0, -0.19509, -27.2658, -8.55, -86.5765)
+mesh = SubResource("s62")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="EndPierWest" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(-0.971961, 0, -0.235142, 0, 1, 0, 0.235142, 0, -0.971961, -51.028, 12.54, -79.655)
+mesh = SubResource("s63")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="EndCapWest" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.235142, 0, -0.971961, 0, 1, 0, 0.971961, 0, 0.235142, -51.028, 34.62, -79.655)
+mesh = SubResource("s64")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="EndPierEast" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.971961, 0, -0.235142, 0, 1, 0, 0.235142, 0, 0.971961, 51.028, 12.54, -79.655)
+mesh = SubResource("s65")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="EndCapEast" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(0.235142, 0, 0.971961, 0, 1, 0, -0.971961, 0, 0.235142, 51.028, 34.62, -79.655)
+mesh = SubResource("s66")
+material_override = ExtResource("r24")
+cast_shadow = 0
+
+[node name="FarolAnchor" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.45, -92)
+mesh = SubResource("s67")
+material_override = ExtResource("r32")
+cast_shadow = 0
+
+[node name="ServiceSpine" type="MeshInstance3D" parent="Geometry/FarolRingSubstructure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.15, -68.6)
+mesh = SubResource("s68")
+material_override = ExtResource("r14")
+cast_shadow = 0
+
 [node name="Gallery-1Base" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 6.4, -15.5)
-mesh = SubResource("s21")
+mesh = SubResource("s69")
 material_override = ExtResource("r14")
 
 [node name="Gallery-1Gallery" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 10.5, -15.5)
-mesh = SubResource("s22")
+mesh = SubResource("s70")
 material_override = ExtResource("r42")
 
 [node name="Gallery-1Eave" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 11.5, -15.5)
-mesh = SubResource("s23")
+mesh = SubResource("s71")
 material_override = ExtResource("r32")
 
 [node name="Gallery-1Trim" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 11.15, -15.5)
-mesh = SubResource("s24")
+mesh = SubResource("s72")
 material_override = ExtResource("r19")
 
 [node name="Gallery1Base" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 7, -15.5)
-mesh = SubResource("s25")
+mesh = SubResource("s73")
 material_override = ExtResource("r14")
 
 [node name="Gallery1Gallery" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 11.7, -15.5)
-mesh = SubResource("s26")
+mesh = SubResource("s74")
 material_override = ExtResource("r42")
 
 [node name="Gallery1Eave" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 12.7, -15.5)
-mesh = SubResource("s27")
+mesh = SubResource("s75")
 material_override = ExtResource("r32")
 
 [node name="Gallery1Trim" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 12.35, -15.5)
-mesh = SubResource("s28")
+mesh = SubResource("s76")
 material_override = ExtResource("r19")
 
 [node name="Skybridge" type="MeshInstance3D" parent="Geometry"]
@@ -1015,157 +1450,157 @@ cast_shadow = 0
 
 [node name="JunctionWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 15.48, -45.32)
-mesh = SubResource("s29")
+mesh = SubResource("s77")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
 [node name="CollarWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 16.57, -46.42)
-mesh = SubResource("s30")
+mesh = SubResource("s78")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryDeckWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, -0.0236627, -0.0907922, 0, 0.967675, -0.252201, 0.0938251, 0.251088, 0.963406, -27.9, 13, -33.55)
-mesh = SubResource("s31")
+mesh = SubResource("s79")
 material_override = ExtResource("r14")
 cast_shadow = 1
 
 [node name="GalleryRoofWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, -0.0236627, -0.0907922, 0, 0.967675, -0.252201, 0.0938251, 0.251088, 0.963406, -27.9, 15.48, -33.55)
-mesh = SubResource("s32")
+mesh = SubResource("s80")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
 [node name="GalleryGlazingWest-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, -0.0236627, -0.0907922, 0, 0.967675, -0.252201, 0.0938251, 0.251088, 0.963406, -29.62, 14.24, -33.55)
-mesh = SubResource("s33")
+mesh = SubResource("s81")
 material_override = ExtResource("r42")
 cast_shadow = 0
 
 [node name="GalleryStripWest-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, -0.0236627, -0.0907922, 0, 0.967675, -0.252201, 0.0938251, 0.251088, 0.963406, -29.62, 15.25, -33.55)
-mesh = SubResource("s34")
+mesh = SubResource("s82")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="GalleryGlazingWest1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, -0.0236627, -0.0907922, 0, 0.967675, -0.252201, 0.0938251, 0.251088, 0.963406, -26.18, 14.24, -33.55)
-mesh = SubResource("s33")
+mesh = SubResource("s81")
 material_override = ExtResource("r42")
 cast_shadow = 0
 
 [node name="GalleryStripWest1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, -0.0236627, -0.0907922, 0, 0.967675, -0.252201, 0.0938251, 0.251088, 0.963406, -26.18, 15.25, -33.55)
-mesh = SubResource("s34")
+mesh = SubResource("s82")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="GalleryRibTopWest0" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.728, 13.17, -24.764)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest0S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.478, 11.92, -24.764)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest0S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.978, 11.92, -24.764)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopWest1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.314, 14.32, -29.157)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest1S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.064, 13.07, -29.157)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest1S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.564, 13.07, -29.157)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopWest2" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.9, 15.47, -33.55)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest2S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.65, 14.22, -33.55)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest2S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.15, 14.22, -33.55)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopWest3" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.486, 16.62, -37.943)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest3S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.236, 15.37, -37.943)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest3S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.736, 15.37, -37.943)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopWest4" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.072, 17.77, -42.336)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest4S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.822, 16.52, -42.336)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibWest4S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.322, 16.52, -42.336)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PortalPostWestS-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.91, 16.02, -46.42)
-mesh = SubResource("s37")
+mesh = SubResource("s85")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PortalPostWestS1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.09, 16.02, -46.42)
-mesh = SubResource("s37")
+mesh = SubResource("s85")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PylonWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 5.4, -45.4)
-mesh = SubResource("s38")
+mesh = SubResource("s86")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
@@ -1175,191 +1610,191 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/SkybridgeSupports/PylonWest"]
-shape = SubResource("s39")
+shape = SubResource("s87")
 
 [node name="BearingWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 14.77, -45.4)
-mesh = SubResource("s40")
+mesh = SubResource("s88")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PylonLightWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 7.7, -43.927)
-mesh = SubResource("s41")
+mesh = SubResource("s89")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="KeelWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.3, -3.45, -43.95)
-mesh = SubResource("s42")
+mesh = SubResource("s90")
 material_override = ExtResource("r14")
 cast_shadow = 1
 
 [node name="BraceWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.171825, 0.600909, 0.780631, 0, 0.792416, -0.609981, -0.985128, 0.10481, 0.136157, -22.7, -1.94, -44.65)
-mesh = SubResource("s43")
+mesh = SubResource("s91")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="AnchorFlangeWest" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.78, -3.55, -43.95)
-mesh = SubResource("s44")
+mesh = SubResource("s92")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
 [node name="JunctionEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 15.48, -45.32)
-mesh = SubResource("s29")
+mesh = SubResource("s77")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
 [node name="CollarEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 16.57, -46.42)
-mesh = SubResource("s30")
+mesh = SubResource("s78")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryDeckEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, 0.0182303, 0.092037, 0, 0.980942, -0.1943, -0.0938251, 0.193443, 0.976615, 27.9, 13.6, -33.55)
-mesh = SubResource("s45")
+mesh = SubResource("s93")
 material_override = ExtResource("r14")
 cast_shadow = 1
 
 [node name="GalleryRoofEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, 0.0182303, 0.092037, 0, 0.980942, -0.1943, -0.0938251, 0.193443, 0.976615, 27.9, 16.08, -33.55)
-mesh = SubResource("s46")
+mesh = SubResource("s94")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
 [node name="GalleryGlazingEast-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, 0.0182303, 0.092037, 0, 0.980942, -0.1943, -0.0938251, 0.193443, 0.976615, 26.18, 14.84, -33.55)
-mesh = SubResource("s47")
+mesh = SubResource("s95")
 material_override = ExtResource("r42")
 cast_shadow = 0
 
 [node name="GalleryStripEast-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, 0.0182303, 0.092037, 0, 0.980942, -0.1943, -0.0938251, 0.193443, 0.976615, 26.18, 15.85, -33.55)
-mesh = SubResource("s48")
+mesh = SubResource("s96")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="GalleryGlazingEast1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, 0.0182303, 0.092037, 0, 0.980942, -0.1943, -0.0938251, 0.193443, 0.976615, 29.62, 14.84, -33.55)
-mesh = SubResource("s47")
+mesh = SubResource("s95")
 material_override = ExtResource("r42")
 cast_shadow = 0
 
 [node name="GalleryStripEast1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.995589, 0.0182303, 0.092037, 0, 0.980942, -0.1943, -0.0938251, 0.193443, 0.976615, 29.62, 15.85, -33.55)
-mesh = SubResource("s48")
+mesh = SubResource("s96")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="GalleryRibTopEast0" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.728, 14.322, -24.764)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast0S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.978, 13.072, -24.764)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast0S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.478, 13.072, -24.764)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopEast1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.314, 15.196, -29.157)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast1S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.564, 13.946, -29.157)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast1S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.064, 13.946, -29.157)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopEast2" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.9, 16.07, -33.55)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast2S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.15, 14.82, -33.55)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast2S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.65, 14.82, -33.55)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopEast3" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.486, 16.944, -37.943)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast3S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.736, 15.694, -37.943)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast3S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.236, 15.694, -37.943)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibTopEast4" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.072, 17.818, -42.336)
-mesh = SubResource("s35")
+mesh = SubResource("s83")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast4S-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.322, 16.568, -42.336)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="GalleryRibEast4S1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.822, 16.568, -42.336)
-mesh = SubResource("s36")
+mesh = SubResource("s84")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PortalPostEastS-1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.09, 16.02, -46.42)
-mesh = SubResource("s37")
+mesh = SubResource("s85")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PortalPostEastS1" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.91, 16.02, -46.42)
-mesh = SubResource("s37")
+mesh = SubResource("s85")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PylonEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 5.4, -45.4)
-mesh = SubResource("s38")
+mesh = SubResource("s86")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
@@ -1369,35 +1804,35 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/SkybridgeSupports/PylonEast"]
-shape = SubResource("s39")
+shape = SubResource("s87")
 
 [node name="BearingEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 14.77, -45.4)
-mesh = SubResource("s40")
+mesh = SubResource("s88")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="PylonLightEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 7.7, -43.927)
-mesh = SubResource("s41")
+mesh = SubResource("s89")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="KeelEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.3, -3.45, -43.95)
-mesh = SubResource("s42")
+mesh = SubResource("s90")
 material_override = ExtResource("r14")
 cast_shadow = 1
 
 [node name="BraceEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(0.171825, -0.600909, -0.780631, 0, 0.792416, -0.609981, 0.985128, 0.10481, 0.136157, 22.7, -1.94, -44.65)
-mesh = SubResource("s43")
+mesh = SubResource("s91")
 material_override = ExtResource("r24")
 cast_shadow = 1
 
 [node name="AnchorFlangeEast" type="MeshInstance3D" parent="Geometry/SkybridgeSupports"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.78, -3.55, -43.95)
-mesh = SubResource("s44")
+mesh = SubResource("s92")
 material_override = ExtResource("r32")
 cast_shadow = 1
 
@@ -1426,7 +1861,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate0"]
-shape = SubResource("s49")
+shape = SubResource("s97")
 
 [node name="KioskFrontCrate1" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.845855, 0, 0.533414, 0, 1, 0, -0.533414, 0, -0.845855, 13.5572, 0.35, 1.61352)
@@ -1434,7 +1869,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate1"]
-shape = SubResource("s49")
+shape = SubResource("s97")
 
 [node name="KioskFrontCrate2" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.96485, 0, 0.262802, 0, 1, 0, -0.262802, 0, -0.96485, 9.78055, 0.4, -2.92049)
@@ -1442,7 +1877,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate2"]
-shape = SubResource("s49")
+shape = SubResource("s97")
 
 [node name="KioskFrontCrate3" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(-0.999526, 0, -0.0307759, 0, 1, 0, 0.0307759, 0, -0.999526, 10.3316, 0.3, -3.65962)
@@ -1450,7 +1885,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskFrontCrate3"]
-shape = SubResource("s49")
+shape = SubResource("s97")
 
 [node name="KioskLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6065, 3.3, -0.867651)
@@ -1492,7 +1927,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskTerminalBody0"]
-shape = SubResource("s50")
+shape = SubResource("s98")
 
 [node name="KioskTerminal1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.91186, 0, 0.410502, 0, 1, 0, -0.410502, 0, -0.91186, 9.81451, 0, -2.42165)
@@ -1519,7 +1954,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/KioskTerminalBody1"]
-shape = SubResource("s50")
+shape = SubResource("s98")
 
 [node name="KioskCrate0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 10.0861, 1, -6.08856)
@@ -1592,7 +2027,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ParkedShipBody"]
-shape = SubResource("s51")
+shape = SubResource("s99")
 
 [node name="LandingPadBody" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0.15, -1)
@@ -1600,7 +2035,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/LandingPadBody"]
-shape = SubResource("s52")
+shape = SubResource("s100")
 
 [node name="HangarLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 5.5, 2)
@@ -1642,7 +2077,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TerminalBody0"]
-shape = SubResource("s50")
+shape = SubResource("s98")
 
 [node name="Terminal1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.981615, 0, -0.19087, 0, 1, 0, 0.19087, 0, -0.981615, -4.2, 0, -7.6)
@@ -1669,7 +2104,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TerminalBody1"]
-shape = SubResource("s50")
+shape = SubResource("s98")
 
 [node name="Terminal2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(-0.796162, 0, 0.605083, 0, 1, 0, -0.605083, 0, -0.796162, 9.5, 2.4, -22.5)
@@ -1696,11 +2131,11 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TerminalBody2"]
-shape = SubResource("s50")
+shape = SubResource("s98")
 
 [node name="ProjectorPad" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0.06, -9.2)
-mesh = SubResource("s53")
+mesh = SubResource("s101")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
@@ -1917,7 +2352,7 @@ cast_shadow = 0
 
 [node name="Banner0Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.957826, 0, 0.287348, 0, 1, 0, -0.287348, 0, 0.957826, -9.50805, 8.02, -17.6935)
-mesh = SubResource("s54")
+mesh = SubResource("s102")
 material_override = ExtResource("r74")
 
 [node name="Banner1Pole" type="MeshInstance3D" parent="Decor"]
@@ -1933,7 +2368,7 @@ cast_shadow = 0
 
 [node name="Banner1Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.957826, 0, -0.287348, 0, 1, 0, 0.287348, 0, 0.957826, 9.50805, 8.02, -17.6935)
-mesh = SubResource("s54")
+mesh = SubResource("s102")
 material_override = ExtResource("r75")
 
 [node name="Banner2Pole" type="MeshInstance3D" parent="Decor"]
@@ -1949,7 +2384,7 @@ cast_shadow = 0
 
 [node name="Banner2Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(-0.226513, 0, 0.974008, 0, 1, 0, -0.974008, 0, -0.226513, -21.1883, 5.62, 8.92752)
-mesh = SubResource("s54")
+mesh = SubResource("s102")
 material_override = ExtResource("r74")
 
 [node name="Banner3Pole" type="MeshInstance3D" parent="Decor"]
@@ -1965,7 +2400,7 @@ cast_shadow = 0
 
 [node name="Banner3Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(-0.226513, 0, -0.974008, 0, 1, 0, 0.974008, 0, -0.226513, 21.1883, 5.62, 8.92752)
-mesh = SubResource("s54")
+mesh = SubResource("s102")
 material_override = ExtResource("r75")
 
 [node name="Banner4Pole" type="MeshInstance3D" parent="Decor"]
@@ -1981,7 +2416,7 @@ cast_shadow = 0
 
 [node name="Banner4Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.268799, 0, 0.963196, 0, 1, 0, -0.963196, 0, 0.268799, -21.1918, 5.62, -5.91398)
-mesh = SubResource("s54")
+mesh = SubResource("s102")
 material_override = ExtResource("r74")
 
 [node name="Banner5Pole" type="MeshInstance3D" parent="Decor"]
@@ -1997,7 +2432,7 @@ cast_shadow = 0
 
 [node name="Banner5Cloth" type="MeshInstance3D" parent="Animated" groups=["no_batch"]]
 transform = Transform3D(0.268799, 0, -0.963196, 0, 1, 0, 0.963196, 0, 0.268799, 21.1918, 5.62, -5.91398)
-mesh = SubResource("s54")
+mesh = SubResource("s102")
 material_override = ExtResource("r75")
 
 [node name="Tree0" parent="Decor" instance=ExtResource("r76")]
@@ -2009,7 +2444,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody0"]
-shape = SubResource("s55")
+shape = SubResource("s103")
 
 [node name="Tree1" parent="Decor" instance=ExtResource("r77")]
 transform = Transform3D(-0.880951, 0, 0.739206, 0, 1.15, 0, -0.739206, 0, -0.880951, -21, 0, 13)
@@ -2020,7 +2455,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody1"]
-shape = SubResource("s55")
+shape = SubResource("s103")
 
 [node name="Tree2" parent="Decor" instance=ExtResource("r76")]
 transform = Transform3D(0.16759, 0, 0.460449, 0, 0.49, 0, -0.460449, 0, 0.16759, 17.4, 2.4, -26)
@@ -2031,7 +2466,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody2"]
-shape = SubResource("s55")
+shape = SubResource("s103")
 
 [node name="Tree3" parent="Decor" instance=ExtResource("r77")]
 transform = Transform3D(-1.19341, 0, -0.434366, 0, 1.27, 0, 0.434366, 0, -1.19341, -17.4, 2.4, -27)
@@ -2042,19 +2477,19 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/TreeBody3"]
-shape = SubResource("s55")
+shape = SubResource("s103")
 
 [node name="Conifer0" parent="Decor" instance=ExtResource("r79")]
 transform = Transform3D(0.28, 0, 0, 0, 0.28, 0, 0, 0, 0.28, 14.5, 2.82, -21)
 
 [node name="ConiferPlanter0" type="MeshInstance3D" parent="Decor"]
 position = Vector3(14.5, 2.6, -21.0)
-mesh = SubResource("s56")
+mesh = SubResource("s104")
 material_override = ExtResource("r32")
 
 [node name="ConiferSoil0" type="MeshInstance3D" parent="Decor"]
 position = Vector3(14.5, 2.815, -21.0)
-mesh = SubResource("s57")
+mesh = SubResource("s105")
 material_override = ExtResource("r78")
 
 [node name="ConiferBody0" type="StaticBody3D" parent="Colliders"]
@@ -2063,19 +2498,19 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody0"]
-shape = SubResource("s58")
+shape = SubResource("s106")
 
 [node name="Conifer1" parent="Decor" instance=ExtResource("r79")]
 transform = Transform3D(0.255563, 0, 0.192581, 0, 0.32, 0, -0.192581, 0, 0.255563, -14.5, 2.82, -21)
 
 [node name="ConiferPlanter1" type="MeshInstance3D" parent="Decor"]
 position = Vector3(-14.5, 2.6, -21.0)
-mesh = SubResource("s56")
+mesh = SubResource("s104")
 material_override = ExtResource("r32")
 
 [node name="ConiferSoil1" type="MeshInstance3D" parent="Decor"]
 position = Vector3(-14.5, 2.815, -21.0)
-mesh = SubResource("s57")
+mesh = SubResource("s105")
 material_override = ExtResource("r78")
 
 [node name="ConiferBody1" type="StaticBody3D" parent="Colliders"]
@@ -2084,19 +2519,19 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody1"]
-shape = SubResource("s58")
+shape = SubResource("s106")
 
 [node name="Conifer2" parent="Decor" instance=ExtResource("r79")]
 transform = Transform3D(0.0992294, 0, 0.346054, 0, 0.36, 0, -0.346054, 0, 0.0992294, 14.5, 2.82, -31)
 
 [node name="ConiferPlanter2" type="MeshInstance3D" parent="Decor"]
 position = Vector3(14.5, 2.6, -31.0)
-mesh = SubResource("s56")
+mesh = SubResource("s104")
 material_override = ExtResource("r32")
 
 [node name="ConiferSoil2" type="MeshInstance3D" parent="Decor"]
 position = Vector3(14.5, 2.815, -31.0)
-mesh = SubResource("s57")
+mesh = SubResource("s105")
 material_override = ExtResource("r78")
 
 [node name="ConiferBody2" type="StaticBody3D" parent="Colliders"]
@@ -2105,19 +2540,19 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody2"]
-shape = SubResource("s58")
+shape = SubResource("s106")
 
 [node name="Conifer3" parent="Decor" instance=ExtResource("r79")]
 transform = Transform3D(-0.111094, 0, 0.28941, 0, 0.31, 0, -0.28941, 0, -0.111094, -14.5, 2.82, -31)
 
 [node name="ConiferPlanter3" type="MeshInstance3D" parent="Decor"]
 position = Vector3(-14.5, 2.6, -31.0)
-mesh = SubResource("s56")
+mesh = SubResource("s104")
 material_override = ExtResource("r32")
 
 [node name="ConiferSoil3" type="MeshInstance3D" parent="Decor"]
 position = Vector3(-14.5, 2.815, -31.0)
-mesh = SubResource("s57")
+mesh = SubResource("s105")
 material_override = ExtResource("r78")
 
 [node name="ConiferBody3" type="StaticBody3D" parent="Colliders"]
@@ -2126,7 +2561,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ConiferBody3"]
-shape = SubResource("s58")
+shape = SubResource("s106")
 
 [node name="Planter0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 2.4, -17.2)
@@ -2146,7 +2581,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody0"]
-shape = SubResource("s59")
+shape = SubResource("s107")
 
 [node name="Planter1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.3, 2.4, -17.2)
@@ -2166,7 +2601,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody1"]
-shape = SubResource("s59")
+shape = SubResource("s107")
 
 [node name="Planter2" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 19.5)
@@ -2186,7 +2621,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody2"]
-shape = SubResource("s59")
+shape = SubResource("s107")
 
 [node name="Planter3" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 19.5)
@@ -2206,7 +2641,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody3"]
-shape = SubResource("s59")
+shape = SubResource("s107")
 
 [node name="Planter4" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -21.8, 0, -14)
@@ -2226,7 +2661,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody4"]
-shape = SubResource("s59")
+shape = SubResource("s107")
 
 [node name="Planter5" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 21.8, 0, -14)
@@ -2246,7 +2681,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/PlanterBody5"]
-shape = SubResource("s59")
+shape = SubResource("s107")
 
 [node name="TerracePillar00" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.4, -24)
@@ -2276,7 +2711,7 @@ cast_shadow = 0
 
 [node name="TerraceColonnadeCap0" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 8.5, -29)
-mesh = SubResource("s60")
+mesh = SubResource("s108")
 material_override = ExtResource("r32")
 
 [node name="TerracePillar10" type="MeshInstance3D" parent="Decor"]
@@ -2307,7 +2742,7 @@ cast_shadow = 0
 
 [node name="TerraceColonnadeCap1" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 8.5, -29)
-mesh = SubResource("s61")
+mesh = SubResource("s109")
 material_override = ExtResource("r32")
 
 [node name="Observatory-1Frame" type="MeshInstance3D" parent="Decor"]
@@ -2352,7 +2787,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/ChartTerminalBody"]
-shape = SubResource("s62")
+shape = SubResource("s110")
 
 [node name="DockCargo" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.956305, 0, -0.292372, 0, 1, 0, 0.292372, 0, 0.956305, -20.2, 0, -4)
@@ -2366,7 +2801,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/DockCargoBody"]
-shape = SubResource("s63")
+shape = SubResource("s111")
 
 [node name="Flyer0" type="Node3D" parent="Animated"]
 script = ExtResource("r91")
@@ -2389,7 +2824,7 @@ cast_shadow = 0
 
 [node name="Trail" type="MeshInstance3D" parent="Animated/Flyer0"]
 transform = Transform3D(1.4, 0, 0, 0, 8.57253e-17, -1.4, 0, 1.4, 8.57253e-17, 0, 0, 16.1)
-mesh = SubResource("s64")
+mesh = SubResource("s112")
 cast_shadow = 0
 material_override = ExtResource("r92")
 
@@ -2414,7 +2849,7 @@ cast_shadow = 0
 
 [node name="Trail" type="MeshInstance3D" parent="Animated/Flyer1"]
 transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, 0, 0, 11.5)
-mesh = SubResource("s64")
+mesh = SubResource("s112")
 cast_shadow = 0
 material_override = ExtResource("r92")
 
@@ -2439,7 +2874,7 @@ cast_shadow = 0
 
 [node name="Trail" type="MeshInstance3D" parent="Animated/Flyer2"]
 transform = Transform3D(1.8, 0, 0, 0, 1.10218e-16, -1.8, 0, 1.8, 1.10218e-16, 0, 0, 20.7)
-mesh = SubResource("s64")
+mesh = SubResource("s112")
 cast_shadow = 0
 material_override = ExtResource("r92")
 
@@ -2464,7 +2899,7 @@ cast_shadow = 0
 
 [node name="Trail" type="MeshInstance3D" parent="Animated/Flyer3"]
 transform = Transform3D(2.6, 0, 0, 0, 1.59204e-16, -2.6, 0, 2.6, 1.59204e-16, 0, 0, 29.9)
-mesh = SubResource("s64")
+mesh = SubResource("s112")
 cast_shadow = 0
 material_override = ExtResource("r92")
 
@@ -2489,7 +2924,7 @@ cast_shadow = 0
 
 [node name="Trail" type="MeshInstance3D" parent="Animated/Flyer4"]
 transform = Transform3D(0.8, 0, 0, 0, 4.89859e-17, -0.8, 0, 0.8, 4.89859e-17, 0, 0, 9.2)
-mesh = SubResource("s64")
+mesh = SubResource("s112")
 cast_shadow = 0
 material_override = ExtResource("r92")
 
@@ -2499,7 +2934,7 @@ script = ExtResource("r93")
 npc_id = &"strategist_iara"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/Strategist"]
-shape = SubResource("s65")
+shape = SubResource("s113")
 
 [node name="Quartermaster" type="Area3D" parent="Npcs"]
 transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.803, 0.25, -2.76118)
@@ -2507,7 +2942,7 @@ script = ExtResource("r93")
 npc_id = &"quartermaster_brann"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/Quartermaster"]
-shape = SubResource("s65")
+shape = SubResource("s113")
 
 [node name="Archivist" type="Area3D" parent="Npcs"]
 transform = Transform3D(-0.887916, 0, 0.460005, 0, 1, 0, -0.460005, 0, -0.887916, 8.6, 2.4, -24.6)
@@ -2515,7 +2950,7 @@ script = ExtResource("r93")
 npc_id = &"archivist_oren"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/Archivist"]
-shape = SubResource("s65")
+shape = SubResource("s113")
 
 [node name="TowerMarker" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -92)
@@ -2537,9 +2972,9 @@ amount = 70
 lifetime = 7.0
 preprocess = 6.0
 visibility_aabb = AABB(-8.0, -8.0, -8.0, 16.0, 18.0, 16.0)
-process_material = SubResource("s67")
-draw_pass_1 = SubResource("s66")
-material_override = SubResource("s68")
+process_material = SubResource("s115")
+draw_pass_1 = SubResource("s114")
+material_override = SubResource("s116")
 cast_shadow = 0
 
 [node name="PlazaDust" type="GPUParticles3D" parent="Particles"]
@@ -2548,9 +2983,9 @@ amount = 90
 lifetime = 9.0
 preprocess = 6.0
 visibility_aabb = AABB(-20.0, -4.5, -20.0, 40.0, 11.0, 40.0)
-process_material = SubResource("s69")
-draw_pass_1 = SubResource("s66")
-material_override = SubResource("s70")
+process_material = SubResource("s117")
+draw_pass_1 = SubResource("s114")
+material_override = SubResource("s118")
 cast_shadow = 0
 
 [node name="KioskEmbers" type="GPUParticles3D" parent="Particles"]
@@ -2559,9 +2994,9 @@ amount = 30
 lifetime = 6.0
 preprocess = 6.0
 visibility_aabb = AABB(-6.0, -3.5, -5.0, 12.0, 9.0, 10.0)
-process_material = SubResource("s71")
-draw_pass_1 = SubResource("s66")
-material_override = SubResource("s72")
+process_material = SubResource("s119")
+draw_pass_1 = SubResource("s114")
+material_override = SubResource("s120")
 cast_shadow = 0
 
 [node name="ArrivalCamera" type="Camera3D" parent="."]
@@ -2594,7 +3029,7 @@ source_roots = Array[NodePath]([NodePath("../Geometry"), NodePath("../Decor")])
 
 [node name="FarolDeck" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -66.49)
-mesh = SubResource("s73")
+mesh = SubResource("s121")
 material_override = ExtResource("r15")
 cast_shadow = 1
 
@@ -2604,41 +3039,41 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/FarolDeck"]
-shape = SubResource("s74")
+shape = SubResource("s122")
 
 [node name="FarolParapetWest" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.88, 2.7, -66.49)
-mesh = SubResource("s75")
+mesh = SubResource("s123")
 material_override = ExtResource("r14")
 cast_shadow = 0
 
 [node name="FarolHandrailWest" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.88, 3.45, -66.49)
-mesh = SubResource("s76")
+mesh = SubResource("s124")
 material_override = ExtResource("r32")
 cast_shadow = 0
 
 [node name="FarolDeckLightWest" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 2.71, -66.49)
-mesh = SubResource("s77")
+mesh = SubResource("s125")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
 [node name="FarolParapetEast" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.88, 2.7, -66.49)
-mesh = SubResource("s78")
+mesh = SubResource("s126")
 material_override = ExtResource("r14")
 cast_shadow = 0
 
 [node name="FarolHandrailEast" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.88, 3.45, -66.49)
-mesh = SubResource("s79")
+mesh = SubResource("s127")
 material_override = ExtResource("r32")
 cast_shadow = 0
 
 [node name="FarolDeckLightEast" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 2.71, -66.49)
-mesh = SubResource("s80")
+mesh = SubResource("s128")
 material_override = ExtResource("r22")
 cast_shadow = 0
 
@@ -2648,83 +3083,83 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/FarolBulkhead"]
-shape = SubResource("s81")
+shape = SubResource("s129")
 
 [node name="FarolBulkhead" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, -86.86)
-mesh = SubResource("s82")
+mesh = SubResource("s130")
 material_override = ExtResource("r32")
 cast_shadow = 0
 
 [node name="FarolBrace0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -52)
-mesh = SubResource("s83")
+mesh = SubResource("s131")
 material_override = ExtResource("r14")
 cast_shadow = 0
 
 [node name="FarolPostWest0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -52)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolPostEast0" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -52)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolBrace1" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -61)
-mesh = SubResource("s83")
+mesh = SubResource("s131")
 material_override = ExtResource("r14")
 cast_shadow = 0
 
 [node name="FarolPostWest1" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -61)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolPostEast1" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -61)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolBrace2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -70)
-mesh = SubResource("s83")
+mesh = SubResource("s131")
 material_override = ExtResource("r14")
 cast_shadow = 0
 
 [node name="FarolPostWest2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -70)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolPostEast2" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -70)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolBrace3" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -79)
-mesh = SubResource("s83")
+mesh = SubResource("s131")
 material_override = ExtResource("r14")
 cast_shadow = 0
 
 [node name="FarolPostWest3" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.87, 3.15, -79)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
 [node name="FarolPostEast3" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.87, 3.15, -79)
-mesh = SubResource("s84")
+mesh = SubResource("s132")
 material_override = ExtResource("r24")
 cast_shadow = 0
 
@@ -2750,7 +3185,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Colliders/FarolSynthConsole"]
-shape = SubResource("s85")
+shape = SubResource("s133")
 
 [node name="WeaponSynthesis" type="Area3D" parent="Npcs"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, -84.04)
@@ -2760,7 +3195,7 @@ kind = &"terminal"
 prompt_text = "Abrir Síntese de Armas"
 
 [node name="Shape" type="CollisionShape3D" parent="Npcs/WeaponSynthesis"]
-shape = SubResource("s86")
+shape = SubResource("s134")
 
 [node name="WeaponSynthesisMarker" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, -84.6)

@@ -130,6 +130,18 @@ func _verify_hub_finish(hub: HubWorld) -> void:
 		var conifer := visual_hub.get_node(NodePath("Decor/Conifer%d" % index)) as Node3D
 		check(conifer.scene_file_path.ends_with("conifer.glb"), "a conífera usa a malha botânica")
 		check(visual_hub.has_node(NodePath("Decor/ConiferPlanter%d" % index)), "a conífera tem vaso apoiado")
+	var ring := visual_hub.get_node(^"Geometry/FarolRingSubstructure") as Node3D
+	var bridge_ring := visual_hub.get_node(^"Geometry/ArchRing") as MeshInstance3D
+	for idx: int in range(0, 28, 4):
+		var angle := deg_to_rad(-15.0 + (idx + .5) * 210.0 / 28.0)
+		var foot := Vector3(cos(angle) * 52.5, -8.0, -92.0 - sin(angle) * 52.5)
+		_check_geometry_point(ring, "PierFoot%02d" % idx, foot)
+		_check_geometry_point(ring, "LowerRing%02d" % idx, foot)
+		check(bridge_ring.get_aabb().grow(.03).has_point(bridge_ring.transform.affine_inverse() * foot),
+			"o pé do pilar pertence ao anel original")
+	_check_geometry_point(ring, "ServiceSpine", Vector3(0, -8.15, -46.0))
+	_check_geometry_point(ring, "ServiceSpine", Vector3(0, -8.15, -90.0))
+	_check_geometry_point(ring, "FarolAnchor", Vector3(0, -8.15, -90.0))
 	visual_hub.free()
 
 
