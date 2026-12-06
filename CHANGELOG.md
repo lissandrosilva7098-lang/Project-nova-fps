@@ -1,3 +1,10 @@
+## 0.3.29 · 06/12/2026
+
+- Acabamento final do protagonista sem alterar a silhueta aprovada: atlas PBR de cerâmica, grafite, tecido e couro, desgaste localizado e marcas NOVA/ÓRION. Geometria, rig e clipes preservados.
+- Identidade visual própria para cada uma das sete armas de fogo, materiais ajustados e visualização com iluminação menos estourada no Arsenal. A mira, a pegada e as animações permanecem.
+- Katana Carmesim com trama de tecido e aço acetinado. Glaive Eclipse com metal diferenciado e emissão violeta moderada, ainda apenas para inspeção.
+- [Comparativo do herói](docs/capturas/hero-polimento/close.jpg) · [Antes e depois das lâminas](docs/capturas/atelie/polimento_laminas.jpg) · [APK da edição anterior](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-6183507ae5d9/projeto-nova-debug.apk). Teste físico no RedMagic pendente.
+
 ## 0.3.28 · 06/12/2026
 
 - Protagonista remodelado: ombreiras curvas com encaixe assimétrico, peitoral redesenhado, cintura afunilada, placas nas pernas e botas novas. Capacete, capa, rig e os 11 clipes permanecem.
