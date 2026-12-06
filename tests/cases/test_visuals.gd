@@ -24,7 +24,7 @@ const MAX_TEXTURE_SIZE := 1024
 const WEAPON_PARTS: Array[String] = ["Body", "Barrel", "Stock", "Grip", "Magazine", "Sight", "Accent"]
 const MAX_WEAPON_TRIANGLES := 9000
 const MAX_ENEMY_TRIANGLES := 9000
-const MAX_PLAYER_TRIANGLES := 16000  # v3.1 (A3c): teto do protagonista acordado com o coordenador (docs/PIPELINE_3D.md)
+const MAX_PLAYER_TRIANGLES := 22000  # Hero v4 completo; limites de inimigos e FP não mudam.
 const MAX_ARENA_TRIANGLES := 60000
 
 

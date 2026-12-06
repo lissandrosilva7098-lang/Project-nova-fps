@@ -24,7 +24,7 @@ const BONES: Array[String] = ["hips", "spine", "chest", "neck", "head",
 	"cape.L.1", "cape.L.2", "cape.L.3", "cape.L.4", "cape.C.1", "cape.C.2", "cape.C.3", "cape.C.4",
 	"cape.R.1", "cape.R.2", "cape.R.3", "cape.R.4"]
 const ANIMATIONS: Array[StringName] = [&"idle", &"idle_combat", &"walk", &"run", &"jump", &"air", &"fall", &"aim", &"shoot", &"reload", &"idle_lobby"]
-const MAX_TRIANGLES := 16000  # v3.1 (A3c): armadura segmentada; teto acordado (docs/PIPELINE_3D.md)
+const MAX_TRIANGLES := 22000  # Hero v4: corpo inteiro com capacete opcional, ≤ 22 mil triângulos
 const MAX_FP_TRIANGLES := 6000
 ## Quadrado da íris no atlas da pele (build_protagonist.py: EYE_UV, já no UV do Godot).
 const EYE_UV_MIN := Vector2(0.875, 0.0)
@@ -152,7 +152,12 @@ func test_palette_follows_reference_4() -> void:
 	var meshes := _meshes(model)
 	for part: StringName in [&"Torso", &"Arms", &"Legs"]:
 		var white := _area_share(meshes[part], _is_white)
-		check(white > 0.25, "placas brancas em '%s' (%.0f%% da área)" % [part, white * 100.0])
+		# O desenho atual mantém o peito claro, mas deixa o tecido e as
+		# articulações escuros entre as placas menores dos membros.
+		var minimum_plate_area := 0.25 if part == &"Torso" else 0.13
+		check(white > minimum_plate_area, "placas prateadas em '%s' (%.0f%% da área)" % [part, white * 100.0])
+		check(_color_share(meshes[part], _is_dark) > 0.35,
+			"contraste mínimo com os vãos e a camada escura em '%s'" % part)
 	for part: StringName in [&"Pauldron_L", &"Pauldron_R"]:
 		var red := _area_share(meshes[part], _is_red)
 		print("OMBREIRA %s área vermelha %.2f" % [part, red])

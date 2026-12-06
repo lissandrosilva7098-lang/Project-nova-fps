@@ -95,6 +95,61 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/materials/protagonist_undersuit.tres",
 "use_external/path": "res://assets/materials/protagonist_undersuit.tres"
+},
+"protagonist_hero_torso": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_hero_torso.tres",
+"use_external/path": "res://assets/materials/protagonist_hero_torso.tres"
+},
+"protagonist_hero_legs": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_hero_legs.tres",
+"use_external/path": "res://assets/materials/protagonist_hero_legs.tres"
+},
+"protagonist_hero_arms": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_hero_arms.tres",
+"use_external/path": "res://assets/materials/protagonist_hero_arms.tres"
+},
+"protagonist_hero_pauldron": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_hero_pauldron.tres",
+"use_external/path": "res://assets/materials/protagonist_hero_pauldron.tres"
+},
+"protagonist_hero_belt": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_hero_belt.tres",
+"use_external/path": "res://assets/materials/protagonist_hero_belt.tres"
+},
+"nova_helmet_charcoal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_nova_helmet_charcoal.tres",
+"use_external/path": "res://assets/materials/protagonist_nova_helmet_charcoal.tres"
+},
+"nova_helmet_crimson": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_nova_helmet_crimson.tres",
+"use_external/path": "res://assets/materials/protagonist_nova_helmet_crimson.tres"
+},
+"nova_helmet_gunmetal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_nova_helmet_gunmetal.tres",
+"use_external/path": "res://assets/materials/protagonist_nova_helmet_gunmetal.tres"
+},
+"nova_helmet_seal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_nova_helmet_seal.tres",
+"use_external/path": "res://assets/materials/protagonist_nova_helmet_seal.tres"
+},
+"nova_helmet_silver_ceramic": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_nova_helmet_silver_ceramic.tres",
+"use_external/path": "res://assets/materials/protagonist_nova_helmet_silver_ceramic.tres"
+},
+"nova_helmet_titanium": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/protagonist_nova_helmet_titanium.tres",
+"use_external/path": "res://assets/materials/protagonist_nova_helmet_titanium.tres"
 }
 }
 }
