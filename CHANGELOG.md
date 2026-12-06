@@ -1,3 +1,9 @@
+## 0.3.33 · 06/12/2026
+
+- **Coletor da Várzea**: novo setor subterrâneo, com elevador desbloqueado após resgatar a recompensa de **Eco da Várzea**, galeria de inspeção, sala de máquinas, passagem lateral e arquivo final. A saída devolve o jogador à superfície.
+- Reative os dois relés, derrote o Guardião do Coletor e seu Óculo e abra o baú: 140 XP e três fragmentos iônicos. A conclusão e o resgate são salvos separadamente; com inventário cheio, é possível voltar sem perder a recompensa.
+- Armadura original para o Guardião, aviso âmbar de ataque, concreto e aço oxidado PBR de 2K e módulos industriais originais. Consulte `docs/TERRA_COLETOR_ARQUITETURA.md`.
+
 ## 0.3.32 · 06/12/2026
 
 - **Várzea Cobalto**, região conectada da Terra: trilha nova, posto de monitoramento e atalho para o Refúgio 04. O relevo anterior e a vista sob Órion permanecem.
