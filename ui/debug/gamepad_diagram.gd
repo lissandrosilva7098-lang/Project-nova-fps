@@ -34,18 +34,18 @@ const BUTTON_LABELS := {
 	JOY_BUTTON_RIGHT_STICK: ["R3", "alternar corrida"],
 	JOY_BUTTON_LEFT_SHOULDER: ["LB", "hab. 1 (+mirar)"],
 	JOY_BUTTON_RIGHT_SHOULDER: ["RB", "hab. 2 (+atirar)"],
-	JOY_BUTTON_DPAD_UP: ["↑", "menus"],
+	JOY_BUTTON_DPAD_UP: ["↑", "interagir / menus"],
 	JOY_BUTTON_DPAD_DOWN: ["↓", "menus"],
 	JOY_BUTTON_DPAD_LEFT: ["←", "menus"],
-	JOY_BUTTON_DPAD_RIGHT: ["→", "menus"],
+	JOY_BUTTON_DPAD_RIGHT: ["→", "golpe / menus"],
 }
 const ACTION_ROWS := [
 	[&"move_forward", "LS ↑ mover"], [&"move_back", "LS ↓"], [&"move_left", "LS ←"], [&"move_right", "LS →"],
 	[&"look_up", "RS câmera ↑"], [&"look_down", "RS ↓"], [&"look_left", "RS ←"], [&"look_right", "RS →"],
-	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "Y interagir"], [&"melee", "B golpe"], [&"fire", "RT atirar"],
-	[&"aim", "LT mirar"], [&"sprint_toggle", "R3 corrida"], [&"toggle_camera", "L3 FPS/TPS"], [&"pause", "Start pausa"],
+	[&"jump", "A pular"], [&"reload", "X recarregar"], [&"interact", "D-pad ↑ interagir"], [&"melee", "D-pad → golpe"], [&"fire", "RT atirar"],
+	[&"aim", "LT mirar"], [&"sprint_toggle", "R3 corrida"], [&"crouch", "B agachar"], [&"pause", "Start pausa"],
 	[&"options", "Select opções"], [&"ability_1", "LB habilidade 1"], [&"ability_2", "RB habilidade 2"],
-	[&"weapon_swap", "D-pad ↑ trocar arma"],
+	[&"weapon_gesture", "Y alternar / segurar katana"],
 	[&"ui_accept", "A confirmar"], [&"ui_cancel", "B voltar"],
 	[&"ui_up", "D-pad ↑"], [&"ui_down", "D-pad ↓"], [&"ui_left", "D-pad ←"], [&"ui_right", "D-pad →"],
 ]
@@ -143,7 +143,7 @@ func _draw() -> void:
 	_round(face + Vector2(-30, 0), 16, JOY_BUTTON_X)
 	_round(face + Vector2(0, -30), 16, JOY_BUTTON_Y)
 	_text(face + Vector2(-62, 66), "A pular · B voltar", 11, COLOR_DIM)
-	_text(face + Vector2(-62, 80), "X recarregar · Y interagir", 11, COLOR_DIM)
+	_text(face + Vector2(-62, 80), "X recarregar · Y arma", 11, COLOR_DIM)
 	# Centro.
 	_pill(Rect2(215, 100, 62, 22), JOY_BUTTON_BACK)
 	_pill(Rect2(285, 100, 62, 22), JOY_BUTTON_START)

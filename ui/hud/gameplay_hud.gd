@@ -607,7 +607,7 @@ func _refresh_scheme() -> void:
 static func interact_key_for(scheme: int) -> String:
 	match scheme:
 		InputService.Scheme.GAMEPAD:
-			return "Y"
+			return "D-PAD CIMA"
 		InputService.Scheme.TOUCH:
 			return "TOQUE"
 		_:
@@ -618,7 +618,7 @@ static func interact_key_for(scheme: int) -> String:
 static func swap_hint_for(scheme: int) -> String:
 	match scheme:
 		InputService.Scheme.GAMEPAD:
-			return "D-PAD"
+			return "Y"
 		InputService.Scheme.TOUCH:
 			return ""
 		_:
