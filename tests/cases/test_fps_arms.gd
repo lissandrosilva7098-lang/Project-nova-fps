@@ -73,3 +73,74 @@ func test_swap_lowers_weapon_and_arms_then_new_model_is_ready() -> void:
 	await wait_physics_frames(55)
 	check(weapon.get_view_model() != previous and weapon.definition.id == alternate, "equipamento trocou")
 	check_eq(arms.get_clip(), &"fp_idle", "mãos retornam ao repouso com a nova arma")
+
+
+func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots() -> void:
+	var player := await _spawn()
+	player.place_at_spawn(Transform3D(Basis(Vector3.UP, 1.1), Vector3(126.0, 10.0, -30.0)))
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"vesper"])
+	check(weapon.equip_by_id(&"vesper"), "a Vésper das capturas foi equipada")
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	if arms == null:
+		check(false, "rig FPS presente")
+		return
+	var skeleton := arms.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton == null:
+		var skeletons := arms.find_children("*", "Skeleton3D", true, false)
+		if not skeletons.is_empty():
+			skeleton = skeletons[0] as Skeleton3D
+	var suit := arms.find_child("Suit", true, false) as MeshInstance3D
+	check(skeleton != null and suit != null and suit.skin != null, "manga visível usa a pele importada")
+	if skeleton == null or suit == null or suit.skin == null:
+		return
+	check(suit.lod_bias >= 64.0, "vista próxima não simplifica a topologia da manga")
+	var peak := 0.0
+	for shot in 5:
+		player.get_camera_rig().add_pitch(3.0 if shot % 2 == 0 else -4.0)
+		Input.action_press(InputActions.FIRE)
+		await wait_physics_frames(4)
+		Input.action_release(InputActions.FIRE)
+		peak = maxf(peak, _max_skin_edge(suit, skeleton))
+		await wait_physics_frames(10)
+	weapon.magazine -= 1
+	weapon.request_reload()
+	await wait_physics_frames(28)
+	peak = maxf(peak, _max_skin_edge(suit, skeleton))
+	check(peak > 0.0 and peak < 0.22, "triângulo mais longo da manga %.3f m; não estica em tiro e recarga" % peak)
+
+
+func _max_skin_edge(suit: MeshInstance3D, skeleton: Skeleton3D) -> float:
+	var surface := suit.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	var joints: PackedInt32Array = surface[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = surface[Mesh.ARRAY_WEIGHTS]
+	if vertices.is_empty() or joints.is_empty():
+		return INF
+	var width := int(float(joints.size()) / float(vertices.size()))
+	var bind_matrices: Array[Transform3D] = []
+	for bind in suit.skin.get_bind_count():
+		var bone := skeleton.find_bone(suit.skin.get_bind_name(bind))
+		if bone < 0:
+			bone = suit.skin.get_bind_bone(bind)
+		if bone < 0:
+			return INF
+		bind_matrices.append(skeleton.get_bone_global_pose(bone) * suit.skin.get_bind_pose(bind))
+	var skinned := PackedVector3Array()
+	skinned.resize(vertices.size())
+	for i in vertices.size():
+		var v := Vector3.ZERO
+		for k in width:
+			var ii := i * width + k
+			v += (bind_matrices[joints[ii]] * vertices[i]) * weights[ii]
+		if not v.is_finite():
+			return INF
+		skinned[i] = v
+	var peak := 0.0
+	for i in range(0, indices.size(), 3):
+		var v0 := skinned[indices[i]]
+		var v1 := skinned[indices[i + 1]]
+		var v2 := skinned[indices[i + 2]]
+		peak = maxf(peak, maxf(v0.distance_to(v1), maxf(v1.distance_to(v2), v2.distance_to(v0))))
+	return peak

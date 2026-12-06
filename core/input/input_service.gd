@@ -96,6 +96,7 @@ const EDGE_MARGIN_PIXELS := 2.0
 ## Dispositivos do Android: relidos de tempos em tempos com a escuta bruta ligada.
 const ANDROID_DEVICES_REFRESH_MSEC := 2000
 var _android_bridge: AndroidInputBridge = AndroidInputBridge.new()
+var _android_raw_debug_requested := false
 var _bridge_poll_timer: float = 0.0
 var _bridge_next_request_msec: int = 0
 var _bridge_episode_requests: int = 0
@@ -177,13 +178,14 @@ func _input(event: InputEvent) -> void:
 		# O toque emulado como mouse nunca gira a câmera: o toque tem a própria área de olhar.
 		if motion.device == InputEvent.DEVICE_ID_EMULATION:
 			return
-		# Sem captura, o relativo do motor sai de posições absolutas (para na borda). Se o
-		# Android entrega o relativo bruto (escuta bruta), ele substitui este (ver `_process`).
-		if _use_raw_relative() and not _last_motion_was_relative:
+		# Quando chega o mesmo evento pela escuta Android, uma única fonte gira
+		# a câmera; sem amostra nativa, conserva o caminho normal do Godot.
+		if _use_raw_relative():
 			return
 		var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 		# `screen_relative` não é afetado pelo redimensionamento da janela.
-		_look_delta_degrees += motion.screen_relative * MOUSE_DEGREES_PER_PIXEL * sensitivity
+		var pixels := motion.screen_relative if not motion.screen_relative.is_zero_approx() else motion.relative
+		_look_delta_degrees += pixels * MOUSE_DEGREES_PER_PIXEL * sensitivity
 
 
 # --- Olhar -----------------------------------------------------------------
@@ -302,10 +304,11 @@ func _refresh_touch_controls_visibility() -> void:
 ## (captura de ponteiro, usada com mouse físico no modo desktop).
 func is_mouse_look_active() -> bool:
 	return _is_gameplay_active and _has_window_focus \
-		and current_scheme == Scheme.KEYBOARD_MOUSE and not _touch_controls_shown
+		and current_scheme == Scheme.KEYBOARD_MOUSE
 
 
 func _refresh_mouse_capture() -> void:
+	_sync_android_raw_listeners()
 	var was_wanted := _capture_wanted
 	_capture_wanted = is_mouse_look_active()
 	if _capture_wanted and not was_wanted:
@@ -368,6 +371,7 @@ func _update_android_bridge(delta: float) -> void:
 	_bridge_poll_timer += delta
 	if _bridge_poll_timer >= BRIDGE_POLL_SECONDS:
 		_bridge_poll_timer = 0.0
+		_sync_android_raw_listeners()
 		_android_bridge.refresh()
 		var losses := _android_bridge.get_capture_losses()
 		if losses != _bridge_seen_losses:
@@ -387,14 +391,17 @@ func _update_android_bridge(delta: float) -> void:
 
 
 func _use_raw_relative() -> bool:
-	return _android_bridge.is_raw_relative_active() and not _android_bridge.has_pointer_capture()
+	return _android_bridge.is_raw_relative_active(_android_bridge.has_pointer_capture())
 
 
 ## Relativo bruto do Android (AXIS_RELATIVE_X/Y): continua mesmo com o ponteiro na borda.
 func _apply_raw_relative() -> void:
-	var raw := _android_bridge.consume_raw_relative()
-	if raw.is_zero_approx() or not is_mouse_look_active() or not _use_raw_relative():
+	var raw := _android_bridge.consume_raw_relative(_android_bridge.has_pointer_capture())
+	if raw.is_zero_approx() or not (_is_gameplay_active and _has_window_focus) or not _use_raw_relative():
 		return
+	# No modo desktop, o Android pode entregar só o evento nativo. Ele é
+	# evidência de mouse físico, mesmo sem evento correspondente do Godot.
+	_set_scheme(Scheme.KEYBOARD_MOUSE)
 	_raw_relative_used += 1
 	var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 	_look_delta_degrees += raw * MOUSE_DEGREES_PER_PIXEL * sensitivity
@@ -438,6 +445,7 @@ func set_android_registered_ids(ids: Array) -> void:
 func set_android_bridge(bridge: AndroidInputBridge) -> void:
 	if _android_bridge != null:
 		_android_bridge.set_pointer_hidden(false)
+		_android_bridge.set_raw_listeners_enabled(false)
 	_android_bridge = bridge if bridge != null else AndroidInputBridge.new()
 	_bridge_seen_losses = _android_bridge.get_capture_losses()
 	_capture_losses_in_gameplay = 0
@@ -450,9 +458,14 @@ func get_android_bridge() -> AndroidInputBridge:
 	return _android_bridge
 
 
-## Liga/desliga a escuta bruta do Android (experimental; F9). Devolve se ficou como pedido.
+## F9 pode pedir captura de diagnóstico também fora da partida.
 func set_android_raw_listeners(enabled: bool) -> bool:
-	return _android_bridge.set_raw_listeners_enabled(enabled)
+	_android_raw_debug_requested = enabled
+	return _sync_android_raw_listeners()
+
+
+func _sync_android_raw_listeners() -> bool:
+	return _android_bridge.set_raw_listeners_enabled(_android_raw_debug_requested or (_is_gameplay_active and _has_window_focus))
 
 
 ## Troca a ponte do modo do mouse (testes).
