@@ -118,3 +118,7 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 
 - [Kenney Particle Pack](assets/vfx/kenney_particle_pack/ATTRIBUTION.md): quatro texturas de efeitos de disparo e impacto, CC0.
 - [Quaternius Universal Animation Library](assets/animations/quaternius_reload/ATTRIBUTION.md): amostras de movimento de recarga portadas do clipe `Pistol_Reload`, CC0.
+
+### NOVA · couro e trama das luvas
+
+- [Leather 001](https://ambientcg.com/view?id=Leather001) e [Fabric 038](https://ambientcg.com/view?id=Fabric038) da ambientCG, [CC0 1.0](https://docs.ambientcg.com/license/): albedo, normal OpenGL e rugosidade. [Proveniência e hashes dos arquivos](assets/thirdparty/nova_gloves/ATTRIBUTION.md).

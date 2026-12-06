@@ -1,0 +1,10 @@
+# NOVA — Couro e trama das luvas em primeira pessoa
+
+Mapas derivados de [Leather 001](https://ambientcg.com/view?id=Leather001) e [Fabric 038](https://ambientcg.com/view?id=Fabric038) por ambientCG, sob [CC0 1.0](https://docs.ambientcg.com/license/). Os mapas de origem são baixados dos arquivos oficiais 1K:
+
+| Material | Download | SHA-256 do arquivo original |
+| --- | --- | --- |
+| Leather001 | [1K-JPG](https://ambientcg.com/get?file=Leather001_1K-JPG.zip) | `8d3ac9280bec6a1e1e5384b93e5130414a085033290dde305bacaddd0aa6b96a` |
+| Fabric038 | [1K-JPG](https://ambientcg.com/get?file=Fabric038_1K-JPG.zip) | `916013d2fb513b37f905d51e76c62bad19a8a6a127b40b2ba30d357d11937e8c` |
+
+Para este jogo foram usados Color, NormalGL e Roughness (não há deslocamento de vértices). Albedo tingido para carvão e ardósia sem remover os detalhes da fonte; normais OpenGL reforçadas e normalizadas; rugosidade remapeada para couro acetinado e tecido mais fosco. Reduzidos para 512 × 512 e exportados em WebP. Os dois materiais são dielétricos, sem emissão e sem brilho metálico. Nenhuma imagem de referência do usuário é distribuída.
