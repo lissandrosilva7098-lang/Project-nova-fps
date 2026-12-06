@@ -15,6 +15,10 @@ func _player() -> Player:
 
 func test_real_glove_and_cuff_use_different_material_maps() -> void:
 	var player := await _player()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"lumen"])
+	check(weapon.equip_by_id(&"lumen"), "material existente da Lúmen não muda no piloto")
+	await wait_physics_frames(12)
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
 	check(arms != null, "rig de primeira pessoa dedicado")
 	if arms == null:
@@ -122,4 +126,57 @@ func test_combat_finish_covers_the_whole_glove_without_retexturing_the_sleeve() 
 			check(mat.roughness_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_RED and mat.ao_enabled
 				and mat.ao_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN,
 				"canais de rugosidade e oclusão separados: " + name_key)
-	check_eq(seen, 2, "couro e partes tecidas cobrem a luva")
+	check_eq(seen, 2, "couro e painéis cobrem a luva")
+
+
+func test_vortex_uses_two_leathers_with_bounded_wrist_twist() -> void:
+	var player := await _player()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"nemesis_vortex", &"lumen"])
+	check(weapon.equip_by_id(&"nemesis_vortex"), "piloto Vórtex equipado")
+	await wait_physics_frames(18)
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
+	var shell := arms.find_child("Gloves", true, false) as MeshInstance3D
+	var panels := arms.find_child("GloveTextile", true, false) as MeshInstance3D
+	var black := shell.get_active_material(0) as StandardMaterial3D
+	var blue := panels.get_active_material(0) as StandardMaterial3D
+	check(black.resource_path.ends_with("protagonist_fp_vortex_black_leather.tres"), "couro preto no corpo da mão")
+	check(blue.resource_path.ends_with("protagonist_fp_vortex_blue_leather.tres"), "couro azul no dorso e punho")
+	check(blue.albedo_color.b > blue.albedo_color.r * 1.7 and black.albedo_color.r < 0.7,
+		"paleta preta/azul, não cinza uniforme")
+	for m: StandardMaterial3D in [black, blue]:
+		check(m.albedo_texture.resource_path.contains("/leather_") and m.normal_texture.resource_path.contains("/leather_"),
+			"as duas partes mantêm grão de couro, sem trama de pano")
+	var sk := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var lower := sk.find_bone(&"forearm.L")
+	var hand := sk.find_bone(&"hand.L")
+	var max_roll := 0.0
+	var max_flex := 0.0
+	var max_jump := 0.0
+	var prior := Quaternion.IDENTITY
+	var samples := 0
+	weapon.magazine = 3
+	check(weapon.request_reload(), "recarga real iniciada")
+	for i in ceili(weapon.definition.reload_seconds * Engine.physics_ticks_per_second) + 3:
+		await wait_physics_frames(1)
+		var phase := weapon.get_reload_progress()
+		if not weapon.is_reloading() or phase < 0.10 or phase > 0.85:
+			continue
+		var arm := sk.get_bone_global_pose(lower).basis.orthonormalized()
+		var wrist := sk.get_bone_global_pose(hand).basis.orthonormalized()
+		var untwisted := Quaternion(wrist.y, arm.y) * wrist.z
+		max_roll = maxf(max_roll, absf(rad_to_deg(arm.z.signed_angle_to(untwisted, arm.y))))
+		max_flex = maxf(max_flex, rad_to_deg(wrist.y.angle_to(arm.y)))
+		var start_rotation := arm.get_rotation_quaternion()
+		if samples > 0:
+			max_jump = maxf(max_jump, rad_to_deg(prior.angle_to(start_rotation)))
+		prior = start_rotation
+		samples += 1
+	check(samples >= 45, "amostras cobrem retirada e reinserção")
+	check(max_roll < 27.0 and max_flex < 28.0, "punho apoiado: torção %.1f°, dobra %.1f°" % [max_roll, max_flex])
+	check(max_jump < 26.0, "braço não vira de uma vez entre quadros: %.1f°" % max_jump)
+	check(not weapon.is_reloading() and weapon.magazine > 3, "carregador encaixado normalmente")
+	check(weapon.equip_by_id(&"lumen"), "arma seguinte equipada")
+	await wait_physics_frames(16)
+	check(panels.get_active_material(0) != blue and shell.get_active_material(0) != black,
+		"materiais-piloto não passam para a arma seguinte")

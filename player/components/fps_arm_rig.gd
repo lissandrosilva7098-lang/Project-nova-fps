@@ -6,6 +6,9 @@ extends Node3D
 ## controla a arma: a recarga visual não consegue inventar outro relógio.
 
 const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
+const VORTEX_ID := &"nemesis_vortex"
+const VORTEX_BLACK_LEATHER := preload("res://assets/materials/protagonist_fp_vortex_black_leather.tres")
+const VORTEX_BLUE_LEATHER := preload("res://assets/materials/protagonist_fp_vortex_blue_leather.tres")
 const IDLE := &"fp_idle"
 const FIRE := &"fp_fire"
 const RELOAD := &"fp_reload"
@@ -137,6 +140,9 @@ var _mantle_hidden: Dictionary = {}
 var _mantle_weapon: Node3D
 var _mantle_blade: Node3D
 var _blade_ribbon: BladeMotionRibbon
+var _glove_shell: MeshInstance3D
+var _glove_panels: MeshInstance3D
+var _vortex_finish_active := false
 
 
 func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> void:
@@ -203,6 +209,10 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		mesh.layers = 1 << 2
 		# A topologia dos dedos e da manga não deve trocar a centímetros da câmera.
 		mesh.lod_bias = 64.0
+		if mesh.name == &"Gloves":
+			_glove_shell = mesh
+		elif mesh.name == &"GloveTextile":
+			_glove_panels = mesh
 	_weapon.shot_fired.connect(_on_shot)
 	_weapon.weapon_equipped.connect(_on_equip)
 	_on_equip(_weapon.definition)
@@ -218,7 +228,18 @@ func get_clip_position() -> float:
 	return _animation.current_animation_position if _animation != null else 0.0
 
 
+func _set_vortex_finish(active: bool) -> void:
+	if active == _vortex_finish_active:
+		return
+	_vortex_finish_active = active
+	if is_instance_valid(_glove_shell):
+		_glove_shell.set_surface_override_material(0, VORTEX_BLACK_LEATHER if active else null)
+	if is_instance_valid(_glove_panels):
+		_glove_panels.set_surface_override_material(0, VORTEX_BLUE_LEATHER if active else null)
+
+
 func _on_equip(definition: WeaponDefinition) -> void:
+	_set_vortex_finish(definition != null and definition.id == VORTEX_ID)
 	_is_sidearm = definition != null and definition.weapon_category == WeaponDefinition.Category.SIDEARM
 	_model = _weapon.get_view_model()
 	_right_grip = _model.get_node_or_null(^"GripRight") as Node3D if _model != null else null
@@ -330,6 +351,8 @@ func _process(delta: float) -> void:
 		hide()
 		return
 	var blade := _katana.get_fps_blade()
+	_set_vortex_finish(_weapon.definition != null and _weapon.definition.id == VORTEX_ID
+		and (blade == null or not blade.is_visible_in_tree()))
 	var mantle := -1.0
 	if is_instance_valid(_body) and _body.has_method(&"get_mantle_animation_progress"):
 		mantle = float(_body.call(&"get_mantle_animation_progress"))
@@ -803,19 +826,12 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var grasp := Basis(fingers.cross(back), fingers, back).orthonormalized()
 		var magazine_alignment := 0.88 if _weapon.definition.id == &"lumen" else 0.78
 		wrist_basis = wrist_basis.slerp(grasp, magazine_weight * magazine_alignment)
-	if _weapon.definition.id == &"nemesis_vortex" and not _rig.is_aiming():
-		# Open the back of the glove to the viewer without moving its palm anchor.
-		# This is twist around the finger axis; the IK still owns wrist flexion.
-		var view_back := _skeleton.global_basis.orthonormalized().inverse() * _rig.get_camera().global_basis.z
-		var hand_axis := wrist_basis.y.normalized()
-		var visible_back := (view_back - hand_axis * view_back.dot(hand_axis)).normalized()
-		if not visible_back.is_zero_approx():
-			var twist := wrist_basis.z.signed_angle_to(visible_back, hand_axis) * 0.32
-			wrist_basis = Basis(hand_axis, clampf(twist, -0.24, 0.24)) * wrist_basis
-	var flex_limit := 34.0 if _weapon.definition.id == &"nemesis_vortex" else 49.0
+	var is_vortex := _weapon.definition.id == VORTEX_ID
+	var flex_limit := 24.0 if is_vortex else 49.0
+	var twist_limit := deg_to_rad(26.0) if is_vortex else PI
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
 		influence, Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0)
-		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(flex_limit))
+		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(flex_limit), twist_limit)
 	if _is_sidearm and _support_thumb.size() == 2:
 		if magazine_weight > 0.08 and _magazine != null and _magazine_bounds.has_volume():
 			var face := Vector3(_magazine_bounds.position.x - 0.006,
@@ -1016,7 +1032,7 @@ func _pose_katana(blade: Node3D, phase: float) -> void:
 
 ## IK de 2 ossos, preservando comprimentos e o plano do cotovelo do clipe.
 func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_offset: Vector3,
-		wrist_basis: Basis, weight: float, elbow_bias := Vector3.ZERO, max_wrist_flex: float = PI) -> void:
+		wrist_basis: Basis, weight: float, elbow_bias := Vector3.ZERO, max_wrist_flex: float = PI, max_wrist_twist: float = PI) -> void:
 	var shoulder := _skeleton.get_bone_global_pose(upper)
 	var elbow := _skeleton.get_bone_global_pose(lower)
 	var wrist := _skeleton.get_bone_global_pose(hand)
@@ -1054,7 +1070,20 @@ func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_of
 	elbow = _skeleton.get_bone_global_pose(lower)
 	wrist = _skeleton.get_bone_global_pose(hand)
 	var lower_turn := _shortest_rotation(wrist.origin - elbow.origin, desired_wrist - elbow.origin)
-	_set_support_rotation(lower, Basis(lower_turn) * elbow.basis)
+	var lower_basis := (Basis(lower_turn) * elbow.basis).orthonormalized()
+	if max_wrist_twist < PI:
+		# Compare the seam direction after removing wrist flexion. Move excess
+		# twist into forearm pronation so the cuff and wrist don't form two bends.
+		# This rolls a bone on its own axis: palm contact and arm lengths stay put.
+		var axis := lower_basis.y
+		var straight_hand := Basis(_shortest_rotation(orientation.y, axis)) * orientation
+		var twist := lower_basis.z.signed_angle_to(straight_hand.z, axis)
+		# Fade the residual to zero near ±PI so its sign wrap cannot
+		# introduce an axial snap as the hand rolls over the magazine.
+		var wrapped := smoothstep(PI - max_wrist_twist * 1.6, PI, absf(twist))
+		var residual := clampf(twist, -max_wrist_twist, max_wrist_twist) * (1.0 - wrapped)
+		lower_basis = Basis(axis, twist - residual) * lower_basis
+	_set_support_rotation(lower, lower_basis)
 	_set_support_rotation(hand, orientation)
 
 

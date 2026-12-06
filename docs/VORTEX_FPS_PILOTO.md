@@ -1,0 +1,26 @@
+# Vórtex: piloto de acabamento em primeira pessoa
+
+O Vórtex é o primeiro equipamento a validar a apresentação da luva: couro
+preto no corpo da mão e couro azul nos painéis e no punho. Esses dois materiais
+só são ativados ao equipar o Vórtex. Outras armas e lâminas mantêm o visual
+anterior enquanto a comparação do piloto estiver em revisão.
+
+## Fluxo para adaptar outra arma
+
+1. Use a cena e malha atuais do próprio equipamento no teste. Mantenha o
+   campo de visão, a iluminação e a imagem de fundo iguais nas comparações.
+2. Marque onde a palma encosta na empunhadura e onde fica a mão de apoio.
+   Ajuste dedos, polegar e punho para a malha daquela arma, sem reutilizar
+   a pose ou as coordenadas do Vórtex de forma automática.
+3. Deixe o movimento de girar a mão passar pelo antebraço, mantendo o punho
+   próximo da linha da mão. Revise repouso, saque, corrida, mira e recarga.
+   A animação deve continuar seguindo a troca real do carregador e o tempo
+   do sistema de armas.
+4. Reaproveite os materiais preto/azul, inclusive a diferença de rugosidade
+   e escala do grão, só depois da revisão visual. Evite copiar desgaste,
+   cores emissivas e proporções de outras armas.
+5. Compare o resultado no Godot e execute os testes do rig e de enquadramento.
+   Ainda é preciso verificar o desempenho no Android antes de liberar APK.
+
+A correção do punho é local ao modelo de primeira pessoa. Não altera eixo de
+mira, dano, munição, câmera do mundo nem os modelos das armas.

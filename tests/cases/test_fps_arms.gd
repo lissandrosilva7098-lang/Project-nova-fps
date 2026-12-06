@@ -244,6 +244,10 @@ func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> v
 
 func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
 	var player := await _spawn()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"lumen"])
+	check(weapon.equip_by_id(&"lumen"), "mantém a luva original nas armas fora do piloto")
+	await wait_physics_frames(12)
 	var arm := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
 	var gloves := arm.find_child("Gloves", true, false) as MeshInstance3D if arm != null else null
 	check(gloves != null and gloves.skin != null and gloves.is_visible_in_tree(), "luvas registradas no rig de gameplay")
