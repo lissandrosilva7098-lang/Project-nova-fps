@@ -1,0 +1,53 @@
+name: Verificar luvas e acabamento NOVA
+on:
+  push:
+    branches: [nova/captura-mao-036]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.7 verificado
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          target=Godot_v4.7-stable_linux.x86_64.zip
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSL --retry 3 "$base/$target" -o "$target"
+          curl -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $target\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$target"
+          chmod +x "${target%.zip}"
+          echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
+      - name: Importar e verificar recursos
+        run: |
+          set -euo pipefail
+          python3 -I tools/validate_project.py
+          "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/cobalto-import.log" 2>&1
+          grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/cobalto-import.log" && exit 1
+          true
+      - name: Conferir luvas em jogo no renderizador
+        if: success()
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 125 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --path . --rendering-method gl_compatibility --resolution 800x450 --audio-driver Dummy --script res://tools/review_nova_gloves.gd -- /tmp/nova-glove-shots prova_
+          for name in repouso; do
+            base64 -w 256 "/tmp/nova-glove-shots/prova_$name.jpg" | sed "s/^/NOVA_FRAME_$name /"
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: coletor-log
+          path: |
+            ${{ runner.temp }}/cobalto-import.log
+            ${{ runner.temp }}/coletor-focus.log
+          if-no-files-found: ignore
+          retention-days: 3
