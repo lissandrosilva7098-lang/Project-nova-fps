@@ -1,4 +1,4 @@
-name: Validação isolada do Poço de Calibração
+name: Validação integrada do Poço de Calibração
 on:
   push:
     branches: [nova/terra-coletor-objetivos]
@@ -7,11 +7,33 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Módulo desta revisão
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
+          path: module
+      - name: Arquitetura e viagem revisadas
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 97097946c8dd05a51f4345c64fab5ed30aad9482
+          path: playtest
+      - name: Defensor revisado
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7337a2d35820e714623c8a69b1506a8a067fa582
+          path: defender
+      - name: Integrar somente os arquivos das duas etapas
+        run: |
+          set -euo pipefail
+          cp module/world/earth/varzea/collector/collector_*.gd playtest/world/earth/varzea/collector/
+          cp module/resources/definitions/missions/collector_calibration.tres playtest/resources/definitions/missions/
+          cp module/tests/cases/test_collector_objectives.gd module/tests/cases/test_zz_collector_mission.gd playtest/tests/cases/
+          cp -R defender/enemies/terra_coletor_guardiao playtest/enemies/
+          cp defender/resources/definitions/enemies/terra_coletor_guardiao.tres playtest/resources/definitions/enemies/
       - name: Godot 4.7 verificado
         run: |
           set -euo pipefail
@@ -25,15 +47,24 @@ jobs:
           chmod +x "${target%.zip}"
           echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
       - name: Importar e verificar recursos
+        working-directory: playtest
         run: |
           set -euo pipefail
           python3 -I tools/validate_project.py
           "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/collector-import.log" 2>&1
           grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/collector-import.log" && exit 1
           true
-      - name: Testar terminais, batalha e save com fixture
+      - name: Validação isolada do estado
+        working-directory: playtest
         run: |
           "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=collector_objectives
+      - name: Sala real, Guardião, recompensa e retorno
+        working-directory: playtest
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=calibration_real_collector
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=varzea_collector_geometry
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=test_collector_stays_locked_until_echo
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
