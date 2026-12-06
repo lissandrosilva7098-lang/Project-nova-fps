@@ -50,3 +50,27 @@ func test_player_can_walk_cobalto_slope_and_refuge_detour() -> void:
 		var moved := world.player.global_position - a
 		check(moved.dot(forward) > 5.0 and world.player.is_on_floor(),
 			"corredor permite caminhar de verdade até o próximo ponto: %s" % moved)
+
+
+func test_cobalto_real_scouts_and_steel_are_bound_to_the_world() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(3)
+	var patrol := world.get_node_or_null("PatrulhaOculoCobalto")
+	check(patrol != null and patrol.get_child_count() == 2, "dois batedores reais no setor")
+	if patrol != null:
+		for scout: Enemy in patrol.get_children():
+			check(scout.definition != null and scout.definition.id == &"terra_oculo", "não é um modelo decorativo")
+			var ground: Vector3 = world.call(&"surface_point", Vector2(scout.position.x, scout.position.z))
+			check(absf(scout.position.y - ground.y) < 0.5, "batedor nasce junto ao terreno")
+			check(Vector2(scout.position.x, scout.position.z).distance_to(Vector2(121.0, 11.0)) > 21.0,
+				"ponto inicial do batedor fica fora do refúgio")
+	var panel := world.get_node_or_null("Vegetacao/VedacaoAcoCobalto")
+	check(panel != null, "módulo de aço importado está realmente na entrada")
+	if panel != null:
+		var actual := false
+		for mesh: MeshInstance3D in panel.find_children("*", "MeshInstance3D", true, false):
+			for surface: int in mesh.mesh.get_surface_count():
+				var material := mesh.get_active_material(surface) as ORMMaterial3D
+				actual = actual or (material != null and material.orm_texture != null and material.normal_texture != null)
+		check(actual, "a vedação usa material PBR e texturas reais no mundo")

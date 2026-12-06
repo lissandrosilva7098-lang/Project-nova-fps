@@ -231,6 +231,10 @@ static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> voi
 		panel.add_row(mission.display_name, "Nível %d" % mission.recommended_level,
 			LobbyStyle.GOLD if level >= mission.recommended_level else HudStyle.WARNING,
 			"%s\n%d objetivos · %s" % [mission.description, mission.get_objective_count(), rewards])
+		if mission.id == &"earth_cobalto_echo":
+			# Esta missão começa no terminal físico, não ao carregar a Terra.
+			panel.add_text("Inicie na Estação Cobalto, na Terra. Use a nave para chegar à Trilha da Neblina.", LobbyStyle.MUTED, 16)
+			continue
 		var scene_id := mission.scene_id
 		var start := panel.add_content_button("Iniciar: %s" % mission.display_name, func() -> void: start_activity(scene_id))
 		start.name = "Start_%s" % mission.id

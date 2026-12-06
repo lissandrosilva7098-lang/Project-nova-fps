@@ -935,6 +935,15 @@ func _scrub_mesh() -> Mesh:
 func _spawn_patrols() -> void:
 	var roster := preload("res://enemies/earth_patrol_roster.gd")
 	roster.install(_container("PatrulhasLocais"), _terrain_point)
+	# Batedores novos nos acessos da estação, sem entrar no refúgio seguro.
+	var scouts := _container("PatrulhaOculoCobalto")
+	const SCOUT := preload("res://enemies/terra_oculo/terra_oculo.tscn")
+	var positions := [Vector2(98.0, 32.0), Vector2(124.0, 36.0)]
+	for i: int in positions.size():
+		var scout := SCOUT.instantiate() as Node3D
+		scout.name = "OculoCobalto%d" % (i + 1)
+		scout.position = surface_point(positions[i], 0.22)
+		scouts.add_child(scout)
 
 
 func _build_cobalto() -> void:
@@ -968,6 +977,13 @@ func _build_cobalto() -> void:
 	var threshold := surface_point(Vector2(121, 44))
 	_cobalto_arch("Entrada do coletor lacrado", threshold, 5.2, 3.45, cobalt, amber)
 	_box(_built, threshold + Vector3(0, 1.0, -0.49), Vector3(3.12, 3.15, 0.31), _wall, true)
+	# Decoração geométrica na face da vedação; o colisor sólido permanece atrás.
+	const SEAL := preload("res://world/earth/varzea/props/varzea_service_seal.glb")
+	var seal := SEAL.instantiate() as Node3D
+	seal.name = "VedacaoAcoCobalto"
+	seal.position = threshold + Vector3(0, 0.035, -0.35)
+	seal.rotation.y = PI
+	_decor.add_child(seal)
 	var rock_path := "res://assets/thirdparty/terra_library/moss_rock_a.glb"
 	if ResourceLoader.exists(rock_path, "PackedScene"):
 		var blocks := _load_parts(rock_path)
