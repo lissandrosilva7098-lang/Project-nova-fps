@@ -7,6 +7,7 @@ script = ExtResource("1_def")
 rarity = &"legendary"
 slot = &"glaive"
 weapon_id = &"eclipse_glaive"
+inspection_scene_path = "res://weapons/models/eclipse_glaive_inspection.tscn"
 droppable = false
 id = &"eclipse_glaive"
 display_name = "Glaive Eclipse"

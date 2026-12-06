@@ -7,6 +7,7 @@ var _camera: Camera3D
 var _identified: StringName
 var _status: Label
 var _pending: WeaponDefinition
+var _pending_item: ItemDefinition
 var _scaled_bounds := AABB()
 
 
@@ -49,14 +50,15 @@ func _ready() -> void:
 	_status.position = Vector2(7, 6)
 	layers.add_child(_status)
 	_viewport.size_changed.connect(_redraw)
-	show_weapon(_pending)
+	show_weapon(_pending, _pending_item)
 
 
-func show_weapon(weapon: WeaponDefinition) -> void:
+func show_weapon(weapon: WeaponDefinition, inspected_item: ItemDefinition = null) -> void:
 	if not is_node_ready():
 		_pending = weapon
+		_pending_item = inspected_item
 		return
-	var id := weapon.id if weapon != null else &""
+	var id := weapon.id if weapon != null else (inspected_item.id if inspected_item != null else &"")
 	if id == _identified and _turntable.get_child_count() > 0:
 		return
 	_identified = id
@@ -64,11 +66,13 @@ func show_weapon(weapon: WeaponDefinition) -> void:
 	for prior: Node in _turntable.get_children():
 		_turntable.remove_child(prior)
 		prior.queue_free()
-	var path := weapon.model_scene_path if weapon != null else ""
+	var path := inspected_item.inspection_scene_path if inspected_item != null else ""
+	if path.is_empty() and weapon != null:
+		path = weapon.model_scene_path
 	if weapon != null and weapon.id == WeaponDefinition.CRIMSON_KATANA_ID and path.is_empty():
 		path = WeaponDefinition.CRIMSON_KATANA_MODEL
 	if path.is_empty() or not ResourceLoader.exists(path, "PackedScene"):
-		_status.text = "MODELO INDISPONÍVEL" if weapon != null else "SEM ARMA SELECIONADA"
+		_status.text = "MODELO INDISPONÍVEL" if id != &"" else "SEM ARMA SELECIONADA"
 		_redraw()
 		return
 	var packed := load(path) as PackedScene
@@ -85,6 +89,7 @@ func show_weapon(weapon: WeaponDefinition) -> void:
 		return
 	model.process_mode = Node.PROCESS_MODE_DISABLED
 	_turntable.position = Vector3.ZERO
+	_turntable.rotation = Vector3.ZERO
 	_turntable.scale = Vector3.ONE
 	_turntable.add_child(model)
 	var bounds := _bounds(model)
@@ -98,7 +103,11 @@ func show_weapon(weapon: WeaponDefinition) -> void:
 	var unit := 1.48 / maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
 	_turntable.scale = Vector3.ONE * unit
 	_camera.look_at_from_position(Vector3(3.1, 0.95, 1.0), Vector3.ZERO)
-	_scaled_bounds = AABB(-bounds.size * unit * 0.5, bounds.size * unit)
+	# Hastes longas ficam na diagonal dentro do painel horizontal; o ajuste
+	# usa o AABB rotacionado completo, sem decepar a ponta da arma.
+	if bounds.size.y > maxf(bounds.size.x, bounds.size.z) * 1.6:
+		_turntable.rotation_degrees.x = -56.0
+	_scaled_bounds = _turntable.transform * AABB(-bounds.size * 0.5, bounds.size)
 	_status.text = "01 / MODELO DE INSPEÇÃO"
 	_redraw()
 

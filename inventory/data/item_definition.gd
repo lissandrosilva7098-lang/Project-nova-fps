@@ -27,6 +27,8 @@ const TAG_PENDING_WEAPON := &"pending_weapon"
 @export var slot: StringName = &""
 ## Arma correspondente (`WeaponDefinition.id`) quando `slot` é de arma.
 @export var weapon_id: StringName = &""
+## Modelo de inspeção opcional, sem aparição no combate ou concessão do item.
+@export_file("*.tscn") var inspection_scene_path: String = ""
 ## Pontos de atributo (`EquipmentStats`): id do atributo -> pontos.
 @export var stats: Dictionary[StringName, int] = {}
 ## Nível mínimo do jogador para equipar.
