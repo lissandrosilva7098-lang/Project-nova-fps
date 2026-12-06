@@ -187,11 +187,12 @@ func is_perspective_locked() -> bool:
 
 
 func toggle_perspective() -> void:
-	pass
+	set_perspective(Perspective.FIRST_PERSON)
 
 
 func set_perspective(_new_perspective: Perspective) -> void:
-	pass
+	if perspective != Perspective.FIRST_PERSON:
+		_apply_perspective(Perspective.FIRST_PERSON)
 
 
 ## Ferramenta de captura/testes de rig; indisponível em qualquer APK/export.
