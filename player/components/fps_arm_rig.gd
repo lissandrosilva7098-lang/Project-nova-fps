@@ -29,6 +29,7 @@ var _upper_r := -1
 var _lower_r := -1
 var _hand_r := -1
 var _is_sidearm := false
+var _support_thumb: Array[int] = []
 var _phase := 0.0
 var _fire_age := INF
 var _model: Node3D
@@ -69,6 +70,11 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		_support_bones = [_upper_l, _lower_l, _hand_l]
 	if mini(_upper_r, mini(_lower_r, _hand_r)) >= 0:
 		_support_bones.append_array([_upper_r, _lower_r, _hand_r])
+	for bone_name in [&"thumb.01.L", &"thumb.02.L"]:
+		var thumb_bone := _skeleton.find_bone(bone_name)
+		if thumb_bone >= 0:
+			_support_thumb.append(thumb_bone)
+			_support_bones.append(thumb_bone)
 	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -179,13 +185,13 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	# original faz a mão nova voltar no final. Isso evita pinçar no ar.
 	var influence := smoothstep(0.48, 0.97, phase) if clip == EQUIP else 1.0
 	var target := _left_grip.global_position
-	var compact_grip := _is_sidearm
+	var compact_weight := 1.0 if _is_sidearm else 0.0
 	if clip == RELOAD:
 		var take := smoothstep(0.02, 0.12, phase) * (1.0 - smoothstep(0.74, 0.97, phase))
 		var mag_local := Vector3(-0.025, -0.18, -0.11)
 		if _is_sidearm:
 			mag_local = _model.to_local(_left_grip.global_position) + Vector3(0.012, -0.055, 0.025)
-			compact_grip = take < 0.45
+			compact_weight *= 1.0 - take
 		if _magazine != null:
 			# Alguns modelos OBJ têm origem no corpo da arma e só deslocam
 			# o carregador ao animar; o offset vem do animador, não da origem.
@@ -196,13 +202,19 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	if influence <= 0.0:
 		return
 	var wrist_basis := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
-	if compact_grip:
+	if compact_weight > 0.0:
 		var gun_basis := _skeleton.global_basis.orthonormalized().inverse() * _model.global_basis.orthonormalized()
 		# Palma contra a lateral da mão principal em vez da pose sob o fuzil.
 		var fingers := Vector3(0.0, -0.35, -0.94).normalized()
 		var back := Vector3.LEFT
 		var support := gun_basis * Basis(fingers.cross(back), fingers, back)
-		wrist_basis = wrist_basis.slerp(support, 0.80)
+		wrist_basis = wrist_basis.slerp(support, 0.80 * compact_weight * influence)
+		# Dobra adicional nos eixos locais da luva, para o polegar não
+		# apontar para cima pela pose original de suporte do fuzil.
+		for bone: int in _support_thumb:
+			var pose := _skeleton.get_bone_pose_rotation(bone)
+			var curl := Quaternion(Vector3.RIGHT, deg_to_rad(-21.0 * compact_weight * influence))
+			_skeleton.set_bone_pose_rotation(bone, (pose * curl).normalized())
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis, influence)
 
 
