@@ -16,8 +16,11 @@ const VORTEX_ARM_MATERIALS := {
 	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
 	&"PilotSleeveCuff": preload("res://assets/materials/protagonist_fp_vortex_draped_sleeve.tres"),
 	&"PilotWristStrap": preload("res://assets/materials/protagonist_fp_vortex_wrist_strap.tres"),
+	&"PilotAnatomicalGlove": preload("res://assets/materials/protagonist_fp_vortex_anatomical_leather.tres"),
+	&"PilotLeatherPanels": preload("res://assets/materials/protagonist_fp_vortex_anatomical_panels.tres"),
 }
-const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotWristStrap"]
+const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotWristStrap", &"PilotAnatomicalGlove", &"PilotLeatherPanels"]
+const VORTEX_REPLACED_GLOVE_PARTS := [&"Gloves", &"GloveTextile"]
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.
 const VORTEX_READY_SEAT := -0.076
@@ -255,6 +258,8 @@ func _set_vortex_finish(active: bool) -> void:
 			mesh.set_surface_override_material(0, VORTEX_ARM_MATERIALS[slot] if active else null)
 			if slot in VORTEX_PILOT_ONLY_ARM_PARTS:
 				mesh.visible = active
+			elif slot in VORTEX_REPLACED_GLOVE_PARTS:
+				mesh.visible = not active
 
 
 func _on_equip(definition: WeaponDefinition) -> void:

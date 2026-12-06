@@ -44,6 +44,8 @@ MESH_MATERIALS = {
     "Armor": "protagonist_arms", "Suit": "protagonist_fp_sleeve",
     "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
     "PilotSleeveCuff": "protagonist_fp_vortex_draped_sleeve", "PilotWristStrap": "protagonist_fp_vortex_wrist_strap",
+    "PilotAnatomicalGlove": "protagonist_fp_vortex_anatomical_leather",
+    "PilotLeatherPanels": "protagonist_fp_vortex_anatomical_panels",
 }
 # Original NOVA equipment: matte graphite, warmer grippy fingers and a woven
 # slate dorsal insert. No meshes or textures taken from screenshot references.
@@ -333,6 +335,151 @@ def stitch_thumb_web(obj, side):
 
 
 
+PILOT_GLOVE_DENSITY = 0.43
+
+
+def pilot_scan_sculpt(side, source):
+    """Keep the exact grip side; sculpt softened folds only on the free dorsal surface."""
+    origin = _wrist(side)
+    source = np.asarray(source, dtype=np.float64)
+    local = source - np.asarray(origin)
+    x, y, z = local.T
+    back = np.clip((z - .003) / .018, 0.0, 1.0)
+    back = back * back * (3.0 - 2.0 * back)
+    # Different metacarpal profiles read as one padded glove, not added spheres.
+    mid = np.exp(-((y-.054)/.031)**2)
+    ridges = (np.exp(-((x+.011)/.0068)**2)*.00088
+              + np.exp(-((x-.008)/.0073)**2)*.00108
+              + np.exp(-((x-.028)/.0088)**2)*.00045)
+    growth = mid * ridges
+    # Wrap the leather around the individual real joint positions. Zero
+    # deformation at the pads on the contact side, wrist and thumb web.
+    for digit in ("index", "middle", "ring", "pinky"):
+        for segment in (1, 2):
+            center = np.asarray(bp.BONE_SEGMENTS[f"{digit}.0{segment}.{side}"][0] - origin)
+            dx, dy = x-center[0], y-center[1]
+            mask = np.exp(-(dx/.0068)**2)
+            initial = np.exp(-((dy-.0042)/.0038)**2)
+            crease = np.exp(-((dy+.0018)/.0027)**2)
+            growth += mask * (.00125*initial - .00064*crease)
+    return source + np.column_stack((np.zeros_like(x), np.zeros_like(y), np.clip(growth, -.0008, .00225)*back))
+
+
+def pilot_leather_glove(side, source, faces):
+    """A separately rendered pilot glove. The legacy rig and other weapons retain their look."""
+    origin = _wrist(side)
+    sc = pilot_scan_sculpt(side, source)
+    glove = _mesh_from(f"pilot_anatomical_glove.{side}", sc, faces)
+    bp._decimate(glove, PILOT_GLOVE_DENSITY, keep_uv=False)
+    bp.add("PilotAnatomicalGlove", glove, (.78,.79,.81,1), {})
+    skin_glove(glove, side)
+    dorsal_color = glove.data.color_attributes.active_color
+    for loop in glove.data.loops:
+        x, y, z = glove.data.vertices[loop.vertex_index].co - origin
+        dorsal = bp._smooth(-.011,.019,z)
+        hips = bp._smooth(.004,.024,y) * (1.0-bp._smooth(.116,.165,y))
+        # Nearly black contact leather. Variation is tonal and continuous.
+        v = .68 + .17 * hips + .055*dorsal
+        shade = (v*.954, v*.98, v*.997)
+        dorsal_color.data[loop.index].color = (*shade,1)
+    mesh = glove.data
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [list(p.vertices) for p in mesh.polygons])
+
+    def on_dorsum(x, y, clearance):
+        p, n, _, _ = tree.ray_cast(origin + Vector((x,y,.083)), Vector((0,0,-1)), .13)
+        return (p + n*clearance) if p is not None and n.z > .18 else None
+
+    # The dorsal reinforcement is a single shaped and stitched panel.
+    # Taper it toward the knuckles, leaving the five fingers continuous.
+    widths = [.010,.0165,.0225,.0234,.020,.0123]
+    panel_vs, panel_fs, outline = [], [], []
+    for row, w in enumerate(widths):
+        y = .019 + .011*row
+        samples = []
+        for j in range(7):
+            u = j/3 - 1.0
+            px = u*w + .0027*math.sin(row*.9)
+            py = y + .0030 * (1.0-abs(u)) * (row/5)
+            v = on_dorsum(px,py,.00065 + .00155*(1-u*u)*math.sin(math.pi*(row+.25)/5.5))
+            samples.append(v)
+        if not all(v is not None for v in samples):
+            break
+        i0 = len(panel_vs)
+        panel_vs.extend(samples)
+        outline.append((samples[0],samples[-1]))
+        if row:
+            for col in range(6):
+                n = i0+col
+                panel_fs.append((n-7,n-6,n+1,n))
+    if panel_fs:
+        panel = _mesh_from(f"pilot_stitched_dorsal_panel.{side}", panel_vs, panel_fs)
+        bp.add("PilotLeatherPanels", panel, (.68,.80,.99,1), {})
+        skin_glove(panel, side)
+    # Flat seam dashes laid along the panel edges; each dash stays soft on
+    # the same hand weights. They are not raised plastic dots.
+    seam_v, seam_f = [], []
+    for edge in (0,1):
+        for j in range(len(outline)-1):
+            p0, p1 = outline[j][edge], outline[j+1][edge]
+            for a, b in ((.14,.32),(.58,.77)):
+                q0, q1 = p0.lerp(p1,a),p0.lerp(p1,b)
+                if (q1-q0).length < .0008:
+                    continue
+                h = len(seam_v)
+                o = Vector((.00042,0,.00045))
+                z = Vector((0,0,.00027))
+                seam_v.extend([q0-o+z,q0+o+z,q1+o+z,q1-o+z])
+                seam_f.append((h,h+1,h+2,h+3))
+    if seam_f:
+        seam = _mesh_from(f"pilot_dorsal_thread.{side}", seam_v, seam_f)
+        bp.add("PilotLeatherPanels", seam, (.87,.91,.94,1), {})
+        skin_glove(seam, side)
+
+    # Different viewpoints see the side of the thumb, not the dorsal
+    # panel. Give this load-bearing gusset its own curved, sewn edge.
+    thumb_base = bp.BONE_SEGMENTS[f"thumb.01.{side}"][0]
+    inner = 1 if thumb_base.x > origin.x else -1
+    pv, pf, ribs = [], [], []
+    for row, width in enumerate((.0075,.0115,.0124,.010,.0067)):
+        y = .024+.009*row
+        samples = []
+        for col in range(5):
+            u = col/2-1
+            z = -.003 + .0024*math.sin(row*.72) + width*u
+            p, n, _, _ = tree.ray_cast(origin+Vector((inner*.081,y,z)), Vector((-inner,0,0)), .14)
+            samples.append(p + n*(.00052+.0013*(1-u*u)) if p is not None and n.x*inner>.18 else None)
+        if not all(v is not None for v in samples):
+            if row:
+                break
+            continue
+        n = len(pv)
+        pv.extend(samples)
+        ribs.append((samples[0], samples[-1]))
+        if n:
+            for col in range(4):
+                m = n+col
+                pf.append((m-5,m-4,m+1,m))
+    if pf:
+        gusset = _mesh_from(f"pilot_thumb_gusset.{side}", pv, pf)
+        bp.add("PilotLeatherPanels", gusset, (.77,.87,.98,1), {})
+        skin_glove(gusset, side)
+    thread, faces_th = [], []
+    for i in range(len(ribs)-1):
+        a, b = ribs[i][0], ribs[i+1][0]
+        for x0, x1 in ((.11,.32),(.60,.82)):
+            n = len(thread)
+            lift = Vector((inner*.00035,0,0))
+            rib = Vector((0,0,.00037))
+            p0 = a.lerp(b,x0)+lift
+            p1 = a.lerp(b,x1)+lift
+            thread.extend([p0-rib,p0+rib,p1+rib,p1-rib])
+            faces_th.append((n,n+1,n+2,n+3))
+    if faces_th:
+        seam = _mesh_from(f"pilot_gusset_thread.{side}", thread, faces_th)
+        bp.add("PilotLeatherPanels", seam, (.92,.94,.97,1), {})
+        skin_glove(seam, side)
+
+
 def tailored_field_cuff(center, handedness):
     """Loose fabric, eased into a smaller wrist opening; not a skin-tight tube."""
     # x/z radii, shifting the bulge onto different sides of the seam.
@@ -545,6 +692,7 @@ def build_meshes():
                 knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.35, 0.010), 0.0018 if segment == 2 else 0.0022),
                                        (mid.x, mid.y, ztop - 0.0009), rotation=rotation, u_segments=7, v_segments=3)
                 bp.add("GloveTextile", knuckle, color, {bone: 1.0})
+        pilot_leather_glove(s, verts, faces)
         build_pilot_wrist_details(s, k, fore, hand, fa[1])
 
 
@@ -827,6 +975,8 @@ def build():
     build_meshes()
     bp.SMOOTH_ANGLE["Gloves"] = 78.0
     bp.SMOOTH_ANGLE["GloveTextile"] = 82.0
+    bp.SMOOTH_ANGLE["PilotAnatomicalGlove"] = 90.0
+    bp.SMOOTH_ANGLE["PilotLeatherPanels"] = 86.0
     report = bp.assemble(armature, bp.PARTS, MESH_MATERIALS)
     build_animations(armature)
     bpy.context.scene.frame_set(0)

@@ -45,3 +45,13 @@ preto PBR próprio, não só um vinco desenhado. A proteção do antebraço e a
 manga interna seguem no lugar. O punho e os ossos mantêm o comprimento, a
 pegada e a câmera não mudam, e o modelo não usa imagens de referência como
 textura.
+
+### Luva anatômica do piloto
+
+A luva do Vórtex usa uma variante exclusiva derivada da base humana MakeHuman
+já creditada no projeto. Ela tem mais resolução nos volumes da mão e nas
+dobras dorsais sobre as juntas, com reforços contínuos e costurados no dorso e
+na base do polegar. O lado em contato com a arma, os ossos, a pega, a câmera e
+os clipes originais continuam no lugar. O tecido/couro não é recriado a
+partir de pixels da referência, e os dedos não têm ponteiras azuis isoladas.
+A malha anterior fica oculta apenas enquanto está ativo o piloto.

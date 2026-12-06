@@ -107,13 +107,13 @@ func test_combat_glove_uses_skins_separate_from_the_black_sleeve() -> void:
 	if rig == null:
 		return
 	var seen := 0
-	for name_key: String in ["Gloves", "GloveTextile", "Suit"]:
+	for name_key: String in ["PilotAnatomicalGlove", "PilotLeatherPanels", "Suit"]:
 		var mesh := rig.find_child(name_key, true, false) as MeshInstance3D
 		check(mesh != null, "peça presente: " + name_key)
 		if mesh == null:
 			continue
 		var mat := mesh.get_active_material(0) as StandardMaterial3D
-		check(mat != null and (name_key != "Gloves" or mat.vertex_color_use_as_albedo), "mantém a leitura das regiões da malha")
+		check(mat != null and (name_key != "PilotAnatomicalGlove" or mat.vertex_color_use_as_albedo), "mantém a leitura das regiões da malha")
 		if mat == null:
 			continue
 		var maps: Array[Texture2D] = [mat.albedo_texture, mat.normal_texture, mat.roughness_texture]
@@ -136,13 +136,13 @@ func test_vortex_uses_two_leathers_with_bounded_wrist_twist() -> void:
 	check(weapon.equip_by_id(&"nemesis_vortex"), "piloto Vórtex equipado")
 	await wait_physics_frames(18)
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
-	var shell := arms.find_child("Gloves", true, false) as MeshInstance3D
-	var panels := arms.find_child("GloveTextile", true, false) as MeshInstance3D
+	var shell := arms.find_child("PilotAnatomicalGlove", true, false) as MeshInstance3D
+	var panels := arms.find_child("PilotLeatherPanels", true, false) as MeshInstance3D
 	var black := shell.get_active_material(0) as StandardMaterial3D
 	var blue := panels.get_active_material(0) as StandardMaterial3D
-	check(black.resource_path.ends_with("protagonist_fp_vortex_black_leather.tres"), "couro preto no corpo da mão")
-	check(blue.resource_path.ends_with("protagonist_fp_vortex_blue_leather.tres"), "couro azul no dorso e punho")
-	check(blue.albedo_color.b > blue.albedo_color.r * 1.7 and is_equal_approx(black.albedo_color.r, black.albedo_color.b),
+	check(black.resource_path.ends_with("protagonist_fp_vortex_anatomical_leather.tres"), "couro preto no corpo da mão")
+	check(blue.resource_path.ends_with("protagonist_fp_vortex_anatomical_panels.tres"), "reforço único tingido em azul-negro")
+	check(blue.albedo_color.b > blue.albedo_color.r * 1.35 and is_equal_approx(black.albedo_color.r, black.albedo_color.b),
 		"paleta preta/azul, não cinza uniforme")
 	for m: StandardMaterial3D in [black, blue]:
 		check(m.albedo_texture.resource_path.contains("/leather_") and m.normal_texture.resource_path.contains("/leather_"),
@@ -178,8 +178,9 @@ func test_vortex_uses_two_leathers_with_bounded_wrist_twist() -> void:
 	check(not weapon.is_reloading() and weapon.magazine > 3, "carregador encaixado normalmente")
 	check(weapon.equip_by_id(&"lumen"), "arma seguinte equipada")
 	await wait_physics_frames(16)
-	check(panels.get_active_material(0) != blue and shell.get_active_material(0) != black,
-		"materiais-piloto não passam para a arma seguinte")
+	check(not panels.visible and not shell.visible
+		and panels.get_active_material(0) == blue and shell.get_active_material(0) == black,
+		"as duas malhas novas ficam ocultas fora do piloto")
 
 
 func test_vortex_drawn_foregrip_seats_on_fixed_hand_without_moving_anchors() -> void:
@@ -324,3 +325,45 @@ func test_vortex_tailored_cuff_and_fastener_follow_wrist_and_stay_pilot_only() -
 	for label: String in ["PilotSleeveCuff", "PilotWristStrap"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and not part.visible, "a adaptação ainda é exclusiva do piloto: " + label)
+
+
+func test_vortex_glove_preserves_separate_fingers_and_replaces_the_legacy_shell() -> void:
+	var player := await _player()
+	var gun := player.get_weapon()
+	gun.set_loadout([&"nemesis_vortex", &"lumen"])
+	check(gun.equip_by_id(&"nemesis_vortex"), "modelo-piloto de luva equipado")
+	await wait_physics_frames(18)
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
+	var pilot := arms.find_child("PilotAnatomicalGlove", true, false) as MeshInstance3D
+	var old := arms.find_child("Gloves", true, false) as MeshInstance3D
+	check(pilot.skin != null and pilot.is_visible_in_tree() and not old.visible,
+		"uma única luva, sem sobrepor cascas e falanges a outro modelo")
+	var a := pilot.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	check(verts.size() > old.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(),
+		"mais resolução para a anatomia e as dobras da luva")
+	var per_vertex := joints.size() / maxi(1, verts.size())
+	var mixed := 0
+	for v in verts.size():
+		var digit := ""
+		for k in per_vertex:
+			var i := v*per_vertex + k
+			if weights[i] < 0.12:
+				continue
+			var family := String(pilot.skin.get_bind_name(joints[i])).get_slice(".", 0)
+			if family in ["forearm", "hand"]:
+				continue
+			if not digit.is_empty() and digit != family:
+				mixed += 1
+			digit = family
+	check_eq(mixed, 0, "cada dedo fecha sem puxar o vizinho")
+	var pixels := 0
+	for m: MeshInstance3D in arms.find_children("*", "MeshInstance3D", true, false):
+		if m.is_visible_in_tree():
+			pixels += m.mesh.get_faces().size() / 3
+	check(pixels <= 6400, "o piloto mostra só as próprias luvas e fica no orçamento móvel")
+	check(gun.equip_by_id(&"lumen"), "troca para arma que não faz parte do piloto")
+	await wait_physics_frames(14)
+	check(old.visible and not pilot.visible, "outras armas mantêm a malha anterior")
