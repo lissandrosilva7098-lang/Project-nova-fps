@@ -21,6 +21,8 @@ var _source: Node3D
 var _orb: MeshInstance3D
 var _halo: MeshInstance3D
 var _sweep: MeshInstance3D
+var _discharge_shell: MeshInstance3D
+var _discharge_material: StandardMaterial3D
 var _orb_material: StandardMaterial3D
 var _halo_material: StandardMaterial3D
 var _sweep_material: StandardMaterial3D
@@ -76,6 +78,8 @@ func _physics_process(delta: float) -> void:
 			var fraction := clampf(_elapsed / FADE_SECONDS, 0.0, 1.0)
 			_sweep.scale = Vector3.ONE * lerpf(0.34, 1.10, fraction)
 			_set_alpha(_sweep_material, (1.0 - fraction) * 0.85)
+			_discharge_shell.scale = Vector3.ONE * lerpf(0.08, 1.0, ease(fraction, 0.5))
+			_set_alpha(_discharge_material, 0.24 * (1.0 - fraction) * (1.0 - fraction))
 			if _elapsed >= FADE_SECONDS:
 				queue_free()
 
@@ -100,6 +104,8 @@ func _discharge() -> void:
 	_orb.hide()
 	_halo.hide()
 	_sweep.scale = Vector3.ONE * 0.34
+	_discharge_shell.scale = Vector3.ONE * 0.08
+	_discharge_shell.show()
 	_sweep_material.emission = Color(0.44, 0.80, 1.0)
 	_set_alpha(_sweep_material, 0.85)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -151,6 +157,14 @@ func _build_visuals() -> void:
 	_sweep_material = _glow_material(Color(0.63, 0.84, 1.0, 0.58), true)
 	_sweep = _instance("OndaIonica", torus, _sweep_material)
 	_sweep.hide()
+	var volume := SphereMesh.new()
+	volume.radius = PULSE_RADIUS
+	volume.height = PULSE_RADIUS * 2.0
+	volume.radial_segments = 24
+	volume.rings = 10
+	_discharge_material = _glow_material(Color(0.44, 0.80, 1.0, 0.24), true)
+	_discharge_shell = _instance("FrenteDaOnda", volume, _discharge_material)
+	_discharge_shell.hide()
 
 
 func _instance(label: String, mesh: Mesh, material: StandardMaterial3D) -> MeshInstance3D:

@@ -52,8 +52,9 @@ func test_katana_sweep_uses_reach_collision_pose_and_no_ammo() -> void:
 	var gun := player.get_weapon()
 	var id := gun.definition.id
 	var ammo := gun.get_ammo_for(id)
+	check(katana.toggle_drawn(), "saca a lâmina antes de usar o gatilho")
 	var action := InputEventAction.new()
-	action.action = InputActions.MELEE
+	action.action = InputActions.FIRE
 	action.pressed = true
 	player._input(action)
 	await wait_physics_frames(7)
@@ -64,7 +65,7 @@ func test_katana_sweep_uses_reach_collision_pose_and_no_ammo() -> void:
 	check(view != null and view.visible, "golpe em primeira pessoa mostra a lâmina")
 	check(body != null and not body.visible, "versão da mão fica escondida em primeira pessoa")
 	await wait_physics_frames(34)
-	check(not katana.is_swinging() and view != null and not view.visible, "lâmina retorna ao repouso")
+	check(not katana.is_swinging() and view != null and view.visible, "lâmina sacada retorna ao repouso")
 	check_near(250.0 - health.current_health, 46.0 * PlayerData.get_stat_modifier(EquipmentStats.STRENGTH),
 		0.05, "um único corte acerta o alvo próximo")
 	check_eq(gun.get_ammo_for(id), ammo, "golpe não mexe na munição")

@@ -13,14 +13,18 @@ extends CharacterBody3D
 signal died
 ## Emitido ao reaparecer depois de morrer.
 signal respawned
-## Ação de corpo a corpo pedida: lâmina equipada ou golpe desarmado.
+## Soco pedido, independentemente do equipamento nas mãos.
 signal melee_requested
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
 const JUMP_VELOCITY := 5.5
-const AIR_JUMP_VELOCITY := 4.35
+const AIR_JUMP_VELOCITY := 5.75
 const AIR_JUMP_DIRECTIONAL_ASSIST := 2.7
+const PUNCH_REACH := 2.55
+const PUNCH_WINDUP := 0.10
+const PUNCH_POSE_SECONDS := 0.31
+const PUNCH_COOLDOWN := 0.51
 const PULSE_COOLDOWN_SECONDS := 8.0
 const AirJump := preload("res://player/components/air_jump.gd")
 const PulseGrenade := preload("res://combat/pulse_grenade.gd")
@@ -91,6 +95,12 @@ var _regen_delay := 0.0
 
 var _punch_pending := false
 var _punch_delay := 0.0
+var _punch_pose_remaining := 0.0
+var _punch_impact_pending := false
+var _blade_swing_pending := false
+var _blade_delay := 0.0
+var _last_light_slot := -1
+var _last_heavy_slot := -1
 var _original_materials: Dictionary = {}
 
 
@@ -280,16 +290,13 @@ func _input(event: InputEvent) -> void:
 		_gamepad_weapon.press()
 		return
 	if event.is_action_released(InputActions.WEAPON_GESTURE):
-		if _gamepad_weapon.release() == WeaponButtonGesture.Result.TAP and not _katana.is_swinging():
-			if _katana.is_drawn():
-				_katana.toggle_drawn()
-			else:
-				_weapon.cycle_weapon()
+		if _gamepad_weapon.release() == WeaponButtonGesture.Result.TAP:
+			_switch_light_weapon()
 		return
 	if event.is_action_pressed(InputActions.FIRE) and not _katana.is_swinging():
 		if _katana.is_drawn():
 			_weapon.set_trigger(false)
-			_punch_pending = true
+			_blade_swing_pending = true
 		else:
 			_weapon.set_trigger(true)
 	elif event.is_action_released(InputActions.FIRE):
@@ -301,7 +308,7 @@ func _input(event: InputEvent) -> void:
 	# A roda e o botão de toque alternam; 1/2 escolhem o espaço diretamente.
 	if not _katana.is_swinging():
 		if event.is_action_pressed(InputActions.WEAPON_SWAP):
-			_weapon.cycle_weapon(_swap_step(event))
+			_switch_light_weapon(_swap_step(event))
 		elif event.is_action_pressed(InputActions.WEAPON_SLOT_1):
 			_weapon.switch_to_slot(0)
 		elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
@@ -331,9 +338,53 @@ func _resolve_loadout() -> Array[StringName]:
 		for value: Variant in data.call(&"get_weapon_loadout"):
 			var weapon_id := StringName(str(value))
 			var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
-			if definition != null and not definition.is_melee():
+			if definition != null and not definition.is_melee() and not ids.has(weapon_id):
 				ids.append(weapon_id)
-	return ids if ids.size() >= 2 else loadout_weapon_ids
+	if ids.size() < 2:
+		for fallback: StringName in loadout_weapon_ids:
+			if not ids.has(fallback):
+				ids.append(fallback)
+	return ids
+
+
+func _switch_light_weapon(step: int = 1) -> void:
+	if _katana.is_swinging() or _weapon.is_swapping():
+		return
+	var drawn := _katana.is_drawn()
+	if drawn:
+		_katana.cancel()
+	if drawn or (_weapon.definition != null and _weapon.definition.is_heavy()):
+		var held_slot := _weapon.get_active_slot()
+		if held_slot == _last_light_slot:
+			return
+		_weapon.cycle_light_weapon(step, _last_light_slot)
+	else:
+		_weapon.cycle_light_weapon(step)
+
+
+## Ao segurar, a lâmina equipada tem prioridade partindo de uma arma leve.
+## Novas pressões longas percorrem as armas pesadas equipadas e a lâmina.
+func _switch_heavy_weapon() -> void:
+	if _katana.is_swinging() or _weapon.is_swapping():
+		return
+	var active := _weapon.get_active_slot()
+	if not _katana.is_drawn() and _weapon.definition != null and not _weapon.definition.is_heavy():
+		_last_light_slot = active
+	var heavy := _weapon.get_heavy_firearm_slots()
+	if not _katana.is_drawn() and (active not in heavy or active == heavy[-1]):
+		if _katana.toggle_drawn():
+			return
+	if heavy.is_empty():
+		# Sem arma pesada de fogo, outro gesto longo recolhe a lâmina.
+		if _katana.is_drawn():
+			_katana.cancel()
+		return
+	var index := heavy.find(active if not _katana.is_drawn() else _last_heavy_slot)
+	var slot := heavy[posmod(index + 1, heavy.size())]
+	if _katana.is_drawn():
+		_katana.cancel()
+	if _weapon.switch_to_slot(slot) or active == slot:
+		_last_heavy_slot = slot
 
 
 ## Roda para baixo volta uma arma; o resto (roda para cima, toque) avança.
@@ -347,13 +398,14 @@ func _physics_process(delta: float) -> void:
 	_advance_veil(delta)
 	_pulse_cooldown = maxf(_pulse_cooldown - delta, 0.0)
 	_punch_delay = maxf(_punch_delay - delta, 0.0)
+	_blade_delay = maxf(_blade_delay - delta, 0.0)
 	if _is_dead:
 		_gamepad_weapon.reset()
 		_process_death(delta)
 		return
 	if _combat_enabled and _gamepad_weapon.advance(delta) == WeaponButtonGesture.Result.HOLD:
 		_weapon.set_trigger(false)
-		_katana.toggle_drawn()
+		_switch_heavy_weapon()
 	_regen_delay = maxf(0.0, _regen_delay - delta)
 	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
 		_health.heal(4.0 * _recovery * delta)
@@ -376,25 +428,59 @@ func _physics_process(delta: float) -> void:
 
 func _update_melee(delta: float) -> void:
 	_katana.advance(delta)
+	_punch_pose_remaining = maxf(_punch_pose_remaining - delta, 0.0)
+	if _punch_impact_pending and _punch_pose_remaining <= PUNCH_POSE_SECONDS - PUNCH_WINDUP:
+		_punch_impact_pending = false
+		_apply_punch()
+	if _blade_swing_pending:
+		_blade_swing_pending = false
+		if _combat_enabled and _blade_delay <= 0.0 and _punch_pose_remaining <= 0.0 and _katana.is_drawn():
+			_blade_delay = maxf(_katana.try_swing(), 0.0)
 	if not _punch_pending:
 		return
 	_punch_pending = false
 	if not _combat_enabled or _punch_delay > 0.0 or _katana.is_swinging():
 		return
-	var blade_cooldown := _katana.try_swing()
-	if blade_cooldown > 0.0:
-		_punch_delay = blade_cooldown
-		return
-	_punch_delay = 0.65
-	var start := global_position + Vector3.UP * 1.22
-	var direction := -_rig.get_camera().global_basis.z
-	var ray := PhysicsRayQueryParameters3D.create(start, start + direction * 2.5,
-		PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-	if hit.get("collider") is Enemy:
-		var target := hit["collider"] as Enemy
-		target.get_health().apply_damage(DamageInfo.create(
-			24.0 * PlayerData.get_stat_modifier(EquipmentStats.STRENGTH), self, hit["position"]))
+	_punch_delay = PUNCH_COOLDOWN
+	_punch_pose_remaining = PUNCH_POSE_SECONDS
+	_punch_impact_pending = true
+	_weapon.clear_trigger_intent()
+
+
+func get_punch_animation_progress() -> float:
+	return 1.0 - _punch_pose_remaining / PUNCH_POSE_SECONDS if _punch_pose_remaining > 0.0 else -1.0
+
+
+func _apply_punch() -> void:
+	var camera := _rig.get_camera()
+	var start := camera.global_position
+	var heading := -camera.global_basis.z
+	var target_point := start + heading * PUNCH_REACH
+	var state := get_world_3d().direct_space_state
+	# Pequeno arco na direção da mira; cada raio respeita cobertura independente.
+	var right := camera.global_basis.x
+	var up := camera.global_basis.y
+	for offset: Vector3 in [Vector3.ZERO, -up * 0.42, -up * 0.22 + right * 0.26,
+			-up * 0.22 - right * 0.26, up * 0.20]:
+		var finish := start + (target_point + offset - start).normalized() * PUNCH_REACH
+		var ray := PhysicsRayQueryParameters3D.create(start, finish, PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [get_rid()])
+		var hit := state.intersect_ray(ray)
+		var target := hit.get("collider") as CollisionObject3D
+		if target == null or (target.collision_layer & PhysicsLayers.ENEMIES) == 0:
+			continue
+		var health := HealthComponent.find_on(target)
+		if health != null and not health.is_dead:
+			health.apply_damage(DamageInfo.create(
+				24.0 * PlayerData.get_stat_modifier(EquipmentStats.STRENGTH), self, hit["position"]))
+			return
+
+
+func _cancel_melee() -> void:
+	_punch_pending = false
+	_punch_pose_remaining = 0.0
+	_punch_impact_pending = false
+	_blade_swing_pending = false
+	_katana.cancel()
 
 
 ## Posiciona o personagem e define este local como o ponto de retorno.
@@ -410,8 +496,7 @@ func respawn() -> void:
 	_jump_polled_held = Input.is_action_pressed(InputActions.JUMP)
 	_jump_event_held = _jump_polled_held
 	_cancel_pulse()
-	_punch_pending = false
-	_katana.cancel()
+	_cancel_melee()
 	_end_veil()
 	_stance.reset_request()
 	global_transform = _spawn_transform
@@ -430,8 +515,7 @@ func set_combat_enabled(enabled: bool) -> void:
 	_weapon.set_models_visible(enabled)
 	if not enabled:
 		_cancel_pulse()
-		_punch_pending = false
-		_katana.cancel()
+		_cancel_melee()
 		_end_veil()
 		_weapon.set_trigger(false)
 		_weapon.cancel_reload()
@@ -524,6 +608,7 @@ func _apply_movement(delta: float) -> void:
 			# O reforço vence a queda, mas aproveita só parte da subida
 			# anterior. Não acumula empuxo nem mantém voo se segurar o botão.
 			velocity.y = AIR_JUMP_VELOCITY + clampf(velocity.y, 0.0, JUMP_VELOCITY) * 0.20
+			_rig.pulse_air_thrust()
 
 	var input_vector := Input.get_vector(
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
@@ -628,7 +713,7 @@ func _update_body_visibility() -> void:
 
 
 func _apply_weapon_input() -> void:
-	if _katana.is_blade_active():
+	if _katana.is_blade_active() or _punch_pose_remaining > 0.0:
 		_weapon.clear_trigger_intent()
 		_is_aiming = false
 		_rig.set_aiming(false)
@@ -653,8 +738,7 @@ func _on_health_died(_info: DamageInfo) -> void:
 	_air_jump.reset()
 	_jump_requested = false
 	_cancel_pulse()
-	_punch_pending = false
-	_katana.cancel()
+	_cancel_melee()
 	_end_veil()
 	_is_dead = true
 	_is_aiming = false

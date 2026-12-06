@@ -10,5 +10,5 @@ weapon_id = &"meridian"
 droppable = false
 id = &"meridian"
 display_name = "Meridiano R7"
-description = "Fuzil de precisão de serviço da linha Aurora."
+description = "Fuzil pesado de precisão da linha Aurora. Usa munição especial; segure a troca para sacar."
 tags = Array[StringName]([&"aurora", &"weapon"])
