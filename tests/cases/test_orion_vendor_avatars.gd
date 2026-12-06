@@ -2,7 +2,7 @@ extends TestCase
 
 const ENEMY_SCENE := preload("res://enemies/enemy.tscn")
 const NPC_IDS: Array[StringName] = [&"strategist_iara", &"quartermaster_brann", &"archivist_oren"]
-const PANEL_IDS: Array[StringName] = [&"activities", &"arsenal", &"abilities"]
+const PANEL_IDS: Array[StringName] = [&"activities", &"weapon_vendor", &"abilities"]
 
 
 func test_vendors_keep_identity_and_use_distinct_mobile_rigs() -> void:

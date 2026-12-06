@@ -43,6 +43,13 @@ const WEAPON_SYNTHESIS_COSTS := {
 	&"caldera": 16,
 	WeaponDefinition.CRIMSON_KATANA_ID: 8,
 }
+## Estoque fixo de Brann-7; sem moedas premium, giro aleatório ou reposição simulada.
+const WEAPON_VENDOR_COSTS := {
+	&"lumen": 7,
+	&"vesper": 9,
+	&"relay": 11,
+}
+
 ## Loadout de um jogo novo; os itens também entram no inventário.
 const STARTER_LOADOUT := {
 	LoadoutSlots.KINETIC: &"nemesis_vortex",
@@ -225,6 +232,34 @@ func synthesize_weapon(item_id: StringName) -> Inventory.ExchangeResult:
 	if result != Inventory.ExchangeResult.OK:
 		return result
 	result = inventory.exchange_for_item(item_id, SALVAGE_ITEM_ID, get_synthesis_cost(item_id))
+	if result == Inventory.ExchangeResult.OK:
+		_save_if_active()
+	return result
+
+
+func get_weapon_vendor_stock() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(WEAPON_VENDOR_COSTS.keys())
+	return ids
+
+
+func get_weapon_vendor_cost(item_id: StringName) -> int:
+	return int(WEAPON_VENDOR_COSTS.get(item_id, 0))
+
+
+func get_weapon_vendor_result(item_id: StringName) -> Inventory.ExchangeResult:
+	var item := catalog.get_item(item_id)
+	var cost := get_weapon_vendor_cost(item_id)
+	if cost <= 0 or item == null or not item.is_weapon() or not DataRegistry.has_definition(WeaponDefinition.CATEGORY, item.weapon_id):
+		return Inventory.ExchangeResult.INVALID
+	return inventory.get_exchange_result(item_id, SALVAGE_ITEM_ID, cost)
+
+
+func buy_weapon_from_vendor(item_id: StringName) -> Inventory.ExchangeResult:
+	var result := get_weapon_vendor_result(item_id)
+	if result != Inventory.ExchangeResult.OK:
+		return result
+	result = inventory.exchange_for_item(item_id, SALVAGE_ITEM_ID, get_weapon_vendor_cost(item_id))
 	if result == Inventory.ExchangeResult.OK:
 		_save_if_active()
 	return result

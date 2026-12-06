@@ -55,6 +55,12 @@ func _verify_bridge_and_terminal(hub: HubWorld) -> void:
 	var panel := hud.get_open_panel()
 	if panel == null:
 		return
+	var recipe := panel.find_child("SelectRecipe_meridian", true, false) as Button
+	check(recipe != null, "receita tem seleção própria")
+	if recipe == null:
+		hud.close_panel()
+		return
+	recipe.pressed.emit()
 	var button := panel.find_child("Synthesize_meridian", true, false) as Button
 	check(button != null and not button.disabled, "receita está disponível no painel com saldo certo")
 	if button == null or button.disabled:
@@ -69,6 +75,47 @@ func _verify_bridge_and_terminal(hub: HubWorld) -> void:
 	check(SaveManager.load_slot(GameManager.ACTIVE_SLOT), "o save ativo é legível depois da síntese")
 	check(PlayerData.inventory.has_item(weapon), "a arma sintetizada permanece ao carregar")
 	check_eq(PlayerData.inventory.get_amount(shards), 2, "o saldo de fragmentos persiste no save")
+	await _verify_vendor(hub, hud, shards)
+
+
+func _verify_vendor(hub: HubWorld, hud: LobbyHud, shards: StringName) -> void:
+	var merchant: HubNpc
+	for node: Node in tree.get_nodes_in_group(Interactable.GROUP):
+		if node is HubNpc and node.interaction_id == &"quartermaster_brann" and hub.is_ancestor_of(node):
+			merchant = node as HubNpc
+			break
+	check(merchant != null, "Brann-7 existe no Bastião")
+	if merchant == null:
+		return
+	merchant.interact(hub.player)
+	await wait_frames(2)
+	check_eq(hud.get_open_panel_id(), LobbyPanels.WEAPON_VENDOR, "Brann-7 abre o balcão exclusivo")
+	var panel := hud.get_open_panel()
+	if panel == null:
+		return
+	var card := panel.find_child("SelectOffer_vesper", true, false) as Button
+	check(card != null, "oferta selecionável por teclado, controle ou toque")
+	if card == null:
+		hud.close_panel()
+		return
+	card.pressed.emit()
+	var action := panel.find_child("Buy_vesper", true, false) as Button
+	check(action != null and action.disabled, "sem fragmentos, não compra")
+	if action == null:
+		hud.close_panel()
+		return
+	var cost := PlayerData.get_weapon_vendor_cost(&"vesper")
+	PlayerData.grant_item(shards, cost)
+	check(not action.disabled, "saldo suficiente atualiza a oferta aberta")
+	action.pressed.emit()
+	check(action.disabled, "uma arma por conta; duplicata bloqueada")
+	check(PlayerData.inventory.has_item(&"vesper"), "a compra entra no inventário")
+	check_eq(PlayerData.inventory.get_amount(shards), 2, "consome exatamente o custo da oferta")
+	hud.close_panel()
+	check(SaveManager.load_slot(GameManager.ACTIVE_SLOT), "carregar o save após compra")
+	check(PlayerData.inventory.has_item(&"vesper"), "a compra persiste no slot atual")
+	check_eq(PlayerData.inventory.get_amount(shards), 2, "o saldo da compra persiste")
+
 
 
 func test_synthesis_exchange_leaves_inventory_unchanged_on_failure() -> void:
