@@ -9,6 +9,7 @@ extends Node
 ## `GameSettings.setting_changed` (ex.: `EnvironmentQualityAdapter`, `CameraRig`).
 
 const _FSR_SHARPNESS := 0.12
+const ANDROID_3D_PIXEL_BUDGET := 1920.0 * 1080.0
 ## Atlas de sombras de luzes pontuais. A Arena Zênite não usa sombra em luzes
 ## pontuais (só no sol), então o atlas grande (até 4096x4096) só ocupava VRAM
 ## sem melhorar a imagem. Se um mundo futuro ligar sombras em luzes pontuais,
@@ -18,6 +19,7 @@ const POSITIONAL_ATLAS_SIZE := 1024
 
 func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_setting_changed)
+	get_tree().root.size_changed.connect(_apply_scaling)
 	apply_all()
 
 
@@ -56,7 +58,8 @@ func _get_root_viewport() -> Viewport:
 ## Resolução interna do 3D. A interface continua na resolução nativa.
 func _apply_scaling() -> void:
 	var viewport := _get_root_viewport()
-	var render_scale := GameSettings.get_float(SettingKeys.GRAPHICS_RENDER_SCALE)
+	var render_scale := resolve_render_scale(GameSettings.get_float(SettingKeys.GRAPHICS_RENDER_SCALE),
+		get_tree().root.size, OS.has_feature("android"))
 	var wants_fsr := GameSettings.get_string(SettingKeys.GRAPHICS_UPSCALER) == "fsr1"
 	if wants_fsr and render_scale < 1.0 and RenderCapabilities.supports_fsr1():
 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
@@ -64,6 +67,15 @@ func _apply_scaling() -> void:
 	else:
 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = render_scale
+
+
+## A 4K Android desktop window can cost four times as much to shade as Full HD.
+## Budget only the 3D render target; keep UI scale, texture levels and FPS independent.
+static func resolve_render_scale(requested: float, window_pixels: Vector2i, is_android: bool) -> float:
+	var pixels := float(window_pixels.x) * float(window_pixels.y)
+	if not is_android or pixels <= ANDROID_3D_PIXEL_BUDGET:
+		return requested
+	return minf(requested, sqrt(ANDROID_3D_PIXEL_BUDGET / pixels))
 
 
 func _apply_anti_aliasing() -> void:
@@ -119,8 +131,10 @@ func _apply_mesh_lod() -> void:
 func _apply_texture_sampling() -> void:
 	var viewport := _get_root_viewport()
 	var ultra := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
-	viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_16X if ultra else Viewport.ANISOTROPY_4X
-	viewport.texture_mipmap_bias = -0.20 if ultra else 0.0
+	viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_4X
+	if ultra:
+		viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_8X if OS.has_feature("android") else Viewport.ANISOTROPY_16X
+	viewport.texture_mipmap_bias = -0.12 if ultra else 0.0
 
 
 ## Tamanho da interface (monitor grande ou texto pequeno). Multiplica a escala

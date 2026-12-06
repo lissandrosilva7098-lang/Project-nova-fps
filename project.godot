@@ -12,13 +12,13 @@ config_version=5
 
 config/name="Nova"
 config/description="Looter shooter com progressão RPG, offline, para Android. Projeto Nova — fundação."
-config/version="0.3.33"
+config/version="0.3.34"
 run/main_scene="res://core/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/quit_on_go_back=false
 boot_splash/bg_color=Color(0.02, 0.027, 0.047, 1)
 boot_splash/show_image=false
-config/icon="res://assets/ui/app/nova_app_icon.png"
+config/icon="res://assets/ui/app/nova_launcher_full_512.png"
 
 [audio]
 

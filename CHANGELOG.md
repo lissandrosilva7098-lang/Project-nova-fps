@@ -1,3 +1,9 @@
+## 0.3.34 · 06/12/2026
+
+- **Entrada do Bastião no Android**: o carregamento continua em segundo plano, sem disparar vários carregadores filhos ao abrir Órion. A entrada mostra progresso e oferece nova tentativa se a carga não avançar. Texturas opcionais Ultra passam a entrar depois do primeiro quadro 3D.
+- **Texturas Ultra no Android**: preservadas as superfícies PBR de 2K e o panorama de 4K, sem a camada extra de nuvens volumétricas. Em janelas acima de Full HD, o orçamento reduz só a resolução interna do 3D, não a HUD ou o limite de FPS.
+- Ícone Android composto sem moldura interna, com arte principal e camadas adaptativas de 512 × 512.
+
 ## 0.3.33 · 06/12/2026
 
 - **Coletor da Várzea**: novo setor subterrâneo, com elevador desbloqueado após resgatar a recompensa de **Eco da Várzea**, galeria de inspeção, sala de máquinas, passagem lateral e arquivo final. A saída devolve o jogador à superfície.

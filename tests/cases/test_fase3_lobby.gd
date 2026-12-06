@@ -600,7 +600,7 @@ func test_orion_texture_quality_and_holstered_weapon() -> void:
 			check_eq(material.albedo_texture.get_width(), 2048 if ultra else 1024, "resolução efetiva da fachada")
 			var clouds := sky.get_shader_parameter(&"cloud_panorama") as Texture2D
 			check_eq(clouds.get_width(), 4096 if ultra else 2048, "resolução efetiva do céu")
-			check_eq(sky.get_shader_parameter(&"volume_clouds"), ultra, "camada volumétrica no Ultra")
+			check_eq(sky.get_shader_parameter(&"volume_clouds"), ultra and not OS.has_feature("android"), "nuvens adicionais independem da resolução das texturas")
 		var weapon := hub.player.get_node("Weapon") as WeaponController
 		check(not weapon.get_body_model().visible, "arma guardada no lobby em terceira pessoa")
 	GameSettings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, previous)

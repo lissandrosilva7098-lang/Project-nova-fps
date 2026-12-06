@@ -198,3 +198,24 @@ func test_performance_overlay_does_not_cover_the_touch_controls() -> void:
 	# Analógico (embaixo à esquerda) e botões (embaixo à direita) ficam na metade de baixo do 1280x720.
 	check(rect.end.y < 720.0 * 0.5, "o painel fica na metade de cima da tela (%.0f)" % rect.end.y)
 	check(rect.end.x < 1280.0 * 0.45, "e não invade o lado dos botões de ação")
+
+
+func test_android_monitor_3d_pixel_budget_preserves_ui_and_requested_fps() -> void:
+	check_near(GraphicsSettingsApplier.resolve_render_scale(1.0, Vector2i(3840, 2160), true), 0.5, 0.001, "4K Android: render 3D Full HD")
+	check_near(GraphicsSettingsApplier.resolve_render_scale(0.8, Vector2i(1920, 1080), true), 0.8, 0.001, "a escala menor escolhida é preservada")
+	check_near(GraphicsSettingsApplier.resolve_render_scale(0.75, Vector2i.ZERO, true), 0.75, 0.001, "resize sem resolução ainda conserva escolha")
+	check_near(GraphicsSettingsApplier.resolve_render_scale(1.0, Vector2i(3840, 2160), false), 1.0, 0.001, "desktop nativo sem teto extra")
+
+
+func test_android_hub_keeps_background_loader_without_child_threads() -> void:
+	check(not SceneManager.uses_parallel_load(true, false, true), "Órion Android usa um único carregador em segundo plano")
+	check(SceneManager.uses_parallel_load(true, false, false), "outras experiências Android não perdem carregamento paralelo")
+	check(SceneManager.uses_parallel_load(false, false, true), "desktop nativo usa carregamento paralelo")
+	check(not SceneManager.uses_parallel_load(false, true, true), "headless do CI mantém carregamento serial")
+
+
+func test_android_ultra_keeps_textures_without_cloud_ray_march() -> void:
+	var quality: GDScript = load("res://world/environment/orion_surface_quality.gd")
+	check(not quality.uses_volume_clouds(true, true), "Ultra Android não atrela texturas à camada volumétrica")
+	check(quality.uses_volume_clouds(true, false), "desktop Ultra mantém a camada volumétrica")
+	check(not quality.uses_volume_clouds(false, false), "qualidade padrão não adiciona mais amostras")

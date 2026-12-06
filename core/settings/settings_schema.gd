@@ -30,7 +30,7 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 
 	# --- Gráficos ---
 	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES,
-		"Texturas Ultra HD (filtragem 16x)", false))
+		"Texturas Ultra HD", false))
 	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_PRESET,
 		"Qualidade gráfica", "medium", _build_preset_options(graphics_presets)))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_RENDER_SCALE,

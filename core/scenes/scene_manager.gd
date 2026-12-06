@@ -24,6 +24,7 @@ signal flight_change_aborted
 ## Parâmetro da cena de recuperação com o texto da falha (lido pela tela de entrada).
 const LOAD_ERROR_PARAM := &"load_error"
 const _TAG := "SceneManager"
+const _LOAD_STALL_MSEC := 45000
 
 var _presenter: TransitionPresenter = null
 var _current_scene_id: StringName = &""
@@ -92,7 +93,7 @@ func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
 	if not inline_title:
 		await _unload_current_scene()
 
-	var packed: PackedScene = await _load_packed_scene(definition.scene_path)
+	var packed: PackedScene = await _load_packed_scene(definition.scene_path, scene_id == SceneIds.LOBBY)
 	if packed == null:
 		if inline_title:
 			await _unload_current_scene()
@@ -126,15 +127,14 @@ func _unload_current_scene() -> void:
 	await tree.process_frame
 
 
-func _load_packed_scene(path: String) -> PackedScene:
-	# Sub-threads aceleram a carga (várias malhas/texturas em paralelo), mas o
-	# renderizador "dummy" do modo headless (testes e CI) guarda as malhas num
-	# RID_Owner sem proteção de threads (servers/rendering/dummy/storage/
-	# mesh_storage.h no Godot 4.7; o RD usa RID_Owner<Mesh, true>). Com o hub
-	# (dezenas de malhas) isso corrompia RIDs de forma intermitente. No aparelho
-	# (Vulkan Mobile) as sub-threads continuam ligadas.
-	# (O nome do driver continua "vulkan" no headless; o servidor de tela é que indica o dummy.)
-	var use_sub_threads := DisplayServer.get_name() != "headless"
+## Keep Godot's background loader, but do not fan out the large hub scene across
+## child workers on Android, including desktop/secondary-display activities.
+static func uses_parallel_load(is_android: bool, is_headless: bool, is_hub: bool) -> bool:
+	return not is_headless and not (is_android and is_hub)
+
+
+func _load_packed_scene(path: String, is_hub: bool = false) -> PackedScene:
+	var use_sub_threads := uses_parallel_load(OS.has_feature("android"), DisplayServer.get_name() == "headless", is_hub)
 	var request_error := OK
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		request_error = ResourceLoader.load_threaded_request(path, "PackedScene", use_sub_threads)
@@ -143,9 +143,18 @@ func _load_packed_scene(path: String) -> PackedScene:
 		return null
 	var progress: Array = []
 	var status := ResourceLoader.load_threaded_get_status(path, progress)
+	var last_progress := -1.0
+	var last_advance_at := Time.get_ticks_msec()
 	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		if not progress.is_empty():
-			_report_progress(float(progress[0]))
+		if not progress.is_empty() and float(progress[0]) > last_progress:
+			last_progress = float(progress[0])
+			last_advance_at = Time.get_ticks_msec()
+			_report_progress(last_progress)
+		elif Time.get_ticks_msec() - last_advance_at >= _LOAD_STALL_MSEC:
+			# Do not call the blocking getter after a timeout. A retry can reuse
+			# the existing request if the driver eventually resumes it.
+			Log.error(_TAG, "Carregamento sem progresso por 45 s: %s" % path)
+			return null
 		await get_tree().process_frame
 		status = ResourceLoader.load_threaded_get_status(path, progress)
 	if status != ResourceLoader.THREAD_LOAD_LOADED:
@@ -153,7 +162,6 @@ func _load_packed_scene(path: String) -> PackedScene:
 		return null
 	_report_progress(1.0)
 	return ResourceLoader.load_threaded_get(path) as PackedScene
-
 
 func _activate_scene(packed: PackedScene, scene_id: StringName, params: Dictionary) -> void:
 	var instance := packed.instantiate()
@@ -211,7 +219,8 @@ func warm_flight_scene(scene_id: StringName) -> void:
 		return
 	var path := definition.scene_path
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(path, "PackedScene", DisplayServer.get_name() != "headless")
+		ResourceLoader.load_threaded_request(path, "PackedScene", uses_parallel_load(
+			OS.has_feature("android"), DisplayServer.get_name() == "headless", scene_id == SceneIds.LOBBY))
 
 
 func discard_flight_warmup(scene_id: StringName) -> void:

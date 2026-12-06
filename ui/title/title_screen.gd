@@ -62,6 +62,7 @@ func _ready() -> void:
 	_apply_particle_quality()
 	_layout()
 	_show_load_error(str(SceneManager.get_scene_param(SceneManager.LOAD_ERROR_PARAM, "")))
+	SceneManager.load_progress_changed.connect(_on_load_progress)
 	_start_intro()
 
 
@@ -182,10 +183,15 @@ func proceed() -> void:
 	proceed_requested.emit()
 	AudioManager.play_ui(UiToneFactory.CONFIRM)
 	_finish_intro()
-	_prompt.text = "Carregando…"
+	_prompt.text = "CARREGANDO BASTIÃO ÓRION…"
 	_layout()
 	await get_tree().process_frame
 	GameManager.enter_lobby()
+
+
+func _on_load_progress(progress: float) -> void:
+	if _is_leaving:
+		_prompt.text = "CARREGANDO BASTIÃO ÓRION · %d%%" % clampi(roundi(progress * 100.0), 0, 99)
 
 
 # --- Abertura --------------------------------------------------------------

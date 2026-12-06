@@ -17,7 +17,21 @@ func _ready() -> void:
 		var sky := world_environment.environment.sky.sky_material as ShaderMaterial
 		sky.set_shader_parameter(&"natural_horizon", preload("res://assets/thirdparty/orion/horizon/orion_terra_observatorio.jpg"))
 	GameSettings.setting_changed.connect(_on_setting_changed)
-	_apply_quality(GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES))
+	var ultra := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	if ultra and OS.has_feature("android"):
+		# Enter a stable 3D frame before decoding and uploading the optional
+		# high-resolution surfaces into an Android display that has just opened.
+		_apply_quality(false)
+		_finish_android_startup.call_deferred()
+	else:
+		_apply_quality(ultra)
+
+
+func _finish_android_startup() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree() and GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES):
+		_apply_quality(true)
 
 
 func _on_setting_changed(key: StringName, value: Variant) -> void:
@@ -28,7 +42,7 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 func _apply_quality(ultra: bool) -> void:
 	var sky := world_environment.environment.sky.sky_material as ShaderMaterial
 	sky.set_shader_parameter(&"cloud_panorama", load(SKY_PATH % (4096 if ultra else 2048)))
-	sky.set_shader_parameter(&"volume_clouds", ultra)
+	sky.set_shader_parameter(&"volume_clouds", uses_volume_clouds(ultra, OS.has_feature("android")))
 	if not station_surfaces:
 		return
 	var size := 2048 if ultra else 1024
@@ -51,3 +65,9 @@ func _apply_quality(ultra: bool) -> void:
 			pbr.metallic_texture = orm
 			pbr.roughness_texture = orm
 
+
+
+## The 4K sky photograph is independent from an extra eight per-pixel cloud samples.
+## Android keeps the sharp panorama and PBR surfaces without the ray-marched layer.
+static func uses_volume_clouds(ultra: bool, is_android: bool) -> bool:
+	return ultra and not is_android
