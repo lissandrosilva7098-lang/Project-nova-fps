@@ -14,6 +14,8 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if get_meta(&"hud_layout_preview", false):
+		return
 	if PlatformInfo.is_mobile() and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventScreenTouch:

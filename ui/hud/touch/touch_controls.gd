@@ -17,8 +17,8 @@ extends Control
 ## = geral × grupo, limitada para o grupo caber na fração da tela reservada a ele
 ## (`MAX_HEIGHT_FRACTION`/`MAX_WIDTH_FRACTION`): o "tamanho seguro".
 ##
-## Personalização: `apply_layout({ id: { "offset": Vector2, "scale": float } })`;
-## o deslocamento é em unidades do viewport lógico, antes da escala do grupo.
+## Personalização: centro normalizado (0..1) na área segura e escala por controle.
+## O preview recebe um rascunho independente; a HUD jogável lê GameSettings.
 
 ## Elementos que a personalização pode mexer (analógico e botões).
 const ELEMENT_MOVE_STICK := &"move_stick"
@@ -49,7 +49,8 @@ const MIN_SAFE_SCALE := 0.6
 const SCALE_SEARCH_STEP := 0.01
 
 ## Chaves do dicionário de cada elemento em `apply_layout()`.
-const LAYOUT_OFFSET := "offset"
+const LAYOUT_OFFSET := "offset" # Compatibilidade com testes/edições legadas em memória.
+const LAYOUT_POSITION := "position"
 const LAYOUT_SCALE := "scale"
 
 var _is_paused: bool = false
@@ -61,6 +62,7 @@ var _half_sizes: Dictionary = {}
 ## Retângulo (relativo ao canto) que cada grupo ocupa na escala 1.
 var _group_extents: Dictionary = {}
 var _layout: Dictionary = {}
+var _layout_preview := false
 var _interaction: PlayerInteraction = null
 ## Elementos escondidos por quem usa os controles (lobby: sem os de combate).
 var _suppressed: Array[StringName] = []
@@ -76,6 +78,9 @@ var _suppressed: Array[StringName] = []
 
 func _ready() -> void:
 	_register_elements()
+	if not _layout_preview:
+		_layout = GameSettings.get_touch_layout()
+	_apply_preview_input_mode()
 	_move_zone.stick = _stick
 	InputService.touch_controls_visibility_changed.connect(_on_visibility_requested)
 	EventBus.game_state_changed.connect(_on_game_state_changed)
@@ -87,7 +92,7 @@ func _ready() -> void:
 	_refresh_optional_elements()
 	_refresh()
 	var existing := get_tree().get_first_node_in_group(&"player") as Player
-	if existing != null:
+	if existing != null and not _layout_preview:
 		_bind_player(existing)
 
 
@@ -119,11 +124,54 @@ func get_group_of(id: StringName) -> StringName:
 	return _groups.get(id, GROUP_COMBAT)
 
 
-## Aplica uma personalização: `{ id: { "offset": Vector2, "scale": float } }`.
-## Elementos ausentes voltam ao padrão.
+## Aplica somente a esta instância, sem gravar ou modificar o perfil.
 func apply_layout(layout: Dictionary) -> void:
-	_layout = layout.duplicate(true)
+	_layout = GameSettings.sanitize_touch_layout(layout)
+	# Mantém o contrato anterior de offset local sem gravá-lo ou usá-lo no editor.
+	for id: StringName in _elements:
+		var raw: Variant = layout.get(id)
+		if raw is Dictionary:
+			var offset: Variant = (raw as Dictionary).get(LAYOUT_OFFSET)
+			if offset is Vector2 and (offset as Vector2).is_finite():
+				var entry: Dictionary = _layout.get(id, {})
+				entry[LAYOUT_OFFSET] = offset
+				_layout[id] = entry
+	if is_node_ready():
+		_apply_appearance()
+
+
+func set_layout_preview(enabled: bool) -> void:
+	_layout_preview = enabled
+	if not is_node_ready():
+		return
+	release_all()
+	if not enabled:
+		_layout = GameSettings.get_touch_layout()
+	_apply_preview_input_mode()
+	_refresh_optional_elements()
 	_apply_appearance()
+	_refresh()
+
+
+func get_layout_area() -> Rect2:
+	return _buttons_root.get_global_rect() if is_node_ready() else Rect2()
+
+
+func get_layout_element_position(id: StringName) -> Vector2:
+	var area := get_layout_area()
+	var control := _elements.get(id) as Control
+	if control == null or area.size.x <= 0.0 or area.size.y <= 0.0:
+		return Vector2.ZERO
+	return ((control.get_global_rect().get_center() - area.position) / area.size).clamp(Vector2.ZERO, Vector2.ONE)
+
+
+func _apply_preview_input_mode() -> void:
+	var input_controls: Array[Control] = [_stick, _look_area, _move_zone]
+	for button: TouchButton in _buttons:
+		input_controls.append(button)
+	for control: Control in input_controls:
+		control.set_meta(&"hud_layout_preview", _layout_preview)
+		control.mouse_filter = Control.MOUSE_FILTER_IGNORE if _layout_preview else Control.MOUSE_FILTER_STOP
 
 
 ## Escala efetiva de um grupo agora (geral × grupo, limitada ao tamanho seguro).
@@ -194,7 +242,8 @@ func _register_elements() -> void:
 
 
 func _apply_appearance() -> void:
-	_buttons_root.modulate.a = GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_OPACITY)
+	_buttons_root.modulate.a = 1.0 if _layout_preview else GameSettings.get_float(SettingKeys.CONTROLS_TOUCH_OPACITY)
+	var area := _buttons_root.size
 	var scales := {GROUP_MOVE: get_group_scale(GROUP_MOVE), GROUP_COMBAT: get_group_scale(GROUP_COMBAT)}
 	for id: StringName in _elements:
 		var control: Control = _elements[id]
@@ -203,12 +252,21 @@ func _apply_appearance() -> void:
 		var group_scale: float = scales[_groups[id]]
 		var center: Vector2 = (_default_centers[id] + offset) * group_scale
 		var half: Vector2 = _half_sizes[id]
+		var element_scale := group_scale * float(entry.get(LAYOUT_SCALE, 1.0))
+		var corner := Vector2(area.x if _groups[id] == GROUP_COMBAT else 0.0, area.y)
+		if entry.has(LAYOUT_POSITION):
+			var position: Vector2 = entry[LAYOUT_POSITION]
+			center = position * area - corner
+		if not entry.is_empty() and not entry.has(LAYOUT_OFFSET) and area.x > 0.0 and area.y > 0.0:
+			element_scale = minf(element_scale, minf(area.x / (2.0 * half.x), area.y / (2.0 * half.y)))
+			var scaled_half := half * element_scale
+			center = (center + corner).clamp(scaled_half, (area - scaled_half).max(scaled_half)) - corner
 		control.offset_left = center.x - half.x
 		control.offset_right = center.x + half.x
 		control.offset_top = center.y - half.y
 		control.offset_bottom = center.y + half.y
 		control.pivot_offset = half
-		control.scale = Vector2.ONE * group_scale * float(entry.get(LAYOUT_SCALE, 1.0))
+		control.scale = Vector2.ONE * element_scale
 
 
 ## Esconde elementos (ex.: o lobby, sem combate, esconde tiro, mira, recarga,
@@ -227,6 +285,11 @@ func get_suppressed_elements() -> Array[StringName]:
 
 ## Tiro à esquerda (opção) e "Usar" (só com um interativo em foco).
 func _refresh_optional_elements() -> void:
+	if _layout_preview:
+		for id: StringName in _elements:
+			(_elements[id] as Control).show()
+		_move_zone.hide()
+		return
 	var show_stick := GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK) \
 		and not _suppressed.has(ELEMENT_MOVE_STICK)
 	if not show_stick:
@@ -246,7 +309,7 @@ func _set_element_shown(id: StringName, shown: bool) -> void:
 
 
 func _refresh() -> void:
-	var should_show := InputService.are_touch_controls_shown() and not _is_paused
+	var should_show := _layout_preview or (InputService.are_touch_controls_shown() and not _is_paused)
 	if visible and not should_show:
 		release_all()
 	visible = should_show
@@ -264,7 +327,7 @@ func _bind_player(player: Player) -> void:
 
 
 func _on_player_spawned(player: Node3D) -> void:
-	if player is Player:
+	if player is Player and not _layout_preview:
 		_bind_player(player as Player)
 
 
@@ -289,6 +352,10 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.CONTROLS_HUD_LAYOUT:
+		if not _layout_preview:
+			apply_layout(GameSettings.get_touch_layout())
+		return
 	if key in [SettingKeys.CONTROLS_TOUCH_OPACITY, SettingKeys.CONTROLS_TOUCH_SCALE,
 			SettingKeys.CONTROLS_TOUCH_SCALE_MOVE, SettingKeys.CONTROLS_TOUCH_SCALE_COMBAT]:
 		_apply_appearance()

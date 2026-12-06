@@ -26,6 +26,15 @@ const _RESET_BEFORE_VERSION := {
 const _SAVE_DELAY_SECONDS := 0.75
 const _GRAPHICS_SECTION := &"graphics"
 const _TAG := "GameSettings"
+const _TOUCH_LAYOUT_SECTION := "controls"
+const _TOUCH_LAYOUT_KEY := "touch_hud_layout"
+const TOUCH_LAYOUT_MIN_SCALE := 0.65
+const TOUCH_LAYOUT_MAX_SCALE := 1.5
+const _TOUCH_LAYOUT_IDS: Array[StringName] = [
+	&"move_stick", &"fire", &"jump", &"crouch", &"reload", &"sprint", &"pause", &"fire_left", &"aim",
+	&"weapon_swap", &"melee", &"pulse_grenade", &"ability_1", &"ability_2", &"interact",
+]
+var _touch_layout: Dictionary = {}
 
 ## chave (StringName) -> SettingSpec
 var _specs: Dictionary = {}
@@ -97,6 +106,46 @@ func get_spec(key: StringName) -> SettingSpec:
 	return _specs.get(key) as SettingSpec
 
 
+## Rascunhos da tela de edição nunca compartilham objetos mutáveis com o perfil.
+func get_touch_layout() -> Dictionary:
+	return _touch_layout.duplicate(true)
+
+
+func set_touch_layout(layout: Dictionary) -> void:
+	var sanitized := sanitize_touch_layout(layout)
+	if sanitized == _touch_layout:
+		return
+	_touch_layout = sanitized
+	setting_changed.emit(SettingKeys.CONTROLS_HUD_LAYOUT, get_touch_layout())
+	_schedule_save()
+
+
+func reset_touch_layout() -> void:
+	set_touch_layout({})
+
+
+func sanitize_touch_layout(value: Variant) -> Dictionary:
+	var result := {}
+	if not value is Dictionary:
+		return result
+	var layout: Dictionary = value
+	for id: StringName in _TOUCH_LAYOUT_IDS:
+		var raw: Variant = layout.get(id, layout.get(String(id)))
+		if not raw is Dictionary:
+			continue
+		var candidate: Dictionary = raw
+		var entry := {}
+		var position: Variant = candidate.get("position")
+		if position is Vector2 and (position as Vector2).is_finite():
+			entry["position"] = (position as Vector2).clamp(Vector2.ZERO, Vector2.ONE)
+		var scale: Variant = candidate.get("scale")
+		if (scale is int or scale is float) and is_finite(float(scale)):
+			entry["scale"] = clampf(float(scale), TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE)
+		if not entry.is_empty():
+			result[id] = entry
+	return result
+
+
 # --- Escrita ---------------------------------------------------------------
 
 ## Altera uma configuração. O valor é validado; a gravação em disco é
@@ -131,6 +180,8 @@ func reset_section(section: StringName) -> void:
 	for spec: SettingSpec in _ordered_specs:
 		if spec.get_section() == section:
 			_set_internal(spec.key, spec.default_value)
+	if section == &"controls":
+		reset_touch_layout()
 	if section == _GRAPHICS_SECTION:
 		apply_graphics_preset(PlatformInfo.get_recommended_preset_id())
 
@@ -148,6 +199,7 @@ func save_now() -> bool:
 	config.set_value(_META_SECTION, _META_VERSION_KEY, SCHEMA_VERSION)
 	for spec: SettingSpec in _ordered_specs:
 		config.set_value(String(spec.get_section()), spec.get_config_key(), _values[spec.key])
+	config.set_value(_TOUCH_LAYOUT_SECTION, _TOUCH_LAYOUT_KEY, _touch_layout)
 	var save_error := config.save(SETTINGS_PATH)
 	if save_error != OK:
 		Log.error(_TAG, "Falha ao gravar %s: %s" % [SETTINGS_PATH, error_string(save_error)])
@@ -168,6 +220,7 @@ func _register_specs(specs: Array[SettingSpec]) -> void:
 
 
 func _load_from_disk(path: String = SETTINGS_PATH) -> void:
+	_touch_layout = {}
 	var config := ConfigFile.new()
 	var load_error := config.load(path)
 	if load_error != OK:
@@ -175,6 +228,7 @@ func _load_from_disk(path: String = SETTINGS_PATH) -> void:
 		if FileAccess.file_exists(path):
 			Log.warn(_TAG, "settings.cfg ilegível (%s); usando padrões." % error_string(load_error))
 		return
+	_touch_layout = sanitize_touch_layout(config.get_value(_TOUCH_LAYOUT_SECTION, _TOUCH_LAYOUT_KEY, {}))
 	var saved_version := int(config.get_value(_META_SECTION, _META_VERSION_KEY, 0))
 	for spec: SettingSpec in _ordered_specs:
 		var section := String(spec.get_section())

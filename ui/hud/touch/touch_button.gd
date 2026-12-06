@@ -54,6 +54,8 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if get_meta(&"hud_layout_preview", false):
+		return
 	if event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if action == InputActions.FIRE and drag.index == _touch_index:

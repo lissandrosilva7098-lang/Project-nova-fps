@@ -34,6 +34,8 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if get_meta(&"hud_layout_preview", false):
+		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and _touch_index == -1:

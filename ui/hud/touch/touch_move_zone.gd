@@ -15,6 +15,8 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if get_meta(&"hud_layout_preview", false):
+		return
 	if stick == null or not stick.is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch:
