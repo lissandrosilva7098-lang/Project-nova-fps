@@ -1,17 +1,20 @@
 [gd_scene format=3]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/vesper.glb" id="model"]
-[ext_resource type="Script" path="res://weapons/models/aurora_finish.gd" id="finish"]
+[ext_resource type="Script" path="res://weapons/models/atelier_field_finish.gd" id="finish"]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/vesper_slide.glb" id="slide"]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/vesper_mag.glb" id="magazine"]
 [ext_resource type="Script" path="res://weapons/models/aurora_sidearm_motion.gd" id="motion"]
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/vesper_mark.obj" id="atelier_mesh"]
 [ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]
 
+[ext_resource type="PackedScene" path="res://assets/models/weapons/atelier_top/vesper_trim.glb" id="top_trim"]
+
 [sub_resource type="SphereMesh" id="flash"]
 radius = 0.04
 height = 0.08
 [node name="Arma" type="Node3D"]
 script = ExtResource("finish")
+profile = "vesper"
 [node name="Core" parent="." instance=ExtResource("model")]
 [node name="Slide" parent="Core" instance=ExtResource("slide")]
 [node name="Magazine" parent="." instance=ExtResource("magazine")]
@@ -36,3 +39,4 @@ mesh = ExtResource("atelier_mesh")
 material_override = ExtResource("atelier_ink")
 cast_shadow = 0
 
+[node name="RevestimentoOficina" parent="Core/Slide" instance=ExtResource("top_trim")]
