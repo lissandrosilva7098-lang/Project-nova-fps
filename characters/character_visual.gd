@@ -75,6 +75,9 @@ var _cape: SpringBoneSimulator3D = null
 var _meshes: Array[MeshInstance3D] = []
 var _material_instance: StandardMaterial3D = null
 var _part_materials: Dictionary = {}
+## Keep every duplicated surface material alive through mesh teardown. The part
+## name table preserves the public primary material and only holds surface zero.
+var _surface_material_keepalive: Array[Material] = []
 var _flash_material: StandardMaterial3D = null
 var _flash_tween: Tween = null
 ## Modo em camadas (`enable_layers`).
@@ -139,6 +142,7 @@ func _copy_part_materials() -> void:
 		for surface in mesh.mesh.get_surface_count():
 			var source := mesh.get_active_material(surface)
 			var copy: Material = source.duplicate() as Material if source != null else StandardMaterial3D.new()
+			_surface_material_keepalive.append(copy)
 			mesh.set_surface_override_material(surface, copy)
 			if surface == 0:
 				_part_materials[StringName(mesh.name)] = copy
