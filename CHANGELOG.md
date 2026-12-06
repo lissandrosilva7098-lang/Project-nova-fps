@@ -1,3 +1,9 @@
+## 0.3.31 · 06/12/2026
+
+- **Editar HUD** em Configurações > Controles. Posicione ou redimensione os controles de toque, cancele o rascunho, restaure os padrões e salve o layout.
+- A prévia não dispara ações de jogo. O layout é salvo no dispositivo e adaptado à área segura ao trocar resolução. Os atalhos durante o jogo continuam seguindo o dispositivo de entrada.
+- [Guia do editor](docs/EDITOR_HUD.md). A expansão da Terra é uma entrega separada; teste físico RedMagic pendente.
+
 ## 0.3.30 · 06/12/2026
 
 - Novos painéis de **Builds**, **Síntese de Armas** e **Armeiro Brann-7**, com equipamentos, materiais, estoque e salvamento reais.
