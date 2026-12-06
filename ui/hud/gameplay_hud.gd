@@ -199,7 +199,7 @@ func _build_pulse_indicator() -> void:
 	_pulse_hint.name = "PulseCooldownHint"
 	_pulse_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pulse_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pulse_hint.add_theme_font_size_override(&"font_size", 13)
+	_pulse_hint.add_theme_font_size_override(&"font_size", 16)
 	_pulse_panel.add_child(_pulse_hint)
 	_pulse_panel.hide()
 
