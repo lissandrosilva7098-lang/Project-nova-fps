@@ -200,7 +200,7 @@ func _fit_to(target: Node3D, grip: Vector3) -> void:
 	if _run_anchor < 0.002 or mini(_upper_r, mini(_lower_r, _hand_r)) < 0:
 		transform = free_rig
 		return
-	transform = free_rig.interpolate_with(Transform3D.IDENTITY, _run_anchor)
+	transform = free_rig.interpolate_with(Transform3D(Basis.IDENTITY, Vector3(0.0, -0.018, 0.018)), _run_anchor)
 	var authored_wrist := _skeleton.get_bone_global_pose(_hand_r)
 	var authored_socket := _skeleton.get_bone_global_pose(_weapon_bone)
 	var target_local := _skeleton.to_local(camera_pivot.to_global(grip_point))

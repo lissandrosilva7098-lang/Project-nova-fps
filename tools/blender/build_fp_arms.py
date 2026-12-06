@@ -44,7 +44,7 @@ MESH_MATERIALS = {"Armor": "protagonist_arms", "Suit": "protagonist_undersuit", 
 # --- Posição da arma em repouso (coordenadas da câmera no Blender: x direita, y frente,
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
 GRIP_IDLE = Vector((0.205, 0.44, -0.255))
-SHOULDER = {"R": Vector((0.25, -0.03, -0.36)), "L": Vector((-0.20, 0.11, -0.43))}
+SHOULDER = {"R": Vector((0.25, -0.03, -0.36)), "L": Vector((-0.06, 0.31, -0.38))}
 UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.104
 # Mão direita na empunhadura: eixos da mão no espaço da arma (direita, cima, trás).
 # y = punho → nós dos dedos (para a frente e para baixo, ao longo da empunhadura);
@@ -216,7 +216,7 @@ def build_meshes():
             bp.add("Armor", bp.bevel(knuckle, 0.0015, 1), bp.DARK, {bone: 1.0})
 
 
-GLOVE_RATIO = 0.50
+GLOVE_RATIO = 0.36
 GLOVE_PAD = 1.14
 
 
