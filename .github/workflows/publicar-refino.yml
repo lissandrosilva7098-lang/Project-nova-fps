@@ -1,4 +1,4 @@
-name: APK e integração da edição HUD NOVA 0.3.31
+name: APK e integração da superfície Várzea NOVA 0.3.32
 on:
   push:
     branches: [nova/publicar-refino-*]
@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {release: '0.3.31', ref: nova/refino-editor-hud, sha: f528227fb0639c21d04d5127623cb2151e8b6f21}
+          - {release: '0.3.32', ref: nova/refino-varzea-cobalto, sha: 00b1c136f9baf24d925a8fc902308ac167b8ebab}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -83,14 +83,14 @@ jobs:
           for _ in $(seq 1 100); do
             current=$(gh api "$ref" --jq .object.sha)
             case "$current" in
-              f528227fb0639c21d04d5127623cb2151e8b6f21|9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb) break ;;
-              a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd|6183507ae5d93a324914c69c707e573cb3e5f067) sleep 8 ;;
+              00b1c136f9baf24d925a8fc902308ac167b8ebab|f528227fb0639c21d04d5127623cb2151e8b6f21) break ;;
+              9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb|a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd) sleep 8 ;;
               *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
             esac
           done
           case "$current" in
-            f528227fb0639c21d04d5127623cb2151e8b6f21) exit 0 ;;
-            9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb) ;;
+            00b1c136f9baf24d925a8fc902308ac167b8ebab) exit 0 ;;
+            f528227fb0639c21d04d5127623cb2151e8b6f21) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=f528227fb0639c21d04d5127623cb2151e8b6f21 -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=00b1c136f9baf24d925a8fc902308ac167b8ebab -F force=false --jq .object.sha
