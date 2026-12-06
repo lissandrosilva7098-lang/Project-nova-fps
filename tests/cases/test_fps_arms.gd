@@ -374,7 +374,7 @@ func test_framing_keeps_hands_in_hip_view_without_moving_the_sight_in_ads() -> v
 		var wrist_view := camera.to_local(skeleton.to_global(skeleton.get_bone_global_pose(left).origin))
 		var vertical := tan(deg_to_rad(camera.fov * 0.5))
 		check(wrist_view.y / (wrist_view.z * vertical) > 0.82,
-			"em repouso, a manga começa só na faixa inferior da tela")
+			"em repouso, a manga só começa na faixa inferior: %s (%.3f)" % [id, wrist_view.y / (wrist_view.z * vertical)])
 		check(palm_view.y / (palm_view.z * vertical) < 1.02,
 			"a palma continua no visor mesmo com o punho fora do quadro")
 		for side in [&"upperarm.L", &"upperarm.R"]:

@@ -188,6 +188,28 @@ def bake(desc, metal_scan, variant):
         if variant=="vortex" and axis==2 and sign==1:
             rgb+=(np.abs(V)<.011)[:,:,None]*[17.,16.,15.]
             rgb+=((U>.185)&(U<.259))[:,:,None]*[-12.,-11.,-7.]
+        chips = np.zeros_like(wear)
+        cut_oil = np.zeros_like(wear)
+        if variant=="vortex" and axis in (0,2) and (axis==0 or sign==1):
+            # Wear on the painted shell only: intermittent contact patches on
+            # exposed edges, not freckling across the whole plate. The original
+            # silhouette, tint families, icon colors and moving pieces stay put.
+            coarse = gaussian_filter(g,(3.4,6.6),mode="wrap")
+            fine = gaussian_filter(g,(.65,1.35),mode="wrap")
+            patch = np.clip(.53+10.7*coarse+2.1*fine,0,1)
+            worn_reach = 1.0 + 9.0*np.power(patch,2.8)
+            reach = np.clip((worn_reach - dist - outer + .5)*.55,0,1)
+            if axis==0:
+                exposed = (V>.019) | (U>.29)
+                exposed &= (U<-.031) | ((U>.012)&(U<.19)) | ((U>.27)&(U<.47))
+            else:
+                exposed = (np.abs(V)>.013) & ((U<-.019) | ((U>.15)&(U<.38)))
+            chips = reach * exposed * np.clip((patch-.54)*2.3,0,.72)
+            cut_oil = exposed * np.exp(-np.square((dist+outer)/5.4)) * (1.0-patch)
+            # The abraded undercoat is a desaturated, slightly brighter metal.
+            # A small dark band next to low-wear edges keeps the bevel distinct.
+            rgb+=chips[:,:,None]*[77.,84.,88.]
+            rgb-=cut_oil[:,:,None]*[12.,11.,9.]
         rgb+=(hair*32+wear*(66 if cell>=6 else 72))[:,:,None]*np.array([1.03,.98,.88])
         color=Image.fromarray(np.clip(rgb,0,255).astype(np.uint8))
         stamp(color,variant,p,cell)
@@ -199,13 +221,15 @@ def bake(desc, metal_scan, variant):
             # varying light without adding emitting decals or contact meshes.
             panel_rim = (np.abs(U) < .0138) & ((np.abs(V-.0387)<.0009)|(np.abs(V-.0498)<.0008))
             height += gaussian_filter(panel_rim.astype(float),1.1)*.72
+        if variant=="vortex":
+            height += gaussian_filter(chips,.72)*.51
         dy,dx=np.gradient(height)
         rgbn=np.stack([-.086*dx,.086*dy,np.ones_like(dx)],axis=-1)
         rgbn[:,:,:2]+=(n[:,:,:2]*2.-1.)*.15
         rgbn/=np.sqrt((rgbn**2).sum(2,keepdims=True))
         norm=Image.fromarray(np.uint8(np.clip((rgbn*.5+.5)*255+0.5,0,255)))
-        roughness=np.clip(.49+(r-.45)*.19+broad*.055-wear*.28+hair*.12-panel_rim*.064,.25,.68)
-        metalness=np.clip((.30 if cell>=6 else .19 if variant=="lumen" else .28)+wear*.60+hair*.15,0,.88)
+        roughness=np.clip(.49+(r-.45)*.19+broad*.055-wear*.28+hair*.12-panel_rim*.064-chips*.14+cut_oil*.075,.25,.68)
+        metalness=np.clip((.30 if cell>=6 else .19 if variant=="lumen" else .28)+wear*.60+hair*.15+chips*.38,0,.88)
         ao=np.clip(.99-wear*.14+broad*.048,.74,1.)
         orm=Image.fromarray(np.uint8(np.stack([ao,roughness,metalness],axis=-1)*255+.5))
         paste_xy=(left,ah-bottom-ch)
@@ -219,8 +243,9 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--metal037-zip",type=Path,required=True)
     parser.add_argument("--uv-dir",type=Path,required=True)
+    parser.add_argument("--variant",choices=("lumen","vortex"),help="Bake only the selected weapon atlas.")
     args=parser.parse_args()
     scan=unpack(args.metal037_zip)
-    for variant in ("lumen","vortex"):
+    for variant in ((args.variant,) if args.variant else ("lumen","vortex")):
         desc=json.loads((args.uv_dir/f"{variant}_uv.json").read_text(encoding="utf-8"))
         bake(desc,scan,variant)

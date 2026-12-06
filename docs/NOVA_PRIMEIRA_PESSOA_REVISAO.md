@@ -87,3 +87,18 @@ mantêm o comprimento de cada falange e soltam o pente quando ele some
 na animação. Isso não muda a arma, a mira nem o tempo de municiamento.
 O teste do rig confere o polegar na face do pente e cada dedo contornando
 a quina enquanto a palma acompanha a peça.
+
+## Leitura rápida do HUD e composição da Vórtice
+
+- A vida fica no topo do agrupamento no canto inferior esquerdo. Super
+  e ações ficam perto da munição; as informações vêm do estado do jogo.
+  A disposição de toque respeita os botões já salvos no editor. O HUD não
+  cobre a mira nem toma o espaço da arma.
+- A Vórtice mantém a diagonal ao andar, parar e correr. Durante a recarga
+  o corpo da arma inclina para mostrar a peça em movimento, mais à direita
+  e com o punho próximo da borda. É transformação da apresentação, não
+  da câmera do mundo nem da trajetória.
+- Desgaste irregular nas arestas da Vórtice separa a pintura do metal
+  exposto e do polímero. Sem mexer no céu, nas fases de combate ou no eixo
+  de mira. Referências foram usadas para conferir a composição, não como
+  material distribuído.

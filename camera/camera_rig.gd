@@ -32,7 +32,7 @@ const AIR_THRUST_DURATION := 0.32
 # não se movem junto com essa pose.
 const LOW_READY := {
 	&"lumen": [Vector3(-14.0, 24.0, 8.0), Vector3(0.144, 0.035, 0.052)],
-	&"nemesis_vortex": [Vector3(-12.0, 17.0, 7.0), Vector3(0.153, -0.026, 0.018)],
+	&"nemesis_vortex": [Vector3(-10.8, 17.7, 7.0), Vector3(0.153, -0.007, 0.024)],
 	&"vesper": [Vector3(-13.0, 16.0, 5.0), Vector3(0.112, -0.053, 0.0)],
 	&"caldera": [Vector3(-13.0, 11.0, 5.0), Vector3(0.138, -0.049, 0.008)],
 	&"zephyr_pulse": [Vector3(-13.0, 16.0, 6.0), Vector3(0.142, -0.059, -0.022)],
@@ -119,7 +119,8 @@ func _process(delta: float) -> void:
 			var ready: Array = LOW_READY.get(firearm.definition.id, [])
 			var angles: Vector3 = ready[0] if not ready.is_empty() else DEFAULT_READY_ANGLES
 			var offset: Vector3 = ready[1] if not ready.is_empty() else DEFAULT_READY_OFFSET
-			var raised := Vector3(0.0, _reload_view_rise(firearm.definition.id, compact), -0.048)
+			var rightward := 0.063 if firearm.definition.id == &"nemesis_vortex" else 0.0
+			var raised := Vector3(rightward, _reload_view_rise(firearm.definition.id, compact), -0.048)
 			socket_target += offset.lerp(raised, lift)
 			# Compensa o quadro da arma, não a lente do mundo: aumentar o FOV
 			# não deve puxar a manga inteira para dentro da visão.
@@ -129,6 +130,11 @@ func _process(delta: float) -> void:
 			# fechadas. Reserve essa margem sem descer a mira nem a câmera.
 			var narrow := (1.0 - smoothstep(50.0, 60.0, configured_fov)) * (1.0 - lift)
 			socket_target += Vector3(0.009, -0.040, 0.0) * narrow
+			if firearm.definition.id == &"nemesis_vortex":
+				# Lentes muito abertas não devem revelar a manga inteira.
+				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)
+				socket_target.y -= 0.090 * wide
+				angles.x -= 7.0 * wide
 			# A corrida parte da MESMA diagonal. Só a oscilação escala com
 			# a passada real; sem arrancar a arma da pose ao apertar sprint.
 			var lateral := sin(_gait_phase)
@@ -136,7 +142,11 @@ func _process(delta: float) -> void:
 			var rhythm := _ready_run_mix * (1.0 - lift)
 			socket_target += Vector3(0.016 * lateral, 0.011 * stride, 0.004 * cos(_gait_phase)) * rhythm
 			var rocking := Vector3(2.5 * stride, 1.4 * lateral, 2.0 * lateral) * rhythm
-			socket_angles = (angles * (1.0 - 0.9 * lift) + rocking) * (PI / 180.0)
+			var reload_presentation := Vector3.ZERO
+			if firearm.definition.id == &"nemesis_vortex":
+				# Mostrar o conjunto de recarga sem arrastar a câmera do mundo.
+				reload_presentation = Vector3(28.0, 5.0, -7.0) * lift
+			socket_angles = (angles * (1.0 - 0.9 * lift) + rocking + reload_presentation) * (PI / 180.0)
 			var model := firearm.get_view_model()
 			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null
 			if grip != null:
@@ -161,6 +171,8 @@ static func _reload_view_rise(weapon_id: StringName, compact: bool) -> float:
 	if compact:
 		return 0.072
 	match weapon_id:
+		&"nemesis_vortex":
+			return 0.052
 		&"caldera":
 			return 0.157
 		&"vesper":

@@ -624,7 +624,7 @@ static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 		&"meridian":
 			return Vector3(-0.012, -0.053, 0.084)
 		&"nemesis_vortex":
-			return Vector3(-0.019, -0.054, 0.116)
+			return Vector3(-0.019, -0.063, 0.116)
 		_:
 			return Vector3(-0.012, -0.019, 0.004)
 
@@ -924,7 +924,8 @@ func _conform_support_thumb(world_contact: Vector3, weight: float) -> void:
 func _tuck_support_elbow(clip: StringName, phase: float, target_world: Vector3) -> void:
 	var tuck := 1.0
 	if clip == RELOAD:
-		tuck = 1.0 - 0.36 * smoothstep(0.0, 0.19, phase) * (1.0 - smoothstep(0.74, 1.0, phase))
+		var uncover := 0.16 if _weapon.definition.id == &"nemesis_vortex" else 0.36
+		tuck = 1.0 - uncover * smoothstep(0.0, 0.19, phase) * (1.0 - smoothstep(0.74, 1.0, phase))
 	elif clip == EQUIP:
 		tuck = smoothstep(0.45, 0.91, phase)
 	if tuck < 0.01:
