@@ -5,7 +5,7 @@
 [resource]
 resource_name = "Tinta_de_Oficina"
 transparency = 2
-alpha_scissor_threshold = 0.33
+alpha_scissor_threshold = 0.24
 metallic = 0.12
 metallic_specular = 0.23
 roughness = 0.75
