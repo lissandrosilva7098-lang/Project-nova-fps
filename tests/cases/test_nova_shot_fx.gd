@@ -57,13 +57,17 @@ func test_nova_haze_merges_hits_culls_far_and_bounds_nodes() -> void:
 
 	effects.show_impact(Vector3.FORWARD * 100.0, Vector3.BACK, false, Color.CYAN)
 	effects.show_impact(Vector3.FORWARD * 8.0, Vector3.BACK, true, Color.CYAN)
-	check_eq(_visible_haze(effects), 0, "haze não é emitido à distância ou em personagens")
+	effects.show_impact(Vector3.FORWARD * 0.8, Vector3.BACK, false, Color.CYAN)
+	effects._process(0.080)
+	check_eq(_visible_haze(effects), 0, "haze não é emitido perto da mira, à distância ou em personagens")
 
 	for index in 10:
 		effects.show_impact(Vector3(0.02 * index, 0.0, -5.0), Vector3.BACK, false, Color.CYAN)
+	effects._process(0.080)
 	check_eq(_visible_haze(effects), 1, "projéteis agrupados não empilham opacidade")
 	for index in 10:
 		effects.show_impact(Vector3(1.1 * index, 0.0, -5.0), Vector3.BACK, false, Color.CYAN)
+	effects._process(0.080)
 	check_eq(_visible_haze(effects), ShotEffects.IMPACT_HAZE_POOL_SIZE, "número máximo de cartões visíveis")
 	check_eq(tree.get_node_count(), initial_node_count, "rajada não aloca nós")
 
@@ -137,6 +141,7 @@ func test_nova_profiles_keep_flash_in_front_and_separate_their_decay() -> void:
 	check(warm_tint.r > warm_tint.b + 0.2, "modelo branco ganha flash âmbar, sem parecer raio")
 	effects.prepare_shot_profile(warm)
 	effects.show_impact(Vector3.FORWARD * 3.0, Vector3.BACK, false, Color.CYAN)
+	effects._process(0.075)
 	check_eq(_visible_haze(effects), 1, "projétil material levanta uma névoa")
 	effects.prepare_shot_profile(cold)
 	effects.show_impact(Vector3.FORWARD * 5.0, Vector3.BACK, false, Color.CYAN)
@@ -179,3 +184,19 @@ func test_nova_emitters_hide_after_their_residual_sparks() -> void:
 	await tree.create_timer(ShotEffects.SPARK_LIFETIME_SECONDS * 2.0 + 0.2).timeout
 	check(not emitters[0].emitting and not emitters[0].visible, "depois das partículas o emissor some")
 	check(not effects.is_processing(), "a lógica também fica em repouso")
+
+	
+
+func test_nova_contact_sparks_then_soft_dust_are_time_separated() -> void:
+	var effects := ShotEffects.new()
+	add_node(effects)
+	effects.show_impact(Vector3.FORWARD * 4.0, Vector3.BACK, false, Color.CORAL)
+	check_eq(effects.get_active_counts().y, 1, "primeiro frame mostra contato")
+	check(effects.get_spark_emitters()[0].emitting, "faíscas já nascem no contato")
+	check_eq(_visible_haze(effects), 0, "poeira inicial não soma draw à luz de contato")
+	effects._process(0.113)
+	check_eq(effects.get_active_counts().y, 0, "luz de contato já terminou")
+	check_eq(_visible_haze(effects), 1, "poeira curta é lida separadamente")
+	effects._process(0.2)
+	check_eq(_visible_haze(effects), 0, "poeira ausente após o seu tempo de vida")
+	check(not effects.is_processing(), "sem trabalho de efeito em repouso")

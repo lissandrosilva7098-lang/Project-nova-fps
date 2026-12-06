@@ -11,6 +11,8 @@ const IMPACT_POOL_SIZE := 10
 const TRACER_LIFETIME_SECONDS := 0.059
 const ENERGY_TRACER_LIFETIME_SECONDS := 0.087
 const IMPACT_LIFETIME_SECONDS := 0.16
+const BALLISTIC_CONTACT_SECONDS := 0.092
+const ENERGY_CONTACT_SECONDS := 0.117
 const IMPACT_CLUSTER_SECONDS := 0.047
 const IMPACT_CLUSTER_RADIUS_SQUARED := 0.20 * 0.20
 const MUZZLE_FLASH_SECONDS := 0.044
@@ -21,7 +23,10 @@ const IMPACT_RADIUS := 0.09
 const MIN_TRACER_LENGTH := 0.05
 const IMPACT_HAZE_POOL_SIZE := 4
 const IMPACT_HAZE_SECONDS := 0.29
+const IMPACT_HAZE_DELAY := 0.041
+const IMPACT_HAZE_PEAK := 0.112
 const IMPACT_HAZE_CLUSTER_RADIUS_SQUARED := 0.80 * 0.80
+const IMPACT_HAZE_MIN_VIEW_DISTANCE_SQUARED := 1.35 * 1.35
 const IMPACT_HAZE_MAX_VIEW_DISTANCE_SQUARED := 38.0 * 38.0
 const IMPACT_HAZE_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/vfx/kenney_smoke_particles/white_puff_07.png"),
@@ -131,6 +136,7 @@ func _ready() -> void:
 		var ramp := Gradient.new()
 		ramp.set_color(0, Color.WHITE)
 		ramp.set_color(1, Color.WHITE)
+		ramp.add_point(0.33, Color.WHITE)
 		emitter.color_ramp = ramp
 		_sparks.append(emitter)
 		_spark_ramps.append(ramp)
@@ -150,14 +156,17 @@ func _process(delta: float) -> void:
 	for index in _impacts.size():
 		if _impact_time_left[index] > 0.0:
 			_impact_time_left[index] -= delta
-			var life := clampf(_impact_time_left[index] / IMPACT_LIFETIME_SECONDS, 0.0, 1.0)
-			_impacts[index].scale = Vector3.ONE * (0.75 + 0.5 * (1.0 - life))
-			var material := _impacts[index].material_override as StandardMaterial3D
-			var tint := material.albedo_color
-			tint.a = life * life
-			material.albedo_color = tint
-			if _impact_time_left[index] <= 0.0:
+			var elapsed := IMPACT_LIFETIME_SECONDS - _impact_time_left[index]
+			var contact := ENERGY_CONTACT_SECONDS if _impact_profiles[index] >= 2 else BALLISTIC_CONTACT_SECONDS
+			if elapsed >= contact:
 				_impacts[index].visible = false
+			else:
+				var phase := elapsed / contact
+				_impacts[index].scale = Vector3.ONE * (0.75 + 0.54 * phase)
+				var material := _impacts[index].material_override as StandardMaterial3D
+				var tint := material.albedo_color
+				tint.a = 1.0 - smoothstep(0.07, 1.0, phase)
+				material.albedo_color = tint
 	if _active_haze > 0:
 		_animate_haze(delta)
 	if _flash_time_left > 0.0:
@@ -253,8 +262,11 @@ func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_colo
 ## opaca no mesmo ponto a cada projétil. Não é emitido longe nem para corpos.
 func _burst_haze(point: Vector3, normal: Vector3, tint: Color) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if camera != null and camera.global_position.distance_squared_to(point) > IMPACT_HAZE_MAX_VIEW_DISTANCE_SQUARED:
-		return
+	if camera != null:
+		var camera_distance := camera.global_position.distance_squared_to(point)
+		# Nem a poeira fora da leitura, nem um cartão cobrindo a mira à queima-roupa.
+		if camera_distance < IMPACT_HAZE_MIN_VIEW_DISTANCE_SQUARED or camera_distance > IMPACT_HAZE_MAX_VIEW_DISTANCE_SQUARED:
+			return
 	for index in _haze.size():
 		if _haze_time_left[index] > 0.0 and _haze_origin[index].distance_squared_to(point) < IMPACT_HAZE_CLUSTER_RADIUS_SQUARED:
 			return
@@ -265,14 +277,15 @@ func _burst_haze(point: Vector3, normal: Vector3, tint: Color) -> void:
 	_haze_origin[index] = point
 	_haze_normal[index] = normal
 	_haze_time_left[index] = IMPACT_HAZE_SECONDS
-	var dust := Color(0.46, 0.43, 0.40).lerp(tint, 0.14)
-	_haze_tint[index] = Color(dust.r, dust.g, dust.b, 0.14)
+	var dust := Color(0.53, 0.48, 0.43).lerp(tint, 0.08)
+	_haze_tint[index] = Color(dust.r, dust.g, dust.b, 0.22)
 	var card := _haze[index]
 	card.position = point + normal * 0.06
 	card.scale = Vector3.ONE * 0.60
 	(card.material_override as StandardMaterial3D).albedo_color = _haze_tint[index]
 	card.reset_physics_interpolation()
-	card.visible = true
+	# A poeira deslocada entra depois do contato; enquanto espera, não desenha.
+	card.visible = false
 
 
 func _animate_haze(delta: float) -> void:
@@ -285,13 +298,18 @@ func _animate_haze(delta: float) -> void:
 			card.visible = false
 			_active_haze -= 1
 			continue
-		var life := _haze_time_left[index] / IMPACT_HAZE_SECONDS
-		var progress := 1.0 - life
-		card.position = _haze_origin[index] + _haze_normal[index] * (0.06 + progress * 0.07) + Vector3.UP * progress * 0.19
-		card.scale = Vector3.ONE * (0.60 + progress * 1.32)
+		var elapsed := IMPACT_HAZE_SECONDS - _haze_time_left[index]
+		if elapsed <= IMPACT_HAZE_DELAY:
+			continue
+		var reveal := smoothstep(IMPACT_HAZE_DELAY, IMPACT_HAZE_PEAK, elapsed)
+		var fade := 1.0 - smoothstep(IMPACT_HAZE_PEAK, IMPACT_HAZE_SECONDS, elapsed)
+		var progress := (elapsed - IMPACT_HAZE_DELAY) / (IMPACT_HAZE_SECONDS - IMPACT_HAZE_DELAY)
+		card.position = _haze_origin[index] + _haze_normal[index] * (0.08 + progress * 0.11) + Vector3.UP * progress * 0.18
+		card.scale = Vector3.ONE * (0.70 + progress * 1.16)
 		var tint := _haze_tint[index]
-		tint.a *= (0.34 + 0.66 * smoothstep(0.0, 0.17, progress)) * life * life
+		tint.a *= reveal * fade
 		(card.material_override as StandardMaterial3D).albedo_color = tint
+		card.visible = true
 
 
 ## Faíscas que saltam da superfície atingida (mais numerosas em alvos); a cor
@@ -311,7 +329,9 @@ func _burst_sparks(point: Vector3, normal: Vector3, hit_a_target: bool, color: C
 	emitter.color = Color(SPARK_BRIGHTNESS, SPARK_BRIGHTNESS, SPARK_BRIGHTNESS, 1.0)
 	var ramp := _spark_ramps[index]
 	ramp.set_color(0, Color(color.r, color.g, color.b, 1.0))
-	ramp.set_color(1, Color(end_color.r * SPARK_END_BRIGHTNESS, end_color.g * SPARK_END_BRIGHTNESS,
+	var ember_tint := color.lerp(end_color, 0.52)
+	ramp.set_color(1, Color(ember_tint.r * 0.83, ember_tint.g * 0.83, ember_tint.b * 0.83, 0.76))
+	ramp.set_color(2, Color(end_color.r * SPARK_END_BRIGHTNESS, end_color.g * SPARK_END_BRIGHTNESS,
 		end_color.b * SPARK_END_BRIGHTNESS, 0.0))
 	emitter.visible = true
 	emitter.restart()
@@ -325,7 +345,8 @@ func _hide_finished_spark(emitter: CPUParticles3D) -> void:
 
 ## Cores inicial e final das faíscas do emissor (para testes).
 func get_spark_colors(index: int) -> PackedColorArray:
-	return _spark_ramps[index].colors
+	var colors := _spark_ramps[index].colors
+	return PackedColorArray([colors[0], colors[colors.size() - 1]])
 
 
 ## Quantas faíscas foram emitidas recentemente (para testes).
