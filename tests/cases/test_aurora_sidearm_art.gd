@@ -28,16 +28,19 @@ func test_aurora_close_weapons_keep_markers_and_animate_real_cassettes() -> void
 		if slide == null or cassette == null:
 			continue
 		var base_z := slide.position.z
-		var maximum := base_z
+		var peak := PackedFloat32Array([base_z])
+		var on_fired := func(_definition: WeaponDefinition) -> void:
+			peak[0] = maxf(peak[0], slide.position.z)
+		weapon.fired.connect(on_fired)
 		var before := weapon.magazine
 		Input.action_press(InputActions.FIRE)
-		for tick in 6:
+		for tick in 12:
 			await wait_physics_frames(1)
-			maximum = maxf(maximum, slide.position.z)
 			if weapon.magazine < before:
-				Input.action_release(InputActions.FIRE)
+				break
 		Input.action_release(InputActions.FIRE)
-		check(weapon.magazine < before and maximum > base_z + 0.004, "disparo real aciona módulo sem alterar o cano")
+		weapon.fired.disconnect(on_fired)
+		check(weapon.magazine < before and peak[0] > base_z + 0.004, "disparo real aciona módulo no quadro do clarão: %s" % id)
 		await wait_physics_frames(12)
 		check_near(slide.position.z, base_z, 0.002, "módulo retorna à posição de repouso")
 		check(weapon.request_reload(), "recarga real inicia")

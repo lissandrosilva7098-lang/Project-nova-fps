@@ -28,7 +28,8 @@ func _bind() -> void:
 func _on_fired(_definition: WeaponDefinition) -> void:
 	if _motion != null and _motion.is_valid():
 		_motion.kill()
-	_slide.position = _rest
+	# A silhueta muda já no quadro do clarão, independentemente da taxa de quadros.
+	_slide.position = _rest + Vector3.BACK * (visual_travel * 0.55)
 	_motion = create_tween()
 	_motion.tween_property(_slide, "position", _rest + Vector3.BACK * visual_travel, 0.020)
 	_motion.tween_property(_slide, "position", _rest, 0.069).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
