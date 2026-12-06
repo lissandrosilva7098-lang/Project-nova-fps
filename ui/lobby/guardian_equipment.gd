@@ -38,14 +38,7 @@ var _refresh_waiting := false
 func setup(owner_data: PlayerDataService) -> void:
 	data = owner_data
 	name = "BuildLoadout"
-	add_theme_constant_override(&"separation", 10)
-	var heading := HBoxContainer.new()
-	add_child(heading)
-	var title := LobbyStyle.label("CONFIGURAÇÕES DE CAMPO", 21, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(title)
-	_level = LobbyStyle.label("", 17, BRASS, LobbyStyle.FONT_MEDIUM)
-	heading.add_child(_level)
+	add_theme_constant_override(&"separation", 8)
 	_build_controls()
 	var roster := HBoxContainer.new()
 	roster.add_theme_constant_override(&"separation", 13)
@@ -56,10 +49,13 @@ func setup(owner_data: PlayerDataService) -> void:
 	_aggregate = _wrap("", 14, MUTED_METAL)
 	_aggregate.name = "EquippedAttributeTotals"
 	weapons.add_child(_aggregate)
+	_level = LobbyStyle.label("", 15, BRASS, LobbyStyle.FONT_MEDIUM)
+	weapons.add_child(_level)
 	_add_character_preview(roster)
 	var armor := _column(roster, "ARMADURA", "B", "ArmorLoadoutColumn")
 	for slot: StringName in LoadoutSlots.ARMOR_SLOTS:
 		_add_slot(armor, slot)
+	add_child(_stored)
 	_build_inspector()
 	_status = _wrap("", 15, SEC)
 	add_child(_status)
@@ -111,7 +107,6 @@ func _build_controls() -> void:
 	controls.add_child(_apply_button)
 	_stored = _wrap("", 14, MUTED_METAL)
 	_stored.name = "BuildEquipmentPreview"
-	add_child(_stored)
 
 
 func _add_slot(col: VBoxContainer, slot: StringName) -> void:
@@ -199,12 +194,12 @@ func _add_character_preview(row: HBoxContainer) -> void:
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portrait.add_child(tag)
 	var frame := GMTurntable.new()
-	frame.custom_minimum_size = Vector2(264, 236)
+	frame.custom_minimum_size = Vector2(264, 207)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.add_child(frame)
 	var view := SubViewportContainer.new()
 	view.stretch = true
-	view.stretch_shrink = 2
+	view.stretch_shrink = 1
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.add_child(view)
@@ -232,7 +227,7 @@ func _add_character_preview(row: HBoxContainer) -> void:
 	_add_light(Vector3(-49, 40, 0), Color("#d0a481"), 0.7)
 	var face := LobbyStyle.button("Mostrar rosto", SEC, 14)
 	face.name = "ToggleHelmetPreview"
-	face.custom_minimum_size.y = 38
+	face.custom_minimum_size.y = 35
 	face.toggle_mode = true
 	face.toggled.connect(func(show_face: bool) -> void:
 		hero.set_combat_helmet_visible(not show_face)

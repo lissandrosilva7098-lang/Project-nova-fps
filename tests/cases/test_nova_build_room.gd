@@ -30,6 +30,10 @@ func test_builds_tab_embeds_two_equipment_columns_and_actual_operator() -> void:
 		return
 	check(weapons.position.x < operator.position.x and operator.position.x < armor.position.x,
 		"modelo fica entre as colunas no viewport lógico mobile")
+	var scroll := panel.find_child("Scroll", true, false) as ScrollContainer
+	var last_armor := armor.find_child("InspectSlot_class_item", true, false) as Control
+	check(last_armor != null and last_armor.get_global_rect().end.y <= scroll.get_global_rect().end.y + 0.5,
+		"todas as peças aparecem sem rolar na abertura da aba em Android")
 	check(visual.model_scene != null and visual.get_meshes().size() > 0, "maquete exibe o operador 3D de verdade")
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		check(weapons.find_child("InspectSlot_%s" % slot, true, false) is Button, "slot de arma real %s" % slot)
