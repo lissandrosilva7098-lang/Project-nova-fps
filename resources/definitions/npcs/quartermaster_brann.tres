@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_npc")
 role = "Arsenal e Suprimentos"
-greeting = "Unidade Brann-7 a postos. Seu arsenal está registrado; nada sai do balcão sem a sua assinatura."
-panel_id = &"arsenal"
+greeting = "Unidade Brann-7 a postos. Confira as ofertas do balcão. Entrego um único exemplar por arma."
+panel_id = &"weapon_vendor"
 model_path = "res://world/hub/npc/avatar_brann.tscn"
 model_style = &"authored"
 tint = Color(0.62, 0.48, 0.32, 1)
