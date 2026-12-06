@@ -1,0 +1,35 @@
+name: Verificar geometria transitável do Coletor
+on:
+  push:
+    branches: [nova/verificar-coletor-arquitetura]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.7 verificado
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          target=Godot_v4.7-stable_linux.x86_64.zip
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSL --retry 3 "$base/$target" -o "$target"
+          curl -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $target\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$target"
+          chmod +x "${target%.zip}"
+          echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
+      - name: Importar e verificar recursos
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/cobalto-import.log" 2>&1
+          grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/cobalto-import.log" && exit 1
+          true
+      - name: Testar as duas rotas e caminhar com o jogador real
+        run: |
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=varzea_collector_geometry
