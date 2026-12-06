@@ -172,6 +172,8 @@ func _physics_process(delta: float) -> void:
 	if suspended:
 		velocity = Vector3.ZERO
 		return
+	if _traversal.advance_mantle(self, delta):
+		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	_sight_timer -= delta
@@ -185,6 +187,8 @@ func _physics_process(delta: float) -> void:
 			_process_chase(delta)
 		State.ATTACK:
 			_process_attack(delta)
+	if _traversal.advance_mantle(self, delta):
+		return
 	_traversal.try_step(self, _move_heading)
 	move_and_slide()
 	if _has_aurora_rig_motion or _native_motion:
@@ -360,6 +364,8 @@ func _process_chase(delta: float) -> void:
 		_begin_attack()
 		return
 	var destination := target.global_position if visible_now else _last_contact
+	if _traversal.try_begin_mantle(self, destination, delta):
+		return
 	var distance := global_position.distance_to(destination)
 	if not visible_now and distance <= ARRIVE_DISTANCE:
 		# Mantém posição no último contato, examinando o local até expirar.
@@ -563,4 +569,3 @@ func _duplicate_material(mesh_instance: MeshInstance3D) -> StandardMaterial3D:
 	if source == null:
 		return StandardMaterial3D.new()
 	return source.duplicate() as StandardMaterial3D
-

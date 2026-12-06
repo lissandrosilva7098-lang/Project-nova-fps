@@ -89,3 +89,44 @@ func test_new_scouts_load_distinct_models_and_native_clips() -> void:
 		for clip: StringName in [&"idle", &"walk", &"run", &"attack", &"hurt", &"hurt_heavy"]:
 			check(visual.has_animation(clip), "%s tem clipe %s" % [id, clip])
 		check_eq(visual.get_current_animation(), &"idle", "repouso toca em runtime")
+
+
+
+func test_mantles_one_meter_platform_then_attacks() -> void:
+	add_node(make_floor())
+	add_node(make_block(Vector3(0.0, 0.51, -3.5), Vector3(4.4, 1.02, 4.0)))
+	var target := _target(Vector3(0.0, 1.02, -4.9))
+	var crawler := _enemy()
+	crawler.set_target(target)
+	var jumped := await wait_until(func() -> bool: return crawler.global_position.y > 0.70, 190)
+	check(jumped, "avança sobre um desnível de 1.02 m")
+	var landed := await wait_until(func() -> bool: return crawler.is_on_floor() and crawler.global_position.y > 0.99 and crawler.global_position.z < -1.90, 190)
+	check(landed, "aterrissa acima com suporte")
+	check(await wait_until(func() -> bool: return crawler.state == Enemy.State.ATTACK, 190),
+		"continua perseguindo e alcança o alvo")
+
+
+func test_mantle_rejects_a_roof_and_a_narrow_rail() -> void:
+	add_node(make_floor())
+	var ledge := make_block(Vector3(0.0, 0.50, -3.5), Vector3(6.0, 1.0, 4.0))
+	add_node(ledge)
+	var ceiling := make_block(Vector3(0.0, 2.30, -2.55), Vector3(6.0, 0.16, 6.0))
+	add_node(ceiling)
+	var target := _target(Vector3(0.0, 1.0, -4.9))
+	var crawler := _enemy()
+	crawler.set_target(target)
+	var highest := 0.0
+	for _i: int in 15:
+		await wait_physics_frames(8)
+		highest = maxf(highest, crawler.global_position.y)
+	check(highest < 0.12, "sem espaço para a cápsula sob o teto, não sobe")
+	ledge.queue_free()
+	ceiling.queue_free()
+	add_node(make_block(Vector3(0.0, 0.50, -1.65), Vector3(6.0, 1.0, 0.32)))
+	crawler.position = Vector3.UP * 0.06
+	crawler.velocity = Vector3.ZERO
+	highest = 0.0
+	for _i: int in 15:
+		await wait_physics_frames(8)
+		highest = maxf(highest, crawler.global_position.y)
+	check(highest < 0.12, "topo estreito sem apoio seguro não vira plataforma")
