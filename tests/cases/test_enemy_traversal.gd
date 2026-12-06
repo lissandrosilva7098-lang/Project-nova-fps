@@ -1,0 +1,91 @@
+extends TestCase
+
+const ENEMY := preload("res://enemies/enemy.tscn")
+
+
+func _enemy(variant: StringName = &"crawler") -> Enemy:
+	var enemy := ENEMY.instantiate() as Enemy
+	enemy.enemy_id = variant
+	enemy.position = Vector3.UP * 0.06
+	add_node(enemy)
+	var custom := enemy.definition.duplicate() as EnemyDefinition
+	custom.patrol_radius = 0.0
+	enemy.apply_definition(custom)
+	return enemy
+
+
+func _target(pos: Vector3) -> Node3D:
+	var dummy := Node3D.new()
+	dummy.position = pos
+	add_node(dummy)
+	var health := HealthComponent.new()
+	health.name = "Health"
+	dummy.add_child(health)
+	health.setup(100.0)
+	return dummy
+
+
+func test_climbs_low_platform_without_phasing() -> void:
+	add_node(make_floor())
+	add_node(make_block(Vector3(0.0, 0.225, -3.25), Vector3(4.0, 0.45, 4.0)))
+	var target := _target(Vector3(0.0, 0.45, -4.55))
+	var crawler := _enemy()
+	crawler.set_target(target)
+	var climbed := await wait_until(func() -> bool: return crawler.global_position.y > 0.42, 180)
+	check(climbed, "sobe plataforma de 45 cm durante perseguição")
+	check(crawler.global_position.z < -1.18, "posição na borda suportada, não no vazio")
+	check(await wait_until(func() -> bool: return crawler.state == Enemy.State.ATTACK, 200),
+		"em cima do piso alcança distância e linha de ataque")
+
+
+func test_low_overhang_prevents_step() -> void:
+	add_node(make_floor())
+	add_node(make_block(Vector3(0.0, 0.22, -2.85), Vector3(5.0, 0.44, 3.2)))
+	# A cápsula em pé passa sob o teto no piso baixo, não sobre o degrau.
+	add_node(make_block(Vector3(0.0, 2.1, -2.55), Vector3(5.0, 0.22, 5.0)))
+	var target := _target(Vector3(0.0, 0.44, -4.0))
+	var crawler := _enemy()
+	crawler.set_target(target)
+	var peaked := 0.0
+	for i: int in 12:
+		await wait_physics_frames(8)
+		peaked = maxf(peaked, crawler.global_position.y)
+	check(peaked < 0.22, "passo não atravessa teto baixo")
+	check(crawler.global_position.z > -1.30, "cápsula não atravessou a frente do degrau")
+
+
+func test_a_wall_blocks_a_strike_after_telegraph_starts() -> void:
+	add_node(make_floor())
+	var target := _target(Vector3(0.0, 0.0, -1.3))
+	var crawler := _enemy()
+	crawler.set_target(target)
+	check(await wait_until(func() -> bool: return crawler.state == Enemy.State.ATTACK, 65), "inicia golpe visível")
+	add_node(make_block(Vector3(0.0, 1.1, -0.72), Vector3(6.0, 2.2, 0.25)))
+	await wait_physics_frames(40)
+	check_near(HealthComponent.find_on(target).current_health, 100.0, 0.001, "golpe não acerta através da parede")
+
+
+func test_handles_simple_wall_flank() -> void:
+	add_node(make_floor())
+	var target := _target(Vector3(0.0, 0.0, -7.0))
+	var crawler := _enemy()
+	crawler.set_target(target)
+	check(await wait_until(func() -> bool: return crawler.state == Enemy.State.CHASE, 65), "vê alvo antes de aparecer a parede")
+	add_node(make_block(Vector3(0.0, 1.2, -2.75), Vector3(2.6, 2.4, 0.48)))
+	check(await wait_until(func() -> bool: return absf(crawler.global_position.x) >= 1.25, 145), "replaneja lateralmente")
+	check(await wait_until(func() -> bool: return crawler.global_position.z < -3.25, 170), "dá a volta sem atravessar obstáculo")
+
+
+func test_new_scouts_load_distinct_models_and_native_clips() -> void:
+	for id: StringName in [&"carapaca", &"trilobita"]:
+		var enemy := _enemy(id)
+		var visual := enemy.get_node("%Model") as CharacterVisual
+		check(visual.model_scene.resource_path.ends_with("%s.glb" % id), "visual GLB da variante %s usado no jogo" % id)
+		check(visual.get_skeleton() != null, "esqueleto autoral importado")
+		var mesh := visual.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var material := mesh.get_active_material(0) as StandardMaterial3D
+		check(material.albedo_texture != null and material.normal_enabled and material.emission_enabled,
+			"modelo tem albedo, normal e emissivo reais")
+		for clip: StringName in [&"idle", &"walk", &"run", &"attack", &"hurt", &"hurt_heavy"]:
+			check(visual.has_animation(clip), "%s tem clipe %s" % [id, clip])
+		check_eq(visual.get_current_animation(), &"idle", "repouso toca em runtime")

@@ -1,10 +1,7 @@
 class_name Enemy
 extends CharacterBody3D
-## Inimigo básico: patrulha, percebe o jogador, persegue, ataca e morre.
-##
-## Comportamento por estados simples (sem navegação por malha): o inimigo
-## anda em linha reta e desliza nas paredes. Todos os números vêm da
-## `EnemyDefinition`, então variantes e dificuldades futuras são só dados.
+## Patrulha, investiga o último contato, desvia obstáculos e sobe desníveis
+## baixos quando há apoio e espaço para a cápsula. Variantes usam EnemyDefinition.
 ##
 ## Estados: IDLE (parado, esperando) -> PATROL (anda até um ponto próximo) ->
 ## CHASE (persegue o jogador percebido) -> ATTACK (prepara e desfere o golpe)
@@ -47,8 +44,17 @@ const ATTACK_STOP_FRACTION := 0.95
 const IDLE_EYE_ENERGY := 1.2
 const WINDUP_EYE_ENERGY := 7.0
 const _TAG := "Enemy"
+const TARGET_MEMORY_SECONDS := 3.6
+const MAX_ATTACK_ELEVATION := 0.75
+const Traversal := preload("res://enemies/enemy_traversal.gd")
+const NATIVE_MODELS := {
+	&"carapaca": ["res://assets/models/enemies/quaternius/carapaca.glb", 0.76, 0.98, 0.52],
+	&"trilobita": ["res://assets/models/enemies/quaternius/trilobita.glb", 0.65, 1.32, 0.52],
+}
 
 @export var enemy_id: StringName = &"crawler"
+## Zero mantém o comportamento sempre ativo (inimigos das missões/testes).
+@export var simulation_radius: float = 0.0
 
 var definition: EnemyDefinition = null
 var state: State = State.IDLE
@@ -58,6 +64,9 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _stride_phase := 0.0
 var _has_aurora_rig_motion := false
+var _native_motion := false
+var _native_material: StandardMaterial3D
+var _native_eye_height := EYE_HEIGHT
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _home: Vector3 = Vector3.ZERO
 var _patrol_point: Vector3 = Vector3.ZERO
@@ -66,6 +75,12 @@ var _sight_timer: float = 0.0
 var _has_line_of_sight: bool = false
 var _attack_elapsed: float = 0.0
 var _attack_struck: bool = false
+var _traversal := Traversal.new()
+var _last_contact := Vector3.ZERO
+var _contact_time := 0.0
+var _move_heading := Vector3.ZERO
+var _patrol_time := 0.0
+var _simulation_suspended := false
 ## Peso da cor da definição sobre o branco ao tingir a textura do corpo.
 const BODY_TINT_WEIGHT := 0.12
 
@@ -79,6 +94,23 @@ var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 
 func _enter_tree() -> void:
+	if NATIVE_MODELS.has(enemy_id):
+		var props: Array = NATIVE_MODELS[enemy_id]
+		var native_visual := %Model as CharacterVisual
+		native_visual.model_scene = load(String(props[0])) as PackedScene
+		native_visual.material = null
+		native_visual.scale = Vector3.ONE * float(props[1])
+		native_visual.rotation.y = PI
+		_native_eye_height = float(props[2])
+		var collider := get_node("CollisionShape") as CollisionShape3D
+		var native_capsule := collider.shape.duplicate() as CapsuleShape3D
+		native_capsule.radius = float(props[3])
+		if enemy_id == &"carapaca":
+			native_capsule.height = 1.18
+		collider.shape = native_capsule
+		collider.position.y = native_capsule.height * 0.5
+		(%EyeMesh as MeshInstance3D).hide()
+		return
 	if enemy_id in [&"cyclop", &"scolitex", &"knighty", &"wolf"]:
 		var visual := %Model as CharacterVisual
 		var asset_path := "res://assets/models/enemies/aurora/%s.glb" % enemy_id
@@ -95,6 +127,7 @@ func _ready() -> void:
 	collision_layer = PhysicsLayers.ENEMIES
 	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.PLAYER
 	_ray_query.collision_mask = PhysicsLayers.WORLD
+	_traversal.configure(PhysicsLayers.WORLD)
 	rng.randomize()
 	_home = global_position
 	_health.damaged.connect(_on_damaged)
@@ -109,6 +142,16 @@ func _ready() -> void:
 		_eye_material = real_lens
 		_update_eye_color()
 	_has_aurora_rig_motion = AuroraEnemyMotion.install(_visual, enemy_id)
+	_native_motion = NATIVE_MODELS.has(enemy_id) and _visual.has_animation(&"walk")
+	if _native_motion:
+		for mesh: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
+			if _native_material == null:
+				var source := mesh.get_active_material(0) as StandardMaterial3D
+				if source != null:
+					_native_material = source.duplicate() as StandardMaterial3D
+			if _native_material != null:
+				mesh.material_override = _native_material
+		_set_eye_energy(IDLE_EYE_ENERGY)
 	_idle_timer = definition.patrol_wait_seconds * rng.randf()
 	_update_animation()
 
@@ -116,10 +159,23 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	_acquire_target()
+	var suspended := simulation_radius > 0.0 and is_instance_valid(target) and is_on_floor() \
+		and (state == State.IDLE or state == State.PATROL) \
+		and global_position.distance_squared_to(target.global_position) > simulation_radius * simulation_radius
+	if suspended != _simulation_suspended:
+		_simulation_suspended = suspended
+		var animation := _visual.get_animation_player()
+		if animation != null:
+			animation.active = not suspended
+		_sight_timer = 0.0
+	if suspended:
+		velocity = Vector3.ZERO
+		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	_acquire_target()
 	_sight_timer -= delta
+	_move_heading = Vector3.ZERO
 	match state:
 		State.IDLE:
 			_process_idle(delta)
@@ -129,8 +185,9 @@ func _physics_process(delta: float) -> void:
 			_process_chase(delta)
 		State.ATTACK:
 			_process_attack(delta)
+	_traversal.try_step(self, _move_heading)
 	move_and_slide()
-	if _has_aurora_rig_motion:
+	if _has_aurora_rig_motion or _native_motion:
 		_update_rigged_gait_speed()
 	elif enemy_id != &"crawler" and _visual.material == null:
 		var speed := Vector2(velocity.x, velocity.z).length()
@@ -155,7 +212,13 @@ func apply_definition(new_definition: EnemyDefinition) -> void:
 func _update_eye_color() -> void:
 	_eye_material.albedo_color = definition.eye_color
 	_eye_material.emission = definition.eye_color
-	_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
+	_set_eye_energy(IDLE_EYE_ENERGY)
+
+
+func _set_eye_energy(amount: float) -> void:
+	_eye_material.emission_energy_multiplier = amount
+	if _native_material != null:
+		_native_material.emission_energy_multiplier = clampf(amount * 0.6, 0.0, 4.5)
 
 
 func get_health() -> HealthComponent:
@@ -171,6 +234,9 @@ func get_display_name() -> String:
 ## Define quem o inimigo persegue (por padrão, o nó do grupo `player`).
 func set_target(new_target: Node3D) -> void:
 	target = new_target
+	_has_line_of_sight = false
+	_sight_timer = 0.0
+	_contact_time = 0.0
 
 
 func is_dead() -> bool:
@@ -201,12 +267,15 @@ func _distance_to_target() -> float:
 func get_target_point(head: bool = false) -> Vector3:
 	if target == null or not is_instance_valid(target):
 		return global_position
-	return target.global_position + Vector3.UP * (TARGET_HEAD_HEIGHT if head else TARGET_CHEST_HEIGHT)
+	var height := TARGET_HEAD_HEIGHT if head else TARGET_CHEST_HEIGHT
+	if target is Player and (target as Player).is_crouched():
+		height -= 0.51
+	return target.global_position + Vector3.UP * height
 
 
 ## Posição dos olhos do inimigo (origem dos raios de visão).
 func get_eye_position() -> Vector3:
-	return global_position + Vector3.UP * EYE_HEIGHT
+	return global_position + Vector3.UP * _native_eye_height
 
 
 ## Linha de visão até o peito do alvo ou, se ele estiver encoberto, até a cabeça
@@ -229,7 +298,20 @@ func _is_point_visible(point: Vector3) -> bool:
 func _can_detect_target() -> bool:
 	if not _is_target_alive():
 		return false
-	return _distance_to_target() <= definition.detection_range and _can_see_target()
+	if _distance_to_target() <= definition.detection_range and _can_see_target():
+		_remember_target()
+		return true
+	return false
+
+
+func _remember_target() -> void:
+	_last_contact = target.global_position
+	_contact_time = TARGET_MEMORY_SECONDS
+
+
+func _can_reach_target(strike_range: float) -> bool:
+	return absf(target.global_position.y - global_position.y) <= MAX_ATTACK_ELEVATION \
+		and _distance_to_target() <= strike_range and _is_point_visible(get_target_point())
 
 
 # --- Estados -------------------------------------------------------------------
@@ -251,7 +333,8 @@ func _process_patrol(delta: float) -> void:
 		return
 	var offset := _patrol_point - global_position
 	offset.y = 0.0
-	if offset.length() <= ARRIVE_DISTANCE:
+	_patrol_time -= delta
+	if offset.length() <= ARRIVE_DISTANCE or _patrol_time <= 0.0:
 		_idle_timer = definition.patrol_wait_seconds
 		_set_state(State.IDLE)
 		return
@@ -263,11 +346,30 @@ func _process_chase(delta: float) -> void:
 		_idle_timer = definition.patrol_wait_seconds
 		_set_state(State.IDLE)
 		return
-	var distance := _distance_to_target()
-	if distance <= definition.attack_range:
+	var visible_now := _can_see_target()
+	if visible_now:
+		_remember_target()
+	else:
+		_contact_time -= delta
+		if _contact_time <= 0.0:
+			_idle_timer = definition.patrol_wait_seconds
+			_set_state(State.IDLE)
+			_stop_horizontal(delta)
+			return
+	if visible_now and _can_reach_target(definition.attack_range):
 		_begin_attack()
 		return
-	_move_toward(target.global_position, _chase_speed(distance), delta)
+	var destination := target.global_position if visible_now else _last_contact
+	var distance := global_position.distance_to(destination)
+	if not visible_now and distance <= ARRIVE_DISTANCE:
+		# Mantém posição no último contato, examinando o local até expirar.
+		_stop_horizontal(delta)
+		_face(_last_contact, delta)
+		return
+	# A chegada suave serve ao golpe, não a alvos encobertos ou acima de
+	# um degrau: parar longe nesses casos impediria a cápsula de subi-lo.
+	var speed := _chase_speed(distance) if visible_now and distance > definition.attack_range else definition.move_speed
+	_move_toward(destination, speed, delta)
 
 
 ## Velocidade de chegada: com a desaceleração de `ACCELERATION`, o inimigo para
@@ -280,7 +382,7 @@ func _chase_speed(distance: float) -> float:
 func _process_attack(delta: float) -> void:
 	_stop_horizontal(delta)
 	if not _is_target_alive():
-		_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
+		_set_eye_energy(IDLE_EYE_ENERGY)
 		_set_state(State.IDLE)
 		return
 	else:
@@ -288,11 +390,11 @@ func _process_attack(delta: float) -> void:
 	_attack_elapsed += delta
 	if not _attack_struck:
 		var progress := clampf(_attack_elapsed / maxf(definition.attack_windup_seconds, 0.01), 0.0, 1.0)
-		_eye_material.emission_energy_multiplier = lerpf(IDLE_EYE_ENERGY, WINDUP_EYE_ENERGY, progress)
+		_set_eye_energy(lerpf(IDLE_EYE_ENERGY, WINDUP_EYE_ENERGY, progress))
 		if _attack_elapsed >= definition.attack_windup_seconds:
 			_strike()
 	elif _attack_elapsed >= definition.attack_windup_seconds + definition.attack_cooldown_seconds:
-		_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
+		_set_eye_energy(IDLE_EYE_ENERGY)
 		_set_state(State.CHASE)
 
 
@@ -304,10 +406,10 @@ func _begin_attack() -> void:
 
 func _strike() -> void:
 	_attack_struck = true
-	_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
+	_set_eye_energy(IDLE_EYE_ENERGY)
 	if not _is_target_alive():
 		return
-	if _distance_to_target() > definition.attack_range * STRIKE_LENIENCY:
+	if not _can_reach_target(definition.attack_range * STRIKE_LENIENCY):
 		return
 	var health := HealthComponent.find_on(target)
 	if health != null:
@@ -343,6 +445,9 @@ func _update_animation() -> void:
 			_visual.play(&"run" if _visual.has_animation(&"run") else &"walk", 0.2, 1.25)
 		State.ATTACK:
 			var speed := AuroraEnemyMotion.STRIKE_TIME / maxf(definition.attack_windup_seconds, 0.05) if _has_aurora_rig_motion else 1.6
+			if _native_motion and _visual.has_animation(&"attack"):
+				var clip := _visual.get_animation_player().get_animation(&"attack")
+				speed = clip.length * 0.5 / maxf(definition.attack_windup_seconds, 0.05)
 			_visual.play(&"attack", 0.1, speed)
 		State.DEAD:
 			_visual.play(&"hurt_heavy", 0.1)
@@ -366,16 +471,17 @@ func _pick_patrol_point() -> void:
 	var angle := rng.randf() * TAU
 	var radius := definition.patrol_radius * sqrt(rng.randf())
 	_patrol_point = _home + Vector3(cos(angle), 0.0, sin(angle)) * radius
+	_patrol_time = 3.0 + radius / maxf(definition.move_speed * definition.patrol_speed_factor, 0.1)
 
 
 func _move_toward(point: Vector3, speed: float, delta: float) -> void:
 	var direction := point - global_position
 	direction.y = 0.0
-	if direction.length_squared() > 0.0001:
-		direction = direction.normalized()
+	direction = _traversal.steer(self, direction.normalized(), delta)
+	_move_heading = direction
 	velocity.x = move_toward(velocity.x, direction.x * speed, ACCELERATION * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, ACCELERATION * delta)
-	_face(point, delta)
+	_face(global_position + direction, delta)
 
 
 func _stop_horizontal(delta: float) -> void:
@@ -401,11 +507,12 @@ func _on_damaged(info: DamageInfo, applied: float) -> void:
 		if info.source is Node3D and target == null:
 			target = info.source as Node3D
 		if _is_target_alive():
+			_remember_target()
 			_set_state(State.CHASE)
 
 	# O bote precisa continuar legível até o golpe. Durante ele, o clarão
 	# continua sinalizando dano sem reiniciar a preparação visual.
-	if _visual.has_animation(&"hurt") and not _health.is_dead and (state != State.ATTACK or not (_has_aurora_rig_motion or enemy_id == &"wolf")):
+	if _visual.has_animation(&"hurt") and not _health.is_dead and (state != State.ATTACK or not (_has_aurora_rig_motion or _native_motion or enemy_id == &"wolf")):
 		_visual.play(&"hurt", 0.06, 2.1 if enemy_id == &"wolf" else 1.0)
 		if not _visual.get_animation_player().animation_finished.is_connected(_after_hurt):
 			_visual.get_animation_player().animation_finished.connect(_after_hurt)
@@ -417,7 +524,7 @@ func _after_hurt(clip: StringName) -> void:
 
 func _on_died(_info: DamageInfo) -> void:
 	_set_state(State.DEAD)
-	_eye_material.emission_energy_multiplier = 0.0
+	_set_eye_energy(0.0)
 	velocity = Vector3.ZERO
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
