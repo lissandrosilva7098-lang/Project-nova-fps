@@ -1,0 +1,41 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/enemies/terra_oculo/oculo_explorador.glb" id="1"]
+[ext_resource type="Script" path="res://scenes/showcase/terra_oculo_showcase.gd" id="2"]
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.022, 0.032, 0.05, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.70, 0.78, 0.87, 1)
+ambient_light_energy = 0.75
+[sub_resource type="StandardMaterial3D" id="Mat"]
+albedo_color = Color(0.051, 0.079, 0.104, 1)
+roughness = 0.79
+[sub_resource type="CylinderMesh" id="Platform"]
+material = SubResource("Mat")
+top_radius = 1.35
+bottom_radius = 1.4
+height = 0.19
+radial_segments = 24
+
+[node name="OculoShowcase" type="Node3D"]
+script = ExtResource("2")
+[node name="Studio" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+[node name="Key" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -30, 15)
+light_energy = 1.8
+[node name="Rim" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-19, 140, -12)
+light_color = Color(0.43, 0.67, 1, 1)
+light_energy = 1.0
+[node name="View" type="Camera3D" parent="."]
+position = Vector3(1.8, 2.15, 3.7)
+rotation_degrees = Vector3(-8, 26, 0)
+current = true
+fov = 48.0
+[node name="Platform" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.10, 0)
+mesh = SubResource("Platform")
+[node name="Oculo" parent="." instance=ExtResource("1")]
+position = Vector3(0, 1.7, 0)
