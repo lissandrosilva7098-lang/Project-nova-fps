@@ -31,6 +31,7 @@ const PUNCH_POSE_SECONDS := 0.31
 const PUNCH_COOLDOWN := 0.51
 const PULSE_COOLDOWN_SECONDS := 8.0
 const AirJump := preload("res://player/components/air_jump.gd")
+const PlayerParkour := preload("res://player/components/player_parkour.gd")
 const PulseGrenade := preload("res://combat/pulse_grenade.gd")
 const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
@@ -78,6 +79,9 @@ var _katana: PlayerKatana = null
 const WeaponButtonGesture := preload("res://core/input/weapon_button_gesture.gd")
 var _gamepad_weapon := WeaponButtonGesture.new()
 var _air_jump := AirJump.new()
+var _parkour := PlayerParkour.new()
+var _crouch_requested := false
+var _ledge_intent := false
 var _jump_requested := false
 var _jump_event_held := false
 var _jump_polled_held := false
@@ -279,7 +283,7 @@ func _input(event: InputEvent) -> void:
 		_jump_event_held = true
 		_jump_requested = true
 	if event.is_action_pressed(InputActions.CROUCH) and not event.is_echo():
-		_stance.toggle()
+		_crouch_requested = true
 		if event is InputEventJoypadButton:
 			# B é Voltar nos menus. Durante o jogo já escolheu Agachar:
 			# não deixe o mesmo evento chegar ao _unhandled_input global.
@@ -288,7 +292,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(InputActions.SPRINT_TOGGLE) and not event.is_echo():
 		_controller_sprint_toggled = not _controller_sprint_toggled
-		if _controller_sprint_toggled and _stance.crouched:
+		if _controller_sprint_toggled and _stance.crouched and not _parkour.is_sliding():
 			_stance.toggle() # A própria postura verifica se existe espaço acima.
 	if not _combat_enabled:
 		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
@@ -458,9 +462,13 @@ func _physics_process(delta: float) -> void:
 	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
 		_health.heal(4.0 * _recovery * delta)
 	_apply_look(delta)
+	_apply_crouch_request()
 	_stance.update()
-	_rig.set_stance_offset(_stance.eye_offset())
 	_apply_movement(delta)
+	_rig.set_stance_offset(_stance.eye_offset())
+	if _parkour.is_climbing():
+		_pulse_requested = false
+		_cancel_melee()
 	_update_pulse_request()
 	_update_melee(delta)
 	_publish_active_blade()
@@ -557,6 +565,9 @@ func place_at_spawn(spawn_transform: Transform3D) -> void:
 ## Devolve o personagem ao ponto de surgimento.
 func respawn() -> void:
 	_air_jump.reset()
+	_parkour.reset()
+	_ledge_intent = false
+	_crouch_requested = false
 	_jump_requested = false
 	_jump_polled_held = Input.is_action_pressed(InputActions.JUMP)
 	_jump_event_held = _jump_polled_held
@@ -575,6 +586,9 @@ func respawn() -> void:
 func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
 	_gamepad_weapon.reset()
+	if not enabled:
+		_parkour.stop_climb()
+		_ledge_intent = false
 	if is_instance_valid(_body_mesh):
 		_body_mesh.set_combat_helmet_visible(enabled)
 	_weapon.set_models_visible(enabled)
@@ -647,12 +661,41 @@ func _apply_look(delta: float) -> void:
 func _update_body_animation(delta: float) -> void:
 	_body_animator.set_crouch(_stance.crouched, delta)
 	_body_animator.update(_locomotion, _is_aiming, not _combat_enabled, delta)
-	_rig.set_ground_gait(_body_animator.gait_phase, _body_animator.gait_weight,
-		_locomotion.state == PlayerLocomotion.State.SPRINT)
+	var suppress_steps := _parkour.is_sliding() or _parkour.is_climbing()
+	_rig.set_ground_gait(_body_animator.gait_phase, 0.0 if suppress_steps else _body_animator.gait_weight,
+		not suppress_steps and _locomotion.state == PlayerLocomotion.State.SPRINT)
 
 
 func get_body_animator() -> PlayerBodyAnimator:
 	return _body_animator
+
+
+func _apply_crouch_request() -> void:
+	if not _crouch_requested:
+		return
+	_crouch_requested = false
+	if _parkour.is_sliding() or _parkour.is_climbing():
+		return
+	if not _stance.crouched and _parkour.begin_slide(self, _sprint_requested):
+		_stance.requested = true
+		return
+	_stance.toggle()
+
+
+## 0–1 durante o gesto, -1 se inativo, para a apresentação em primeira pessoa.
+func get_slide_animation_progress() -> float:
+	return _parkour.slide_progress()
+
+
+## Inclui a curta pose de apoio antes de puxar o corpo até o topo.
+func get_mantle_animation_progress() -> float:
+	return _parkour.climb_progress(self)
+
+
+func _can_grab_ledges() -> bool:
+	# Órion é seguro por regra própria, e os mundos sem combate não ganham
+	# acesso involuntário a telhados e áreas fora da navegação.
+	return _combat_enabled and SceneManager.get_current_scene_id() != SceneIds.LOBBY
 
 
 func _apply_movement(delta: float) -> void:
@@ -663,11 +706,26 @@ func _apply_movement(delta: float) -> void:
 	var requested := _jump_requested or (button_held and not _jump_polled_held)
 	_jump_polled_held = button_held
 	_jump_requested = false
+	if grounded:
+		_ledge_intent = false
+	if _parkour.is_climbing():
+		_sprint_requested = false
+		_parkour.advance_climb(self, delta)
+		return
+	if _parkour.is_sliding():
+		_air_jump.reset()
+		_sprint_requested = false
+		if _parkour.advance_slide(self, delta):
+			_parkour.finish_slide()
+			_stance.requested = false
+			_stance.update() # Reerguer só com espaço; senão a solicitação continua pendente.
+		return
 	var lift := _air_jump.sample(grounded, requested, not _stance.crouched)
 	if not grounded:
 		velocity.y -= _gravity * delta
 	match lift:
 		AirJump.Impulse.TAKEOFF:
+			_ledge_intent = true
 			velocity.y = JUMP_VELOCITY
 		AirJump.Impulse.REBOOST:
 			# O reforço vence a queda, mas aproveita só parte da subida
@@ -679,6 +737,14 @@ func _apply_movement(delta: float) -> void:
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+	if _ledge_intent and not _stance.crouched and not grounded and input_vector.y < -0.52 and _can_grab_ledges():
+		var capsule := ($CollisionShape as CollisionShape3D).shape as CapsuleShape3D
+		if _parkour.begin_climb(self, direction, capsule.radius):
+			_air_jump.reset()
+			_ledge_intent = false
+			_sprint_requested = false
+			_weapon.cancel_reload()
+			return
 	var pad_forward := InputService.current_scheme == InputService.Scheme.GAMEPAD \
 		and not input_vector.is_zero_approx() and -input_vector.normalized().y >= GAMEPAD_SPRINT_FORWARD_DOT
 	_sprint_requested = not _stance.crouched and (Input.is_action_pressed(InputActions.SPRINT) \
@@ -760,6 +826,7 @@ func _notification(what: int) -> void:
 		_jump_event_held = false
 		_jump_polled_held = false
 		_pulse_requested = false
+		_crouch_requested = false
 
 
 func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
@@ -778,7 +845,7 @@ func _update_body_visibility() -> void:
 
 
 func _apply_weapon_input() -> void:
-	if _katana.is_blade_active() or _punch_pose_remaining > 0.0:
+	if _katana.is_blade_active() or _punch_pose_remaining > 0.0 or _parkour.is_climbing():
 		_weapon.clear_trigger_intent()
 		_is_aiming = false
 		_rig.set_aiming(false)
@@ -800,6 +867,9 @@ func _apply_weapon_input() -> void:
 
 
 func _on_health_died(_info: DamageInfo) -> void:
+	_parkour.reset()
+	_ledge_intent = false
+	_crouch_requested = false
 	_air_jump.reset()
 	_jump_requested = false
 	_cancel_pulse()
