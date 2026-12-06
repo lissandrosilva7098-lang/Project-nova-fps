@@ -21,6 +21,9 @@ const COBALTO: Array[Vector2] = [Vector2(65, 0), Vector2(77, 13), Vector2(88, 22
 const REFUGIO: Array[Vector2] = [Vector2(108, 26), Vector2(112, 15), Vector2(121, 11)]
 const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
 	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49)]
+# Cada plataforma usa a cota da sua aproximação, em vez da crista original.
+const COBALTO_GRADES: Array[Vector4] = [
+	Vector4(111, 31, 109.2, 28), Vector4(121, 11, 121, 11), Vector4(121, 44, 117.9, 37.75)]
 const COBALTO_PROTECTED: Array[Rect2] = [Rect2(105, 22, 12, 13), Rect2(118, 8, 8, 8), Rect2(117, 38, 11, 12)]
 const APOLLO := "res://assets/thirdparty/orion/apollo/"
 const STATION := "res://assets/thirdparty/orion/station/1024/"
@@ -228,8 +231,10 @@ func ground_height(p: Vector2) -> float:
 		base = lerpf(base, _base(site), 1.0 - smoothstep(10.0, 22.0, p.distance_to(site)))
 	# Reaterra apenas as três instalações. As trilhas continuam com o relevo
 	# original entre elas; o piso não corta a parede nem deixa uma base no ar.
-	for site: Vector2 in [Vector2(111, 31), Vector2(121, 11), Vector2(121, 44)]:
-		base = lerpf(base, _base(site), 1.0 - smoothstep(4.2, 8.4, p.distance_to(site)))
+	for grade: Vector4 in COBALTO_GRADES:
+		var center := Vector2(grade.x, grade.y)
+		var approach := Vector2(grade.z, grade.w)
+		base = lerpf(base, _base(approach), 1.0 - smoothstep(4.2, 8.4, p.distance_to(center)))
 	# Corte aberto, depois coberto com a laje e rocha do laboratório subterrâneo.
 	var shaft := smoothstep(-30.0, -37.0, p.y) * smoothstep(-80.0, -72.0, p.y) 		* (1.0 - smoothstep(5.5, 10.5, absf(p.x - 91.0)))
 	var cellar := _base(Vector2(91, -30)) - 5.5 * smoothstep(-31.0, -57.0, p.y)
