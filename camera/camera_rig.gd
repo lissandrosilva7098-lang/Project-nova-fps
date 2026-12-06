@@ -122,8 +122,18 @@ func _process(delta: float) -> void:
 			var ready: Array = LOW_READY.get(firearm.definition.id, [])
 			var angles: Vector3 = ready[0] if not ready.is_empty() else DEFAULT_READY_ANGLES
 			var offset: Vector3 = ready[1] if not ready.is_empty() else DEFAULT_READY_OFFSET
-			var rightward := 0.063 if firearm.definition.id == &"nemesis_vortex" else 0.0
-			var raised := Vector3(rightward, _reload_view_rise(firearm.definition.id, compact), -0.048)
+			var rightward := 0.043 if firearm.definition.id == &"nemesis_vortex" else 0.0
+			var reload_depth := -0.048
+			var reload_height := _reload_view_rise(firearm.definition.id, compact)
+			if firearm.definition.id == &"nemesis_vortex":
+				# During reload only, let the stock sit close to the body while
+				# the muzzle pitches across the upper-left of the frame.
+				reload_depth = 0.058
+				# The grip sits at the lower edge: fingers and wrist enter the
+				# shot, not the length of the sleeve.
+				var seat := smoothstep(0.43, 0.59, reload) * (1.0 - smoothstep(0.74, 0.88, reload))
+				reload_height -= 0.030 + 0.035 * seat
+			var raised := Vector3(rightward, reload_height, reload_depth)
 			socket_target += offset.lerp(raised, lift)
 			# Bring the presentation only towards the eye. The world lens,
 			# aiming axis and game hit detection keep their original values.
@@ -166,7 +176,7 @@ func _process(delta: float) -> void:
 			var reload_presentation := Vector3.ZERO
 			if firearm.definition.id == &"nemesis_vortex":
 				# Mostrar o conjunto de recarga sem arrastar a câmera do mundo.
-				reload_presentation = Vector3(28.0, 5.0, -7.0) * lift
+				reload_presentation = Vector3(38.0, 21.0, 3.0) * lift
 			socket_angles = (angles * (1.0 - 0.9 * lift) + rocking + reload_presentation) * (PI / 180.0)
 			var model := firearm.get_view_model()
 			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null

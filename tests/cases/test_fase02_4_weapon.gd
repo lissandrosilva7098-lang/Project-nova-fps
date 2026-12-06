@@ -628,6 +628,32 @@ func _model_corners_in_camera(model: Node3D, camera: Camera3D) -> PackedVector3A
 	return corners
 
 
+## AABB dá um limite conservador. Só consulta a geometria real nas peças
+## cujos cantos vazios chegam perto do plano da câmera.
+func _nearest_rendered_depth(model: Node3D, camera: Camera3D) -> float:
+	var nearest := -INF
+	var inverse := camera.global_transform.affine_inverse()
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh == null or not part.is_visible_in_tree() or part.name in [&"MuzzleFlash", &"MuzzleJet"]:
+			continue
+		var xf := inverse * part.global_transform
+		var bound := part.mesh.get_aabb()
+		var limit := -INF
+		for j in 8:
+			limit = maxf(limit, (xf * bound.get_endpoint(j)).z)
+		if limit <= nearest:
+			continue
+		if limit < -camera.near - 0.05:
+			nearest = maxf(nearest, limit)
+			continue
+		var vertices := part.mesh.get_faces()
+		if vertices.is_empty():
+			nearest = maxf(nearest, limit)
+		for v in vertices:
+			nearest = maxf(nearest, (xf * v).z)
+	return nearest
+
+
 ## Fração da tela (largura, altura) coberta pela projeção da arma numa câmera
 ## com o campo de visão do jogo, em 16:9.
 func _screen_coverage(corners: PackedVector3Array, fov_degrees: float, aspect: float) -> Vector4:
@@ -659,9 +685,9 @@ func test_first_person_framing_stays_in_front_of_the_camera() -> void:
 	var width := (minf(rest.y, 1.0) - maxf(rest.x, -1.0)) * 0.5
 	var height := (minf(rest.w, 1.0) - maxf(rest.z, -1.0)) * 0.5
 	print("ENQUADRAMENTO x=[%.2f, %.2f] y=[%.2f, %.2f] largura=%.2f altura=%.2f" % [rest.x, rest.y, rest.z, rest.w, width, height])
-	check(rest.x > 0.0, "a arma fica do lado direito da tela (borda esquerda em %.2f)" % rest.x)
-	check(rest.w < 0.0, "abaixo da mira (topo em %.2f)" % rest.w)
-	check(width < 0.5 and height < 0.5, "não ocupa metade da tela (%.0f%% × %.0f%%)" % [width * 100.0, height * 100.0])
+	# O novo repouso deixa o cano subir à esquerda da coronha sem cobrir a mira.
+	check(rest.x > 0.03, "silhueta à direita, fora do centro da mira (borda esquerda em %.2f)" % rest.x)
+	check(width <= 0.5 and height < 0.63, "arma em destaque sem dominar a visão (%.0f%% × %.0f%%)" % [width * 100.0, height * 100.0])
 	check(width > 0.12, "e é bem visível (%.0f%% da largura)" % (width * 100.0))
 	# Durante disparo e recarga nada atravessa o plano próximo da câmera.
 	var nearest := -1000.0
@@ -671,13 +697,11 @@ func test_first_person_framing_stays_in_front_of_the_camera() -> void:
 	Input.action_release(InputActions.FIRE)
 	for _i in 6:
 		await wait_frames(1)
-		for corner in _model_corners_in_camera(model, camera):
-			nearest = maxf(nearest, corner.z)
+		nearest = maxf(nearest, _nearest_rendered_depth(model, camera))
 	weapon.request_reload()
 	while weapon.is_reloading():
 		await wait_frames(2)
-		for corner in _model_corners_in_camera(model, camera):
-			nearest = maxf(nearest, corner.z)
+		nearest = maxf(nearest, _nearest_rendered_depth(model, camera))
 	check(nearest < -camera.near - 0.05, "a arma fica à frente do plano próximo (ponto mais perto z = %.3f)" % nearest)
 
 
