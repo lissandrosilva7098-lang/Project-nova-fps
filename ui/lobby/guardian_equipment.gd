@@ -169,11 +169,13 @@ static func comparison_text(item: ItemDefinition, weapon: WeaponDefinition, agai
 
 
 func _add_preview(row: HBoxContainer) -> void:
+	var preview_column := VBoxContainer.new()
+	row.add_child(preview_column)
 	var frame := SubViewportContainer.new()
 	frame.custom_minimum_size = Vector2(220, 310)
 	frame.stretch = true
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(frame)
+	preview_column.add_child(frame)
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
@@ -181,9 +183,18 @@ func _add_preview(row: HBoxContainer) -> void:
 	var hero := CharacterVisual.new()
 	hero.model_scene = preload("res://assets/models/characters/nova_protagonist.glb")
 	hero.cape_simulation = false
+	hero.combat_helmet_enabled = true
 	hero.rotation.y = 0.22
 	viewport.add_child(hero)
 	hero.play.call_deferred(&"idle_lobby")
+	var face_button := LobbyStyle.button("Mostrar rosto", LobbyStyle.ICE, 15)
+	face_button.name = "ToggleHelmetPreview"
+	face_button.toggle_mode = true
+	face_button.toggled.connect(func(show_face: bool) -> void:
+		hero.set_combat_helmet_visible(not show_face)
+		face_button.text = "Mostrar capacete" if show_face else "Mostrar rosto"
+	)
+	preview_column.add_child(face_button)
 	var camera := Camera3D.new()
 	viewport.add_child(camera)
 	camera.position = Vector3(0,1.1,-3.3)
