@@ -1,14 +1,14 @@
 class_name HudAbilitySlot
 extends Control
-## Espaço de habilidade do HUD (teclado/mouse e controle): ícone num octógono,
-## recarga radial com contagem e a tecla/botão do esquema em uso.
+## Habilidade compacta (teclado/mouse e controle): célula chanfrada,
+## progresso e contagem, com tecla/botão do esquema em uso.
 ##
 ## O estado vem de um `AbilityCooldown` (sinais do contrato). Espaço vazio = desenho
 ## desabilitado (contorno apagado, sem ícone). Não captura toques.
 
-const RADIUS := 26.0
-const HINT_FONT_SIZE := 14
-const COUNT_FONT_SIZE := 18
+const RADIUS := 18.0
+const HINT_FONT_SIZE := 11
+const COUNT_FONT_SIZE := 14
 
 var cooldown: AbilityCooldown = null
 ## Texto da tecla/botão (ex.: "Q", "LB").
@@ -18,7 +18,7 @@ var _ready_flash: float = 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(RADIUS * 2.0 + 8.0, RADIUS * 2.0 + 22.0)
+	custom_minimum_size = Vector2(RADIUS * 2.0 + 8.0, RADIUS * 2.0 + 18.0)
 
 
 func setup(p_cooldown: AbilityCooldown, hint: String) -> void:
@@ -51,8 +51,13 @@ func _draw() -> void:
 	var center := Vector2(size.x * 0.5, RADIUS + 4.0)
 	var empty := cooldown == null or cooldown.is_empty()
 	var accent := HudStyle.CYAN if cooldown != null and cooldown.is_active() else HudStyle.VIOLET
-	var shape := HudStyle.octagon(center, RADIUS)
-	draw_colored_polygon(shape, Color(0.02, 0.03, 0.07, 0.72))
+	var r := RADIUS
+	var shape := PackedVector2Array([
+		center + Vector2(-r + 5.0, -r), center + Vector2(r, -r),
+		center + Vector2(r, r - 5.0), center + Vector2(r - 5.0, r),
+		center + Vector2(-r, r), center + Vector2(-r, -r + 5.0),
+	])
+	draw_colored_polygon(shape, Color(0.025, 0.046, 0.068, 0.84))
 	if empty:
 		draw_polyline(HudStyle.closed(shape), Color(HudStyle.DIM, 0.35), 1.5, true)
 		# Traço diagonal: espaço sem habilidade.
@@ -70,14 +75,15 @@ func _draw() -> void:
 			var start := -PI * 0.5
 			draw_colored_polygon(HudStyle.sector(center, RADIUS - 2.0, start, start + TAU * fraction),
 				Color(0.0, 0.0, 0.0, 0.58))
-			draw_arc(center, RADIUS + 3.0, start + TAU * fraction, start + TAU, 32, Color(accent, 0.9), 2.5, true)
+			draw_rect(Rect2(center.x - RADIUS + 3.0, center.y + RADIUS - 4.0,
+				(RADIUS * 2.0 - 6.0) * (1.0 - fraction), 2.0), Color(accent, 0.95))
 		var ring_alpha := 0.9 if not cooldown.cooling_down else 0.4
 		draw_polyline(HudStyle.closed(shape), Color(accent.lerp(Color.WHITE, _ready_flash), ring_alpha), 2.0, true)
 		var countdown := cooldown.get_countdown_text()
 		if not countdown.is_empty():
 			_draw_centered(countdown, center, COUNT_FONT_SIZE, HudStyle.WHITE)
 	if not key_hint.is_empty():
-		_draw_centered(key_hint, Vector2(center.x, RADIUS * 2.0 + 16.0), HINT_FONT_SIZE, Color(HudStyle.WHITE, 0.75 if not empty else 0.4))
+		_draw_centered(key_hint, Vector2(center.x, RADIUS * 2.0 + 12.0), HINT_FONT_SIZE, Color(HudStyle.WHITE, 0.75 if not empty else 0.4))
 
 
 func _draw_centered(text: String, center: Vector2, font_size: int, color: Color) -> void:

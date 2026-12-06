@@ -73,6 +73,12 @@ var _loadout_notice_tween: Tween
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
+var _combat_layout_pending := false
+
+@onready var _combat_stack: VBoxContainer = %CombatStack
+@onready var _combat_rows: BoxContainer = %CombatRows
+@onready var _super_readout: Label = %SuperReadout
+@onready var _super_bar: ProgressBar = %SuperEnergy
 @onready var _weapon_panel: PanelContainer = %WeaponPanel
 @onready var _weapon_name: Label = %WeaponName
 @onready var _weapon_icon: TextureRect = %WeaponIcon
@@ -150,6 +156,16 @@ func _ready() -> void:
 	EventBus.xp_gained.connect(_on_xp_gained)
 	EventBus.level_up.connect(_on_level_up)
 	InputService.scheme_changed.connect(_on_scheme_changed)
+	InputService.touch_controls_visibility_changed.connect(func(_shown: bool) -> void:
+		_refresh_scheme()
+		_queue_combat_layout())
+	%Layout.resized.connect(_queue_combat_layout)
+	_combat_stack.minimum_size_changed.connect(_queue_combat_layout)
+	for panel: Control in [%StatusPanel, _objective_panel]:
+		panel.item_rect_changed.connect(_queue_combat_layout)
+		panel.visibility_changed.connect(_queue_combat_layout)
+	_watch_touch_layout.call_deferred()
+	_queue_combat_layout()
 	_refresh_status()
 	_refresh_scheme()
 	var existing := get_tree().get_first_node_in_group(&"player") as Player
@@ -161,14 +177,20 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or get_tree().paused or not is_instance_valid(_player):
 		return
 	var touch := event as InputEventScreenTouch
-	if touch != null and touch.pressed and _weapon_panel.get_global_rect().has_point(touch.position):
+	if touch != null and touch.pressed and _weapon_panel.get_global_rect().has_point(touch.position) \
+			and not _is_touch_control_at(touch.position):
 		_player.request_light_weapon_swap()
 		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	if is_instance_valid(_player):
-		%SuperEnergy.value = _player.super_energy()
+		var energy := clampf(_player.super_energy(), 0.0, 1.0)
+		_super_bar.value = energy
+		var readout := "ATIVO" if _player.is_cloaked() else (
+			"PRONTO" if is_equal_approx(energy, 1.0) else str(mini(99, floori(energy * 100.0))) + "%")
+		if _super_readout.text != readout:
+			_super_readout.text = readout
 	_refresh_pulse_indicator()
 	if _weapon != null and _weapon.is_reloading():
 		_reload_bar.value = _weapon.get_reload_progress() * 100.0
@@ -188,22 +210,121 @@ func _process(delta: float) -> void:
 	_update_crosshair(delta)
 
 
+func _watch_touch_layout() -> void:
+	var touches := get_parent().get_node_or_null("TouchControls") as TouchControls
+	if is_instance_valid(touches):
+		touches.visibility_changed.connect(_queue_combat_layout)
+		for element: Control in touches.get_elements().values():
+			element.item_rect_changed.connect(_queue_combat_layout)
+			element.visibility_changed.connect(_queue_combat_layout)
+	_queue_combat_layout()
+
+
+func _queue_combat_layout() -> void:
+	if not _combat_layout_pending:
+		_combat_layout_pending = true
+		_layout_combat_stack.call_deferred()
+
+
+## As posições do editor continuam mandando nos botões. A leitura de combate
+## é que sobe ou desloca um pouco quando há controles na rota.
+func _layout_combat_stack() -> void:
+	_combat_layout_pending = false
+	if not is_instance_valid(_combat_stack):
+		return
+	var bounds: Control = %Layout
+	var touches := get_parent().get_node_or_null("TouchControls") as TouchControls
+	var show_touch := is_instance_valid(touches) and touches.is_visible_in_tree()
+	# Os botões deslocáveis cobram espaço só no toque. Sem eles, os poderes
+	# e a munição ficam lado a lado em vez de empurrar vida para cima.
+	if _combat_rows.vertical != show_touch:
+		_combat_rows.vertical = show_touch
+	var gap := 4 if show_touch else 14
+	if _combat_rows.get_theme_constant(&"separation") != gap:
+		_combat_rows.add_theme_constant_override(&"separation", gap)
+	# Se os próprios botões já mostram os poderes e o temporizador, não duplicar.
+	for slot in _ability_slots:
+		slot.visible = not show_touch
+	var board := _combat_stack.get_combined_minimum_size()
+	var blocked := _touch_control_rects()
+	var central := get_viewport().get_visible_rect().get_center()
+	blocked.append(Rect2(central - Vector2(135.0, 96.0), Vector2(270.0, 192.0)))
+	for panel: Control in [%StatusPanel, _objective_panel]:
+		if panel.is_visible_in_tree():
+			blocked.append(panel.get_global_rect())
+	var best := Vector2(10.0, best_default_y(bounds.size.y, board.y))
+	var best_fit := 1.0
+	var score := INF
+	var fits := PackedFloat32Array([1.0])
+	if show_touch:
+		fits.append_array(PackedFloat32Array([0.96, 0.92, 0.88]))
+	for fit: float in fits:
+		var drawn := board * fit
+		var columns: Array[float] = [10.0, 44.0, 78.0, 112.0, 146.0, 180.0, 214.0, 248.0, 282.0, 316.0, 350.0]
+		for obstacle in blocked:
+			columns.append(obstacle.end.x - bounds.global_position.x + 8.0)
+		for x: float in columns:
+			if x < 10.0 or x + drawn.x > bounds.size.x * 0.5 - 10.0:
+				continue
+			# Busca nos vãos entre os controles, preservando também o objetivo.
+			var bottom := best_default_y(bounds.size.y, drawn.y)
+			var candidates: Array[float] = [bottom]
+			for obstacle in blocked:
+				var above := obstacle.position.y - bounds.global_position.y - drawn.y - 8.0
+				var below := obstacle.end.y - bounds.global_position.y + 8.0
+				if above >= 18.0 and above <= bottom:
+					candidates.append(above)
+				if below >= 18.0 and below <= bottom:
+					candidates.append(below)
+			for y in candidates:
+				var proposed := Rect2(bounds.global_position + Vector2(x, y), drawn)
+				var collision_area := 0.0
+				for obstacle in blocked:
+					collision_area += proposed.intersection(obstacle).get_area()
+				var cost := collision_area * 100.0 + (bounds.size.y - y) + (x - 10.0) * 0.75 + (1.0 - fit) * 3500.0
+				if cost < score:
+					best = Vector2(x, y)
+					best_fit = fit
+					score = cost
+	_combat_stack.scale = Vector2.ONE * best_fit
+	_combat_stack.position = best
+	_combat_stack.size = board
+
+
+static func best_default_y(parent_height: float, board_height: float) -> float:
+	return maxf(0.0, parent_height - board_height - 10.0)
+
+
+func _touch_control_rects() -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	var touches := get_parent().get_node_or_null("TouchControls") as TouchControls
+	if not is_instance_valid(touches) or not touches.is_visible_in_tree():
+		return result
+	for element: Control in touches.get_elements().values():
+		if element.is_visible_in_tree():
+			result.append(element.get_global_transform() * Rect2(Vector2.ZERO, element.size))
+	return result
+
+
+func _is_touch_control_at(point: Vector2) -> bool:
+	for rect in _touch_control_rects():
+		if rect.has_point(point):
+			return true
+	return false
+
+
 func _build_pulse_indicator() -> void:
 	_pulse_panel = PanelContainer.new()
 	_pulse_panel.name = "PulseIndicator"
 	_pulse_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	%Layout.add_child(_pulse_panel)
-	_pulse_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_pulse_panel.offset_left = -96.0
-	_pulse_panel.offset_right = 96.0
-	_pulse_panel.offset_top = -117.0
-	_pulse_panel.offset_bottom = -85.0
-	_pulse_panel.add_theme_stylebox_override(&"panel", HudStyle.panel(HudStyle.CYAN, HudStyle.PANEL_BG, 7, 9.0, 4.0))
+	(%PowersColumn as VBoxContainer).add_child(_pulse_panel)
+	_pulse_panel.add_theme_stylebox_override(&"panel", HudStyle.clear_panel(2.0, 0.0))
 	_pulse_hint = Label.new()
 	_pulse_hint.name = "PulseCooldownHint"
-	_pulse_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pulse_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_pulse_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pulse_hint.add_theme_font_size_override(&"font_size", 16)
+	HudStyle.outline_label(_pulse_hint)
 	_pulse_panel.add_child(_pulse_hint)
 	_pulse_panel.hide()
 
@@ -216,7 +337,7 @@ func _refresh_pulse_indicator() -> void:
 		return
 	var hint := "D-PAD BAIXO" if scheme == InputService.Scheme.GAMEPAD else "G"
 	var seconds := ceili(_player.get_pulse_cooldown_remaining())
-	var state := "%d s" % seconds if seconds > 0 else "PRONTA"
+	var state := str(seconds) + " s" if seconds > 0 else "PRONTA"
 	var label := "GRANADA %s  ·  %s" % [state, hint]
 	if _pulse_hint.text != label:
 		_pulse_hint.text = label
@@ -226,18 +347,21 @@ func _refresh_pulse_indicator() -> void:
 func _apply_styles() -> void:
 	for panel: PanelContainer in [%ObjectivePanel, _target_panel, _interact_prompt]:
 		panel.add_theme_stylebox_override(&"panel", HudStyle.panel())
-	for panel: PanelContainer in [%StatusPanel, _weapon_panel, %HealthPanel]:
-		panel.add_theme_stylebox_override(&"panel", HudStyle.clear_panel())
+	(%StatusPanel as PanelContainer).add_theme_stylebox_override(&"panel", HudStyle.clear_panel())
+	for panel: PanelContainer in [_weapon_panel, %HealthPanel, %SuperPanel]:
+		panel.add_theme_stylebox_override(&"panel", HudStyle.clear_panel(2.0, 1.0))
 	for label: Label in [%PlayerName, _level_label, _weapon_name, _ammo_label, _secondary_name,
-			_secondary_ammo, _swap_hint, _health_label, %HealthTitle]:
+			_secondary_ammo, _swap_hint, _health_label, %HealthTitle, %SuperTitle, _super_readout]:
 		HudStyle.outline_label(label)
 	(_boss_panel as PanelContainer).add_theme_stylebox_override(&"panel", HudStyle.panel(BOSS_COLOR))
 	(_result_panel as PanelContainer).add_theme_stylebox_override(&"panel",
 		HudStyle.panel(HudStyle.CYAN, HudStyle.PANEL_BG_STRONG, 18, 28.0, 18.0))
 	for bar: ProgressBar in [_target_bar, _reload_bar, _objective_bar, _boss_bar]:
 		HudStyle.style_bar(bar)
-	HudStyle.style_open_bar(_health_bar)
-	HudStyle.style_open_bar(%SuperEnergy, Color(1.0, 0.70, 0.18))
+	_style_contrast_meter(_health_bar, HudStyle.WHITE)
+	_style_contrast_meter(_super_bar, Color8(255, 208, 113))
+	(%SuperTitle as Label).add_theme_color_override(&"font_color", Color8(255, 224, 160))
+	_super_readout.add_theme_color_override(&"font_color", Color8(255, 224, 160))
 	HudStyle.style_bar(_boss_trail)
 	_health_bar.self_modulate = HEALTH_COLOR
 	_target_bar.self_modulate = HudStyle.DANGER
@@ -254,6 +378,17 @@ func _apply_styles() -> void:
 
 
 # --- Jogador -----------------------------------------------------------------
+
+func _style_contrast_meter(bar: ProgressBar, fill: Color) -> void:
+	HudStyle.style_open_bar(bar, fill)
+	var interior := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
+	interior.set_border_width_all(1)
+	interior.border_color = Color8(16, 23, 37)
+	var track := bar.get_theme_stylebox(&"background") as StyleBoxFlat
+	track.border_color = Color8(120, 144, 159)
+	track.shadow_color = Color(0.0, 0.0, 0.0, 0.86)
+	track.shadow_size = 1
+
 
 func _bind_player(player: Player) -> void:
 	_player = player
@@ -413,7 +548,7 @@ func _on_ammo_changed(magazine: int, reserve: int) -> void:
 
 
 func _show_ammo(magazine: int, reserve: int) -> void:
-	_ammo_label.add_theme_font_size_override(&"font_size", 34)
+	_ammo_label.add_theme_font_size_override(&"font_size", 28)
 	_ammo_label.text = "%d / %d" % [magazine, reserve]
 	var capacity := _weapon.definition.magazine_size if _weapon != null and _weapon.definition != null else 0
 	if magazine <= 0:
@@ -427,7 +562,8 @@ func _show_ammo(magazine: int, reserve: int) -> void:
 func _on_reload_started(_duration: float) -> void:
 	if _active_blade != null:
 		return
-	_ammo_label.add_theme_font_size_override(&"font_size", 34)
+	# Uma palavra de estado não precisa do mesmo corpo dos números da munição.
+	_ammo_label.add_theme_font_size_override(&"font_size", 20)
 	_ammo_label.text = RELOADING_TEXT
 	_ammo_label.modulate = AMMO_LOW_COLOR
 	_reload_bar.value = 0.0
@@ -712,8 +848,8 @@ func _refresh_scheme() -> void:
 	var hints := ability_hints_for(scheme)
 	for slot in _ability_slots.size():
 		_ability_slots[slot].set_key_hint(hints[slot])
-		# Em toque os botões já mostram as habilidades: os espaços do HUD somem.
-		_ability_slots[slot].visible = scheme != InputService.Scheme.TOUCH
+		# A visibilidade do controle tátil real é decidida junto com o layout.
+	_queue_combat_layout()
 
 
 static func interact_key_for(scheme: int) -> String:
