@@ -1,3 +1,12 @@
+## Refinamento 06/12/2026
+
+- [x] Primeira pessoa, braços, vegetação, visual, colisões, arsenal e controles em sete entregas testadas.
+- [x] Publicar APKs por etapa e manter o histórico da branch principal.
+- [ ] Medir FPS e aquecimento no RedMagic; checar layout por toque e resposta L3/R3 no Machenike.
+- [ ] Avaliar estabilidade específica por arma e mods, ainda sem mecânica aplicada.
+
+[Auditoria do refinamento](docs/auditoria/REFINAMENTO_NOVA_ANDROID.md) · [Perfil e roteiro móvel](docs/auditoria/REFINAMENTO_PERFIL.md).
+
 ## Expansão NOVA · estado vigente
 
 - [x] Auditar os ZIPs, FBXs, branch e sistemas.

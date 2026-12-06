@@ -1,3 +1,19 @@
+## NOVA 0.3.22 publicado · 06/12/2026
+
+APK cumulativo e código 7dc631e306fb49965208dcdbe694685dfe7b71ce.
+
+- **0.3.16** · Primeira pessoa, braços e feedback das armas. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-86fb84eca5d4) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-86fb84eca5d4/projeto-nova-debug.apk)
+- **0.3.17** · Terra: árvores reconstruídas, grama, nuvens e neblina. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-e9850c310dbc) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-e9850c310dbc/projeto-nova-debug.apk)
+- **0.3.18** · Vendedores, inimigos e materiais Aurora. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-80922ebdc53a) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-80922ebdc53a/projeto-nova-debug.apk)
+- **0.3.19** · Órion: núcleo, bordas, rampas e terminais. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-6cfc238ced9e) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-6cfc238ced9e/projeto-nova-debug.apk)
+- **0.3.20** · Arsenal com inspeção 3D, filtros e builds persistentes. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-9460f5cb15b3) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-9460f5cb15b3/projeto-nova-debug.apk)
+- **0.3.21** · Agachar, ocultar analógico e corrigir temporizadores do Véu. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-3b1bace38dbd) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-3b1bace38dbd/projeto-nova-debug.apk)
+- **0.3.22** · Atalho do mapa, terreno, materiais e perfil de desempenho. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-7dc631e306fb) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7dc631e306fb/projeto-nova-debug.apk)
+
+Godot 4.7: 443 testes, zero falhas, 5.147 verificações. [Validação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47608026013) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47608170678). APK 150.339.873 bytes, versionCode 22, assinatura v2/v3 com o mesmo certificado das versões 0.3.15–0.3.21. Pendente: FPS sustentados, aquecimento, conferência touch e Machenike G5 Pro no RedMagic 11 Pro+. O Arsenal não simula mods, Poder por item ou estabilidade independente.
+
+[Auditoria do refinamento](docs/auditoria/REFINAMENTO_NOVA_ANDROID.md) · [Perfil e roteiro móvel](docs/auditoria/REFINAMENTO_PERFIL.md).
+
 ## NOVA 0.3.15 publicado · 05/12/2026
 
 Última compilação Android da branch principal: bbb6485f7b07c2eb7c6c13a54f6a077420ecf7d6.

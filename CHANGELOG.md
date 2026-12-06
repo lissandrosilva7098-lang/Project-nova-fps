@@ -1,3 +1,13 @@
+## 0.3.16–0.3.22 · 06/12/2026
+
+- **0.3.16** · Primeira pessoa, braços e feedback das armas. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-86fb84eca5d4) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-86fb84eca5d4/projeto-nova-debug.apk)
+- **0.3.17** · Terra: árvores reconstruídas, grama, nuvens e neblina. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-e9850c310dbc) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-e9850c310dbc/projeto-nova-debug.apk)
+- **0.3.18** · Vendedores, inimigos e materiais Aurora. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-80922ebdc53a) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-80922ebdc53a/projeto-nova-debug.apk)
+- **0.3.19** · Órion: núcleo, bordas, rampas e terminais. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-6cfc238ced9e) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-6cfc238ced9e/projeto-nova-debug.apk)
+- **0.3.20** · Arsenal com inspeção 3D, filtros e builds persistentes. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-9460f5cb15b3) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-9460f5cb15b3/projeto-nova-debug.apk)
+- **0.3.21** · Agachar, ocultar analógico e corrigir temporizadores do Véu. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-3b1bace38dbd) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-3b1bace38dbd/projeto-nova-debug.apk)
+- **0.3.22** · Atalho do mapa, terreno, materiais e perfil de desempenho. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-7dc631e306fb) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7dc631e306fb/projeto-nova-debug.apk)
+
 ## Expansão NOVA 0.3.13–0.3.15 · 05/12/2026
 
 - 0.3.13: passarela física até o Farol, Síntese, horizonte florestal, corrida R3 e locomoção em FPS/TPS.

@@ -1,3 +1,13 @@
+## Handoff vigente · NOVA 0.3.22
+
+Use o [APK cumulativo](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-7dc631e306fb/projeto-nova-debug.apk) ou a [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-7dc631e306fb). Código publicado: `7dc631e306fb49965208dcdbe694685dfe7b71ce`. Preservados saves, navegação, campanha, patrulhas e fabricação existentes.
+
+O jogo é só em primeira pessoa; o rig de terceira pessoa fica disponível apenas para desenvolvimento. Em Órion, confira as três estações laterais. Na Terra, compare a estrada e as árvores, passe sob um teto baixo e confirme que não dá para levantar até ter espaço. L3 agacha e R3 alterna a corrida. O Véu mostra o efeito e depois a recarga na mesma linha temporal.
+
+Pendente: FPS sustentados, aquecimento, conferência touch e Machenike G5 Pro no RedMagic 11 Pro+. O Arsenal não simula mods, Poder por item ou estabilidade independente.
+
+[Auditoria do refinamento](docs/auditoria/REFINAMENTO_NOVA_ANDROID.md) · [Perfil e roteiro móvel](docs/auditoria/REFINAMENTO_PERFIL.md).
+
 ## Handoff vigente · NOVA 0.3.15
 
 Três etapas validadas, assinadas e integradas à branch principal, preservando o histórico.

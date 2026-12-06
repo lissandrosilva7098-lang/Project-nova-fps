@@ -1,3 +1,11 @@
+## Refinamento NOVA 0.3.16 a 0.3.22 · 06/12/2026
+
+Checagens e casos: 424/4.913, 426/4.932, 429/4.986, 430/5.015, 436/5.046, 441/5.138 e 443/5.147, por versão crescente. Todas as suítes de jogo com zero falhas. Godot 4.7: 443 testes, zero falhas, 5.147 verificações. [Validação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47608026013) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47608170678). APK 150.339.873 bytes, versionCode 22, assinatura v2/v3 com o mesmo certificado das versões 0.3.15–0.3.21. 
+
+[Auditoria do refinamento](docs/auditoria/REFINAMENTO_NOVA_ANDROID.md) · [Perfil e roteiro móvel](docs/auditoria/REFINAMENTO_PERFIL.md).
+
+Pendente: FPS sustentados, aquecimento, conferência touch e Machenike G5 Pro no RedMagic 11 Pro+. O Arsenal não simula mods, Poder por item ou estabilidade independente.
+
 ## Validação Android · 05/12/2026
 
 | Versão | Testes aprovados | Falhas | Verificações | Exportação |
