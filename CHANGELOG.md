@@ -1,3 +1,12 @@
+## 0.3.30 · 06/12/2026
+
+- Novos painéis de **Builds**, **Síntese de Armas** e **Armeiro Brann-7**, com equipamentos, materiais, estoque e salvamento reais.
+- Android esconde os quatro atalhos de toque quando detecta teclado ou controle, sem alterar os comandos físicos.
+- Casco da nave de viagem em metal preto liso, sem listras decorativas; terminal e animações de voo preservados.
+- Pulo duplo com um impulso extra por salto; granada de **Pulso Iônico** com recarga em combate (**G**, direcional **para baixo** ou **Pulso** no toque).
+- **Adaga Íon Vestígio** jogável, obtida na Síntese por cinco fragmentos de reciclagem e equipada no espaço de glaive.
+- [Referências e roteiro de teste](docs/REFERENCIAS_MENUS_ORION.md) · [Arte da adaga](docs/capturas/atelie/vestigio_ion.jpg) · [Release do polimento visual anterior](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-a3c9d45f6c8d). RedMagic físico ainda não validado.
+
 ## 0.3.29 · 06/12/2026
 
 - Acabamento final do protagonista sem alterar a silhueta aprovada: atlas PBR de cerâmica, grafite, tecido e couro, desgaste localizado e marcas NOVA/ÓRION. Geometria, rig e clipes preservados.
