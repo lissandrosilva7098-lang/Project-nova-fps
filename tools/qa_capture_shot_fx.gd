@@ -47,7 +47,7 @@ func _run() -> void:
 	world.add_child(effects)
 	effects._rng.seed = 8193
 	var rows := [
-		["zephyr_pulse", Color("#fa8a33"), Color("#ffab50"), Color("#ffa34c")],
+		["lumen", Color("#fa8a33"), Color("#ffab50"), Color("#ffa34c")],
 		["nemesis_vortex", Color("#b16cff"), Color("#7cc9ef"), Color("#61e5ec")],
 	]
 	for row: Array in rows:
@@ -62,6 +62,9 @@ func _run() -> void:
 		for _i in 12:
 			await process_frame
 		var hit := Vector3(-0.34, 0.14, -3.99)
+		# The visual-baseline branch does not have this method.
+		if effects.has_method(&"prepare_shot_profile"):
+			effects.call(&"prepare_shot_profile", flash)
 		effects.show_tracer(muzzle.global_position, hit, row[2])
 		effects.show_impact(hit, Vector3.BACK, false, row[3], row[2])
 		effects.flash_muzzle(flash)

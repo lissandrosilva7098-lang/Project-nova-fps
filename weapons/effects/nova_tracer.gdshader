@@ -7,6 +7,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled,
 uniform vec4 tint : source_color = vec4(0.3, 0.8, 1.0, 1.0);
 uniform float head : hint_range(0.0, 1.4) = 0.3;
 uniform float packet : hint_range(0.03, 0.85) = 0.5;
+uniform bool energy_profile = false;
 uniform float power : hint_range(0.0, 1.0) = 1.0;
 varying float downstream;
 
@@ -20,7 +21,8 @@ void fragment() {
 		(1.0 - smoothstep(0.06, 1.0, behind));
 	float endpoint = smoothstep(0.0, 0.06, downstream) *
 		(1.0 - smoothstep(0.87, 1.0, downstream));
-	vec3 pale = mix(tint.rgb, vec3(0.83, 0.91, 1.0), 0.52);
+	vec3 white_core = energy_profile ? vec3(0.87, 0.93, 1.0) : vec3(1.0, 0.83, 0.59);
+	vec3 pale = mix(tint.rgb, white_core, energy_profile ? 0.52 : 0.73);
 	ALBEDO = mix(tint.rgb * 0.85, pale, profile);
 	ALPHA = profile * endpoint * power * 0.86;
 }

@@ -8,9 +8,14 @@ extends Node3D
 
 const TRACER_POOL_SIZE := 10
 const IMPACT_POOL_SIZE := 10
-const TRACER_LIFETIME_SECONDS := 0.07
+const TRACER_LIFETIME_SECONDS := 0.059
+const ENERGY_TRACER_LIFETIME_SECONDS := 0.087
 const IMPACT_LIFETIME_SECONDS := 0.16
-const MUZZLE_FLASH_SECONDS := 0.045
+const IMPACT_CLUSTER_SECONDS := 0.047
+const IMPACT_CLUSTER_RADIUS_SQUARED := 0.20 * 0.20
+const MUZZLE_FLASH_SECONDS := 0.044
+const ENERGY_FLASH_SECONDS := 0.063
+const MUZZLE_FRONT_CLEARANCE := 0.018
 const TRACER_THICKNESS := 0.016
 const IMPACT_RADIUS := 0.09
 const MIN_TRACER_LENGTH := 0.05
@@ -33,8 +38,13 @@ const SPARK_BRIGHTNESS := 1.85
 ## As faíscas terminam a vida nesta fração do brilho inicial.
 const SPARK_END_BRIGHTNESS := 0.18
 ## Variação do tamanho do clarão a cada tiro (não parece um carimbo).
-const FLASH_SCALE_MIN := 0.8
-const FLASH_SCALE_MAX := 1.25
+const FLASH_SCALE_MIN := 0.86
+const FLASH_SCALE_MAX := 1.14
+const META_ENERGY_PROFILE: StringName = &"nova_fx_energy"
+const BALLISTIC_TINT := Color(1.0, 0.67, 0.32, 1.0)
+const BALLISTIC_CORE := preload("res://assets/vfx/kenney_shot_profiles/circle_05.png")
+const BALLISTIC_FLARE := preload("res://assets/vfx/kenney_shot_profiles/flare_01.png")
+const ENERGY_RING := preload("res://assets/vfx/kenney_shot_profiles/circle_02.png")
 const MUZZLE_STYLES: Array[Texture2D] = [
 	preload("res://assets/vfx/kenney_particle_pack/muzzle_01.png"),
 	preload("res://assets/vfx/kenney_particle_pack/muzzle_03.png"),
@@ -45,8 +55,11 @@ const SPARK_CARD := preload("res://assets/vfx/kenney_particle_pack/spark_02.png"
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_time_left: Array[float] = []
 var _tracer_packets: Array[float] = []
+var _tracer_durations: Array[float] = []
+var _tracer_first_head: Array[float] = []
 var _impacts: Array[MeshInstance3D] = []
 var _impact_time_left: Array[float] = []
+var _impact_profiles: Array[int] = []
 var _next_tracer: int = 0
 var _next_impact: int = 0
 var _haze: Array[MeshInstance3D] = []
@@ -66,6 +79,8 @@ var _next_world_spark: int = 0
 var _next_target_spark: int = 1
 var _flash: Node3D = null
 var _flash_time_left: float = 0.0
+var _flash_duration: float = MUZZLE_FLASH_SECONDS
+var _shot_energy: bool = false
 var _flash_profile: ShaderMaterial = null
 var _flash_corona: ShaderMaterial = null
 
@@ -83,12 +98,15 @@ func _ready() -> void:
 		_tracers.append(tracer)
 		_tracer_time_left.append(0.0)
 		_tracer_packets.append(0.5)
+		_tracer_durations.append(TRACER_LIFETIME_SECONDS)
+		_tracer_first_head.append(0.24)
 	var impact_mesh := _make_impact_mesh()
 	for _i in IMPACT_POOL_SIZE:
 		var impact := _make_unshaded_mesh(impact_mesh)
 		impact.material_override = _particle_card(SPARK_CARD, Color.WHITE)
 		_impacts.append(impact)
 		_impact_time_left.append(0.0)
+		_impact_profiles.append(-1)
 	var haze_mesh := QuadMesh.new()
 	haze_mesh.size = Vector2.ONE * 0.44
 	for index in IMPACT_HAZE_POOL_SIZE:
@@ -125,9 +143,9 @@ func _process(delta: float) -> void:
 			if _tracer_time_left[index] <= 0.0:
 				_tracers[index].visible = false
 			else:
-				var progress := 1.0 - _tracer_time_left[index] / TRACER_LIFETIME_SECONDS
+				var progress := 1.0 - _tracer_time_left[index] / _tracer_durations[index]
 				var material := _tracers[index].material_override as ShaderMaterial
-				material.set_shader_parameter(&"head", lerpf(0.24, 1.0 + _tracer_packets[index] * 0.5, progress))
+				material.set_shader_parameter(&"head", lerpf(_tracer_first_head[index], 1.0 + _tracer_packets[index] * 0.5, progress))
 				material.set_shader_parameter(&"power", 1.0 - smoothstep(0.55, 1.0, progress))
 	for index in _impacts.size():
 		if _impact_time_left[index] > 0.0:
@@ -150,11 +168,13 @@ func _process(delta: float) -> void:
 			_flash_profile = null
 			_flash_corona = null
 		else:
-			var life := clampf(_flash_time_left / MUZZLE_FLASH_SECONDS, 0.0, 1.0)
+			var life := clampf(_flash_time_left / _flash_duration, 0.0, 1.0)
 			if _flash_profile != null:
-				_flash_profile.set_shader_parameter(&"brightness", life * life)
+				_flash_profile.set_shader_parameter(&"brightness", pow(life, 2.1) * 0.92)
 			if _flash_corona != null:
-				_flash_corona.set_shader_parameter(&"brightness", life * 0.60)
+				# O anel de energia sobrevive ao núcleo, sem ampliar a silhueta.
+				var residual := sqrt(life) * 0.47 if _shot_energy else pow(life, 1.80) * 0.68
+				_flash_corona.set_shader_parameter(&"brightness", residual)
 	if _flash_time_left <= 0.0 and _active_haze == 0 and get_active_counts() == Vector2i.ZERO:
 		set_process(false)
 
@@ -174,16 +194,21 @@ func show_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	# Com a interpolação de física ligada, sem isto o primeiro quadro desenharia
 	# o rastro "viajando" da posição anterior (visto na captura da Fase 02.4).
 	tracer.reset_physics_interpolation()
-	var packet := clampf(9.0 / length, 0.08, 0.78)
+	var packet := clampf((8.0 if _shot_energy else 5.4) / length, 0.055, 0.73)
+	var duration := ENERGY_TRACER_LIFETIME_SECONDS if _shot_energy else TRACER_LIFETIME_SECONDS
+	var start := 0.22 if _shot_energy else 0.32
 	_tracer_packets[_next_tracer] = packet
+	_tracer_durations[_next_tracer] = duration
+	_tracer_first_head[_next_tracer] = start
 	var material := tracer.material_override as ShaderMaterial
 	material.set_shader_parameter(&"tint", color)
-	material.set_shader_parameter(&"head", 0.24)
+	material.set_shader_parameter(&"head", start)
+	material.set_shader_parameter(&"energy_profile", _shot_energy)
 	material.set_shader_parameter(&"packet", packet)
 	material.set_shader_parameter(&"power", 1.0)
 	tracer.visible = true
 	set_process(true)
-	_tracer_time_left[_next_tracer] = TRACER_LIFETIME_SECONDS
+	_tracer_time_left[_next_tracer] = duration
 	_next_tracer = (_next_tracer + 1) % _tracers.size()
 
 
@@ -194,14 +219,24 @@ func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_colo
 		fade_color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
 	if _impacts.is_empty():
 		return
+	# Pelotas que acertam juntas contam normalmente no combate, mas exibem
+	# somente um clarão local. Evita somar cartões/partículas no mesmo pixel.
+	var profile := (2 if _shot_energy else 0) + (1 if hit_a_target else 0)
+	for index in _impacts.size():
+		if _impact_profiles[index] == profile and _impact_time_left[index] >= IMPACT_LIFETIME_SECONDS - IMPACT_CLUSTER_SECONDS:
+			if _impacts[index].position.distance_squared_to(point) <= IMPACT_CLUSTER_RADIUS_SQUARED:
+				return
 	var impact := _impacts[_next_impact]
+	_impact_profiles[_next_impact] = profile
 	var outward := normal.normalized() if normal.length_squared() > 0.001 else Vector3.UP
 	var up := Vector3.RIGHT if absf(outward.y) > 0.99 else Vector3.UP
 	impact.transform = Transform3D(Basis.looking_at(-outward, up)
 		* Basis(Vector3.FORWARD, _rng.randf() * TAU), point + outward * 0.03)
 	impact.reset_physics_interpolation()
 	var impact_color := TARGET_IMPACT_COLOR if hit_a_target else world_color
-	(impact.material_override as StandardMaterial3D).albedo_color = impact_color.lerp(Color.WHITE, 0.25) * Color(1.42, 1.42, 1.42, 1.0)
+	var flash_material := impact.material_override as StandardMaterial3D
+	flash_material.albedo_texture = SPARK_CARD if _shot_energy else BALLISTIC_FLARE
+	flash_material.albedo_color = impact_color.lerp(Color.WHITE, 0.25) * Color(1.32, 1.32, 1.32, 1.0)
 	impact.scale = Vector3.ONE * 0.75
 	impact.visible = true
 	set_process(true)
@@ -210,7 +245,7 @@ func show_impact(point: Vector3, normal: Vector3, hit_a_target: bool, world_colo
 	var start_color := TARGET_IMPACT_COLOR if hit_a_target else world_color
 	var end_color := start_color if hit_a_target or fade_color.a <= 0.0 else fade_color
 	_burst_sparks(point + outward * 0.04, outward, hit_a_target, start_color, end_color)
-	if not hit_a_target:
+	if not hit_a_target and not _shot_energy:
 		_burst_haze(point, outward, world_color)
 
 
@@ -295,15 +330,23 @@ func get_spark_emitters() -> Array[CPUParticles3D]:
 ## Monta o clarão ao equipar: dois cartões cruzados ao longo do cano
 ## mais a corona frontal. Nada é criado na hora do disparo.
 static func add_muzzle_layers(flash: MeshInstance3D, color: Color, length: float) -> void:
+	# Modelos com um clarão cromático frio autoral (hoje Zéfiro e
+	# Nêmesis) ganham o perfil de pulso. O branco de fallback não é energia.
+	var energy := color.b > color.r + 0.075 and color.s > 0.15
+	var tint := BALLISTIC_TINT if not energy and color.s < 0.12 else color
+	flash.set_meta(META_ENERGY_PROFILE, energy)
 	var corona := QuadMesh.new()
-	corona.size = Vector2.ONE * length * 0.65
-	corona.center_offset.z = -0.018
+	corona.size = Vector2.ONE * length * (0.68 if energy else 0.57)
+	corona.center_offset.z = -MUZZLE_FRONT_CLEARANCE
 	flash.mesh = corona
-	flash.material_override = _muzzle_jet_material(color.lerp(Color.WHITE, 0.21), SPARK_CARD)
+	var corona_tex := ENERGY_RING if energy else BALLISTIC_CORE
+	flash.material_override = _muzzle_jet_material(tint.lerp(Color.WHITE, 0.20), corona_tex)
 	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var jet_mesh := QuadMesh.new()
-	jet_mesh.size = Vector2(length * 0.85, length * 1.65)
-	var jet_material := _muzzle_jet_material(color)
+	jet_mesh.size = Vector2(length * (0.57 if energy else 0.46), length * (1.12 if energy else 0.96))
+	var jet_material := _muzzle_jet_material(tint)
+	jet_material.set_shader_parameter(&"jet", true)
+	jet_material.set_shader_parameter(&"energy_profile", energy)
 	for orientation in 2:
 		var card := MeshInstance3D.new()
 		card.name = "MuzzleJet" if orientation == 0 else "MuzzleBlade"
@@ -311,7 +354,9 @@ static func add_muzzle_layers(flash: MeshInstance3D, color: Color, length: float
 		card.material_override = jet_material
 		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var basis := Basis(Vector3.FORWARD, orientation * PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5)
-		card.transform = Transform3D(basis, Vector3.FORWARD * length * 0.53)
+		# Todo o clarão começa adiante da boca, sem o cartão se
+		# prolongar para trás por cima da mão ao mirar.
+		card.transform = Transform3D(basis, Vector3.FORWARD * (jet_mesh.size.y * 0.5 + MUZZLE_FRONT_CLEARANCE))
 		flash.add_child(card)
 
 
@@ -334,6 +379,12 @@ static func _particle_card(texture: Texture2D, tint: Color) -> StandardMaterial3
 	return material
 
 
+## Chamado uma vez antes dos projéteis, sem olhar o tipo de munição nem
+## mudar a arma/dano: o próprio material autoral escolhe a paleta visual.
+func prepare_shot_profile(flash: Node3D) -> void:
+	_shot_energy = is_instance_valid(flash) and bool(flash.get_meta(META_ENERGY_PROFILE, false))
+
+
 ## Acende por um instante o clarão do cano (nó do modelo da arma).
 func flash_muzzle(flash: Node3D) -> void:
 	if flash == null or not is_instance_valid(flash):
@@ -341,19 +392,22 @@ func flash_muzzle(flash: Node3D) -> void:
 	if _flash != null and _flash != flash and is_instance_valid(_flash):
 		_flash.visible = false
 	_flash = flash
+	prepare_shot_profile(_flash)
+	_flash_duration = ENERGY_FLASH_SECONDS if _shot_energy else MUZZLE_FLASH_SECONDS
 	_flash.scale = Vector3.ONE * _rng.randf_range(FLASH_SCALE_MIN, FLASH_SCALE_MAX)
 	_flash.rotation.z = _rng.randf() * TAU
 	var jet := _flash.get_node_or_null(^"MuzzleJet") as MeshInstance3D
 	_flash_profile = jet.material_override as ShaderMaterial if jet != null else null
 	_flash_corona = (_flash as MeshInstance3D).material_override as ShaderMaterial if _flash is MeshInstance3D else null
 	if _flash_corona != null:
-		_flash_corona.set_shader_parameter(&"brightness", 0.68)
+		_flash_corona.set_shader_parameter(&"brightness", 0.43 if _shot_energy else 0.68)
 	if _flash_profile != null:
-		_flash_profile.set_shader_parameter(&"flame_shape", MUZZLE_STYLES[_rng.randi_range(0, MUZZLE_STYLES.size() - 1)])
-		_flash_profile.set_shader_parameter(&"brightness", 1.0)
+		var shape := MUZZLE_STYLES[2] if _shot_energy else MUZZLE_STYLES[_rng.randi_range(0, 1)]
+		_flash_profile.set_shader_parameter(&"flame_shape", shape)
+		_flash_profile.set_shader_parameter(&"brightness", 0.86 if _shot_energy else 0.92)
 	_flash.visible = true
 	set_process(true)
-	_flash_time_left = MUZZLE_FLASH_SECONDS
+	_flash_time_left = _flash_duration
 
 
 ## Quantos rastros e impactos estão visíveis agora (para testes).
@@ -414,7 +468,12 @@ func _make_spark_emitter(mesh: Mesh, hit_a_target: bool) -> CPUParticles3D:
 	emitter.amount = SPARK_COUNT_TARGET if hit_a_target else SPARK_COUNT_WORLD
 	emitter.lifetime = SPARK_LIFETIME_SECONDS
 	emitter.explosiveness = 1.0
-	emitter.local_coords = false
+	# O emissor fica no ponto de impacto até reiniciar. Assim as
+	# partículas locais são equivalentes às globais e não dependem de
+	# esperar a notificação de transformação depois de reposicionar/reusar.
+	emitter.local_coords = true
+	emitter.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	emitter.visibility_aabb = AABB(Vector3(-2.0, -2.30, -2.0), Vector3(4.0, 4.35, 4.0))
 	emitter.direction = Vector3.UP
 	emitter.spread = 61.0
 	emitter.initial_velocity_min = 1.5 if hit_a_target else 0.9

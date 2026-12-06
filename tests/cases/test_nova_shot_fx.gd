@@ -101,3 +101,68 @@ func test_nova_particle_capacity_stays_constant_during_mixed_bursts() -> void:
 		effects.show_impact(Vector3(0.2 * index, 0.0, -4.0), Vector3.BACK, index % 3 == 0, Color.CYAN)
 	for index in capacities.size():
 		check_eq(emitters[index].amount, capacities[index], "sem redimensionar o buffer %d" % index)
+
+
+func test_nova_haze_source_preserves_transparent_silhouette() -> void:
+	for variant in ["07", "14"]:
+		var sprite := Image.new()
+		var bytes := FileAccess.get_file_as_bytes("res://assets/vfx/kenney_smoke_particles/white_puff_%s.png" % variant)
+		var result := sprite.load_png_from_buffer(bytes)
+		check(result == OK and not sprite.is_empty(), "textura CC0 %s existe" % variant)
+		if sprite.is_empty():
+			continue
+		check_eq(sprite.get_size(), Vector2i(128, 128), "resolução do cartão cabe no orçamento")
+		check(sprite.get_pixel(0, 0).a == 0.0 and sprite.get_pixel(127, 127).a == 0.0,
+			"cantos transparentes para não desenhar retângulo maciço")
+		check(sprite.get_pixel(64, 64).a > 0.6, "centro ainda visível")
+
+
+func test_nova_profiles_keep_flash_in_front_and_separate_their_decay() -> void:
+	var effects := ShotEffects.new()
+	add_node(effects)
+	var warm := MeshInstance3D.new()
+	add_node(warm)
+	ShotEffects.add_muzzle_layers(warm, Color.WHITE, 0.2)
+	var cold := MeshInstance3D.new()
+	add_node(cold)
+	ShotEffects.add_muzzle_layers(cold, Color(0.52, 0.25, 1.0), 0.2)
+	for flash in [warm, cold]:
+		for child in flash.get_children():
+			var jet := child as MeshInstance3D
+			var size: Vector2 = (jet.mesh as QuadMesh).size
+			for corner in [Vector3(-0.5 * size.x, -0.5 * size.y, 0.0), Vector3(0.5 * size.x, 0.5 * size.y, 0.0)]:
+				check((jet.transform * corner).z <= -ShotEffects.MUZZLE_FRONT_CLEARANCE + 0.001,
+					"cartão não passa para trás do cano")
+	var warm_tint: Color = (warm.material_override as ShaderMaterial).get_shader_parameter(&"tint")
+	check(warm_tint.r > warm_tint.b + 0.2, "modelo branco ganha flash âmbar, sem parecer raio")
+	effects.prepare_shot_profile(warm)
+	effects.show_impact(Vector3.FORWARD * 3.0, Vector3.BACK, false, Color.CYAN)
+	check_eq(_visible_haze(effects), 1, "projétil material levanta uma névoa")
+	effects.prepare_shot_profile(cold)
+	effects.show_impact(Vector3.FORWARD * 5.0, Vector3.BACK, false, Color.CYAN)
+	check_eq(_visible_haze(effects), 1, "pulso não deixa segundo cartão de poeira")
+	effects.flash_muzzle(warm)
+	effects._process(0.049)
+	check(not warm.visible, "clarão balístico termina primeiro")
+	effects.flash_muzzle(cold)
+	effects._process(0.049)
+	check(cold.visible, "coroa de energia tem cauda curta")
+	effects._process(0.018)
+	check(not cold.visible, "coroa não insiste sobre o alvo")
+
+
+func test_nova_overlapping_bursts_do_not_stack_additive_cards() -> void:
+	var effects := ShotEffects.new()
+	add_node(effects)
+	var point := Vector3.FORWARD * 5.0
+	for index in 50:
+		effects.show_impact(point + Vector3.RIGHT * (float(index % 4) * 0.04), Vector3.BACK, false, Color.CYAN)
+	check_eq(effects.get_active_counts().y, 1, "50 projéteis próximos no mesmo frame usam um cartão de impacto")
+	var emitting := 0
+	for emitter in effects.get_spark_emitters():
+		if emitter.emitting:
+			emitting += 1
+	check_eq(emitting, 1, "e usam somente um emissor de faíscas")
+	effects._process(0.052)
+	effects.show_impact(point, Vector3.BACK, false, Color.CYAN)
+	check_eq(effects.get_active_counts().y, 2, "um tiro posterior não perde seu feedback visual")
