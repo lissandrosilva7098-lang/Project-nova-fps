@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {release: '0.3.16', ref: nova/refino-01-fps, sha: 252a5215bcaaf4bb4de3bb42f7b800aabfaaa219}
+          - {release: '0.3.16', ref: nova/refino-01-fps, sha: 86fb84eca5d446054cb8f19e7733208baf5b723b}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -82,8 +82,8 @@ jobs:
           ref="repos/$GITHUB_REPOSITORY/git/refs/heads/ccr-8c2eba1e-5sc3c5"
           current=$(gh api "$ref" --jq .object.sha)
           case "$current" in
-            252a5215bcaaf4bb4de3bb42f7b800aabfaaa219) exit 0 ;;
+            86fb84eca5d446054cb8f19e7733208baf5b723b) exit 0 ;;
             cd16cc4ab6148623fe4d7b5e28b6b619d48298d9) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=252a5215bcaaf4bb4de3bb42f7b800aabfaaa219 -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=86fb84eca5d446054cb8f19e7733208baf5b723b -F force=false --jq .object.sha
