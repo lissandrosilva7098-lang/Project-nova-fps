@@ -124,6 +124,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_sites()
 	_build_cobalto()
+	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
 	_build_forest()
 	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
 	_forest_shelter.clear()
