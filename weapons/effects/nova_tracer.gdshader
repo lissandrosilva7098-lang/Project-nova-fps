@@ -1,0 +1,26 @@
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled,
+	fog_disabled;
+
+// One matte additive packet, not a steady beam. World transform remains at
+// the original ray endpoints while its bright kernel travels along the ray.
+uniform vec4 tint : source_color = vec4(0.3, 0.8, 1.0, 1.0);
+uniform float head : hint_range(0.0, 1.4) = 0.3;
+uniform float packet : hint_range(0.03, 0.85) = 0.5;
+uniform float power : hint_range(0.0, 1.0) = 1.0;
+varying float downstream;
+
+void vertex() {
+	downstream = 0.5 - VERTEX.z;
+}
+
+void fragment() {
+	float behind = (head - downstream) / packet;
+	float profile = smoothstep(0.0, 0.09, behind) *
+		(1.0 - smoothstep(0.06, 1.0, behind));
+	float endpoint = smoothstep(0.0, 0.06, downstream) *
+		(1.0 - smoothstep(0.87, 1.0, downstream));
+	vec3 pale = mix(tint.rgb, vec3(0.83, 0.91, 1.0), 0.52);
+	ALBEDO = mix(tint.rgb * 0.85, pale, profile);
+	ALPHA = profile * endpoint * power * 0.86;
+}
