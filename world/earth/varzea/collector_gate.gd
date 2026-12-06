@@ -60,6 +60,8 @@ func _ready() -> void:
 	metal.roughness = 0.43
 	enclosure.material_override = metal
 	add_child(enclosure)
+	_mount_piece(Vector3(0.16, 0.78, 0.17), Vector3(0.0, -0.57, 0.0), metal)
+	_mount_piece(Vector3(0.49, 0.09, 0.34), Vector3(0.0, -0.975, 0.0), metal)
 	var panel := MeshInstance3D.new()
 	var glass := BoxMesh.new()
 	glass.size = Vector3(0.31, 0.42, 0.025)
@@ -76,8 +78,19 @@ func _ready() -> void:
 	_status.position.y = 0.64
 	_status.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_status.outline_size = 6
+	_status.visibility_range_end = 11.0
 	add_child(_status)
 	_refresh_prompt()
+
+
+func _mount_piece(size: Vector3, offset: Vector3, metal: Material) -> void:
+	var part := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	part.mesh = box
+	part.material_override = metal
+	part.position = offset
+	add_child(part)
 
 
 func _physics_process(delta: float) -> void:
