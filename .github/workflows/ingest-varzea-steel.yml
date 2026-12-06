@@ -1,4 +1,4 @@
-name: Ingerir os três mapas livres de aço da Várzea
+name: Verificar e integrar os três mapas CC0 de aço da Várzea
 on:
   push:
     branches: [nova/ingest-varzea-aco]
