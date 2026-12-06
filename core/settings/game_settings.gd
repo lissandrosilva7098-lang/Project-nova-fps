@@ -15,7 +15,8 @@ signal setting_changed(key: StringName, value: Variant)
 const SETTINGS_PATH := "user://settings.cfg"
 ## Versão do formato salvo. 3 (Fase 02.3): o painel de desempenho passou a vir
 ## desligado; valores gravados por versões anteriores para ele são descartados.
-const SCHEMA_VERSION := 3
+## Versão 4 atualiza presets de fábrica sem apagar perfis personalizados.
+const SCHEMA_VERSION := 4
 const _META_SECTION := "meta"
 const _META_VERSION_KEY := "schema_version"
 ## Configurações cujo valor salvo antes de uma versão é descartado (volta ao padrão).
@@ -182,6 +183,20 @@ func _load_from_disk(path: String = SETTINGS_PATH) -> void:
 			continue
 		if config.has_section_key(section, config_key):
 			_values[spec.key] = spec.sanitize(config.get_value(section, config_key))
+	if saved_version < 4:
+		_upgrade_texture_presets()
+
+
+func _upgrade_texture_presets() -> void:
+	var preset_id := StringName(get_string(SettingKeys.GRAPHICS_PRESET))
+	if preset_id not in [&"medium", &"high", &"ultra"]:
+		return
+	var preset := DataRegistry.get_definition(GraphicsPreset.CATEGORY, preset_id) as GraphicsPreset
+	if preset == null:
+		return
+	for key: StringName in [SettingKeys.GRAPHICS_RENDER_SCALE, SettingKeys.GRAPHICS_LOD_THRESHOLD, SettingKeys.GRAPHICS_DRAW_DISTANCE]:
+		_values[key] = _specs[key].sanitize(preset.to_settings()[key])
+	_values[SettingKeys.GRAPHICS_ULTRA_TEXTURES] = get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES) or preset.ultra_textures
 
 
 func _create_save_timer() -> void:

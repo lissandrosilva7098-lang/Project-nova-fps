@@ -14,6 +14,7 @@ func test_orion_safety_geometry_chassis_and_openings() -> void:
 	var hub := tree.current_scene as HubWorld
 	if hub != null and hub.player != null:
 		await _verify_physics(hub)
+		_verify_hub_finish(hub)
 	LobbyTestSupport.leave_current_scene(tree)
 	await wait_frames(2)
 	LobbyTestSupport.restore(saved)
@@ -97,6 +98,45 @@ func _verify_physics(hub: HubWorld) -> void:
 	await wait_physics_frames(4)
 	var maintenance := hub.get_node(^"Geometry/OrionSafety/Stations/Maintenance/ConsoleArea") as Interactable
 	check(not maintenance.can_interact(player), "não é possível acionar o painel pelo lado de trás")
+
+
+func _verify_hub_finish(hub: HubWorld) -> void:
+	check(hub.find_children("Figurant*", "Node3D", true, false).is_empty(),
+		"figurantes decorativos não aparecem mais na praça nem no terraço")
+	check_eq(hub.get_npcs().size(), 3, "permanecem os três NPCs com serviços")
+	# As peças viram lotes na cena ativa. Leia a geometria original sem ativar
+	# outro mundo; as colisões acima são verificadas na cena ativa.
+	var visual_hub := (load("res://world/hub/hub_orion.tscn") as PackedScene).instantiate()
+	var supports := visual_hub.get_node(^"Geometry/SkybridgeSupports") as Node3D
+	var bridge := visual_hub.get_node(^"Geometry/Skybridge") as MeshInstance3D
+	for suffix: String in ["West", "East"]:
+		var x := -27.0 if suffix == "West" else 27.0
+		var gallery_y := 10.5 if suffix == "West" else 11.7
+		var bridge_end := Vector3(x, 15.5, -47)
+		var gallery_end := Vector3(signf(x) * 28.8, gallery_y, -24.0)
+		check(bridge.get_aabb().has_point(bridge.transform.affine_inverse() * bridge_end), "o tabuleiro original termina na junção")
+		_check_geometry_point(supports, "Junction" + suffix, bridge_end)
+		_check_geometry_point(supports, "Junction" + suffix, Vector3(x, 15.5, -43.1))
+		_check_geometry_point(supports, "GalleryDeck" + suffix, Vector3(x, 15.5, -43.1))
+		_check_geometry_point(supports, "GalleryDeck" + suffix, gallery_end)
+		_check_geometry_point(supports, "Bearing" + suffix, Vector3(x, 14.6, -45.4))
+		_check_geometry_point(supports, "Pylon" + suffix, Vector3(x, 14.6, -45.4))
+		_check_geometry_point(supports, "Pylon" + suffix, Vector3(x, -3.45, -45.0))
+		_check_geometry_point(supports, "Keel" + suffix, Vector3(x, -3.45, -45.0))
+		_check_geometry_point(supports, "Keel" + suffix, Vector3(signf(x) * 19, -3.45, -44.0))
+		check(hub.has_node(NodePath("Colliders/SkybridgeSupports/Pylon" + suffix + "/Shape")),
+			"a coluna do corredor tem forma física")
+	for index: int in range(4):
+		var conifer := visual_hub.get_node(NodePath("Decor/Conifer%d" % index)) as Node3D
+		check(conifer.scene_file_path.ends_with("conifer.glb"), "a conífera usa a malha botânica")
+		check(visual_hub.has_node(NodePath("Decor/ConiferPlanter%d" % index)), "a conífera tem vaso apoiado")
+	visual_hub.free()
+
+
+func _check_geometry_point(container: Node3D, mesh_name: String, point: Vector3) -> void:
+	var mesh := container.get_node(NodePath(mesh_name)) as MeshInstance3D
+	# A tolerância de 2 cm cobre o arredondamento do arquivo de cena, não vãos visíveis.
+	check(mesh.get_aabb().grow(.02).has_point(mesh.transform.affine_inverse() * point), "%s cobre %s" % [mesh_name, point])
 
 
 func _check_hit(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, expected: StringName) -> void:

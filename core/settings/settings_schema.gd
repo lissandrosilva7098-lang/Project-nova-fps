@@ -30,7 +30,7 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 
 	# --- Gráficos ---
 	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES,
-		"Texturas Ultra HD (praça 2K e céu 4K)", false))
+		"Texturas Ultra HD (filtragem 16x)", false))
 	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_PRESET,
 		"Qualidade gráfica", "medium", _build_preset_options(graphics_presets)))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_RENDER_SCALE,
@@ -69,9 +69,9 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_VSYNC,
 		"Sincronização vertical", true))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_LOD_THRESHOLD,
-		"Redução de detalhe à distância", 1.0, 0.5, 4.0, 0.5))
+		"Redução de detalhe à distância", 1.0, 0.5, 4.0, 0.25))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_DRAW_DISTANCE,
-		"Distância de visão (m)", 300.0, 100.0, 600.0, 50.0))
+		"Distância de visão (m)", 300.0, 100.0, 1000.0, 50.0))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_UI_SCALE,
 		"Tamanho da interface", 1.0, 0.75, 1.5, 0.05, true))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_HUD_MARGIN,
