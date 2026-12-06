@@ -37,7 +37,7 @@ func _run() -> void:
 	var rig = player.call("get_camera_rig")
 	for view: Array in VIEWS:
 		player.call("place_at_spawn", Transform3D(Basis(Vector3.UP, deg_to_rad(view[2])), view[1]))
-		rig.call("set_perspective", 0 if view[3] else 1)
+		rig.call("set_preview_perspective", 0 if view[3] else 1)
 		for _i in 40:
 			await process_frame
 		_print_measure(view[0])

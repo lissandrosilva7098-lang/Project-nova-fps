@@ -49,7 +49,7 @@ func _run() -> void:
 	for view: Array in VIEWS:
 		var basis := Basis(Vector3.UP, deg_to_rad(view[2]))
 		player.call("place_at_spawn", Transform3D(basis, view[1]))
-		rig.call("set_perspective", 0 if view[4] else 1)
+		rig.call("set_preview_perspective", 0 if view[4] else 1)
 		_reset_pitch(rig, view[3])
 		for _i in SETTLE_FRAMES:
 			await process_frame

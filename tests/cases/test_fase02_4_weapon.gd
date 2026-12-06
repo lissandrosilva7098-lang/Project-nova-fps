@@ -645,8 +645,6 @@ func _screen_coverage(corners: PackedVector3Array, fov_degrees: float, aspect: f
 
 
 func test_first_person_framing_stays_in_front_of_the_camera() -> void:
-	var saved := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
 	var player := await _spawn_player()
 	await wait_physics_frames(30)
 	var weapon := player.get_weapon()
@@ -677,7 +675,6 @@ func test_first_person_framing_stays_in_front_of_the_camera() -> void:
 		for corner in _model_corners_in_camera(model, camera):
 			nearest = maxf(nearest, corner.z)
 	check(nearest < -camera.near - 0.05, "a arma fica à frente do plano próximo (ponto mais perto z = %.3f)" % nearest)
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, saved)
 
 
 func test_tracer_starts_at_the_muzzle_and_ends_at_the_hit() -> void:

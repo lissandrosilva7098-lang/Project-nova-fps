@@ -215,7 +215,7 @@ func test_every_touch_button_triggers_its_action() -> void:
 		TouchControls.ELEMENT_RELOAD: InputActions.RELOAD, TouchControls.ELEMENT_SWAP: InputActions.WEAPON_SWAP,
 		TouchControls.ELEMENT_MELEE: InputActions.MELEE, TouchControls.ELEMENT_ABILITY_1: InputActions.ABILITY_1,
 		TouchControls.ELEMENT_ABILITY_2: InputActions.ABILITY_2, TouchControls.ELEMENT_INTERACT: InputActions.INTERACT,
-		TouchControls.ELEMENT_CAMERA: InputActions.TOGGLE_CAMERA, TouchControls.ELEMENT_PAUSE: InputActions.OPTIONS,
+		TouchControls.ELEMENT_PAUSE: InputActions.OPTIONS,
 		TouchControls.ELEMENT_SPRINT: InputActions.SPRINT,
 	}
 	for id: StringName in expected:

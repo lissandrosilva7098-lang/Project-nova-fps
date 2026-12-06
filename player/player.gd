@@ -194,6 +194,10 @@ func _ready() -> void:
 	viewmodel.name = "ViewmodelFeedback"
 	add_child(viewmodel)
 	viewmodel.bind(_weapon)
+	var hands := FpsArmRig.new()
+	hands.name = "FpsArmRig"
+	_rig.get_view_socket().get_parent().add_child(hands)
+	hands.bind(_weapon, _katana, _rig)
 
 
 func _process(_delta: float) -> void:
@@ -446,7 +450,7 @@ func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
 ## O corpo e a arma da mão aparecem juntos; com o corpo escondido, aparece a arma
 ## da câmera. A mesma condição decide os dois: nunca as duas armas ao mesmo tempo.
 func _update_body_visibility() -> void:
-	var third_person := _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
+	var third_person := _rig.perspective == CameraRig.Perspective.THIRD_PERSON and _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
 	_body_mesh.visible = third_person
 	_weapon.set_third_person(third_person)
 	if _katana != null:

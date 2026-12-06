@@ -129,7 +129,7 @@ func test_physical_ads_returns_to_shoulder() -> void:
 	var setup := await _spawn()
 	var player := setup["player"] as Player
 	var rig := player.get_camera_rig()
-	rig.set_perspective(CameraRig.Perspective.THIRD_PERSON)
+	rig.set_preview_perspective(CameraRig.Perspective.THIRD_PERSON)
 	Input.action_press(InputActions.AIM)
 	await wait_physics_frames(90)
 	check(not player.get_weapon().is_third_person(), "colimador usa o modelo de primeira pessoa")

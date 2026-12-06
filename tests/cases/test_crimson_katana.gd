@@ -32,7 +32,7 @@ func test_katana_sweep_uses_reach_collision_pose_and_no_ammo() -> void:
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)))
-	player.get_camera_rig().set_perspective(CameraRig.Perspective.FIRST_PERSON)
+	player.get_camera_rig().set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
 	var katana := player.get_node("Katana") as PlayerKatana
 	var scene := PackedScene.new()
 	var plain := Node3D.new()
@@ -71,7 +71,7 @@ func test_katana_sweep_uses_reach_collision_pose_and_no_ammo() -> void:
 	var before := health.current_health
 	add_node(make_block(Vector3(0, 1.0, -1.10), Vector3(1.6, 2.0, 0.20)))
 	var rig := player.get_camera_rig()
-	rig.set_perspective(CameraRig.Perspective.THIRD_PERSON)
+	rig.set_preview_perspective(CameraRig.Perspective.THIRD_PERSON)
 	await wait_physics_frames(32)
 	player._input(action)
 	await wait_physics_frames(9)

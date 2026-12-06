@@ -1,18 +1,12 @@
 class_name CameraRig
 extends Node3D
-## Conjunto de câmera que alterna entre primeira e terceira pessoa sem
-## reiniciar a cena.
+## Câmera jogável exclusivamente na altura dos olhos. Os perfis de ombro
+## ficam disponíveis somente para revisão de animações no editor.
 ##
-## Estrutura: `CameraRig` > `Pivot` (inclinação) > `Arm` (SpringArm3D, evita
-## atravessar paredes) > `Camera`. A rotação horizontal fica com o dono do rig
-## (o personagem); este nó cuida só da inclinação, da distância e do campo de
-## visão.
+## O pivô de primeira pessoa fica dentro da cápsula do jogador; a câmera não
+## segue a cabeça do esqueleto nem a arma. A passada vem da locomoção real.
 ##
-## Fase 01: apenas a arquitetura e a troca de perspectiva. Mira, ombro,
-## recuo e efeitos de câmera entram nas próximas fases como novos perfis ou
-## novos componentes.
-
-## Emitido quando a perspectiva muda.
+## Emitido no carregamento e nas prévias de desenvolvimento.
 signal perspective_changed(perspective: Perspective)
 
 enum Perspective { FIRST_PERSON, THIRD_PERSON }
@@ -28,15 +22,12 @@ const AIM_FOV_FACTOR := 0.75
 ## Folga extra (além do raio da forma do braço) entre o pivô e uma parede ao lado.
 const SIDE_WALL_EXTRA_MARGIN := 0.03
 ## Deslocamento real do pivô (posição e rotação), não só da arma na tela.
-const WALK_STEP_HEIGHT := 0.034
-const RUN_STEP_HEIGHT := 0.059
+const WALK_STEP_HEIGHT := 0.026
+const RUN_STEP_HEIGHT := 0.043
 const GAIT_RESPONSE := 25.0
 
-var perspective: Perspective = Perspective.THIRD_PERSON
-## Perspectiva travada por quem controla a cena (lobby: 3ª pessoa). Enquanto
-## travada, a tecla/botão de câmera e a configuração não a mudam, e nada é
-## gravado nas configurações.
-var _perspective_locked: bool = false
+var perspective: Perspective = Perspective.FIRST_PERSON
+var _stance_offset := 0.0
 var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
@@ -62,22 +53,15 @@ func _ready() -> void:
 	if owner_body != null:
 		_side_query.exclude = [owner_body.get_rid()]
 	_load_profiles()
-	perspective = _perspective_from_key(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE))
-	GameSettings.setting_changed.connect(_on_setting_changed)
 	_snap_to_profile()
 	_camera.current = true
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(InputActions.TOGGLE_CAMERA):
-		toggle_perspective()
-		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	var profile := get_active_profile()
 	var weight := 1.0 - exp(-profile.transition_speed * delta)
 	var target_pivot := profile.pivot_offset
+	target_pivot.y += _stance_offset
 	if not _is_aiming and perspective == Perspective.THIRD_PERSON:
 		target_pivot.x += signf(target_pivot.x) * 0.32 * smoothstep(40.0, 65.0, _pitch_degrees)
 	var desired_side := target_pivot.x
@@ -94,7 +78,8 @@ func _process(delta: float) -> void:
 		var weapon_model := player.get_weapon().get_view_model() if player != null else null
 		var anchor := weapon_model.get_node_or_null("SightAnchor") as Node3D if weapon_model != null else null
 		if anchor != null:
-			socket_target = Vector3(0, 0, -0.24) - weapon_model.transform * anchor.position
+			var rest: Transform3D = weapon_model.get_meta(&"fps_rest_transform", weapon_model.transform)
+			socket_target = Vector3(0, 0, -0.31) - rest * anchor.position
 		else:
 			socket_target = Vector3(0.0, -0.1, -0.3)
 	_view_socket.position = _view_socket.position.lerp(socket_target, weight)
@@ -110,6 +95,10 @@ func set_ground_gait(phase: float, weight: float, sprinting: bool) -> void:
 	_gait_sprinting = sprinting
 
 
+func is_ground_sprinting() -> bool:
+	return _gait_sprinting and _gait_weight > 0.15
+
+
 func reset_ground_gait() -> void:
 	_gait_weight = 0.0
 	_gait_offset = Vector3.ZERO
@@ -123,7 +112,7 @@ func _apply_ground_gait(delta: float) -> void:
 	var height := RUN_STEP_HEIGHT if _gait_sprinting else WALK_STEP_HEIGHT
 	var target_offset := Vector3(height * 0.44 * sway, height * (step - 0.24), 0.0) * active_weight
 	var strength := 1.0 if _gait_sprinting else 0.7
-	var target_angles := Vector2(0.68 * sin(_gait_phase * 2.0 - 0.4), 1.05 * sway) * (active_weight * strength)
+	var target_angles := Vector2(0.48 * sin(_gait_phase * 2.0 - 0.4), 0.69 * sway) * (active_weight * strength)
 	var follow := 1.0 - exp(-GAIT_RESPONSE * delta)
 	_gait_offset = _gait_offset.lerp(target_offset, follow)
 	_gait_angles = _gait_angles.lerp(target_angles, follow)
@@ -187,35 +176,28 @@ func get_pivot_distance() -> float:
 	return _camera.global_position.distance_to(_pivot.global_position)
 
 
-## Trava (ou destrava) a perspectiva sem gravar nas configurações. Ao destravar,
-## volta à perspectiva das configurações.
-func lock_perspective(locked: bool, locked_perspective: Perspective = Perspective.THIRD_PERSON) -> void:
-	_perspective_locked = false
-	var target := locked_perspective if locked else _perspective_from_key(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE))
-	if target != perspective:
-		_apply_perspective(target)
-	_perspective_locked = locked
+## Offset de altura em metros fornecido pelo sistema de postura.
+func set_stance_offset(offset_meters: float) -> void:
+	_stance_offset = clampf(offset_meters, -0.85, 0.0)
 
 
+## Preservado para chamadas legadas. Não há como trocar câmera enquanto joga.
 func is_perspective_locked() -> bool:
-	return _perspective_locked
+	return true
 
 
 func toggle_perspective() -> void:
-	if _perspective_locked:
-		return
-	if perspective == Perspective.FIRST_PERSON:
-		set_perspective(Perspective.THIRD_PERSON)
-	else:
-		set_perspective(Perspective.FIRST_PERSON)
+	pass
 
 
-## Muda a perspectiva e a grava nas configurações.
-func set_perspective(new_perspective: Perspective) -> void:
-	if new_perspective == perspective or _perspective_locked:
-		return
-	_apply_perspective(new_perspective)
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _PERSPECTIVE_KEYS[new_perspective])
+func set_perspective(_new_perspective: Perspective) -> void:
+	pass
+
+
+## Ferramenta de captura/testes de rig; indisponível em qualquer APK/export.
+func set_preview_perspective(new_perspective: Perspective) -> void:
+	if OS.has_feature("editor") and new_perspective != perspective:
+		_apply_perspective(new_perspective)
 
 
 ## Soma graus à inclinação vertical (positivo = olhar para cima).
@@ -245,8 +227,6 @@ func _snap_to_profile() -> void:
 
 
 func _get_target_arm_length(profile: CameraProfile) -> float:
-	if profile.uses_distance_setting:
-		return GameSettings.get_float(SettingKeys.CAMERA_TP_DISTANCE)
 	return profile.arm_length
 
 
@@ -284,10 +264,3 @@ func _perspective_from_key(key: String) -> Perspective:
 		return Perspective.FIRST_PERSON
 	return Perspective.THIRD_PERSON
 
-
-func _on_setting_changed(key: StringName, value: Variant) -> void:
-	if key != SettingKeys.CAMERA_PERSPECTIVE:
-		return
-	var requested := _perspective_from_key(str(value))
-	if requested != perspective and not _perspective_locked:
-		_apply_perspective(requested)

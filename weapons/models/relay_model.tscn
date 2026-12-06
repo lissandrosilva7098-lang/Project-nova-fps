@@ -14,3 +14,6 @@ position = Vector3(0,0.012,-0.6160)
 [node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
 visible = false
 mesh = SubResource("flash")
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.025, -0.054, -0.29)

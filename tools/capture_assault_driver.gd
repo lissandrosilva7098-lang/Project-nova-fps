@@ -102,7 +102,7 @@ func _shot(file_name: String, position: Vector3, yaw: float, pitch: float, first
 		enemy.set_physics_process(false)
 	player.place_at_spawn(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), position))
 	var rig := player.get_camera_rig()
-	rig.set_perspective(CameraRig.Perspective.FIRST_PERSON if first_person else CameraRig.Perspective.THIRD_PERSON)
+	rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON if first_person else CameraRig.Perspective.THIRD_PERSON)
 	var pivot := rig.get_node("Pivot") as Node3D
 	rig.add_pitch(-pivot.rotation_degrees.x)
 	rig.add_pitch(pitch)

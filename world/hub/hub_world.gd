@@ -46,7 +46,6 @@ func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	if player != null:
 		player.set_combat_enabled(false)
-		player.get_camera_rig().lock_perspective(true, CameraRig.Perspective.THIRD_PERSON)
 		# Parado no hub: pose de repouso própria do lobby (sem arma em guarda).
 		player.get_body_animator().set_rest_animation(LOBBY_REST_ANIMATION)
 		var interaction := player.get_interaction()

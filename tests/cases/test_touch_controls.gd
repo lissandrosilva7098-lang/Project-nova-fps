@@ -54,12 +54,12 @@ func test_all_required_elements_exist() -> void:
 	var controls := await _make_controls()
 	var elements := controls.get_elements()
 	for id: StringName in [TouchControls.ELEMENT_MOVE_STICK, TouchControls.ELEMENT_FIRE, TouchControls.ELEMENT_JUMP,
-			TouchControls.ELEMENT_RELOAD, TouchControls.ELEMENT_SPRINT, TouchControls.ELEMENT_CAMERA, TouchControls.ELEMENT_PAUSE]:
+			TouchControls.ELEMENT_RELOAD, TouchControls.ELEMENT_SPRINT, TouchControls.ELEMENT_PAUSE]:
 		check(elements.has(id), "elemento '%s' presente" % id)
 	check_eq((elements[TouchControls.ELEMENT_FIRE] as TouchButton).action, InputActions.FIRE, "botão de disparo aciona 'fire'")
 	check_eq((elements[TouchControls.ELEMENT_RELOAD] as TouchButton).action, InputActions.RELOAD, "botão de recarga aciona 'reload'")
 	check_eq((elements[TouchControls.ELEMENT_JUMP] as TouchButton).action, InputActions.JUMP, "botão de pulo aciona 'jump'")
-	check_eq((elements[TouchControls.ELEMENT_CAMERA] as TouchButton).action, InputActions.TOGGLE_CAMERA, "botão de câmera aciona 'toggle_camera'")
+	check(not elements.has(&"camera"), "não há botão de terceira pessoa no toque")
 	check_eq((elements[TouchControls.ELEMENT_PAUSE] as TouchButton).action, InputActions.OPTIONS, "engrenagem abre configurações")
 
 

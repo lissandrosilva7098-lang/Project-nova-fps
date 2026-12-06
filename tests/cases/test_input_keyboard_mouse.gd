@@ -72,7 +72,7 @@ func test_every_keyboard_binding_triggers_its_action() -> void:
 		KEY_SHIFT: InputActions.SPRINT, KEY_SPACE: InputActions.JUMP,
 		KEY_R: InputActions.RELOAD, KEY_E: InputActions.INTERACT,
 		# Fase 3: V = corpo a corpo (contrato); a câmera 1ª/3ª passou para C.
-		KEY_C: InputActions.TOGGLE_CAMERA, KEY_V: InputActions.MELEE,
+		KEY_V: InputActions.MELEE,
 		KEY_1: InputActions.WEAPON_SLOT_1, KEY_2: InputActions.WEAPON_SLOT_2,
 		KEY_P: InputActions.PAUSE, KEY_F1: InputActions.OPTIONS,
 	}

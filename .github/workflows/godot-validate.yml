@@ -14,6 +14,7 @@ on:
       - nova/expansao-terra
       - nova/expansao-terra-mundo
       - nova/expansao-terra-polimento
+      - "nova/refino-*"
   pull_request:
     branches:
       - ccr-8c2eba1e-5sc3c5

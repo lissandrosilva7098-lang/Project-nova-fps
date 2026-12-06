@@ -266,10 +266,10 @@ func test_player_uses_the_protagonist_without_negative_scale() -> void:
 	var shape := (player.get_node("CollisionShape") as CollisionShape3D).shape as CapsuleShape3D
 	check(shape != null and is_equal_approx(shape.radius, 0.35) and is_equal_approx(shape.height, 1.8), "a cápsula de colisão não mudou")
 	check(body.get_part_material(&"Helmet") != null, "materiais por peça no jogador")
-	player.get_camera_rig().set_perspective(CameraRig.Perspective.FIRST_PERSON)
+	player.get_camera_rig().set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
 	await wait_physics_frames(60)
 	check(not player.is_body_visible(), "em primeira pessoa o corpo some (não atrapalha a câmera)")
-	player.get_camera_rig().set_perspective(CameraRig.Perspective.THIRD_PERSON)
+	player.get_camera_rig().set_preview_perspective(CameraRig.Perspective.THIRD_PERSON)
 	await wait_physics_frames(60)
 	check(player.is_body_visible(), "em terceira pessoa aparece")
 	# O modelo olha para -Z (contrato); o corpo precisa olhar para onde o jogador anda (-Z dele).

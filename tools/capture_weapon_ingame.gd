@@ -45,7 +45,7 @@ func _run() -> void:
 		if enemy != player:
 			enemy.set_physics_process(false)
 	var rig = player.call("get_camera_rig")
-	rig.call("set_perspective", 0)
+	rig.call("set_preview_perspective", 0)
 	player.call("place_at_spawn", Transform3D(Basis(Vector3.UP, deg_to_rad(VIEW_HEADING_DEGREES)), VIEW_POSITION))
 	var pivot := (rig as Node).get_node("Pivot") as Node3D
 	rig.call("add_pitch", -pivot.rotation_degrees.x)

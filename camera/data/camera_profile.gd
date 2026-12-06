@@ -9,7 +9,7 @@ extends GameDefinition
 
 const CATEGORY := &"camera_profile"
 
-## Valor de `SettingKeys.CAMERA_PERSPECTIVE` que usa este perfil.
+## Identificador interno do perfil.
 @export var perspective_key: StringName = &"third_person"
 ## Posição do pivô de rotação em relação ao personagem (metros).
 @export var pivot_offset: Vector3 = Vector3(0.0, 1.6, 0.0)
@@ -22,7 +22,7 @@ const CATEGORY := &"camera_profile"
 @export_range(1.0, 30.0, 0.5) var transition_speed: float = 10.0
 ## Verdadeiro quando o corpo do personagem deve ficar visível.
 @export var shows_body: bool = true
-## Verdadeiro quando `SettingKeys.CAMERA_TP_DISTANCE` substitui `arm_length`.
+## Sinalizador legado mantido para carregar perfis de prévia antigos.
 @export var uses_distance_setting: bool = false
 ## Posição do ponto de encaixe de armas/itens, relativa ao pivô da câmera
 ## (-Z = para onde o jogador olha). Muda por perspectiva para que a arma

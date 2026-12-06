@@ -72,3 +72,9 @@ cast_shadow = 0
 
 [node name="SightAnchor" type="Marker3D" parent="."]
 position = Vector3(0, 0.105, -0.07)
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0, -0.095, 0.065)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.025, -0.038, -0.29)

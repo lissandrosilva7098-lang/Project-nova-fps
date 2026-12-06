@@ -65,7 +65,7 @@ func _run() -> void:
 	_helper.fov = 50.0
 	_helper.near = 0.05
 	root.add_child(_helper)
-	rig.call("set_perspective", 1)
+	rig.call("set_preview_perspective", 1)
 	_place(player, rig, VIEW_PITCH_DEGREES)
 	for _i in SETTLE_FRAMES:
 		await process_frame

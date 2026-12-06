@@ -131,6 +131,8 @@ func _capture_model() -> void:
 	# Só o modelo da 1ª pessoa: na 3ª pessoa o recuo vem da animação `shoot` do corpo.
 	_model = _weapon.get_view_model() if _weapon != null else null
 	_rest = _model.transform if _model != null else Transform3D.IDENTITY
+	if _model != null:
+		_model.set_meta(&"fps_rest_transform", _rest)
 	_body_model = _weapon.get_body_model() if _weapon != null else null
 	_body_rest = _body_model.transform if _body_model != null else Transform3D.IDENTITY
 

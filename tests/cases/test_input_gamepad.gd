@@ -79,7 +79,6 @@ func test_default_gamepad_button_mapping() -> void:
 		JOY_BUTTON_A: InputActions.JUMP,
 		JOY_BUTTON_X: InputActions.RELOAD,
 		JOY_BUTTON_Y: InputActions.INTERACT,
-		JOY_BUTTON_LEFT_STICK: InputActions.TOGGLE_CAMERA,
 		JOY_BUTTON_RIGHT_STICK: InputActions.SPRINT_TOGGLE,
 		JOY_BUTTON_START: InputActions.PAUSE,
 		JOY_BUTTON_BACK: InputActions.OPTIONS,

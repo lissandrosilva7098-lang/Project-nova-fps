@@ -339,7 +339,7 @@ func test_each_firearm_damages_flashes_and_kills() -> void:
 ## e a distância do cano ao eixo do inimigo.
 func _shoot_enemy_with_real_player(perspective: CameraRig.Perspective, distance: float) -> Dictionary:
 	var player := _spawn_player(Vector3(0.0, GROUND_Y, 0.0))
-	player.get_camera_rig().set_perspective(perspective)
+	player.get_camera_rig().set_preview_perspective(perspective)
 	await wait_physics_frames(60)
 	var camera := player.get_camera_rig().get_camera()
 	var spot := Vector3(camera.global_position.x, GROUND_Y, 0.0)

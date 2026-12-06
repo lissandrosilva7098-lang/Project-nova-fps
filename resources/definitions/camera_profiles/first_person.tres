@@ -5,13 +5,13 @@
 [resource]
 script = ExtResource("1_profile")
 perspective_key = &"first_person"
-pivot_offset = Vector3(0, 1.65, 0)
+pivot_offset = Vector3(0, 1.62, 0)
 arm_length = 0.0
 pitch_min_degrees = -85.0
 pitch_max_degrees = 85.0
 transition_speed = 12.0
 shows_body = false
-view_socket_offset = Vector3(0.21, -0.215, -0.56)
+view_socket_offset = Vector3(0.205, -0.155, -0.51)
 id = &"first_person"
 display_name = "Primeira pessoa"
 description = "Câmera na altura dos olhos."

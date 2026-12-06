@@ -99,6 +99,14 @@ func cancel() -> void:
 	_update_blades()
 
 
+func get_swing_progress() -> float:
+	return clampf(_elapsed / FINISH_FRAME, 0.0, 1.0)
+
+
+func get_fps_blade() -> Node3D:
+	return _view_blade if is_swinging() else null
+
+
 func set_third_person(third_person: bool) -> void:
 	_third_person = third_person
 	_update_blades()

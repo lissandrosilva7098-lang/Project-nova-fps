@@ -33,6 +33,7 @@ const JUMP := &"jump"
 const SPRINT := &"sprint"
 ## O clique do analógico direito alterna a corrida no controle.
 const SPRINT_TOGGLE := &"sprint_toggle"
+## Ação sem eventos, reservada para ignorar entradas legadas com segurança.
 const TOGGLE_CAMERA := &"toggle_camera"
 const CAMERA_ZOOM_IN := &"camera_zoom_in"
 const CAMERA_ZOOM_OUT := &"camera_zoom_out"
@@ -87,8 +88,7 @@ static func register_defaults() -> void:
 	_bind(JUMP, [_key(KEY_SPACE)])
 	_bind(SPRINT, [_key(KEY_SHIFT)])
 	_bind(SPRINT_TOGGLE, [])
-	# Fase 3: V passou a ser o corpo a corpo (contrato da Fase 3); a câmera foi para C.
-	_bind(TOGGLE_CAMERA, [_key(KEY_C)])
+	_bind(TOGGLE_CAMERA, [])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
 	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT)])

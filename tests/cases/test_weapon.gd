@@ -8,7 +8,6 @@ const TARGET_DISTANCE := 10.0
 const TARGET_HEALTH := 5000.0
 const TICK := 1.0 / 60.0
 
-var _saved_perspective: String = ""
 
 
 ## Cenário mínimo: câmera na origem olhando para -Z, atirador e um alvo.
@@ -325,11 +324,11 @@ func test_effects_show_tracer_and_impact() -> void:
 
 
 func _spawn_player_with_target(perspective: String) -> Dictionary:
-	_saved_perspective = GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, perspective)
 	add_node(make_floor())
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
+	if perspective == "third_person":
+		player.get_camera_rig().set_preview_perspective(CameraRig.Perspective.THIRD_PERSON)
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, 0.0)))
 	var target := _make_target(Vector3(0.0, 1.0, -TARGET_DISTANCE))
 	await wait_physics_frames(60)
@@ -351,7 +350,6 @@ func test_player_fires_with_input_in_both_perspectives() -> void:
 		player.queue_free()
 		(setup["target"] as Node).queue_free()
 		await wait_physics_frames(3)
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _saved_perspective)
 
 
 func test_player_reload_input_and_respawn_refill() -> void:
@@ -374,7 +372,6 @@ func test_player_reload_input_and_respawn_refill() -> void:
 	# Números da arma inicial (a definição), não da Pulso Zéfiro.
 	check_eq(weapon.magazine, weapon.definition.magazine_size, "reaparece com o pente cheio")
 	check_eq(weapon.reserve, weapon.definition.reserve_ammo, "reaparece com a reserva cheia")
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _saved_perspective)
 
 
 func test_dead_player_cannot_fire() -> void:
@@ -386,4 +383,3 @@ func test_dead_player_cannot_fire() -> void:
 	await wait_physics_frames(30)
 	release_all_input()
 	check_eq(health.current_health, TARGET_HEALTH, "jogador morto não dispara")
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, _saved_perspective)

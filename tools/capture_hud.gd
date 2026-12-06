@@ -163,7 +163,7 @@ func _capture_hud(out_dir: String, prefix: String, scheme: String, perspective: 
 		Input.parse_input_event(motion)
 	print("ESQUEMA ", input_service.get("current_scheme"))
 	var rig = player.call("get_camera_rig")
-	rig.call("set_perspective", 0 if perspective == "fps" else 1)
+	rig.call("set_preview_perspective", 0 if perspective == "fps" else 1)
 	player.global_position = Vector3(0.0, 0.1, 12.0)
 	# Interativo de demonstração logo à frente.
 	var script := GDScript.new()

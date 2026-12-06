@@ -26,7 +26,6 @@ const ELEMENT_FIRE := &"fire"
 const ELEMENT_JUMP := &"jump"
 const ELEMENT_RELOAD := &"reload"
 const ELEMENT_SPRINT := &"sprint"
-const ELEMENT_CAMERA := &"camera"
 const ELEMENT_PAUSE := &"pause"
 const ELEMENT_FIRE_LEFT := &"fire_left"
 const ELEMENT_AIM := &"aim"
@@ -69,7 +68,7 @@ var _suppressed: Array[StringName] = []
 @onready var _move_zone: TouchMoveZone = %MoveZone
 @onready var _buttons_root: Control = %Layout
 @onready var _buttons: Array[TouchButton] = [
-	%JumpButton, %SprintButton, %CameraButton, %PauseButton, %FireButton, %ReloadButton,
+	%JumpButton, %SprintButton, %PauseButton, %FireButton, %ReloadButton,
 	%LeftFireButton, %AimButton, %SwapButton, %MeleeButton, %Ability1Button, %Ability2Button, %InteractButton]
 
 
@@ -167,7 +166,6 @@ func _register_elements() -> void:
 		ELEMENT_JUMP: %JumpButton,
 		ELEMENT_RELOAD: %ReloadButton,
 		ELEMENT_SPRINT: %SprintButton,
-		ELEMENT_CAMERA: %CameraButton,
 		ELEMENT_PAUSE: %PauseButton,
 		ELEMENT_FIRE_LEFT: %LeftFireButton,
 		ELEMENT_AIM: %AimButton,

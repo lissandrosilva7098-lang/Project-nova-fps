@@ -173,7 +173,7 @@ func test_player_body_is_the_animated_robot_in_third_person() -> void:
 	var body := player.get_node("%BodyMesh") as CharacterVisual
 	check(body != null and not body.get_meshes().is_empty(), "o jogador tem corpo modelado (não uma cápsula)")
 	check(body.get_triangle_count() <= MAX_PLAYER_TRIANGLES, "orçamento do personagem (%d triângulos)" % body.get_triangle_count())
-	player.get_camera_rig().set_perspective(CameraRig.Perspective.THIRD_PERSON)
+	player.get_camera_rig().set_preview_perspective(CameraRig.Perspective.THIRD_PERSON)
 	await wait_physics_frames(60)
 	check(player.is_body_visible(), "visível em terceira pessoa")
 	check([&"idle", &"idle_combat"].has(body.get_current_animation()), "parado: animação de espera (%s)" % body.get_current_animation())

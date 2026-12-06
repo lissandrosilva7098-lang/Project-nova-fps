@@ -36,10 +36,10 @@ func _nemesis() -> WeaponDefinition:
 
 
 func _spawn_player(perspective: CameraRig.Perspective = CameraRig.Perspective.THIRD_PERSON) -> Player:
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person" if perspective == CameraRig.Perspective.FIRST_PERSON else "third_person")
 	add_node(make_floor())
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
+	player.get_camera_rig().set_preview_perspective(perspective)
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0.0, GROUND_Y, 0.0)))
 	_watch_skeleton(player)
 	await wait_physics_frames(45)
@@ -48,7 +48,6 @@ func _spawn_player(perspective: CameraRig.Perspective = CameraRig.Perspective.TH
 
 func _restore() -> void:
 	release_all_input()
-	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "third_person")
 
 
 func _visual(player: Player) -> CharacterVisual:
@@ -183,7 +182,7 @@ func test_only_one_weapon_model_is_visible_per_perspective() -> void:
 	var both_or_none := 0
 	var mismatched_muzzle := 0
 	for round_trip in 2:
-		rig.toggle_perspective()
+		rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON if round_trip == 0 else CameraRig.Perspective.THIRD_PERSON)
 		for _frame in 70:
 			await wait_frames(1)
 			if view.is_visible_in_tree() == body.is_visible_in_tree():

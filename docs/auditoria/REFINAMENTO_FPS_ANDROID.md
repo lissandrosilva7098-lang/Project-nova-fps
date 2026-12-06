@@ -1,0 +1,8 @@
+# Refinamento Android · etapa 1
+
+Base: versão 0.3.15. A auditoria do código encontrou a seleção de câmera C/L3/toque, a perspectiva salva como terceira pessoa, o bloqueio explícito do Bastião na câmera do ombro e um GLB de braços MakeHuman adaptado ao NOVA que só aparecia na cena de prévia. O feedback existente animava apenas a arma e as peças.
+
+- O jogo inicia em primeira pessoa em todas as cenas que usam o jogador, inclusive o Bastião Orion. A ação e preferências de câmera antigas não ativam o ombro. As cenas de prévia da equipe continuam disponíveis somente no editor. A câmera da chegada cinematográfica é mantida e devolve o controle à visão dos olhos.
+- O GLB original `assets/models/characters/nova_fp_arms.glb` (materiais NOVA e autoria registrada no repositório) fornece o rig, geometria, materiais e seis clipes existentes. Não há novos assets de terceiros nesta etapa. Os braços encaixam na arma atual por marcadores, acompanham o recuo, e reagem a recarga, troca, corrida e ataque de katana; não são o corpo em terceira pessoa.
+- A altura central dos olhos é 1,62 m. A passada segue a locomoção real, é mais moderada e não interfere na mira ADS. A recarga usa o relógio da arma. Os braços são locais, não lançam sombras novas nem alteram as verificações de colisão dos tiros.
+- Teste visual no aparelho: andar, encostar de frente e de lado na parede, mirar, disparar, recarregar, trocar de arma, correr, usar a katana, entrar no Bastião e verificar a transferência da câmera após a chegada. Verificar bordas da tela em FOV 50°/65°/90° e com o Machenike G5 Pro. Captura local e testes não equivalem a confirmação de 60 FPS ou de aparência no RedMagic.

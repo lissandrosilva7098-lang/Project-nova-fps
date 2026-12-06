@@ -145,20 +145,14 @@ func _enter_arena() -> void:
 	_check(reloaded and weapon.magazine == weapon.definition.magazine_size,
 		"a recarga termina com o pente cheio (%d/%d)" % [weapon.magazine, weapon.definition.magazine_size])
 
-	# Trocar 1ª/3ª pessoa e voltar.
+	# A câmera jogável não troca para o ombro com a ação antiga.
 	var rig := player.get_camera_rig()
-	var first := rig.perspective
 	await _tap_action(InputActions.TOGGLE_CAMERA)
-	_check(rig.perspective != first, "a troca de câmera muda a perspectiva")
-	var weapon_follows := await _wait_until(func() -> bool:
-		return weapon.is_third_person() == (rig.perspective == CameraRig.Perspective.THIRD_PERSON), 90)
-	_check(weapon_follows,
-		"a arma acompanha a perspectiva")
+	_check(rig.perspective == CameraRig.Perspective.FIRST_PERSON and not weapon.is_third_person(),
+		"câmera e arma permanecem em primeira pessoa")
 	Input.action_press(InputActions.FIRE)
 	await _wait_physics(10)
 	Input.action_release(InputActions.FIRE)
-	await _tap_action(InputActions.TOGGLE_CAMERA)
-	_check(rig.perspective == first, "a troca de câmera volta à perspectiva inicial")
 
 	# Pausar e voltar pela entrada.
 	await _tap_action(InputActions.PAUSE)
