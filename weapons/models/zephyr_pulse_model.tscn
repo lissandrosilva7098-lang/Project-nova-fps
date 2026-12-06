@@ -1,11 +1,13 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/zephyr_atelier.glb" id="1_body"]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/zephyr_atelier_cell.glb" id="2_cell"]
-[ext_resource type="Script" path="res://weapons/models/aurora_finish.gd" id="3_finish"]
+[ext_resource type="Script" path="res://weapons/models/atelier_field_finish.gd" id="3_finish"]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/zephyr_mark.obj" id="atelier_mesh"]
 [ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]
+
+[ext_resource type="PackedScene" path="res://assets/models/weapons/atelier_top/zephyr_pulse_trim.glb" id="top_trim"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
@@ -23,6 +25,7 @@ rings = 4
 
 [node name="RifleModel" type="Node3D"]
 script = ExtResource("3_finish")
+profile = "zephyr_pulse"
 
 [node name="Core" parent="." instance=ExtResource("1_body")]
 
@@ -50,3 +53,4 @@ mesh = ExtResource("atelier_mesh")
 material_override = ExtResource("atelier_ink")
 cast_shadow = 0
 
+[node name="RevestimentoOficina" parent="Core" instance=ExtResource("top_trim")]

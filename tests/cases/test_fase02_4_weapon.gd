@@ -472,8 +472,9 @@ func test_effects_use_the_weapon_colors_and_pool() -> void:
 	var flash := weapon.get_model().find_child("MuzzleFlash", true, false) as MeshInstance3D
 	check(flash != null and not flash.visible, "clarão escondido em repouso")
 	check(flash != null and flash.get_node_or_null("MuzzleJet") is MeshInstance3D, "jato do clarão criado uma vez")
-	var flash_material := flash.material_override as StandardMaterial3D
-	check(flash_material != null and flash_material.albedo_color.b > flash_material.albedo_color.g, "clarão na cor da arma (violeta)")
+	var flash_material := flash.material_override as ShaderMaterial
+	var flash_tint: Color = flash_material.get_shader_parameter(&"tint") if flash_material != null else Color.WHITE
+	check(flash_material != null and flash_tint.b > flash_tint.g, "clarão na cor da arma (violeta)")
 	check(weapon.get_model().find_children("*", "Light3D", true, false).is_empty(), "nenhuma luz dinâmica por tiro")
 	var nodes_before := tree.get_node_count()
 	weapon.set_trigger(true)
@@ -485,7 +486,10 @@ func test_effects_use_the_weapon_colors_and_pool() -> void:
 	for child in effects.get_children():
 		var mesh := child as MeshInstance3D
 		if mesh != null and mesh.visible and mesh.mesh is BoxMesh:
-			tracer_found = tracer_found or (mesh.material_override as StandardMaterial3D).albedo_color.is_equal_approx(definition.tracer_color)
+			var tracer_material := mesh.material_override as ShaderMaterial
+			if tracer_material != null:
+				var tracer_tint: Color = tracer_material.get_shader_parameter(&"tint")
+				tracer_found = tracer_found or tracer_tint.is_equal_approx(definition.tracer_color)
 	check(tracer_found, "rastro na cor da definição")
 	# Tiro na parede: faíscas ciano → violeta.
 	(rig["target"] as Node).queue_free()

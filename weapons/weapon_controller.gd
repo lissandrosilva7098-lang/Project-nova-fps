@@ -568,9 +568,11 @@ func _fire_once() -> void:
 	var aim_direction := -_camera.global_basis.z
 	var muzzle := get_muzzle()
 	var muzzle_origin := muzzle.global_position if muzzle != null else aim_origin
+	var active_flash := get_muzzle_flash()
+	_effects.prepare_shot_profile(active_flash)
 	for _pellet in definition.pellets:
 		_fire_pellet(aim_origin, _apply_spread(aim_direction), muzzle_origin)
-	_effects.flash_muzzle(get_muzzle_flash())
+	_effects.flash_muzzle(active_flash)
 	ammo_changed.emit(magazine, reserve)
 	fired.emit(definition)
 
