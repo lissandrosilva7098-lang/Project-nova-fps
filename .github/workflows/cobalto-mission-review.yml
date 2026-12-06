@@ -1,0 +1,54 @@
+name: Pré-validação integrada da superfície da Várzea
+on:
+  push:
+    branches: [nova/verificar-varzea-superficie]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.7 verificado
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          target=Godot_v4.7-stable_linux.x86_64.zip
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSL --retry 3 "$base/$target" -o "$target"
+          curl -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $target\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$target"
+          chmod +x "${target%.zip}"
+          echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
+      - name: Importar e verificar recursos
+        run: |
+          set -euo pipefail
+          python3 -I tools/validate_project.py
+          "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/cobalto-import.log" 2>&1
+          grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/cobalto-import.log" && exit 1
+          true
+      - name: Teste integrado da trilha, fauna, vegetação, missão e save
+        run: |
+          set -euo pipefail
+          mkdir -p .nova_varzea_preflight
+          cp tests/cases/test_earth_cobalto.gd tests/cases/test_earth_cobalto_echo.gd tests/cases/test_earth_activities.gd tests/cases/test_varzea_vegetation.gd tests/cases/test_terra_oculo_asset.gd tests/cases/test_terra_oculo_combat.gd .nova_varzea_preflight/
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --cases-dir=res://.nova_varzea_preflight 2>&1 | tee "$RUNNER_TEMP/cobalto-focus.log"
+          grep -E '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$RUNNER_TEMP/cobalto-focus.log" && exit 1
+          true
+      - name: Verificar mapas CC0 e material aplicado
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --script res://tools/verify_varzea_service_seal.gd
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cobalto-log
+          path: |
+            ${{ runner.temp }}/cobalto-import.log
+            ${{ runner.temp }}/cobalto-focus.log
+          if-no-files-found: ignore
+          retention-days: 3
