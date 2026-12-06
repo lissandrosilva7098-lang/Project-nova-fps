@@ -20,6 +20,7 @@ ViewSocket atual sem mudar código.
 Uso:
     /tmp/claude-0/tools/blenv/bin/python tools/blender/build_weapon_nemesis.py
     python3 -I tools/blender/build_weapon_nemesis.py --materials-only   (sem Blender)
+    blender -b --python tools/blender/build_weapon_nemesis.py -- --geometry-only --parts=sight
 """
 import sys
 from pathlib import Path
@@ -426,9 +427,10 @@ def write_materials() -> None:
     # efetiva ~0,19 (G do ORM do tile_steel ~0,21 × 0,9).
     _pbr("weapon_nemesis_steel", "tile_steel", (0.94, 0.95, 1.0), metallic=1.0, roughness=0.9)
     # Emissivos: violeta (filetes), núcleo magenta-violeta, ciano (cartucho).
-    _glow("weapon_nemesis_glow", (0.70, 0.30, 1.0), 2.4)
-    _glow("weapon_nemesis_core", (0.52, 0.26, 1.0), 3.4, albedo_factor=0.4, rim=True)
+    _glow("weapon_nemesis_glow", (0.70, 0.30, 1.0), 1.13)
+    _glow("weapon_nemesis_core", (0.48, 0.24, 0.91), 1.08, albedo_factor=0.4, rim=True)
     _glow("weapon_nemesis_cell", (0.20, 0.85, 1.0), 2.2)
+    _pbr("weapon_nemesis_readout", "tile_painted_gun_metal", (0.18, 0.23, 0.28), metallic=0.36, roughness=0.58, normal_scale=0.27)
 
 
 # ---------------------------------------------------------------- cena (sem Blender)
@@ -446,18 +448,23 @@ def _xform(p):
 def write_scene() -> None:
     meshes = ["body", "frame", "barrel", "stock", "grip", "magazine", "magazine_glow", "sight", "accent", "core", "field_tabs"]
     mats = ["shell", "frame", "steel", "glow", "core", "cell"]
-    lines = [f"[gd_scene load_steps={len(meshes) + len(mats) + 6} format=3]", ""]
+    lines = [f"[gd_scene load_steps={len(meshes) + len(mats) + 10} format=3]", ""]
     for i, m in enumerate(meshes, 1):
         lines.append(f'[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_{m}.obj" id="{i}_{m}"]')
     for i, m in enumerate(mats, len(meshes) + 1):
         lines.append(f'[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_{m}.tres" id="{i}_m{m}"]')
     lines += ['[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_field_tabs.tres" id="field_ember"]',
               '[ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/nemesis_mark.obj" id="atelier_mesh"]',
-              '[ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]']
+              '[ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]',
+              '[ext_resource type="Script" path="res://weapons/models/weapon_field_readout.gd" id="charge_display"]',
+              '[ext_resource type="FontFile" path="res://assets/ui/title/fonts/Montserrat-Latin.ttf" id="charge_font"]',
+              '[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_readout.tres" id="readout_housing"]']
     mid = {m: f"{i}_m{m}" for i, m in enumerate(mats, len(meshes) + 1)}
     mid["ember"] = "field_ember"
     gid = {m: f"{i}_{m}" for i, m in enumerate(meshes, 1)}
-    lines += ["", '[sub_resource type="StandardMaterial3D" id="mat_flash"]', "shading_mode = 0",
+    lines += ["", '[sub_resource type="BoxMesh" id="readout_bezel"]', 'material = ExtResource("readout_housing")',
+              "size = Vector3(0.039, 0.021, 0.012)", "",
+              '[sub_resource type="StandardMaterial3D" id="mat_flash"]', "shading_mode = 0",
               "albedo_color = Color(0.82, 0.62, 1, 1)", "emission_enabled = true",
               "emission = Color(0.66, 0.3, 1, 1)", "emission_energy_multiplier = 2.5", "",
               '[sub_resource type="SphereMesh" id="mesh_flash"]', 'material = SubResource("mat_flash")',
@@ -493,6 +500,14 @@ def write_scene() -> None:
               '[node name="MarcaAtelie" type="MeshInstance3D" parent="."]',
               'mesh = ExtResource("atelier_mesh")', 'material_override = ExtResource("atelier_ink")',
               "cast_shadow = 0"]
+    lines += ["", '[node name="ChargeReadout" type="Node3D" parent="."]',
+              "position = Vector3(-0.018, 0.079, 0.123)", "rotation_degrees = Vector3(-12, -9, 0)",
+              'script = ExtResource("charge_display")', "",
+              '[node name="Bezel" type="MeshInstance3D" parent="ChargeReadout"]',
+              'mesh = SubResource("readout_bezel")', "cast_shadow = 0", "",
+              '[node name="ChargeText" type="Label3D" parent="ChargeReadout"]',
+              "position = Vector3(0, 0, 0.0075)", "pixel_size = 0.00049", 'font = ExtResource("charge_font")',
+              "font_size = 28", "outline_size = 0", "modulate = Color(0.63, 0.86, 0.86, 1)", 'text = "--"']
     SCENE.write_text("\n".join(lines) + "\n")
 
 

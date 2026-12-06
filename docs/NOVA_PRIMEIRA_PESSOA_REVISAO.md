@@ -41,3 +41,10 @@ Conferir no visor: palma de apoio, dedos e material em repouso; vista da manga
 só ao movimentar o carregador; mira e sinalização do HUD; contraste do clarão
 sem cobrir a luva; corte e avanço distintos, sem rastro durante o repouso.
 As licenças das texturas estão em [ASSET_CREDITS.md](../ASSET_CREDITS.md).
+
+
+Para comparar os mesmos enquadramentos em movimento, um renderizador gráfico
+pode executar `godot --path . --fixed-fps 24 --resolution 1152x518 --script
+res://tools/qa_capture_low_ready.gd -- /tmp/nova-review` (este comando é uma
+linha única). O ensaio gera JPEGs da Arena Zênite em repouso, corrida e recarga
+com o jogador real, sem ser teste de FPS ou gravação externa.
