@@ -1,0 +1,57 @@
+name: NOVA FX visual proof (no APK)
+on:
+  push:
+    branches: [ "atelier/nova-shot-fx-proof" ]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.7-stable
+      LIBGL_ALWAYS_SOFTWARE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Install Godot and Xvfb
+        run: |
+          set -euo pipefail
+          archive="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl --fail -sSL --retry 3 "$base/$archive" -o "$archive"
+          curl --fail -sSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $archive\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$archive"
+          echo "GODOT=$RUNNER_TEMP/${archive%.zip}" >> "$GITHUB_ENV"
+          command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri)
+      - name: Import
+        run: |
+          "$GODOT" --headless --path . --editor --import --quit
+      - name: Test VFX
+        run: |
+          set -euo pipefail
+          mkdir -p tests/visual_proof_tmp
+          cp tests/cases/test_nova_shot_fx.gd tests/visual_proof_tmp/
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --cases-dir=res://tests/visual_proof_tmp
+      - name: Render candidate
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 768x432x24" "$GODOT" --path . --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 60 --script res://tools/qa_capture_shot_fx.gd -- "$RUNNER_TEMP/candidate" | tee "$RUNNER_TEMP/candidate.log"
+          ! grep -Eq "Shader compilation failed|SHADER ERROR|SCRIPT ERROR" "$RUNNER_TEMP/candidate.log"
+      - name: Render baseline at identical framing
+        run: |
+          set -euo pipefail
+          git show 1c69508995d0760783ada1957d91605598e8fe88:weapons/effects/shot_effects.gd > weapons/effects/shot_effects.gd
+          xvfb-run -a -s "-screen 0 768x432x24" "$GODOT" --path . --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 60 --script res://tools/qa_capture_shot_fx.gd -- "$RUNNER_TEMP/baseline"
+      - name: Log compact visual proof (no artifact quota)
+        run: |
+          set -euo pipefail
+          for path in "$RUNNER_TEMP"/{baseline,candidate}/*.jpg; do
+            label=$(basename "$(dirname "$path")")/$(basename "$path")
+            echo "NOVA_VFX_START $label"
+            base64 -w 320 "$path"
+            echo "NOVA_VFX_END $label"
+          done
