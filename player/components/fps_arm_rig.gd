@@ -63,6 +63,14 @@ const WEAPON_FINGER_FIT := {
 		&"ring.R": Vector3(18.0, 20.0, 0.0), &"thumb.R": Vector3(-28.0, 0.0, 9.0),
 	},
 }
+# Ajustes pequenos medidos no volume real destas duas empunhaduras.
+# São dobras por articulação, separadas da compensação do pulso.
+const SUPPORT_FINE_FOLD := {
+	&"lumen": {&"middle.02.L": -16.0, &"ring.01.L": -13.0, &"ring.02.L": -19.0},
+	&"nemesis_vortex": {&"index.01.L": -11.0, &"index.02.L": -5.0},
+}
+const LUMEN_CELL_FOLD := {&"middle.01.L": -15.0, &"middle.02.L": -11.0, &"ring.01.L": -17.0, &"ring.02.L": -16.0}
+
 const GRIP_FINGER_OPEN := {
 	&"index.01.L": 6.0, &"index.02.L": 15.0, &"middle.02.L": 14.0, &"ring.02.L": 10.0,
 	&"thumb.02.R": 13.0, &"index.02.R": 13.0, &"middle.02.R": 19.0, &"ring.02.R": 7.0,
@@ -91,6 +99,14 @@ var _right_fit_rotation := Basis.IDENTITY
 var _left_fit_offset := Vector3.ZERO
 var _left_fit_angles := Vector3.ZERO
 var _support_thumb: Array[int] = []
+var _dominant_thumb := -1
+var _thumb_base_before_pose := Vector3.ZERO
+var _has_thumb_pose := false
+var _mag_contact_weight := 0.0
+var _fine_bones_left := PackedInt32Array()
+var _fine_bends_left := PackedFloat32Array()
+var _cell_bones_left := PackedInt32Array()
+var _cell_bends_left := PackedFloat32Array()
 var _phase := 0.0
 var _fire_age := INF
 var _model: Node3D
@@ -146,6 +162,7 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_upper_r = _skeleton.find_bone(&"upperarm.R")
 	_lower_r = _skeleton.find_bone(&"forearm.R")
 	_hand_r = _skeleton.find_bone(&"hand.R")
+	_dominant_thumb = _skeleton.find_bone(&"thumb.01.R")
 	if mini(_upper_l, mini(_lower_l, _hand_l)) >= 0:
 		_support_bones = [_upper_l, _lower_l, _hand_l]
 	if mini(_upper_r, mini(_lower_r, _hand_r)) >= 0:
@@ -208,6 +225,22 @@ func _on_equip(definition: WeaponDefinition) -> void:
 	_right_fit_rotation = _dominant_grip_rotation(definition.id)
 	_left_fit_offset = _support_contact_clearance(definition.id)
 	_left_fit_angles = _support_grip_angles(definition.id)
+	_fine_bones_left.clear()
+	_fine_bends_left.clear()
+	_cell_bones_left.clear()
+	_cell_bends_left.clear()
+	var hold_fold: Dictionary = SUPPORT_FINE_FOLD.get(definition.id, {})
+	for name_key: StringName in hold_fold:
+		var id := _skeleton.find_bone(name_key)
+		if id >= 0:
+			_fine_bones_left.append(id)
+			_fine_bends_left.append(deg_to_rad(float(hold_fold[name_key])))
+	if definition.id == &"lumen":
+		for name_key: StringName in LUMEN_CELL_FOLD:
+			var id := _skeleton.find_bone(name_key)
+			if id >= 0:
+				_cell_bones_left.append(id)
+				_cell_bends_left.append(deg_to_rad(float(LUMEN_CELL_FOLD[name_key])))
 	var fit: Dictionary = WEAPON_FINGER_FIT.get(definition.id, {})
 	for key: StringName in fit:
 		var parts := key.split(".")
@@ -242,8 +275,10 @@ func _find_magazine_contact() -> Vector3:
 	if not found:
 		return Vector3.ZERO
 	_magazine_bounds = bounds
-	var grip_height := minf(0.021, bounds.size.y * 0.21) if _is_sidearm else -0.008
-	return Vector3(bounds.position.x - 0.005, bounds.position.y + grip_height, bounds.get_center().z)
+	var grip_height := minf(0.017, bounds.size.y * 0.18) if _is_sidearm else -0.008
+	var x_clearance := 0.020 if _is_sidearm else 0.008
+	return Vector3(bounds.position.x - x_clearance, bounds.position.y + grip_height,
+		bounds.get_center().z - (0.004 if _is_sidearm else 0.0))
 
 
 func _on_shot(_origin: Vector3, _end: Vector3, _did_hit: bool) -> void:
@@ -412,6 +447,8 @@ func _sample(clip: StringName, phase: float) -> void:
 		_skeleton.set_bone_pose_position(_upper_l, _left_shoulder_before_pose)
 	if _has_authored_right_shoulder and _upper_r >= 0:
 		_skeleton.set_bone_pose_position(_upper_r, _right_shoulder_before_pose)
+	if _has_thumb_pose and _dominant_thumb >= 0:
+		_skeleton.set_bone_pose_position(_dominant_thumb, _thumb_base_before_pose)
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
 	if _animation.current_animation != name_to_play:
 		_animation.play(name_to_play)
@@ -424,6 +461,9 @@ func _sample(clip: StringName, phase: float) -> void:
 	if _upper_r >= 0:
 		_right_shoulder_before_pose = _skeleton.get_bone_pose_position(_upper_r)
 		_has_authored_right_shoulder = true
+	if _dominant_thumb >= 0:
+		_thumb_base_before_pose = _skeleton.get_bone_pose_position(_dominant_thumb)
+		_has_thumb_pose = true
 	for bone: int in _support_bones:
 		_uncorrected_support.append(_skeleton.get_bone_pose_rotation(bone))
 
@@ -534,7 +574,7 @@ static func _dominant_grip_rotation(weapon_id: StringName) -> Basis:
 static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 	match weapon_id:
 		&"lumen":
-			return Vector3(-0.014, -0.008, 0.024)
+			return Vector3(-0.034, 0.010, 0.024)
 		&"vesper":
 			return Vector3(-0.025, -0.045, 0.048)
 		&"caldera":
@@ -546,7 +586,7 @@ static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 		&"meridian":
 			return Vector3(-0.012, -0.053, 0.084)
 		&"nemesis_vortex":
-			return Vector3(-0.014, -0.046, 0.116)
+			return Vector3(-0.019, -0.054, 0.116)
 		_:
 			return Vector3(-0.012, -0.019, 0.004)
 
@@ -586,8 +626,41 @@ func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 			var tip := _skeleton.get_bone_pose_rotation(b.z)
 			_skeleton.set_bone_pose_rotation(b.z, (tip * Quaternion(Vector3.RIGHT, degrees.y * 0.38)).normalized())
 
+	for i in _fine_bones_left.size():
+		_fold_once(_fine_bones_left[i], _fine_bends_left[i] * (1.0 - support_release))
+	for i in _cell_bones_left.size():
+		_fold_once(_cell_bones_left[i], _cell_bends_left[i] * _mag_contact_weight)
+	_set_dominant_thumb_clearance(support_release)
+
+
+func _fold_once(bone: int, radians: float) -> void:
+	if absf(radians) < 0.0001:
+		return
+	var pose := _skeleton.get_bone_pose_rotation(bone)
+	_skeleton.set_bone_pose_rotation(bone, (pose * Quaternion(Vector3.RIGHT, radians)).normalized())
+
+
+func _set_dominant_thumb_clearance(reload_weight: float) -> void:
+	if not _has_thumb_pose or _model == null:
+		return
+	var offset := Vector3.ZERO
+	match _weapon.definition.id:
+		&"lumen":
+			offset = Vector3(-0.003, -0.004, -0.010).lerp(Vector3(0.0, 0.005, -0.007), reload_weight)
+		&"nemesis_vortex":
+			offset = Vector3(0.008, 0.0, 0.003)
+	if offset.is_zero_approx():
+		return
+	var parent := _skeleton.get_bone_parent(_dominant_thumb)
+	if parent < 0:
+		return
+	var in_skeleton := _skeleton.global_basis.orthonormalized().inverse() * (_model.global_basis.orthonormalized() * offset)
+	var in_hand := _skeleton.get_bone_global_pose(parent).basis.orthonormalized().transposed() * in_skeleton
+	_skeleton.set_bone_pose_position(_dominant_thumb, _thumb_base_before_pose + in_hand)
+
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
+	_mag_contact_weight = 0.0
 	if _upper_l < 0 or _lower_l < 0 or _hand_l < 0 or _left_grip == null:
 		return
 	# No meio da troca, a mão deliberadamente sai do guarda-mão; o clipe
@@ -602,6 +675,7 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var first := smoothstep(0.02, 0.11, phase) * (1.0 - smoothstep(0.17, 0.31, phase))
 		var second := smoothstep(insert_from - 0.045, insert_from + 0.075, phase) * (1.0 - smoothstep(insert_at + 0.018, minf(0.98, insert_at + 0.25), phase))
 		magazine_weight = maxf(first, second)
+		_mag_contact_weight = magazine_weight
 		var release := smoothstep(0.08, 0.20, phase) * (1.0 - smoothstep(insert_at + 0.035, 0.96, phase))
 		compact_weight *= 1.0 - maxf(release, magazine_weight)
 		var authored_palm := _skeleton.to_global(_skeleton.get_bone_global_pose(_hand_l) * LEFT_PALM)

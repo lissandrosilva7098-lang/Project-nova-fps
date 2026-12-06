@@ -37,7 +37,7 @@ const LOW_READY := {
 	&"caldera": [Vector3(-13.0, 11.0, 5.0), Vector3(0.138, -0.049, 0.008)],
 	&"zephyr_pulse": [Vector3(-13.0, 16.0, 6.0), Vector3(0.142, -0.059, -0.022)],
 	&"relay": [Vector3(-13.0, 14.0, 5.0), Vector3(0.127, -0.055, 0.006)],
-	&"meridian": [Vector3(-13.0, 8.0, 5.0), Vector3(0.128, -0.052, 0.028)],
+	&"meridian": [Vector3(-14.5, 8.0, 5.0), Vector3(0.128, -0.052, 0.028)],
 }
 const DEFAULT_READY_ANGLES := Vector3(-22.0, 13.0, -4.0)
 const DEFAULT_READY_OFFSET := Vector3(0.090, -0.065, -0.045)
@@ -114,12 +114,21 @@ func _process(delta: float) -> void:
 			var compact := firearm.definition.weapon_category == WeaponDefinition.Category.SIDEARM
 			var reload := firearm.get_reload_progress()
 			var lift := smoothstep(0.02, 0.21, reload) * (1.0 - smoothstep(0.72, 0.99, reload))
-			var framing := clampf(tan(deg_to_rad(GameSettings.get_float(SettingKeys.CAMERA_FOV) * 0.5)) / tan(deg_to_rad(32.5)), 0.80, 1.24)
+			var configured_fov := GameSettings.get_float(SettingKeys.CAMERA_FOV)
+			var framing := clampf(tan(deg_to_rad(configured_fov * 0.5)) / tan(deg_to_rad(32.5)), 0.79, 1.45)
 			var ready: Array = LOW_READY.get(firearm.definition.id, [])
 			var angles: Vector3 = ready[0] if not ready.is_empty() else DEFAULT_READY_ANGLES
 			var offset: Vector3 = ready[1] if not ready.is_empty() else DEFAULT_READY_OFFSET
 			var raised := Vector3(0.0, _reload_view_rise(firearm.definition.id, compact), -0.048)
-			socket_target += offset.lerp(raised, lift) * Vector3(framing, framing, 1.0)
+			socket_target += offset.lerp(raised, lift)
+			# Compensa o quadro da arma, não a lente do mundo: aumentar o FOV
+			# não deve puxar a manga inteira para dentro da visão.
+			socket_target.x *= framing
+			socket_target.y *= framing
+			# A coronha pode invadir a região da mira em lentes muito
+			# fechadas. Reserve essa margem sem descer a mira nem a câmera.
+			var narrow := (1.0 - smoothstep(50.0, 60.0, configured_fov)) * (1.0 - lift)
+			socket_target += Vector3(0.009, -0.040, 0.0) * narrow
 			# A corrida parte da MESMA diagonal. Só a oscilação escala com
 			# a passada real; sem arrancar a arma da pose ao apertar sprint.
 			var lateral := sin(_gait_phase)
@@ -150,7 +159,7 @@ func _process(delta: float) -> void:
 
 static func _reload_view_rise(weapon_id: StringName, compact: bool) -> float:
 	if compact:
-		return 0.088
+		return 0.072
 	match weapon_id:
 		&"caldera":
 			return 0.157

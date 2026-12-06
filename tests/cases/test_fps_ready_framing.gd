@@ -1,0 +1,53 @@
+extends TestCase
+
+func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
+	add_node(make_floor())
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 0.047))
+	var gun := player.get_weapon()
+	var rig := player.get_camera_rig()
+	var camera := rig.get_camera()
+	var old := GameSettings.get_float(SettingKeys.CAMERA_FOV)
+	var ids: Array[StringName] = [&"lumen", &"nemesis_vortex", &"vesper", &"caldera", &"zephyr_pulse", &"relay", &"meridian"]
+	gun.set_loadout(ids)
+	for fov in [50.0,65.0,90.0]:
+		GameSettings.set_value(SettingKeys.CAMERA_FOV,fov)
+		for id: StringName in ids:
+			check(gun.equip_by_id(id), "arma %s" % id)
+			await wait_physics_frames(18)
+			var gun_model := gun.get_view_model()
+			var view := camera.global_transform.affine_inverse()
+			var anchor := gun_model.get_node(^"SightAnchor") as Marker3D
+			var muzzle := gun.get_muzzle()
+			for aspect in [16.0/9.0,20.0/9.0]:
+				var coord_anchor := _ndc(view*anchor.global_position,camera.fov,aspect)
+				var coord_muzzle := _ndc(view*muzzle.global_position,camera.fov,aspect)
+				var closest := -2.0
+				var blocks_reticle := false
+				for mesh: MeshInstance3D in gun_model.find_children("*","MeshInstance3D",true,false):
+					if mesh.mesh == null or not mesh.visible or str(mesh.name).contains("Muzzle"): continue
+					var tr := view * mesh.global_transform
+					var bb := mesh.get_aabb()
+					var min_project := Vector2(10.0, 10.0)
+					var max_project := Vector2(-10.0, -10.0)
+					for i in 8:
+						var v := tr*bb.get_endpoint(i)
+						closest = maxf(v.z,closest)
+						var projected := _ndc(v, camera.fov, aspect)
+						min_project = min_project.min(projected)
+						max_project = max_project.max(projected)
+					if min_project.x < 0.030 and max_project.x > -0.030 \
+							and min_project.y < 0.030 and max_project.y > -0.030:
+						blocks_reticle = true
+				var case_label := "%s, FOV %.0f, proporção %.2f" % [id, fov, aspect]
+				check(closest < -0.105, "sem atravessar o plano do visor: " + case_label)
+				check(coord_muzzle.x < coord_anchor.x and coord_muzzle.y < coord_anchor.y, "mantém a mesma diagonal: " + case_label)
+				check(coord_muzzle.y > -1.10 and coord_muzzle.x > -0.27 and not blocks_reticle,
+					"cano não sai da composição lateral nem ocupa a mira: " + case_label)
+	GameSettings.set_value(SettingKeys.CAMERA_FOV,old)
+
+
+func _ndc(v: Vector3,fov: float,aspect: float) -> Vector2:
+	var f := -v.z * tan(deg_to_rad(fov/2.0))
+	return Vector2(v.x/(f*aspect),v.y/f)
