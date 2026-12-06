@@ -8,6 +8,10 @@ const SAFE_DROP := 0.9
 const FLOOR_UP_DOT := 0.72
 const SURFACE_PAD := 0.03
 const STEER_INTERVAL := 0.18
+const MANTLE_HEIGHT := 1.24
+const MANTLE_FORWARD := 1.28
+const MANTLE_SPEED := 5.6
+const MANTLE_COOLDOWN := 0.22
 
 var _ground_query := PhysicsRayQueryParameters3D.new()
 var _wall_query := PhysicsRayQueryParameters3D.new()
@@ -15,6 +19,9 @@ var _step_result := KinematicCollision3D.new()
 var _direction := Vector3.ZERO
 var _detour_side := 1.0
 var _delay := 0.0
+var _mantle_delay := 0.0
+var _mantle_points: Array[Vector3] = []
+var _mantle_collision := KinematicCollision3D.new()
 
 
 func configure(world_mask: int) -> void:
@@ -78,6 +85,66 @@ func try_step(body: CharacterBody3D, heading: Vector3) -> bool:
 		return false
 	body.global_position = landing + Vector3.UP * 0.004
 	body.velocity.y = 0.0
+	return true
+
+
+## Sobe uma plataforma média sem teleporte. Só aceita um percurso completo
+## validado com a mesma cápsula, incluindo folga acima e piso dos dois lados.
+func try_begin_mantle(body: CharacterBody3D, destination: Vector3, delta: float) -> bool:
+	_mantle_delay -= delta
+	if _mantle_delay > 0.0 or not body.is_on_floor():
+		return false
+	var change := destination - body.global_position
+	if change.y <= STEP_HEIGHT + SURFACE_PAD:
+		return false
+	var heading := Vector3(change.x, 0.0, change.z).normalized()
+	if heading.is_zero_approx():
+		return false
+	_mantle_delay = MANTLE_COOLDOWN
+	var space := body.get_world_3d().direct_space_state
+	_wall_query.from = body.global_position + Vector3.UP * (STEP_HEIGHT + 0.06)
+	_wall_query.to = _wall_query.from + heading * 0.76
+	var rise_hit := space.intersect_ray(_wall_query)
+	if rise_hit.is_empty() or (rise_hit["normal"] as Vector3).dot(heading) > -0.38:
+		return false
+	var start := body.global_transform
+	var lift := Vector3.UP * (MANTLE_HEIGHT + SURFACE_PAD)
+	if body.test_move(start, lift):
+		return false
+	var high := start.translated(lift)
+	var across := heading * MANTLE_FORWARD
+	if body.test_move(high, across):
+		return false
+	var beyond := high.translated(across)
+	if not body.test_move(beyond, Vector3.DOWN * (MANTLE_HEIGHT + 0.1), _mantle_collision):
+		return false
+	if _mantle_collision.get_normal().dot(Vector3.UP) < FLOOR_UP_DOT:
+		return false
+	var landing := beyond.origin + _mantle_collision.get_travel()
+	var height := landing.y - start.origin.y
+	if height <= STEP_HEIGHT + SURFACE_PAD or height > MANTLE_HEIGHT:
+		return false
+	var side := heading.cross(Vector3.UP) * 0.26
+	for sample: Vector3 in [Vector3.ZERO, side, -side, heading * 0.24]:
+		_ground_query.from = landing + sample + Vector3.UP * 0.11
+		_ground_query.to = landing + sample - Vector3.UP * 0.18
+		var floor_hit := space.intersect_ray(_ground_query)
+		if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).dot(Vector3.UP) < FLOOR_UP_DOT:
+			return false
+	_mantle_points.assign([high.origin, beyond.origin, landing + Vector3.UP * 0.015])
+	return true
+
+
+func advance_mantle(body: CharacterBody3D, delta: float) -> bool:
+	if _mantle_points.is_empty():
+		return false
+	body.velocity = Vector3.ZERO
+	var to_point := _mantle_points[0] - body.global_position
+	var motion := to_point.limit_length(MANTLE_SPEED * delta)
+	if body.move_and_collide(motion) != null:
+		_mantle_points.clear()
+	elif to_point.length_squared() <= motion.length_squared() + 0.000001:
+		_mantle_points.pop_front()
 	return true
 
 

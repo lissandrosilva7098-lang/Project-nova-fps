@@ -74,3 +74,42 @@ func test_cobalto_real_scouts_and_steel_are_bound_to_the_world() -> void:
 				var material := mesh.get_active_material(surface) as ORMMaterial3D
 				actual = actual or (material != null and material.orm_texture != null and material.normal_texture != null)
 		check(actual, "a vedação usa material PBR e texturas reais no mundo")
+
+
+func test_cobalto_refuge_has_a_supported_floor_roof_and_clear_entrance() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(4)
+	var center: Vector3 = world.call(&"surface_point", Vector2(121, 11))
+	var space := world.get_world_3d().direct_space_state
+	var roof := PhysicsRayQueryParameters3D.create(center + Vector3.UP * 4.0,
+		center + Vector3.UP * 1.9, PhysicsLayers.WORLD)
+	var floor_ray := PhysicsRayQueryParameters3D.create(center + Vector3.UP,
+		center - Vector3.UP, PhysicsLayers.WORLD)
+	var entry := PhysicsRayQueryParameters3D.create(center + Vector3(-3.4, 1.3, 0),
+		center + Vector3(0.0, 1.3, 0), PhysicsLayers.WORLD)
+	var back := PhysicsRayQueryParameters3D.create(center + Vector3(0.0, 1.3, 0),
+		center + Vector3(3.1, 1.3, 0), PhysicsLayers.WORLD)
+	check(not space.intersect_ray(roof).is_empty(), "cobertura apoiada e física")
+	check(not space.intersect_ray(floor_ray).is_empty(), "piso sólido contínuo")
+	check(space.intersect_ray(entry).is_empty(), "entrada tem altura e passagem livre")
+	check(not space.intersect_ray(back).is_empty(), "abrigo tem fundos, sem atravessar a parede")
+
+
+func test_cobalto_station_porch_is_clear_and_collector_door_is_solid() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(4)
+	var station: Vector3 = world.call(&"surface_point", Vector2(111, 31))
+	var threshold: Vector3 = world.call(&"surface_point", Vector2(121, 44))
+	var space := world.get_world_3d().direct_space_state
+	for height: float in [0.65, 1.45, 2.05]:
+		var line := Vector3(0, height, 0)
+		var porch := PhysicsRayQueryParameters3D.create(station + line - Vector3.BACK * 2.0,
+			station + line + Vector3.BACK * 2.0, PhysicsLayers.WORLD)
+		check(space.intersect_ray(porch).is_empty(), "o pórtico mantém um corredor útil")
+		var door := PhysicsRayQueryParameters3D.create(threshold + line - Vector3.BACK * 2.0,
+			threshold + line + Vector3.BACK * 2.0, PhysicsLayers.WORLD)
+		check(not space.intersect_ray(door).is_empty(), "a vedação não substitui o elevador")
+	var gate := world.get_node_or_null("CollectorEntryGate") as Node3D
+	check(gate != null and gate.position.x > threshold.x + 2.0, "terminal continua lateral e alcançável")
