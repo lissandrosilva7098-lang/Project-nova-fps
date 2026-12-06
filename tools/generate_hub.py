@@ -522,6 +522,7 @@ def flanks(h: Hub) -> None:
     # Passarela curva elevada entre os dois prédios do fundo (emoldura a esfera e a torre).
     h.piece("Skybridge", g, (0, 15.5, -47.0), 180, "hub_skybridge", "hub_facade_metal", "hub_glow_ice", shadow=False,
             extra={"rail": "hub_glass"})
+    skybridge_supports(h)
     # Posto do Intendente (lado leste, luz quente).
     yaw = yaw_toward(KIOSK_POS, (0, 0, 10))
     h.piece("Kiosk", g, KIOSK_POS, yaw, "hub_kiosk", "hub_painted_metal", "hub_glow_gold", layers=LAYER_WORLD | ZONE_PLAZA,
@@ -566,6 +567,82 @@ def flanks(h: Hub) -> None:
                                                        "cast_shadow = 0"])
 
 
+def skybridge_supports(h: Hub) -> None:
+    """Conecta os extremos da passarela existente às galerias e ao casco.
+
+    No OBJ, o eixo do tabuleiro vai de x = -27 a +27 e y é a altura.
+    A rotação de 180° em flanks() converte a curvatura para trás do terraço.
+    É um corredor técnico elevado, não um novo atalho jogável.
+    """
+    g = h.node("SkybridgeSupports", "Node3D", "Geometry")
+    collision = h.node("SkybridgeSupports", "Node3D", "Colliders")
+    meshes = {}
+
+    def part(name, pos, size, mat="hub_facade_metal", *, yaw=0, pitch=0,
+             collidable=False, shadow=True):
+        if size not in meshes:
+            dims = ", ".join(f"{v:.5f}".rstrip("0").rstrip(".") for v in size)
+            meshes[size] = h.sub("BoxMesh", f"size = Vector3({dims})")
+        h.node(name, "MeshInstance3D", g, [
+            f"transform = {xf(pos, yaw, pitch)}", f'mesh = SubResource("{meshes[size]}")',
+            f'material_override = ExtResource("{h.mat(mat)}")',
+            f"cast_shadow = {int(shadow)}",
+        ])
+        if collidable:
+            h.collider(name, collision, pos, size, yaw=yaw, pitch=pitch)
+
+    def span(name, start, end, width, height, mat, *, overlap=0.42, shadow=True):
+        delta = [b - a for a, b in zip(start, end)]
+        center = tuple((a + b) / 2 for a, b in zip(start, end))
+        yaw = yaw_toward(start, end)
+        pitch = math.degrees(math.atan2(delta[1], math.hypot(delta[0], delta[2])))
+        # xf() serializa a base por linhas; o eixo local -Z sobe com esta inclinação.
+        part(name, center, (width, height, math.hypot(*delta) + overlap),
+             mat, yaw=yaw, pitch=pitch, shadow=shadow)
+
+    for side, gallery_y, suffix in [(-1, 10.5, "West"), (1, 11.7, "East")]:
+        x = side * 27
+        joint = (x, 15.50, -47.0)
+        portal = (x, 15.50, -43.1)
+        gallery = (side * 28.8, gallery_y, -24.0)
+        # Encaixe no tabuleiro curvo e túnel envidraçado em direção às galerias.
+        part(f"Junction{suffix}", (x, 15.48, -45.32), (4.28, .74, 4.7), "hub_tower_metal")
+        part(f"Collar{suffix}", (x, 16.57, -46.42), (4.38, .28, .9), "hub_painted_metal")
+        span(f"GalleryDeck{suffix}", gallery, portal, 3.48, .56, "hub_facade_metal")
+        span(f"GalleryRoof{suffix}", (gallery[0], gallery[1] + 2.48, gallery[2]),
+             (portal[0], portal[1] + 2.48, portal[2]), 3.85, .26, "hub_tower_metal")
+        for side_wall in (-1, 1):
+            w = side_wall * 1.72
+            span(f"GalleryGlazing{suffix}{side_wall}",
+                 (gallery[0] + w, gallery[1] + 1.24, gallery[2]),
+                 (portal[0] + w, portal[1] + 1.24, portal[2]), .09, 2.25,
+                 "hub_facade_glass", shadow=False)
+            span(f"GalleryStrip{suffix}{side_wall}",
+                 (gallery[0] + w, gallery[1] + 2.25, gallery[2]),
+                 (portal[0] + w, portal[1] + 2.25, portal[2]), .085, .085,
+                 "hub_glow_ice", shadow=False)
+        for k, factor in enumerate((0.04, .27, .50, .73, .96)):
+            px, py, pz = (a + (b - a) * factor for a, b in zip(gallery, portal))
+            part(f"GalleryRibTop{suffix}{k}", (px, py + 2.47, pz),
+                 (3.97, .22, .32), "hub_painted_metal")
+            for side_wall in (-1, 1):
+                part(f"GalleryRib{suffix}{k}S{side_wall}", (px + side_wall * 1.75, py + 1.22, pz),
+                     (.22, 2.45, .3), "hub_painted_metal")
+        # Pórtico termina na coluna, que se prende ao chassi do terraço por um
+        # balanço de aço abaixo do piso e uma escora. Nada invade a rota do Farol.
+        for j in (-1, 1):
+            part(f"PortalPost{suffix}S{j}", (x + j * 1.91, 16.02, -46.42),
+                 (.27, 1.68, .75), "hub_painted_metal")
+        part(f"Pylon{suffix}", (x, 5.40, -45.4), (2.35, 18.9, 2.9), "hub_tower_metal", collidable=True)
+        part(f"Bearing{suffix}", (x, 14.77, -45.4), (3.47, .68, 3.8), "hub_painted_metal")
+        part(f"PylonLight{suffix}", (x, 7.7, -43.927), (.12, 10.6, .055), "hub_glow_ice", shadow=False)
+        part(f"Keel{suffix}", (side * 22.3, -3.45, -43.95), (11.3, 1.85, 3.8), "hub_facade_metal")
+        span(f"Brace{suffix}", (side * 18.4, -5.3, -43.9), (x, 1.42, -45.4),
+             1.55, 1.38, "hub_painted_metal")
+        part(f"AnchorFlange{suffix}", (side * 19.78, -3.55, -43.95),
+             (1.0, 2.8, 4.47), "hub_tower_metal")
+
+
 def apollo_landmarks(h: Hub) -> None:
     # Cúpulas nas alas, abaixo da linha do Farol. O trajeto de interação fica livre.
     def panel(name, mesh, material, pos, yaw=0, scale=1.0):
@@ -603,15 +680,29 @@ def dressing(h: Hub) -> None:
                                        ((-21.5, 0, 9.0), (0, 0, 4)), ((21.5, 0, 9.0), (0, 0, 4)),
                                        ((-21.5, 0, -6.0), (0, 0, 0)), ((21.5, 0, -6.0), (0, 0, 0)))):
         h.banner(f"Banner{k}", pos, yaw_toward(pos, target), "hub_banner_a" if k % 2 == 0 else "hub_banner_b")
-    # Árvores (copa vermelha, como nos conceitos), pinheiros do terraço e floreiras.
-    for k, (pos, yaw, scale) in enumerate((((20.6, 0, 3.5), 20, 1.2), ((-21.0, 0, 13.0), 140, 1.05),
-                                           ((17.4, TERRACE_Y, -26.0), 70, 1.25), ((-17.4, TERRACE_Y, -27.0), 200, 1.2))):
-        h.piece(f"Tree{k}", d, pos, yaw, "hub_tree", "hub_bark", extra={"foliage": "hub_foliage_green" if k == 1 else "hub_foliage_red"}, scale=scale,
-                layers=LAYER_WORLD | (ZONE_TERRACE if pos[1] > 1 else ZONE_PLAZA))
+    # Jardins com malha e folhas reais já licenciadas na Terra. As árvores não
+    # mudam a geometria transitável: mantemos os canteiros fora dos corredores.
+    tree_species = (
+        "deciduous", "tree_small_02", "deciduous", "tree_small_02")
+    for k, (pos, yaw, scale) in enumerate((((20.6, 0, 3.5), 20, 0.56), ((-21.0, 0, 13.0), 140, 1.15),
+                                           ((17.4, TERRACE_Y, -26.0), 70, 0.49), ((-17.4, TERRACE_Y, -27.0), 200, 1.27))):
+        h.instance(f"Tree{k}", d, f"res://assets/earth/{tree_species[k]}.glb",
+                   [f"transform = {xf(pos, yaw, scale=scale)}"])
         h.collider(f"TreeBody{k}", "Colliders", (pos[0], pos[1] + 1.5, pos[2]), (0.8, 3.0, 0.8))
+    planter = h.sub("CylinderMesh", "top_radius = 0.79\nbottom_radius = 0.66\nheight = 0.40\nradial_segments = 12")
+    soil = h.sub("CylinderMesh", "top_radius = 0.70\nbottom_radius = 0.70\nheight = 0.035\nradial_segments = 12")
+    planter_finish = h.mat("hub_tower_metal")
+    soil_finish = h.mat("hub_bark")
     for k, pos in enumerate(((14.5, TERRACE_Y, -21.0), (-14.5, TERRACE_Y, -21.0), (14.5, TERRACE_Y, -31.0), (-14.5, TERRACE_Y, -31.0))):
-        h.piece(f"Conifer{k}", d, pos, k * 37, "hub_conifer", "arch_dark_metal", extra={"foliage": "hub_foliage_conifer"},
-                layers=LAYER_WORLD | ZONE_TERRACE)
+        scale = (0.28, 0.32, 0.36, 0.31)[k]
+        h.instance(f"Conifer{k}", d, "res://assets/earth/conifer.glb",
+                   [f"transform = {xf((pos[0], pos[1] + .42, pos[2]), k * 37, scale=scale)}"])
+        h.node(f"ConiferPlanter{k}", "MeshInstance3D", d, [
+            f"position = Vector3({pos[0]}, {pos[1] + .20}, {pos[2]})",
+            f'mesh = SubResource("{planter}")', f'material_override = ExtResource("{planter_finish}")'])
+        h.node(f"ConiferSoil{k}", "MeshInstance3D", d, [
+            f"position = Vector3({pos[0]}, {pos[1] + .415}, {pos[2]})",
+            f'mesh = SubResource("{soil}")', f'material_override = ExtResource("{soil_finish}")'])
         h.collider(f"ConiferBody{k}", "Colliders", (pos[0], pos[1] + 1.0, pos[2]), (1.6, 2.0, 1.6))
     for k, (pos, yaw) in enumerate((((-13.3, TERRACE_Y, -17.2), 0), ((13.3, TERRACE_Y, -17.2), 0),
                                     ((-8.0, 0, 19.5), 0), ((8.0, 0, 19.5), 0), ((-21.8, 0, -14.0), 90), ((21.8, 0, -14.0), 90))):
@@ -623,6 +714,12 @@ def dressing(h: Hub) -> None:
         for j, z in enumerate((-24.0, -34.0)):
             h.piece(f"TerracePillar{k}{j}", d, (x, TERRACE_Y + 3.0, z), 0, "arch_pillar", "arch_steel", "hub_glow_gold",
                     layers=LAYER_WORLD | ZONE_TERRACE)
+        # Moldura unida às colunas, com faixa de luz voltada para a pista.
+        beam = h.sub("BoxMesh", "size = Vector3(1.12, 0.44, 12.1)")
+        h.node(f"TerraceColonnadeCap{k}", "MeshInstance3D", d, [
+            f"transform = {xf((x, 8.5, -29.0))}", f'mesh = SubResource("{beam}")',
+            f'material_override = ExtResource("{h.mat("hub_tower_metal")}")',
+        ])
 
 
 def skyline(h: Hub) -> None:
@@ -645,25 +742,6 @@ def skyline(h: Hub) -> None:
         h.node("Trail", "MeshInstance3D", f"Animated/Flyer{k}", [
             f"transform = {xf((0, 0, 7.0 * scale + 4.5 * scale), pitch=90, scale=scale)}", f'mesh = SubResource("{trail}")',
             "cast_shadow = 0", f'material_override = ExtResource("{h.mat("hub_engine_trail")}")'])
-
-
-def figurants(h: Hub) -> None:
-    """Figurantes ao fundo (não interativos): conversando no terraço, andando na praça
-    e perto da nave. Modelo leve próprio (tools/blender/build_hub_figurant.py)."""
-    script = h.res("Script", "res://world/hub/hub_figurant.gd")
-    t = TERRACE_Y
-    for name, pos, yaw, tint, accent, path in (
-            ("FigurantTerraceA", (-6.2, t, -36.5), 150, (0.58, 0.6, 0.68), (0.45, 0.7, 1.0), None),
-            ("FigurantTerraceB", (-4.8, t, -37.6), -40, (0.5, 0.18, 0.16), (1.0, 0.3, 0.2), None),
-            ("FigurantTerraceWalk", (-12.0, t, -41.0), 0, (0.62, 0.62, 0.6), (1.0, 0.7, 0.35), ((-12.0, t, -41.0), (12.0, t, -41.0))),
-            ("FigurantPlazaWalk", (-16.5, 0, 12.0), 0, (0.42, 0.45, 0.55), (0.45, 0.7, 1.0), ((-16.5, 0, 12.0), (-12.5, 0, -6.5))),
-            ("FigurantKiosk", (19.0, 0, -7.5), -120, (0.6, 0.55, 0.48), (1.0, 0.66, 0.3), None),
-            ("FigurantPad", (-10.6, 0, 6.2), -150, (0.36, 0.38, 0.44), (0.5, 0.8, 1.0), None)):
-        props = [f"transform = {xf(pos, yaw)}", f'script = ExtResource("{script}")', f"tint = {color(tint)}",
-                 f"accent = {color(accent)}"]
-        if path:
-            props.append("waypoints = PackedVector3Array(" + ", ".join(f"{v:g}" for point in path for v in point) + ")")
-        h.node(name, "Node3D", "Animated", props)
 
 
 def glint(self: Hub, name: str, pos, material: str) -> None:
@@ -814,7 +892,6 @@ def build_scene() -> str:
     apollo_landmarks(h)
     skyline(h)
     npcs_and_markers(h)
-    figurants(h)
     particles(h)
     hud_and_tools(h)
     farol_access(h)

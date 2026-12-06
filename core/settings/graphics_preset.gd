@@ -17,9 +17,10 @@ const CATEGORY := &"graphics_preset"
 @export var fxaa: bool = false
 @export_enum("off", "low", "medium", "high") var shadow_quality: String = "medium"
 @export var glow: bool = true
+@export var ultra_textures: bool = false
 @export_enum("30:30", "45:45", "60:60", "90:90", "120:120", "Ilimitado:0") var fps_limit: int = 60
-@export_range(0.5, 4.0, 0.5) var mesh_lod_threshold: float = 1.0
-@export_range(100.0, 600.0, 50.0) var draw_distance: float = 300.0
+@export_range(0.5, 4.0, 0.25) var mesh_lod_threshold: float = 1.0
+@export_range(100.0, 1000.0, 50.0) var draw_distance: float = 300.0
 
 
 func get_category() -> StringName:
@@ -34,6 +35,7 @@ func to_settings() -> Dictionary:
 		SettingKeys.GRAPHICS_MSAA: msaa,
 		SettingKeys.GRAPHICS_FXAA: fxaa,
 		SettingKeys.GRAPHICS_SHADOW_QUALITY: shadow_quality,
+		SettingKeys.GRAPHICS_ULTRA_TEXTURES: ultra_textures,
 		SettingKeys.GRAPHICS_GLOW: glow,
 		SettingKeys.GRAPHICS_FPS_LIMIT: fps_limit,
 		SettingKeys.GRAPHICS_LOD_THRESHOLD: mesh_lod_threshold,
@@ -50,6 +52,7 @@ static func get_managed_keys() -> Array[StringName]:
 		SettingKeys.GRAPHICS_MSAA,
 		SettingKeys.GRAPHICS_FXAA,
 		SettingKeys.GRAPHICS_SHADOW_QUALITY,
+		SettingKeys.GRAPHICS_ULTRA_TEXTURES,
 		SettingKeys.GRAPHICS_GLOW,
 		SettingKeys.GRAPHICS_FPS_LIMIT,
 		SettingKeys.GRAPHICS_LOD_THRESHOLD,

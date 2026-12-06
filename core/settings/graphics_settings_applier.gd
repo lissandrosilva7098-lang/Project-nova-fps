@@ -8,7 +8,7 @@ extends Node
 ## câmera) é ajustado por componentes da própria cena, que escutam
 ## `GameSettings.setting_changed` (ex.: `EnvironmentQualityAdapter`, `CameraRig`).
 
-const _FSR_SHARPNESS := 0.2
+const _FSR_SHARPNESS := 0.12
 ## Atlas de sombras de luzes pontuais. A Arena Zênite não usa sombra em luzes
 ## pontuais (só no sol), então o atlas grande (até 4096x4096) só ocupava VRAM
 ## sem melhorar a imagem. Se um mundo futuro ligar sombras em luzes pontuais,
@@ -27,6 +27,7 @@ func apply_all() -> void:
 	_apply_shadows()
 	_apply_frame_pacing()
 	_apply_mesh_lod()
+	_apply_texture_sampling()
 	_apply_ui_scale()
 
 
@@ -42,6 +43,8 @@ func _on_setting_changed(key: StringName, _value: Variant) -> void:
 			_apply_frame_pacing()
 		SettingKeys.GRAPHICS_LOD_THRESHOLD:
 			_apply_mesh_lod()
+		SettingKeys.GRAPHICS_PRESET, SettingKeys.GRAPHICS_ULTRA_TEXTURES:
+			_apply_texture_sampling()
 		SettingKeys.GRAPHICS_UI_SCALE:
 			_apply_ui_scale()
 
@@ -110,6 +113,14 @@ func _apply_frame_pacing() -> void:
 ## Quanto maior o limiar, mais cedo as malhas trocam para LODs simples.
 func _apply_mesh_lod() -> void:
 	_get_root_viewport().mesh_lod_threshold = GameSettings.get_float(SettingKeys.GRAPHICS_LOD_THRESHOLD)
+
+
+## Mantém superfícies oblíquas legíveis sem desativar mipmaps e provocar cintilação.
+func _apply_texture_sampling() -> void:
+	var viewport := _get_root_viewport()
+	var ultra := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_16X if ultra else Viewport.ANISOTROPY_4X
+	viewport.texture_mipmap_bias = -0.20 if ultra else 0.0
 
 
 ## Tamanho da interface (monitor grande ou texto pequeno). Multiplica a escala

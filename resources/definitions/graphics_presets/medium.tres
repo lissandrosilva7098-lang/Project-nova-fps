@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_preset")
 sort_order = 1
-render_scale = 0.8
+render_scale = 0.9
 upscaler = "fsr1"
 msaa = 0
 fxaa = true
@@ -13,7 +13,7 @@ shadow_quality = "low"
 glow = true
 fps_limit = 60
 mesh_lod_threshold = 1.5
-draw_distance = 250.0
+draw_distance = 500.0
 id = &"medium"
 display_name = "Médio"
 description = "Equilíbrio entre qualidade e desempenho."
