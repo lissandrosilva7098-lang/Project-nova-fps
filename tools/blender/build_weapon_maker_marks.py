@@ -141,13 +141,14 @@ SIGILS={
  "air":"M10 31H27L38 24H46L30 35H10Z M9 39H30L42 32H49L34 43H9Z M14 48H32L43 41H50L36 52H14Z",
  "vortex":"M12 35L22 23H39L26 39H16L26 29H23L16 39H12Z M45 38L35 51H18L31 35H41L31 45H34L41 35H45Z",
 }
-def lettering(word,x,y,step,color):
+def lettering(word,x,y,step,color,row_height=None):
+    height=row_height or step
     commands=[]
     for letter in word:
         if letter in FONT:
             for j,pixel in enumerate(FONT[letter]):
                 if pixel=="1":
-                    commands.append(f"M{x+(j%5)*step:.2f} {y+(j//5)*step:.2f}h{step:.2f}v{step:.2f}h-{step:.2f}z")
+                    commands.append(f"M{x+(j%5)*step:.2f} {y+(j//5)*height:.2f}h{step+.13:.2f}v{height+.12:.2f}h-{step:.2f}z")
         x+=6*step
     return '<path d="'+"".join(commands)+'" fill="'+color+'"/>'
 
@@ -166,8 +167,8 @@ def decal_markup(i,side,params,bg,name):
     second="#344B54" if dark else "#829DAE"
     darkaccent={"lumen":"#326285","nemesis":"#536288","caldera":"#7F403B","meridian":"#356C5C","zephyr":"#345F88"}.get(name,accent) if dark else accent
     out=[f'<g transform="translate({offset[0]} {offset[1]})">',f'<path d="{SIGILS[sigil]}" fill="{darkaccent}" fill-rule="evenodd"/>',
-        f'<path d="M60 20H244V22H60Z M62 67H174V69H62Z M10 61H48V63H10Z" fill="{darkaccent}"/>',
-        lettering(word,64,30,2.28,glyph),lettering("NOVA "+index,64,48,1.45,second),
+        f'<path d="M60 20H244V22H60Z M62 73H174V75H62Z M10 61H48V63H10Z" fill="{darkaccent}"/>',
+        lettering(word,64,23,2.50,glyph,4.15),lettering("NOVA "+index,64,56,1.45,second,1.93),
         f'<path d="M224 52H227V62H224Z M230 49H233V62H230Z M236 53H239V62H236Z M242 47H244V62H242Z" fill="{second}"/>',
         '</g>']
     return ''.join(out),offset
