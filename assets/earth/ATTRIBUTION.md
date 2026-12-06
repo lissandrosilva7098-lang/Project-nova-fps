@@ -9,3 +9,5 @@ Os três ZIPs originais de vegetação permanecem no anexo de auditoria privado.
 
 Grama, samambaias e nuvens da Terra são geradas pelos shaders e scripts originais do NOVA; não usam imagens de Destiny 2.
 
+- Rico Cilliers e Rob Tuytel, [Forest Ground 04](https://polyhaven.com/a/forest_ground_04), [CC0](https://polyhaven.com/license). Difuso e mapa normal OpenGL a 1K, recompactados em WebP.
+- Rob Tuytel, [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock), [CC0](https://polyhaven.com/license). Difuso a 1K, recompactado em WebP e usado nos paredões e cordilheiras.

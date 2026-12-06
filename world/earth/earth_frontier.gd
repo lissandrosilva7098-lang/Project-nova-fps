@@ -4,6 +4,10 @@ extends WorldRoot
 const CHUNK := 48.0
 const GRID := 12
 const EXTENT := 144.0
+const EARTH_RANGE := {"low": 560.0, "medium": 680.0, "high": 850.0, "ultra": 1000.0}
+const FOREST_GROUND := preload("res://assets/earth/terrain/forest_ground_04_diff_1k.webp")
+const FOREST_NORMAL := preload("res://assets/earth/terrain/forest_ground_04_nor_gl_1k.webp")
+const ROCK_SURFACE := preload("res://assets/earth/terrain/aerial_grass_rock_diff_1k.webp")
 const SPAWN_ID := &"earth_landfall"
 const TREE := "res://assets/earth/tree_small_02.glb"
 const CONIFER := "res://assets/earth/conifer.glb"
@@ -61,6 +65,7 @@ var _terrain: Node3D
 var _built: Node3D
 var _decor: Node3D
 var _ground: ShaderMaterial
+var _mountains: ShaderMaterial
 var _road_mat: ShaderMaterial
 var _deck: StandardMaterial3D
 var _hull: StandardMaterial3D
@@ -73,6 +78,7 @@ var _foliage: StandardMaterial3D
 var _mesh_cache: Dictionary = {}
 var _forest_shelter := PackedVector2Array()
 var _masked_meshes: Dictionary = {}
+var _terrain_height_cache: Dictionary[Vector2i, float] = {}
 
 
 func _ready() -> void:
@@ -108,6 +114,10 @@ func _ready() -> void:
 	_build_boundaries()
 	add_to_group(&"earth_frontier")
 	super()
+	# O adaptador compartilhado continua cuidando da qualidade das sombras e
+	# glow. O alcance maior só vale para a câmera da Terra.
+	GameSettings.setting_changed.connect(_on_earth_quality_changed)
+	_apply_earth_range()
 	_spawn_patrols()
 	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL])
 	var ship_marker := get_anchor(&"return_ship")
@@ -119,6 +129,24 @@ func _ready() -> void:
 		activities.name = "EarthActivities"
 		activities.set_script(load(ACTIVITIES_PATH))
 		add_child(activities)
+
+
+static func camera_far_for(preset: String, configured_distance: float) -> float:
+	return maxf(configured_distance, float(EARTH_RANGE.get(preset, EARTH_RANGE["high"])))
+
+
+func _apply_earth_range() -> void:
+	if not is_instance_valid(player):
+		return
+	var camera := player.get_camera_rig().get_camera()
+	if camera != null:
+		camera.far = camera_far_for(GameSettings.get_string(SettingKeys.GRAPHICS_PRESET),
+			GameSettings.get_float(SettingKeys.GRAPHICS_DRAW_DISTANCE))
+
+
+func _on_earth_quality_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.GRAPHICS_PRESET or key == SettingKeys.GRAPHICS_DRAW_DISTANCE:
+		_apply_earth_range.call_deferred()
 
 
 func _container(node_name: String) -> Node3D:
@@ -176,6 +204,11 @@ func ground_height(p: Vector2) -> float:
 func _make_materials() -> void:
 	_ground = ShaderMaterial.new()
 	_ground.shader = preload("res://world/earth/earth_ground.gdshader")
+	_ground.set_shader_parameter(&"forest_floor", FOREST_GROUND)
+	_ground.set_shader_parameter(&"forest_normal", FOREST_NORMAL)
+	_ground.set_shader_parameter(&"rock_surface", ROCK_SURFACE)
+	_mountains = _ground.duplicate() as ShaderMaterial
+	_mountains.set_shader_parameter(&"mountain", true)
 	_road_mat = ShaderMaterial.new()
 	_road_mat.shader = preload("res://world/earth/earth_road_finish.gdshader")
 	_dirt = _material(DIRT, 0.0, 0.98)
@@ -242,7 +275,7 @@ func _build_terrain() -> void:
 				for col: int in range(GRID + 1):
 					var p := base + Vector2(col, row) * CHUNK / float(GRID)
 					surface.set_normal(_normal(p))
-					surface.add_vertex(Vector3(p.x, ground_height(p), p.y))
+					surface.add_vertex(Vector3(p.x, _grid_height(Vector2i(x * GRID + col, z * GRID + row)), p.y))
 			for row: int in GRID:
 				for col: int in GRID:
 					var i := row * (GRID + 1) + col
@@ -258,34 +291,42 @@ func _build_terrain() -> void:
 
 
 func _build_mountain_ring() -> void:
-	# Silhueta da bacia além do perímetro jogável, sem física nem sombras.
+	# Duas cadeias visualmente contínuas, sem colisão. A primeira esconde a
+	# borda quadrada do vale; a segunda dá profundidade atrás das cristas.
+	_mountain_layer("CordilheiraDistante", 0.0, 235.0, 92.0, 26)
+	_mountain_layer("CordilheiraExterior", 235.0, 265.0, 152.0, 21)
+
+
+func _mountain_layer(label: String, start: float, span: float, height: float, rows: int) -> void:
+	const SEGMENTS := 240
 	var horizon := SurfaceTool.new()
 	horizon.begin(Mesh.PRIMITIVE_TRIANGLES)
-	horizon.set_material(_material(Color(0.24, 0.32, 0.34), 0.0, 1.0))
-	const SEGMENTS := 144
-	const ROWS := 8
-	for row: int in range(ROWS + 1):
+	horizon.set_material(_mountains)
+	for row: int in range(rows + 1):
 		for col: int in range(SEGMENTS + 1):
-			var a := float(col) * TAU / float(SEGMENTS)
+			var a := float(col % SEGMENTS) * TAU / float(SEGMENTS)
 			var ray := Vector2(cos(a), sin(a))
 			var edge := ray * (EXTENT / maxf(absf(ray.x), absf(ray.y)))
-			var radius := float(row) / ROWS
-			var p := edge + ray * radius * 215.0
-			var peak := pow(maxf(0.0, 0.48 + 0.32 * sin(a * 5.0) + 0.20 * cos(a * 11.0)), 1.1)
-			var profile := sin(radius * PI)
-			var erosion := _detail.get_noise_2dv(ray * 183.0) * 12.0
-			var twin_ridges := sin(radius * TAU - a * 3.0) * 8.0
-			var crest := profile * (30.0 + peak * 79.0 + erosion + twin_ridges)
-			var y := ground_height(edge) + crest + radius * _noise.get_noise_2dv(p) * 32.0
-			horizon.add_vertex(Vector3(p.x, y, p.y))
-	for row: int in ROWS:
+			var t := float(row) / float(rows)
+			var distance := start + span * t
+			var p := edge + ray * distance
+			var seed := 1.9 if start > 0.0 else 0.0
+			var buttress := sin(a * 5.0 + seed) * 0.26 + cos(a * 11.0 - seed) * 0.17
+			var gullies := absf(_detail.get_noise_2dv(ray * 327.0 + Vector2.ONE * seed)) * 0.22
+			var profile := pow(maxf(0.0, sin(PI * t)), 1.22)
+			var folds := 0.20 * sin(12.0 * t + a * 7.0) * _noise.get_noise_2dv(p)
+			var scree := _detail.get_noise_2dv(p * 0.47) * 0.19
+			var crest := height * profile * maxf(0.18, 0.63 + buttress - gullies + folds + scree)
+			var foot := ground_height(edge) + minf(distance, 235.0) * 0.035
+			horizon.add_vertex(Vector3(p.x, foot + crest, p.y))
+	for row: int in rows:
 		for col: int in SEGMENTS:
 			var i := row * (SEGMENTS + 1) + col
 			for index: int in [i, i + SEGMENTS + 1, i + 1, i + 1, i + SEGMENTS + 1, i + SEGMENTS + 2]:
 				horizon.add_index(index)
 	horizon.generate_normals()
 	var view := MeshInstance3D.new()
-	view.name = "CordilheiraDistante"
+	view.name = label
 	view.mesh = horizon.commit()
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_terrain.add_sibling(view)
@@ -306,25 +347,46 @@ func _road_strip(points: Array[Vector2], width: float, material: Material, broke
 	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
 	strip.set_material(material)
 	var offset_m := 0.0
+	var cross_steps := maxi(2, ceili(width / 0.70))
 	for i: int in range(points.size() - 1):
 		var edge := points[i + 1] - points[i]
 		var left := edge.orthogonal().normalized()
-		var steps := maxi(1, ceili(edge.length() / 1.6))
+		var from_left := left
+		var to_left := left
+		if i > 0:
+			from_left = (left + (points[i] - points[i - 1]).orthogonal().normalized()).normalized()
+		if i + 2 < points.size():
+			to_left = (left + (points[i + 2] - points[i + 1]).orthogonal().normalized()).normalized()
+		var length_m := edge.length()
+		var steps := maxi(1, ceili(length_m / 0.68))
 		for j: int in steps:
-			if broken and i in [1, 4, 6] and j % 9 in [2, 3, 4]:
-				continue
-			var start := points[i] + edge * float(j) / float(steps)
-			var end := points[i] + edge * float(j + 1) / float(steps)
-			var half_width := width * (0.45 + 0.045 * _detail.get_noise_2dv(start))
-			var corners := [start + left * half_width, start - left * half_width,
-				end + left * half_width, end - left * half_width]
-			for c: int in [0, 2, 1, 1, 2, 3]:
-				var p: Vector2 = corners[c]
-				var along := float(j + (1 if c > 1 else 0)) / steps
-				strip.set_uv(Vector2(float(c % 2), offset_m + along * edge.length()))
-				strip.set_normal(_normal(p))
-				strip.add_vertex(_terrain_point(p, 0.04))
-		offset_m += edge.length()
+			var start_t := float(j) / steps
+			var end_t := float(j + 1) / steps
+			var start := points[i] + edge * start_t
+			var end := points[i] + edge * end_t
+			var start_width := width * (0.45 + 0.036 * _detail.get_noise_2dv(start))
+			var end_width := width * (0.45 + 0.036 * _detail.get_noise_2dv(end))
+			var start_left := from_left.lerp(to_left, start_t).normalized()
+			var end_left := from_left.lerp(to_left, end_t).normalized()
+			for lane: int in cross_steps:
+				# Avarias nas bordas são irregulares, mas a estrada mantém direção.
+				if broken and i in [1, 4, 6] and (j + lane * 3) % 39 in [12, 13, 14, 15] 						and (lane < 2 or lane > cross_steps - 3):
+					continue
+				var u0 := float(lane) / cross_steps
+				var u1 := float(lane + 1) / cross_steps
+				var corners: Array[Vector2] = [
+					start + start_left * (1.0 - 2.0 * u0) * start_width,
+					start + start_left * (1.0 - 2.0 * u1) * start_width,
+					end + end_left * (1.0 - 2.0 * u0) * end_width,
+					end + end_left * (1.0 - 2.0 * u1) * end_width,
+				]
+				for c: int in [0, 2, 1, 1, 2, 3]:
+					var p := corners[c]
+					var along := end_t if c > 1 else start_t
+					strip.set_uv(Vector2(u0 if c % 2 == 0 else u1, offset_m + along * length_m))
+					strip.set_normal(Vector3.UP)
+					strip.add_vertex(_terrain_point(p, 0.065))
+		offset_m += length_m
 	var view := MeshInstance3D.new()
 	view.mesh = strip.commit()
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -334,14 +396,23 @@ func _road_strip(points: Array[Vector2], width: float, material: Material, broke
 # Same triangles as the physical terrain, to keep thin decals and object feet flush.
 func _terrain_point(p: Vector2, lift: float = 0.0) -> Vector3:
 	const D := CHUNK / GRID
-	var cell := Vector2(floorf(p.x / D), floorf(p.y / D)) * D
-	var s := (p - cell) / D
-	var a := ground_height(cell)
-	var b := ground_height(cell + Vector2(D, 0))
-	var c := ground_height(cell + Vector2(0, D))
-	var d := ground_height(cell + Vector2(D, D))
-	var y := a + (b - a) * s.x + (c - a) * s.y if s.x + s.y < 1.0 		else d + (c - d) * (1.0 - s.x) + (b - d) * (1.0 - s.y)
+	var uv := p / D
+	var cell := Vector2i(floori(uv.x), floori(uv.y))
+	var f := uv - Vector2(cell)
+	var y := _grid_height(cell + Vector2i.RIGHT) * f.x + _grid_height(cell + Vector2i.DOWN) * f.y
+	if f.x + f.y <= 1.0:
+		y += _grid_height(cell) * (1.0 - f.x - f.y)
+	else:
+		y = _grid_height(cell + Vector2i.ONE) * (f.x + f.y - 1.0)
+		y += _grid_height(cell + Vector2i.RIGHT) * (1.0 - f.y)
+		y += _grid_height(cell + Vector2i.DOWN) * (1.0 - f.x)
 	return Vector3(p.x, y + lift, p.y)
+
+
+func _grid_height(cell: Vector2i) -> float:
+	if not _terrain_height_cache.has(cell):
+		_terrain_height_cache[cell] = ground_height(Vector2(cell) * (CHUNK / GRID))
+	return _terrain_height_cache[cell]
 
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, material: Material,
@@ -533,13 +604,13 @@ func _build_forest() -> void:
 			var broadleaf: Array[Transform3D] = []
 			var stones: Array[Transform3D] = []
 			var shrubs: Array[Transform3D] = []
-			for row: int in 5:
-				for col: int in 5:
-					var p := Vector2(x * CHUNK + col * 9.6 + rng.randf_range(1.2, 9.1),
-						z * CHUNK + row * 9.6 + rng.randf_range(1.2, 9.1))
+			for row: int in 6:
+				for col: int in 6:
+					var p := Vector2(x * CHUNK + col * 8.0 + rng.randf_range(1.1, 7.5),
+						z * CHUNK + row * 8.0 + rng.randf_range(1.1, 7.5))
 					if not _can_place_decor(p):
 						continue
-					var density := 0.53 + 0.23 * _noise.get_noise_2dv(p * 0.46)
+					var density := 0.52 + 0.35 * _noise.get_noise_2dv(p * 0.46)
 					var north := smoothstep(-75.0, 72.0, p.y)
 					var pos := _terrain_point(p, -0.22)
 					var yaw := rng.randf_range(0.0, TAU)
@@ -667,9 +738,12 @@ func _masked_tree_mesh(view: MeshInstance3D) -> Mesh:
 			leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			leaf.alpha_scissor_threshold = 0.39
 			leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+			leaf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			mesh.surface_set_material(surface, leaf)
 		else:
-			mesh.surface_set_material(surface, mat)
+			var bark := mat.duplicate() as StandardMaterial3D
+			bark.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			mesh.surface_set_material(surface, bark)
 	_masked_meshes[source] = mesh
 	return mesh
 
@@ -704,8 +778,9 @@ func _batch(parent: Node3D, mesh: Mesh, instances: Array[Transform3D], label: St
 	view.position = center
 	view.name = label
 	view.multimesh = multi
-	view.visibility_range_end = 75.0 if label == "SubBosque" else 133.0
-	view.lod_bias = 1.0
+	var is_tree := label.begins_with("Arvores") or label.begins_with("Folhas")
+	view.visibility_range_end = 118.0 if label == "SubBosque" else (264.0 if is_tree else 228.0)
+	view.lod_bias = 1.30 if is_tree else 0.96
 	view.visibility_range_end_margin = 13.0
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if label == "SubBosque" 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(view)

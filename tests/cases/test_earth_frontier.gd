@@ -86,9 +86,11 @@ func test_earth_understory_batches_use_near_far_meshes_and_sky() -> void:
 		return
 	var detailed: int = 0
 	var plant_count: int = 0
+	var distant_count: int = 0
 	var lod_errors: int = 0
 	for cell: Node in cover.get_children():
 		var near := cell.get_node_or_null("GramaDetalhe") as MultiMeshInstance3D
+		var middle := cell.get_node_or_null("GramaMedia") as MultiMeshInstance3D
 		var far := cell.get_node_or_null("GramaDistante") as MultiMeshInstance3D
 		var plants := cell.get_node_or_null("Samambaias") as MultiMeshInstance3D
 		if near != null and far != null:
@@ -103,7 +105,8 @@ func test_earth_understory_batches_use_near_far_meshes_and_sky() -> void:
 		if plants != null:
 			plant_count += plants.multimesh.instance_count
 	check(cover.get_child_count() > 100, "Cobertura distribuída por células, não um lote gigante")
-	check(detailed > 9000 and plant_count > 250, "Grama e plantas 3D em quantidade")
+	check(detailed > 44000 and plant_count > 600, "Grama e plantas 3D mais densas")
+	check(distant_count > 0 and distant_count < int(detailed / 2.0), "LOD distante reduz instâncias")
 	check_eq(lod_errors, 0, "Configurações de LOD e sombra corretas")
 	check(not world.call(&"_can_place_understory", Vector2(0, 111)), "área de pouso sem grama sobre o piso")
 	check(not world.call(&"_can_place_understory", Vector2(91, -56)), "arquivo subterrâneo livre de vegetação")
@@ -112,7 +115,8 @@ func test_earth_understory_batches_use_near_far_meshes_and_sky() -> void:
 	var sky_mat := sky_world.environment.sky.sky_material as ShaderMaterial
 	check(sky_mat != null and sky_mat.get_shader_parameter(&"cloud_density") is NoiseTexture2D,
 		"céu procedural usa mapa de densidade de nuvem")
-	check(sky_world.environment.fog_enabled and sky_world.environment.fog_density > 0.0,
+	check(sky_world.environment.fog_enabled and sky_world.environment.fog_density > 0.0
+			and sky_world.environment.fog_density < 0.002,
 		"neblina atmosférica nas serras")
 
 
@@ -147,3 +151,27 @@ func test_earth_imported_foliage_keeps_cutout_and_pbr() -> void:
 			found[species] = true
 	check_eq(found.size(), 3, "todas as três espécies renderizam folhas recortadas")
 
+
+
+func test_earth_camera_shows_both_textured_mountain_layers() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(3)
+	if not is_instance_valid(world.player):
+		check(false, "câmera do jogador no mundo")
+		return
+	var camera := world.player.get_camera_rig().get_camera()
+	check(camera.far >= 560.0, "distância de renderização maior somente na Terra")
+	var inner := world.get_node_or_null("CordilheiraDistante") as MeshInstance3D
+	var outer := world.get_node_or_null("CordilheiraExterior") as MeshInstance3D
+	check(inner != null and outer != null, "duas camadas de relevo real na distância")
+	if inner == null or outer == null:
+		return
+	check(outer.mesh.get_aabb().size.x > inner.mesh.get_aabb().size.x, "segunda camada atrás da primeira")
+	var material := inner.mesh.surface_get_material(0) as ShaderMaterial
+	var albedo := material.get_shader_parameter(&"rock_surface") as Texture2D
+	check(albedo != null and albedo.get_width() == 1024, "textura de rocha de 1K na serra")
+	var terrain := world.get_node("Terrain").get_child(0) as MeshInstance3D
+	var ground := terrain.mesh.surface_get_material(0) as ShaderMaterial
+	var normal_map := ground.get_shader_parameter(&"forest_normal") as Texture2D
+	check(normal_map != null and normal_map.get_width() == 1024, "detalhe físico 1K do chão")

@@ -4,16 +4,20 @@ extends RefCounted
 const TILE := 24.0
 const EXTENT := 144.0
 const HEIGHT_STEP := 4.0
-const NEAR_LIMIT := 44.0
-const FAR_LIMIT := 71.0
+const NEAR_LIMIT := 56.0
+const MIDDLE_LIMIT := 99.0
+const FAR_LIMIT := 148.0
+const POCKETS_PER_CELL := 102
 const COVER_SHADER := preload("res://world/earth/earth_understory.gdshader")
 const COLORS: Array[Color] = [
-	Color(0.44, 0.57, 0.24), Color(0.59, 0.64, 0.28),
-	Color(0.33, 0.50, 0.25), Color(0.40, 0.54, 0.36), Color(0.58, 0.55, 0.29),
+	Color(0.37, 0.57, 0.21), Color(0.50, 0.62, 0.26),
+	Color(0.27, 0.51, 0.23), Color(0.34, 0.55, 0.33), Color(0.57, 0.54, 0.30),
+	Color(0.36, 0.47, 0.20), Color(0.48, 0.59, 0.32),
 ]
 
 var _map: Dictionary = {}
 var _near_mesh: ArrayMesh
+var _middle_mesh: ArrayMesh
 var _far_mesh: ArrayMesh
 var _plant_mesh: ArrayMesh
 
@@ -25,9 +29,10 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 	parent.add_child(root)
 	var shader_material := ShaderMaterial.new()
 	shader_material.shader = COVER_SHADER
-	_near_mesh = _make_mesh(shader_material, 9, false)
+	_near_mesh = _make_mesh(shader_material, 13, false)
+	_middle_mesh = _make_mesh(shader_material, 7, false)
 	_far_mesh = _make_mesh(shader_material, 4, false)
-	_plant_mesh = _make_mesh(shader_material, 8, true)
+	_plant_mesh = _make_mesh(shader_material, 12, true)
 	var rng := RandomNumberGenerator.new()
 	var field := FastNoiseLite.new()
 	field.seed = 8162
@@ -50,17 +55,17 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 			var plants: Array[Transform3D] = []
 			var plant_colors := PackedColorArray()
 			rng.seed = 911793 + (x + 6) * 8429 + (z + 6) * 59651
-			for pocket: int in 46:
+			for pocket: int in POCKETS_PER_CELL:
 				var p := corner + Vector2(rng.randf_range(0.8, 23.2), rng.randf_range(0.8, 23.2))
 				var moisture := field.get_noise_2dv(p)
-				if moisture < -0.21 and rng.randf() < 0.68:
+				if moisture < -0.27 and rng.randf() < 0.62:
 					continue
-				_seed_pocket(p, anchor, moisture, 5 if moisture > 0.10 else 3,
+				_seed_pocket(p, anchor, moisture, 9 if moisture > 0.11 else 6,
 					rng, height, permits_cover, grasses, grass_colors, plants, plant_colors)
 			for p: Vector2 in shelters.get(tile, PackedVector2Array()):
 				var turn := rng.randf_range(0.0, TAU)
 				var edge := p + Vector2.from_angle(turn) * rng.randf_range(1.0, 2.1)
-				_seed_pocket(edge, anchor, 0.58, 8, rng, height, permits_cover,
+				_seed_pocket(edge, anchor, 0.58, 12, rng, height, permits_cover,
 					grasses, grass_colors, plants, plant_colors)
 			if grasses.is_empty() and plants.is_empty():
 				continue
@@ -68,10 +73,10 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 			cell.name = "Solo_%d_%d" % [x, z]
 			cell.position = anchor
 			root.add_child(cell)
-			var grass_buffer := pack_instances(grasses, grass_colors)
-			_batch(cell, "GramaDetalhe", _near_mesh, grass_buffer, 0.0, NEAR_LIMIT)
-			_batch(cell, "GramaDistante", _far_mesh, grass_buffer, NEAR_LIMIT, FAR_LIMIT)
-			_batch(cell, "Samambaias", _plant_mesh, pack_instances(plants, plant_colors), 0.0, 47.0)
+			_batch(cell, "GramaDetalhe", _near_mesh, pack_instances(grasses, grass_colors), 0.0, NEAR_LIMIT)
+			_batch(cell, "GramaMedia", _middle_mesh, pack_instances(grasses, grass_colors, 2), NEAR_LIMIT, MIDDLE_LIMIT)
+			_batch(cell, "GramaDistante", _far_mesh, pack_instances(grasses, grass_colors, 4), MIDDLE_LIMIT, FAR_LIMIT)
+			_batch(cell, "Samambaias", _plant_mesh, pack_instances(plants, plant_colors), 0.0, 64.0)
 	_map.clear()
 
 
@@ -80,21 +85,23 @@ func _seed_pocket(p: Vector2, anchor: Vector3, moisture: float, count: int,
 		grasses: Array[Transform3D], colors: PackedColorArray, plants: Array[Transform3D],
 		plant_colors: PackedColorArray) -> void:
 	for j: int in count:
-		var q := p + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.02, 1.34)
+		var q := p + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.025, 1.98)
 		if absf(q.x) > EXTENT - 1.0 or absf(q.y) > EXTENT - 1.0 or not permits_cover.call(q):
 			continue
 		var at := _ground(q, height)
 		var slope := at.y - _ground(q + Vector2(0.7, -0.7), height).y
 		if absf(slope) > 0.95:
 			continue
-		var grass_height := rng.randf_range(0.15, 0.42) * (1.0 + moisture * 0.42)
-		var width := rng.randf_range(0.73, 1.48)
+		var grass_height := rng.randf_range(0.11, 0.37) * (1.0 + moisture * 0.42)
+		if moisture > 0.24 and j % 6 == 2:
+			grass_height *= 1.36
+		var width := rng.randf_range(0.68, 1.63)
 		var palette := rng.randi_range(0, COLORS.size() - 1)
 		var grass_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(width, grass_height, width))
 		grasses.append(Transform3D(grass_basis, at - anchor - Vector3.UP * 0.035))
 		colors.append(COLORS[palette])
-		if j == 0 and moisture > 0.06 and rng.randf() < 0.52:
-			var size := rng.randf_range(0.41, 0.83)
+		if j == 0 and moisture > 0.12 and rng.randf() < 0.43:
+			var size := rng.randf_range(0.41, 1.13)
 			var plant_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(size, size * 0.74, size))
 			plants.append(Transform3D(plant_basis, at - anchor))
 			plant_colors.append(COLORS[2 if rng.randf() > 0.47 else 3])
@@ -124,11 +131,13 @@ func _ground(p: Vector2, height: Callable) -> Vector3:
 
 ## ABI do MultiMesh 3D colorido: 3 linhas de transformação, seguidas de RGBA.
 ## Preencher uma vez preserva o mesmo posicionamento e reduz chamadas ao servidor.
-static func pack_instances(transforms: Array[Transform3D], colors: PackedColorArray) -> PackedFloat32Array:
+static func pack_instances(transforms: Array[Transform3D], colors: PackedColorArray,
+		stride: int = 1) -> PackedFloat32Array:
+	stride = maxi(1, stride)
 	var result := PackedFloat32Array()
-	result.resize(transforms.size() * 16)
+	result.resize(ceili(float(transforms.size()) / stride) * 16)
 	var offset := 0
-	for i: int in transforms.size():
+	for i: int in range(0, transforms.size(), stride):
 		var t := transforms[i]
 		result[offset] = t.basis.x.x
 		result[offset + 1] = t.basis.y.x
@@ -183,17 +192,24 @@ func _make_mesh(material: ShaderMaterial, blades: int, wide: bool) -> ArrayMesh:
 		var forward := Vector3(cos(angle), 0.0, sin(angle))
 		var edge := Vector3(-forward.z, 0.0, forward.x)
 		var origin := forward * (0.05 + float(i % 4) * 0.047)
-		var width := (0.117 if wide else 0.030) * (0.86 + float(i % 3) * 0.11)
+		var width := (0.112 if wide else 0.023) * (0.86 + float(i % 3) * 0.11)
 		var tip_h := (0.58 + float(i % 5) * 0.092) if not wide else (0.20 + float(i % 4) * 0.12)
 		var bend := (0.43 if wide else 0.27) * (0.65 + float(i % 3) * 0.18)
-		var mid := origin + forward * bend * 0.31 + Vector3.UP * tip_h * 0.64
+		var mid := origin + forward * bend * 0.31 + Vector3.UP * tip_h * 0.53
+		var high := origin + forward * bend * 0.65 + Vector3.UP * tip_h * 0.80
 		var tip := origin + forward * bend + Vector3.UP * tip_h
 		var row: Array[Vector3] = [origin - edge * width * 0.56, origin + edge * width * 0.56,
-			mid - edge * width, mid + edge * width, tip]
-		var levels := [0.0, 0.0, 0.64, 0.64, 1.0]
-		var faces := [0, 1, 2, 1, 3, 2, 2, 3, 4] if blades > 4 else [0, 1, 4]
+			mid - edge * width, mid + edge * width, tip,
+			high - edge * width * 0.69, high + edge * width * 0.52]
+		var levels := [0.0, 0.0, 0.53, 0.53, 1.0, 0.80, 0.80]
+		var widths := [0.0, 1.0, 0.0, 1.0, 0.5, 0.0, 1.0]
+		var faces := [0, 1, 4]
+		if blades > 10:
+			faces = [0, 1, 2, 1, 3, 2, 2, 3, 5, 3, 6, 5, 5, 6, 4]
+		elif blades > 4:
+			faces = [0, 1, 2, 1, 3, 2, 2, 3, 4]
 		for index: int in faces:
-			mesh_builder.set_uv(Vector2(0.0, levels[index]))
+			mesh_builder.set_uv(Vector2(widths[index], levels[index]))
 			mesh_builder.set_normal(Vector3(forward.x * 0.35, 0.93, forward.z * 0.35))
 			mesh_builder.add_vertex(row[index])
 	return mesh_builder.commit()
