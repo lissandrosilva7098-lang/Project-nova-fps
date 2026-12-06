@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_body.obj" id="1_body"]
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_frame.obj" id="2_frame"]
@@ -16,6 +16,9 @@
 [ext_resource type="Material" path="res://assets/materials/weapon_nemesis_glow.tres" id="14_mglow"]
 [ext_resource type="Material" path="res://assets/materials/weapon_nemesis_core.tres" id="15_mcore"]
 [ext_resource type="Material" path="res://assets/materials/weapon_nemesis_cell.tres" id="16_mcell"]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/nemesis_mark.obj" id="atelier_mesh"]
+[ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
@@ -101,3 +104,9 @@ cast_shadow = 0
 
 [node name="SightAnchor" type="Marker3D" parent="."]
 position = Vector3(0, 0.105, -0.07)
+
+[node name="MarcaAtelie" type="MeshInstance3D" parent="."]
+mesh = ExtResource("atelier_mesh")
+material_override = ExtResource("atelier_ink")
+cast_shadow = 0
+

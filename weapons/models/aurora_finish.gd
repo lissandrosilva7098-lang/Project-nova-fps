@@ -61,17 +61,31 @@ static func _finish(source: StandardMaterial3D, paint: String, detailed: bool) -
 	material.normal_scale = 0.29 if alloy else 0.16
 	material.roughness_texture = ROUGH
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	material.roughness = maxf(source.roughness, 0.37) if alloy else 0.56
+	material.roughness = maxf(source.roughness, 0.49) if alloy else 0.58
+	# Metal acetinado espalha o reflexo sem trocar a cor de identificação.
+	# Cerâmica clara continua clara, mas não vira branco estourado em inspeção.
+	var base := source.albedo_color
+	var light_value := base.get_luminance()
+	var glaze := lerpf(0.98, 0.77, smoothstep(0.17, 0.62, light_value))
 	if paint.begins_with("cer"):
 		material.metallic = 0.0
-		material.roughness = 0.60
+		material.roughness = 0.68
+		material.metallic_specular = 0.27
+		glaze = minf(glaze, 0.87)
+	elif alloy:
+		material.metallic = minf(source.metallic, 0.66)
+		material.metallic_specular = 0.36
+	else:
+		material.metallic_specular = 0.33
+	material.albedo_color = Color(base.r * glaze, base.g * glaze, base.b * glaze, base.a)
 	if detailed:
 		var prefix := DIR + ("alloy" if alloy else "paint") + "_2k_"
 		material.albedo_texture = load(prefix + "color.webp") as Texture2D
 		material.normal_texture = load(prefix + "normal.webp") as Texture2D
 		material.roughness_texture = load(prefix + "rough.webp") as Texture2D
 		material.roughness = 1.0
-		material.normal_scale = 0.34 if alloy else 0.19
+		material.normal_scale = 0.27 if alloy else 0.17
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_finishes[key] = material
 	return material
+
