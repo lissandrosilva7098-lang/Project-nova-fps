@@ -1,0 +1,3078 @@
+[gd_scene load_steps=135 format=3]
+
+[ext_resource type="Material" path="res://world/hub/materials/hub_tower_metal.tres" id="r1"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glow_ice.tres" id="r2"]
+[ext_resource type="Material" path="res://assets/materials/arch_steel.tres" id="r3"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glass.tres" id="r4"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_facade_metal.tres" id="r5"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_glow_gold.tres" id="r6"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_screen_gold.tres" id="r7"]
+[ext_resource type="Script" path="res://world/hub/orion_side_station.gd" id="r8"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_painted_metal.tres" id="r9"]
+[ext_resource type="Material" path="res://world/hub/materials/hub_screen_ice.tres" id="r10"]
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(48.16, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s2"]
+size = Vector3(48.12, 0.31, 0.19)
+
+[sub_resource type="BoxMesh" id="s3"]
+size = Vector3(48, 0.025, 0.018)
+
+[sub_resource type="BoxMesh" id="s4"]
+size = Vector3(48.13, 0.095, 0.19)
+
+[sub_resource type="QuadMesh" id="s5"]
+size = Vector2(3.97, 1.8)
+
+[sub_resource type="BoxMesh" id="s6"]
+size = Vector3(0.12, 1.84, 0.18)
+
+[sub_resource type="BoxShape3D" id="s7"]
+size = Vector3(43.86, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s8"]
+size = Vector3(43.82, 0.31, 0.19)
+
+[sub_resource type="BoxMesh" id="s9"]
+size = Vector3(43.7, 0.025, 0.018)
+
+[sub_resource type="BoxMesh" id="s10"]
+size = Vector3(43.83, 0.095, 0.19)
+
+[sub_resource type="QuadMesh" id="s11"]
+size = Vector2(3.9427, 1.8)
+
+[sub_resource type="BoxShape3D" id="s12"]
+size = Vector3(4.16, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s13"]
+size = Vector3(4.12, 0.31, 0.19)
+
+[sub_resource type="BoxMesh" id="s14"]
+size = Vector3(4, 0.025, 0.018)
+
+[sub_resource type="BoxMesh" id="s15"]
+size = Vector3(4.13, 0.095, 0.19)
+
+[sub_resource type="BoxShape3D" id="s16"]
+size = Vector3(29.98, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s17"]
+size = Vector3(29.94, 0.31, 0.19)
+
+[sub_resource type="BoxMesh" id="s18"]
+size = Vector3(29.82, 0.025, 0.018)
+
+[sub_resource type="BoxMesh" id="s19"]
+size = Vector3(29.95, 0.095, 0.19)
+
+[sub_resource type="QuadMesh" id="s20"]
+size = Vector2(3.6975, 1.8)
+
+[sub_resource type="BoxShape3D" id="s21"]
+size = Vector3(13.08, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s22"]
+size = Vector3(13.04, 0.31, 0.19)
+
+[sub_resource type="BoxMesh" id="s23"]
+size = Vector3(12.92, 0.025, 0.018)
+
+[sub_resource type="BoxMesh" id="s24"]
+size = Vector3(13.05, 0.095, 0.19)
+
+[sub_resource type="QuadMesh" id="s25"]
+size = Vector2(3.2, 1.8)
+
+[sub_resource type="BoxShape3D" id="s26"]
+size = Vector3(16.28, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s27"]
+size = Vector3(16.24, 0.31, 0.19)
+
+[sub_resource type="BoxMesh" id="s28"]
+size = Vector3(16.12, 0.025, 0.018)
+
+[sub_resource type="BoxMesh" id="s29"]
+size = Vector3(16.25, 0.095, 0.19)
+
+[sub_resource type="QuadMesh" id="s30"]
+size = Vector2(3.194, 1.8)
+
+[sub_resource type="BoxShape3D" id="s31"]
+size = Vector3(41.12, 2.12, 0.16)
+
+[sub_resource type="BoxMesh" id="s32"]
+size = Vector3(41.09, 0.095, 0.19)
+
+[sub_resource type="QuadMesh" id="s33"]
+size = Vector2(3.6936, 1.51)
+
+[sub_resource type="BoxMesh" id="s34"]
+size = Vector3(0.12, 1.55, 0.18)
+
+[sub_resource type="CylinderShape3D" id="s35"]
+radius = 9.46
+height = 12.8
+
+[sub_resource type="CylinderShape3D" id="s36"]
+radius = 0.18
+height = 0.9
+
+[sub_resource type="BoxShape3D" id="s37"]
+size = Vector3(2.3, 0.36, 2.35)
+
+[sub_resource type="BoxShape3D" id="s38"]
+size = Vector3(1.13, 5.4, 1.13)
+
+[sub_resource type="CylinderShape3D" id="s39"]
+radius = 9.46
+height = 12.8
+
+[sub_resource type="CylinderShape3D" id="s40"]
+radius = 0.18
+height = 0.9
+
+[sub_resource type="BoxMesh" id="s41"]
+size = Vector3(2.28, 0.1, 1.9761)
+
+[sub_resource type="BoxShape3D" id="s42"]
+size = Vector3(2.28, 0.1, 1.97608)
+
+[sub_resource type="BoxMesh" id="s43"]
+size = Vector3(0.03, 0.014, 1.9361)
+
+[sub_resource type="BoxShape3D" id="s44"]
+size = Vector3(0.27, 1.02, 0.3)
+
+[sub_resource type="CylinderShape3D" id="s45"]
+radius = 7.007
+height = 0.39
+
+[sub_resource type="CylinderShape3D" id="s46"]
+radius = 5.941
+height = 0.455
+
+[sub_resource type="CylinderShape3D" id="s47"]
+radius = 4.654
+height = 0.65
+
+[sub_resource type="CylinderShape3D" id="s48"]
+radius = 2.288
+height = 1.066
+
+[sub_resource type="SphereShape3D" id="s49"]
+radius = 3.58
+
+[sub_resource type="CapsuleShape3D" id="s50"]
+radius = 0.46
+height = 3.29481
+
+[sub_resource type="CapsuleShape3D" id="s51"]
+radius = 0.4
+height = 3.05414
+
+[sub_resource type="CapsuleShape3D" id="s52"]
+radius = 0.33
+height = 3.11534
+
+[sub_resource type="CapsuleShape3D" id="s53"]
+radius = 0.26
+height = 3.36247
+
+[sub_resource type="CapsuleShape3D" id="s54"]
+radius = 0.46
+height = 3.29481
+
+[sub_resource type="CapsuleShape3D" id="s55"]
+radius = 0.4
+height = 3.05414
+
+[sub_resource type="CapsuleShape3D" id="s56"]
+radius = 0.33
+height = 3.11534
+
+[sub_resource type="CapsuleShape3D" id="s57"]
+radius = 0.26
+height = 3.36247
+
+[sub_resource type="CapsuleShape3D" id="s58"]
+radius = 0.46
+height = 3.29481
+
+[sub_resource type="CapsuleShape3D" id="s59"]
+radius = 0.4
+height = 3.05414
+
+[sub_resource type="CapsuleShape3D" id="s60"]
+radius = 0.33
+height = 3.11534
+
+[sub_resource type="CapsuleShape3D" id="s61"]
+radius = 0.26
+height = 3.36247
+
+[sub_resource type="CapsuleShape3D" id="s62"]
+radius = 0.46
+height = 3.29481
+
+[sub_resource type="CapsuleShape3D" id="s63"]
+radius = 0.4
+height = 3.05414
+
+[sub_resource type="CapsuleShape3D" id="s64"]
+radius = 0.33
+height = 3.11534
+
+[sub_resource type="CapsuleShape3D" id="s65"]
+radius = 0.26
+height = 3.36247
+
+[sub_resource type="CylinderShape3D" id="s66"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s67"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s68"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s69"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s70"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s71"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s72"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s73"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s74"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s75"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s76"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s77"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s78"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s79"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s80"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s81"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s82"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s83"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="CylinderShape3D" id="s84"]
+radius = 0.35
+height = 0.4
+
+[sub_resource type="CylinderShape3D" id="s85"]
+radius = 0.11
+height = 4.7
+
+[sub_resource type="BoxShape3D" id="s86"]
+size = Vector3(0.8, 0.5, 0.8)
+
+[sub_resource type="CylinderShape3D" id="s87"]
+radius = 0.11
+height = 9
+
+[sub_resource type="CylinderShape3D" id="s88"]
+radius = 0.11
+height = 9
+
+[sub_resource type="CylinderShape3D" id="s89"]
+radius = 0.11
+height = 9
+
+[sub_resource type="CylinderShape3D" id="s90"]
+radius = 0.11
+height = 9
+
+[sub_resource type="CylinderShape3D" id="s91"]
+radius = 0.11
+height = 9
+
+[sub_resource type="CylinderShape3D" id="s92"]
+radius = 0.11
+height = 9
+
+[sub_resource type="BoxShape3D" id="s93"]
+size = Vector3(9, 0.25, 4.6)
+
+[sub_resource type="BoxShape3D" id="s94"]
+size = Vector3(6.9, 1.12, 0.93)
+
+[sub_resource type="BoxShape3D" id="s95"]
+size = Vector3(8.58, 3.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="s96"]
+size = Vector3(9.6, 0.18, 5.4)
+
+[sub_resource type="BoxShape3D" id="s97"]
+size = Vector3(0.22, 2.6, 4)
+
+[sub_resource type="BoxShape3D" id="s98"]
+size = Vector3(0.3, 3.6, 0.3)
+
+[sub_resource type="BoxShape3D" id="s99"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxShape3D" id="s100"]
+size = Vector3(1.5, 1.5, 1.5)
+
+[sub_resource type="BoxMesh" id="s101"]
+size = Vector3(2.72, 0.14, 1.28)
+
+[sub_resource type="BoxMesh" id="s102"]
+size = Vector3(2.53, 0.2, 0.9)
+
+[sub_resource type="BoxMesh" id="s103"]
+size = Vector3(2.1, 0.95, 0.69)
+
+[sub_resource type="BoxMesh" id="s104"]
+size = Vector3(1.42, 0.61, 0.055)
+
+[sub_resource type="BoxMesh" id="s105"]
+size = Vector3(2.56, 0.13, 0.99)
+
+[sub_resource type="BoxMesh" id="s106"]
+size = Vector3(2.34, 0.028, 0.023)
+
+[sub_resource type="BoxMesh" id="s107"]
+size = Vector3(1.54, 0.58, 0.17)
+
+[sub_resource type="BoxMesh" id="s108"]
+size = Vector3(1.4, 0.45, 0.045)
+
+[sub_resource type="BoxMesh" id="s109"]
+size = Vector3(0.2, 0.025, 0.12)
+
+[sub_resource type="BoxMesh" id="s110"]
+size = Vector3(0.13, 0.68, 0.07)
+
+[sub_resource type="BoxMesh" id="s111"]
+size = Vector3(0.048, 0.21, 0.038)
+
+[sub_resource type="BoxShape3D" id="s112"]
+size = Vector3(2.55, 1.205, 1.06)
+
+[sub_resource type="BoxShape3D" id="s113"]
+size = Vector3(1.54, 0.57, 0.18)
+
+[sub_resource type="SphereShape3D" id="s114"]
+radius = 0.63
+
+[sub_resource type="SphereShape3D" id="s115"]
+radius = 0.63
+
+[sub_resource type="SphereShape3D" id="s116"]
+radius = 0.63
+
+[sub_resource type="BoxMesh" id="s117"]
+size = Vector3(3.8, 0.72, 0.11)
+
+[sub_resource type="BoxMesh" id="s118"]
+size = Vector3(3.8, 0.17, 0.84)
+
+[sub_resource type="BoxMesh" id="s119"]
+size = Vector3(1.18, 0.12, 0.76)
+
+[sub_resource type="BoxMesh" id="s120"]
+size = Vector3(1.17, 0.5, 0.11)
+
+[sub_resource type="BoxMesh" id="s121"]
+size = Vector3(0.4, 0.43, 0.67)
+
+[sub_resource type="BoxMesh" id="s122"]
+size = Vector3(3.52, 0.022, 0.022)
+
+[sub_resource type="BoxShape3D" id="s123"]
+size = Vector3(3.8, 0.56, 0.84)
+
+[sub_resource type="BoxShape3D" id="s124"]
+size = Vector3(3.8, 0.71, 0.17)
+
+[node name="OrionSafety" type="Node3D"]
+
+[node name="Railings" type="Node3D" parent="."]
+
+
+[node name="Architecture" type="Node3D" parent="."]
+
+
+[node name="Fixtures" type="Node3D" parent="."]
+
+
+[node name="Stations" type="Node3D" parent="."]
+
+
+[node name="PlazaSouth" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/PlazaSouth"]
+shape = SubResource("s1")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s2")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s3")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s4")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(-22, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(-18, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(-14, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(-10, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(-6, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(-2, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(2, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(6, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass8" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(10, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion9" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass9" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(14, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion10" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass10" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(18, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion11" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass11" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+position = Vector3(22, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion12" type="MeshInstance3D" parent="Railings/PlazaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="PlazaWest" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -24, 0, 0.15)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/PlazaWest"]
+shape = SubResource("s7")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s8")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s9")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s10")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.85, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(-19.8636, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.8773, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(-15.8909, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9045, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(-11.9182, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.93182, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(-7.94545, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.95909, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(-3.97273, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.98636, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(1.9984e-15, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.98636, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(3.97273, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.95909, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(7.94545, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.93182, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass8" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(11.9182, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion9" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9045, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass9" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(15.8909, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion10" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.8773, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass10" type="MeshInstance3D" parent="Railings/PlazaWest"]
+position = Vector3(19.8636, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion11" type="MeshInstance3D" parent="Railings/PlazaWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.85, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="FlankReturnWest" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -22, 0, -21.7)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/FlankReturnWest"]
+shape = SubResource("s12")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/FlankReturnWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s13")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/FlankReturnWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s14")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/FlankReturnWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s15")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/FlankReturnWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/FlankReturnWest"]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/FlankReturnWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="TerraceSideWest" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -20, 2.4, -31.01)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/TerraceSideWest"]
+shape = SubResource("s16")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s17")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s18")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s19")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.91, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(-13.0463, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.1825, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(-9.31875, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.455, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(-5.59125, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7275, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(-1.86375, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(1.86375, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7275, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(5.59125, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.455, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(9.31875, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.1825, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+position = Vector3(13.0463, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/TerraceSideWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.91, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="TerraceFrontWest" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -13.54, 2.4, -16.1)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/TerraceFrontWest"]
+shape = SubResource("s21")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s22")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s23")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s24")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.46, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+position = Vector3(-4.845, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.23, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+position = Vector3(-1.615, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+position = Vector3(1.615, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.23, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+position = Vector3(4.845, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/TerraceFrontWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.46, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="TerraceBackWest" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -11.94, 2.4, -45.92)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/TerraceBackWest"]
+shape = SubResource("s26")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s27")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s28")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s29")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.06, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+position = Vector3(-6.448, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.836, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+position = Vector3(-3.224, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.612, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.612, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+position = Vector3(3.224, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.836, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+position = Vector3(6.448, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/TerraceBackWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.06, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="FarolWest" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -3.88, 2.4, -66.46)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/FarolWest"]
+shape = SubResource("s31")
+position = Vector3(0, 1.045, 0)
+
+[node name="Top" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s32")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.48, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(-18.6182, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.7564, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(-14.8945, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.0327, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(-11.1709, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.30909, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(-7.44727, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.58545, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(-3.72364, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.86182, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(-1.33227e-15, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.86182, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(3.72364, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.58545, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(7.44727, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.30909, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass8" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(11.1709, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion9" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.0327, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass9" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(14.8945, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion10" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.7564, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass10" type="MeshInstance3D" parent="Railings/FarolWest"]
+position = Vector3(18.6182, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion11" type="MeshInstance3D" parent="Railings/FarolWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.48, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="GalleryWest" type="StaticBody3D" parent="Architecture"]
+position = Vector3(-29.5, 6.4, -15.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/GalleryWest"]
+shape = SubResource("s35")
+
+[node name="LandingLegWest" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-14.2312, 0.8, -1.59167)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LandingLegWest"]
+shape = SubResource("s36")
+
+[node name="WingWest" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.615661, 0, -0.788011, 0, 1, 0, 0.788011, 0, -0.615661, -14.103, 1.8, -5.9546)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/WingWest"]
+shape = SubResource("s37")
+
+[node name="TerracePillarWest0" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.1, -24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/TerracePillarWest0"]
+shape = SubResource("s38")
+
+[node name="TerracePillarWest1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 5.1, -34)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/TerracePillarWest1"]
+shape = SubResource("s38")
+
+[node name="PlazaEast" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 24, 0, 0.15)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/PlazaEast"]
+shape = SubResource("s7")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s8")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s9")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s10")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.85, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(-19.8636, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.8773, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(-15.8909, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9045, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(-11.9182, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.93182, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(-7.94545, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.95909, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(-3.97273, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.98636, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(1.9984e-15, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.98636, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(3.97273, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.95909, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(7.94545, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.93182, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass8" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(11.9182, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion9" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9045, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass9" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(15.8909, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion10" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.8773, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass10" type="MeshInstance3D" parent="Railings/PlazaEast"]
+position = Vector3(19.8636, 1.2, 0)
+mesh = SubResource("s11")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion11" type="MeshInstance3D" parent="Railings/PlazaEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.85, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="FlankReturnEast" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, -21.7)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/FlankReturnEast"]
+shape = SubResource("s12")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/FlankReturnEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s13")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/FlankReturnEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s14")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/FlankReturnEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s15")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/FlankReturnEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/FlankReturnEast"]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("s5")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/FlankReturnEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="TerraceSideEast" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 20, 2.4, -31.01)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/TerraceSideEast"]
+shape = SubResource("s16")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s17")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s18")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s19")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.91, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(-13.0463, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.1825, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(-9.31875, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.455, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(-5.59125, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7275, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(-1.86375, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(1.86375, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7275, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(5.59125, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.455, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(9.31875, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.1825, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+position = Vector3(13.0463, 1.2, 0)
+mesh = SubResource("s20")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/TerraceSideEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.91, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="TerraceFrontEast" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.54, 2.4, -16.1)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/TerraceFrontEast"]
+shape = SubResource("s21")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s22")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s23")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s24")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.46, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+position = Vector3(-4.845, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.23, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+position = Vector3(-1.615, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+position = Vector3(1.615, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.23, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+position = Vector3(4.845, 1.2, 0)
+mesh = SubResource("s25")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/TerraceFrontEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.46, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="TerraceBackEast" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.94, 2.4, -45.92)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/TerraceBackEast"]
+shape = SubResource("s26")
+position = Vector3(0, 1.045, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("s27")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="BaseLight" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.1)
+mesh = SubResource("s28")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s29")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.06, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+position = Vector3(-6.448, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.836, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+position = Vector3(-3.224, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.612, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.612, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+position = Vector3(3.224, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.836, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+position = Vector3(6.448, 1.2, 0)
+mesh = SubResource("s30")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/TerraceBackEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.06, 1.2, 0)
+mesh = SubResource("s6")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="FarolEast" type="StaticBody3D" parent="Railings"]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 3.88, 2.4, -66.46)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Railings/FarolEast"]
+shape = SubResource("s31")
+position = Vector3(0, 1.045, 0)
+
+[node name="Top" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.075, 0)
+mesh = SubResource("s32")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Mullion0" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.48, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass0" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(-18.6182, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion1" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.7564, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass1" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(-14.8945, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion2" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.0327, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass2" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(-11.1709, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion3" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.30909, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass3" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(-7.44727, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion4" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.58545, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass4" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(-3.72364, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion5" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.86182, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass5" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(-1.33227e-15, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion6" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.86182, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass6" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(3.72364, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion7" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.58545, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass7" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(7.44727, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion8" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.30909, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass8" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(11.1709, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion9" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.0327, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass9" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(14.8945, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion10" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.7564, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Glass10" type="MeshInstance3D" parent="Railings/FarolEast"]
+position = Vector3(18.6182, 1.345, 0)
+mesh = SubResource("s33")
+material_override = ExtResource("r4")
+cast_shadow = 0
+
+[node name="Mullion11" type="MeshInstance3D" parent="Railings/FarolEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.48, 1.345, 0)
+mesh = SubResource("s34")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="GalleryEast" type="StaticBody3D" parent="Architecture"]
+position = Vector3(29.5, 6.4, -15.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/GalleryEast"]
+shape = SubResource("s39")
+
+[node name="LandingLegEast" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-16.7688, 0.8, -0.408334)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LandingLegEast"]
+shape = SubResource("s40")
+
+[node name="WingEast" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.999391, 0, 0.0348995, 0, 1, 0, -0.0348995, 0, -0.999391, -20.1934, 1.8, -3.1146)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/WingEast"]
+shape = SubResource("s37")
+
+[node name="TerracePillarEast0" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5.1, -24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/TerracePillarEast0"]
+shape = SubResource("s38")
+
+[node name="TerracePillarEast1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 5.1, -34)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/TerracePillarEast1"]
+shape = SubResource("s38")
+
+[node name="PadRampEast" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(6.12323e-17, 0.161937, 0.986801, 0, 0.986801, -0.161937, -1, 9.91576e-18, 6.04241e-17, -7.87, 0.11, -1)
+mesh = SubResource("s41")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="PadRampBodyEast" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(6.12323e-17, 0.161937, 0.986801, 0, 0.986801, -0.161937, -1, 9.91576e-18, 6.04241e-17, -7.87, 0.11, -1)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/PadRampBodyEast"]
+shape = SubResource("s42")
+
+[node name="PadRampTrimEast-1" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(6.12323e-17, 0.161937, 0.986801, 0, 0.986801, -0.161937, -1, 9.91576e-18, 6.04241e-17, -7.87, 0.165, 0.04)
+mesh = SubResource("s43")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="PadRampTrimEast1" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(6.12323e-17, 0.161937, 0.986801, 0, 0.986801, -0.161937, -1, 9.91576e-18, 6.04241e-17, -7.87, 0.165, -2.04)
+mesh = SubResource("s43")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="PadRampSouth" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 0.986801, -0.161937, 0, 0.161937, 0.986801, -15.5, 0.11, 6.63)
+mesh = SubResource("s41")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="PadRampBodySouth" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 0.986801, -0.161937, 0, 0.161937, 0.986801, -15.5, 0.11, 6.63)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/PadRampBodySouth"]
+shape = SubResource("s42")
+
+[node name="PadRampTrimSouth-1" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 0.986801, -0.161937, 0, 0.161937, 0.986801, -16.54, 0.165, 6.63)
+mesh = SubResource("s43")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="PadRampTrimSouth1" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 0.986801, -0.161937, 0, 0.161937, 0.986801, -14.46, 0.165, 6.63)
+mesh = SubResource("s43")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="NavigationStem" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, -0.906308, -19.2612, 0.72, 0.753866)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/NavigationStem"]
+shape = SubResource("s44")
+
+[node name="PedestalTier0" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, 2.595, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/PedestalTier0"]
+shape = SubResource("s45")
+
+[node name="PedestalTier1" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, 3.011, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/PedestalTier1"]
+shape = SubResource("s46")
+
+[node name="PedestalTier2" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, 3.544, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/PedestalTier2"]
+shape = SubResource("s47")
+
+[node name="PedestalTier3" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, 4.35, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/PedestalTier3"]
+shape = SubResource("s48")
+
+[node name="Orb" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, 10, -27)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Orb"]
+shape = SubResource("s49")
+
+[node name="Claw0" type="StaticBody3D" parent="Architecture"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Segment0" type="CollisionShape3D" parent="Architecture/Claw0"]
+transform = Transform3D(0.707107, 0.241352, 0.664642, 0, 0.939946, -0.341324, -0.707107, 0.241352, 0.664642, 3.81022, 4.935, -23.1898)
+shape = SubResource("s50")
+
+[node name="Segment1" type="CollisionShape3D" parent="Architecture/Claw0"]
+transform = Transform3D(0.707107, 0.040888, 0.705924, 0, 0.998327, -0.0578244, -0.707107, 0.040888, 0.705924, 4.17792, 7.405, -22.8221)
+shape = SubResource("s51")
+
+[node name="Segment2" type="CollisionShape3D" parent="Architecture/Claw0"]
+transform = Transform3D(-0.707107, -0.247533, -0.662365, 0, 0.936726, -0.350064, 0.707107, -0.247533, -0.662365, 3.90215, 9.875, -23.0979)
+shape = SubResource("s52")
+
+[node name="Segment3" type="CollisionShape3D" parent="Architecture/Claw0"]
+transform = Transform3D(-0.707107, -0.397181, -0.585019, 0, 0.827341, -0.561699, 0.707107, -0.397181, -0.585019, 2.98291, 12.345, -24.0171)
+shape = SubResource("s53")
+
+[node name="Claw1" type="StaticBody3D" parent="Architecture"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Segment0" type="CollisionShape3D" parent="Architecture/Claw1"]
+transform = Transform3D(0.707107, -0.241352, -0.664642, 0, 0.939946, -0.341324, 0.707107, 0.241352, 0.664642, -3.81022, 4.935, -23.1898)
+shape = SubResource("s54")
+
+[node name="Segment1" type="CollisionShape3D" parent="Architecture/Claw1"]
+transform = Transform3D(0.707107, -0.040888, -0.705924, 0, 0.998327, -0.0578244, 0.707107, 0.040888, 0.705924, -4.17792, 7.405, -22.8221)
+shape = SubResource("s55")
+
+[node name="Segment2" type="CollisionShape3D" parent="Architecture/Claw1"]
+transform = Transform3D(-0.707107, 0.247533, 0.662365, 0, 0.936726, -0.350064, -0.707107, -0.247533, -0.662365, -3.90215, 9.875, -23.0979)
+shape = SubResource("s56")
+
+[node name="Segment3" type="CollisionShape3D" parent="Architecture/Claw1"]
+transform = Transform3D(-0.707107, 0.397181, 0.585019, 0, 0.827341, -0.561699, -0.707107, -0.397181, -0.585019, -2.98291, 12.345, -24.0171)
+shape = SubResource("s57")
+
+[node name="Claw2" type="StaticBody3D" parent="Architecture"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Segment0" type="CollisionShape3D" parent="Architecture/Claw2"]
+transform = Transform3D(-0.707107, -0.241352, -0.664642, 0, 0.939946, -0.341324, 0.707107, -0.241352, -0.664642, -3.81022, 4.935, -30.8102)
+shape = SubResource("s58")
+
+[node name="Segment1" type="CollisionShape3D" parent="Architecture/Claw2"]
+transform = Transform3D(-0.707107, -0.040888, -0.705924, 0, 0.998327, -0.0578244, 0.707107, -0.040888, -0.705924, -4.17792, 7.405, -31.1779)
+shape = SubResource("s59")
+
+[node name="Segment2" type="CollisionShape3D" parent="Architecture/Claw2"]
+transform = Transform3D(0.707107, 0.247533, 0.662365, 0, 0.936726, -0.350064, -0.707107, 0.247533, 0.662365, -3.90215, 9.875, -30.9021)
+shape = SubResource("s60")
+
+[node name="Segment3" type="CollisionShape3D" parent="Architecture/Claw2"]
+transform = Transform3D(0.707107, 0.397181, 0.585019, 0, 0.827341, -0.561699, -0.707107, 0.397181, 0.585019, -2.98291, 12.345, -29.9829)
+shape = SubResource("s61")
+
+[node name="Claw3" type="StaticBody3D" parent="Architecture"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Segment0" type="CollisionShape3D" parent="Architecture/Claw3"]
+transform = Transform3D(-0.707107, 0.241352, 0.664642, 0, 0.939946, -0.341324, -0.707107, -0.241352, -0.664642, 3.81022, 4.935, -30.8102)
+shape = SubResource("s62")
+
+[node name="Segment1" type="CollisionShape3D" parent="Architecture/Claw3"]
+transform = Transform3D(-0.707107, 0.040888, 0.705924, 0, 0.998327, -0.0578244, -0.707107, -0.040888, -0.705924, 4.17792, 7.405, -31.1779)
+shape = SubResource("s63")
+
+[node name="Segment2" type="CollisionShape3D" parent="Architecture/Claw3"]
+transform = Transform3D(0.707107, -0.247533, -0.662365, 0, 0.936726, -0.350064, 0.707107, 0.247533, 0.662365, 3.90215, 9.875, -30.9021)
+shape = SubResource("s64")
+
+[node name="Segment3" type="CollisionShape3D" parent="Architecture/Claw3"]
+transform = Transform3D(0.707107, -0.397181, -0.585019, 0, 0.827341, -0.561699, 0.707107, 0.397181, 0.585019, 2.98291, 12.345, -29.9829)
+shape = SubResource("s65")
+
+[node name="LampFoot0" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-17.4783, 0.2, -4.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot0"]
+shape = SubResource("s66")
+
+[node name="LampStem0" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-17.4783, 2.74, -4.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem0"]
+shape = SubResource("s67")
+
+[node name="LampFoot1" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-12.4458, 0.2, -11.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot1"]
+shape = SubResource("s68")
+
+[node name="LampStem1" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-12.4458, 2.74, -11.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem1"]
+shape = SubResource("s69")
+
+[node name="LampFoot2" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-4.49975, 0.2, -16.0475)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot2"]
+shape = SubResource("s70")
+
+[node name="LampStem2" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-4.49975, 2.74, -16.0475)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem2"]
+shape = SubResource("s71")
+
+[node name="LampFoot3" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(4.49975, 0.2, -16.0475)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot3"]
+shape = SubResource("s72")
+
+[node name="LampStem3" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(4.49975, 2.74, -16.0475)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem3"]
+shape = SubResource("s73")
+
+[node name="LampFoot4" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(12.4458, 0.2, -11.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot4"]
+shape = SubResource("s74")
+
+[node name="LampStem4" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(12.4458, 2.74, -11.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem4"]
+shape = SubResource("s75")
+
+[node name="LampFoot5" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(17.4783, 0.2, -4.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot5"]
+shape = SubResource("s76")
+
+[node name="LampStem5" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(17.4783, 2.74, -4.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem5"]
+shape = SubResource("s77")
+
+[node name="LampFoot6" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(17.4783, 0.2, 8.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot6"]
+shape = SubResource("s78")
+
+[node name="LampStem6" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(17.4783, 2.74, 8.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem6"]
+shape = SubResource("s79")
+
+[node name="LampFoot7" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(12.4458, 0.2, 15.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot7"]
+shape = SubResource("s80")
+
+[node name="LampStem7" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(12.4458, 2.74, 15.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem7"]
+shape = SubResource("s81")
+
+[node name="LampFoot8" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-12.4458, 0.2, 15.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot8"]
+shape = SubResource("s82")
+
+[node name="LampStem8" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-12.4458, 2.74, 15.8225)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem8"]
+shape = SubResource("s83")
+
+[node name="LampFoot9" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-17.4783, 0.2, 8.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampFoot9"]
+shape = SubResource("s84")
+
+[node name="LampStem9" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-17.4783, 2.74, 8.36157)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/LampStem9"]
+shape = SubResource("s85")
+
+[node name="BannerBase0" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 2.65, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerBase0"]
+shape = SubResource("s86")
+
+[node name="BannerStem0" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-9.6, 6.9, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerStem0"]
+shape = SubResource("s87")
+
+[node name="BannerBase1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 2.65, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerBase1"]
+shape = SubResource("s86")
+
+[node name="BannerStem1" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(9.6, 6.9, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerStem1"]
+shape = SubResource("s88")
+
+[node name="BannerBase2" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 0.25, 9)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerBase2"]
+shape = SubResource("s86")
+
+[node name="BannerStem2" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-21.5, 4.5, 9)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerStem2"]
+shape = SubResource("s89")
+
+[node name="BannerBase3" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0.25, 9)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerBase3"]
+shape = SubResource("s86")
+
+[node name="BannerStem3" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(21.5, 4.5, 9)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerStem3"]
+shape = SubResource("s90")
+
+[node name="BannerBase4" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 0.25, -6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerBase4"]
+shape = SubResource("s86")
+
+[node name="BannerStem4" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(-21.5, 4.5, -6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerStem4"]
+shape = SubResource("s91")
+
+[node name="BannerBase5" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0.25, -6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerBase5"]
+shape = SubResource("s86")
+
+[node name="BannerStem5" type="StaticBody3D" parent="Fixtures"]
+position = Vector3(21.5, 4.5, -6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/BannerStem5"]
+shape = SubResource("s92")
+
+[node name="KioskFloor" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.5, 0.125, -2.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskFloor"]
+shape = SubResource("s93")
+
+[node name="KioskCounter" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 13.7426, 0.8, -1.84706)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskCounter"]
+shape = SubResource("s94")
+
+[node name="KioskBackWall" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 16.0527, 1.95, -3.83853)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskBackWall"]
+shape = SubResource("s95")
+
+[node name="KioskCanopy" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 14.4243, 3.94, -2.43471)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskCanopy"]
+shape = SubResource("s96")
+
+[node name="KioskSide-1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 17.416, 1.55, 0.729439)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskSide-1"]
+shape = SubResource("s97")
+
+[node name="KioskPost-1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 15.4899, 2.05, 2.32392)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskPost-1"]
+shape = SubResource("s98")
+
+[node name="KioskSide1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 11.7355, 1.55, -5.86003)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskSide1"]
+shape = SubResource("s97")
+
+[node name="KioskPost1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 9.87458, 2.05, -4.18981)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskPost1"]
+shape = SubResource("s98")
+
+[node name="KioskCargo0" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.65294, 0, 0.75741, 0, 1, 0, -0.75741, 0, -0.65294, 10.0861, 1, -6.08856)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskCargo0"]
+shape = SubResource("s99")
+
+[node name="KioskCargo1" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.796146, 0, 0.605105, 0, 1, 0, -0.605105, 0, -0.796146, 11.3607, 0.75, -7.97947)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskCargo1"]
+shape = SubResource("s100")
+
+[node name="KioskCargo2" type="StaticBody3D" parent="Fixtures"]
+transform = Transform3D(-0.904556, 0, 0.426354, 0, 1, 0, -0.426354, 0, -0.904556, 10.2925, 2.75, -6.00237)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Fixtures/KioskCargo2"]
+shape = SubResource("s100")
+
+[node name="Maintenance" type="Node3D" parent="Stations"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, -19, 0, 17.8)
+
+[node name="Plinth" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("s101")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="ConsoleFeet" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+mesh = SubResource("s102")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Console" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.08)
+mesh = SubResource("s103")
+material_override = ExtResource("r5")
+cast_shadow = 0
+
+[node name="Keel" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.42)
+mesh = SubResource("s104")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Worktop" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.08)
+mesh = SubResource("s105")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="UnderLight" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.09, 0.57)
+mesh = SubResource("s106")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="DisplayFrame" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.48, -0.2)
+mesh = SubResource("s107")
+material_override = ExtResource("r5")
+cast_shadow = 0
+
+[node name="Display" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.5, -0.09)
+mesh = SubResource("s108")
+material_override = ExtResource("r7")
+cast_shadow = 0
+
+[node name="Keys0" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="Keys1" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="Keys2" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="Keys3" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="Keys4" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="SideArmor-1" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.94, 0.65, 0.42)
+mesh = SubResource("s110")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="CornerLight-1" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.16, 0.91, 0.41)
+mesh = SubResource("s111")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="SideArmor1" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.94, 0.65, 0.42)
+mesh = SubResource("s110")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="CornerLight1" type="MeshInstance3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.16, 0.91, 0.41)
+mesh = SubResource("s111")
+material_override = ExtResource("r6")
+cast_shadow = 0
+
+[node name="DeskBody" type="StaticBody3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.602, 0.04)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Maintenance/DeskBody"]
+shape = SubResource("s112")
+
+[node name="DisplayBody" type="StaticBody3D" parent="Stations/Maintenance"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.47, -0.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Maintenance/DisplayBody"]
+shape = SubResource("s113")
+
+[node name="Sign" type="Label3D" parent="Stations/Maintenance"]
+position = Vector3(0, 2.02, 0.11)
+text = "OFICINA · 01"
+font_size = 30
+pixel_size = 0.0055
+outline_size = 4
+modulate = Color(1, 0.78, 0.39, 1)
+outline_modulate = Color(0.02, 0.035, 0.06, 1)
+
+[node name="ConsoleArea" type="Area3D" parent="Stations/Maintenance"]
+position = Vector3(0, 1.05, 0.67)
+script = ExtResource("r8")
+interaction_id = &"orion_maintenance"
+kind = &"terminal"
+prompt_text = "Consultar materiais da oficina"
+panel_id = &"inventory"
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Maintenance/ConsoleArea"]
+shape = SubResource("s114")
+
+[node name="Equipment" type="Node3D" parent="Stations"]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 19, 0, 17.8)
+
+[node name="Plinth" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("s101")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="ConsoleFeet" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+mesh = SubResource("s102")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Console" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.08)
+mesh = SubResource("s103")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Keel" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.42)
+mesh = SubResource("s104")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Worktop" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.08)
+mesh = SubResource("s105")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="UnderLight" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.09, 0.57)
+mesh = SubResource("s106")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="DisplayFrame" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.48, -0.2)
+mesh = SubResource("s107")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Display" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.5, -0.09)
+mesh = SubResource("s108")
+material_override = ExtResource("r10")
+cast_shadow = 0
+
+[node name="Keys0" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys1" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys2" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys3" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys4" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="SideArmor-1" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.94, 0.65, 0.42)
+mesh = SubResource("s110")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="CornerLight-1" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.16, 0.91, 0.41)
+mesh = SubResource("s111")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="SideArmor1" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.94, 0.65, 0.42)
+mesh = SubResource("s110")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="CornerLight1" type="MeshInstance3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.16, 0.91, 0.41)
+mesh = SubResource("s111")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="DeskBody" type="StaticBody3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.602, 0.04)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Equipment/DeskBody"]
+shape = SubResource("s112")
+
+[node name="DisplayBody" type="StaticBody3D" parent="Stations/Equipment"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.47, -0.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Equipment/DisplayBody"]
+shape = SubResource("s113")
+
+[node name="Sign" type="Label3D" parent="Stations/Equipment"]
+position = Vector3(0, 2.02, 0.11)
+text = "EQUIPAMENTOS · 02"
+font_size = 30
+pixel_size = 0.0055
+outline_size = 4
+modulate = Color(0.57, 0.88, 1, 1)
+outline_modulate = Color(0.02, 0.035, 0.06, 1)
+
+[node name="ConsoleArea" type="Area3D" parent="Stations/Equipment"]
+position = Vector3(0, 1.05, 0.67)
+script = ExtResource("r8")
+interaction_id = &"orion_outfit"
+kind = &"terminal"
+prompt_text = "Abrir equipamento e builds"
+panel_id = &"character"
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Equipment/ConsoleArea"]
+shape = SubResource("s115")
+
+[node name="Cartography" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 2.4, -40.2)
+
+[node name="Plinth" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("s101")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="ConsoleFeet" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+mesh = SubResource("s102")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Console" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.08)
+mesh = SubResource("s103")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Keel" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.42)
+mesh = SubResource("s104")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Worktop" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.08)
+mesh = SubResource("s105")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="UnderLight" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.09, 0.57)
+mesh = SubResource("s106")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="DisplayFrame" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.48, -0.2)
+mesh = SubResource("s107")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Display" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.5, -0.09)
+mesh = SubResource("s108")
+material_override = ExtResource("r10")
+cast_shadow = 0
+
+[node name="Keys0" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys1" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys2" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys3" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="Keys4" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 1.23, 0.42)
+mesh = SubResource("s109")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="SideArmor-1" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.94, 0.65, 0.42)
+mesh = SubResource("s110")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="CornerLight-1" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.16, 0.91, 0.41)
+mesh = SubResource("s111")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="SideArmor1" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.94, 0.65, 0.42)
+mesh = SubResource("s110")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="CornerLight1" type="MeshInstance3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.16, 0.91, 0.41)
+mesh = SubResource("s111")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="DeskBody" type="StaticBody3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.602, 0.04)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Cartography/DeskBody"]
+shape = SubResource("s112")
+
+[node name="DisplayBody" type="StaticBody3D" parent="Stations/Cartography"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.47, -0.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Cartography/DisplayBody"]
+shape = SubResource("s113")
+
+[node name="Sign" type="Label3D" parent="Stations/Cartography"]
+position = Vector3(0, 2.02, 0.11)
+text = "CARTOGRAFIA · 03"
+font_size = 30
+pixel_size = 0.0055
+outline_size = 4
+modulate = Color(0.57, 0.88, 1, 1)
+outline_modulate = Color(0.02, 0.035, 0.06, 1)
+
+[node name="ConsoleArea" type="Area3D" parent="Stations/Cartography"]
+position = Vector3(0, 1.05, 0.67)
+script = ExtResource("r8")
+interaction_id = &"orion_cartography"
+kind = &"terminal"
+prompt_text = "Consultar mapa do Bastião"
+panel_id = &"map"
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Cartography/ConsoleArea"]
+shape = SubResource("s116")
+
+[node name="Lookout" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.4, 2.4, -42.7)
+
+[node name="Back" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -0.43)
+mesh = SubResource("s117")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="SeatBase" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39, 0)
+mesh = SubResource("s118")
+material_override = ExtResource("r3")
+cast_shadow = 0
+
+[node name="Pad0" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 0.49, 0.03)
+mesh = SubResource("s119")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="BackPad0" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 0.87, -0.33)
+mesh = SubResource("s120")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Pad1" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.49, 0.03)
+mesh = SubResource("s119")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="BackPad1" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.87, -0.33)
+mesh = SubResource("s120")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Pad2" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 0.49, 0.03)
+mesh = SubResource("s119")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="BackPad2" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 0.87, -0.33)
+mesh = SubResource("s120")
+material_override = ExtResource("r9")
+cast_shadow = 0
+
+[node name="Support-1" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.53, 0.21, -0.08)
+mesh = SubResource("s121")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="Support1" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.53, 0.21, -0.08)
+mesh = SubResource("s121")
+material_override = ExtResource("r1")
+cast_shadow = 0
+
+[node name="EdgeLight" type="MeshInstance3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0.43)
+mesh = SubResource("s122")
+material_override = ExtResource("r2")
+cast_shadow = 0
+
+[node name="SeatBody" type="StaticBody3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Lookout/SeatBody"]
+shape = SubResource("s123")
+
+[node name="BackBody" type="StaticBody3D" parent="Stations/Lookout"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -0.39)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Lookout/BackBody"]
+shape = SubResource("s124")
+
+[node name="Sign" type="Label3D" parent="Stations/Lookout"]
+position = Vector3(0, 1.52, 0)
+text = "MIRANTE · DESCANSO"
+font_size = 30
+pixel_size = 0.0055
+outline_size = 4
+modulate = Color(0.62, 0.82, 0.90, 1)
+outline_modulate = Color(0.02, 0.035, 0.06, 1)

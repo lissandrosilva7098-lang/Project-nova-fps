@@ -1,0 +1,109 @@
+extends TestCase
+## Valida o mesmo lobby lançado pelo menu e usado ao regressar da Terra.
+
+
+func test_orion_safety_geometry_chassis_and_openings() -> void:
+	var saved := LobbyTestSupport.backup()
+	LobbyTestSupport.remove_slot_files()
+	GameManager.prepare_lobby_save()
+	SceneManager.change_scene(SceneIds.LOBBY, {&"skip_arrival": true})
+	var entered := await wait_until(func() -> bool:
+		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \
+			and GameManager.state == GameState.Id.GAMEPLAY, 1200)
+	check(entered, "Órion abriu pelo fluxo normal")
+	var hub := tree.current_scene as HubWorld
+	if hub != null and hub.player != null:
+		await _verify_physics(hub)
+	LobbyTestSupport.leave_current_scene(tree)
+	await wait_frames(2)
+	LobbyTestSupport.restore(saved)
+
+
+func _verify_physics(hub: HubWorld) -> void:
+	await wait_until(func() -> bool: return hub.has_arrived(), 120)
+	await wait_physics_frames(2)
+	var space := hub.get_world_3d().direct_space_state
+	# Raio de cada lado e a 1,8 m verifica a continuidade acima do salto,
+	# inclusive nas emendas do terraço com a passarela.
+	_check_hit(space, Vector3(0, 1.8, 20), Vector3(0, 1.8, 26), &"PlazaSouth")
+	_check_hit(space, Vector3(21.5, 1.8, 14.0), Vector3(25, 1.8, 14.0), &"PlazaEast")
+	_check_hit(space, Vector3(-21.5, 1.8, 15.0), Vector3(-25, 1.8, 15.0), &"PlazaWest")
+	_check_hit(space, Vector3(12, 4.2, -44), Vector3(12, 4.2, -48), &"TerraceBackEast")
+	_check_hit(space, Vector3(18.5, 4.2, -39), Vector3(22, 4.2, -39), &"TerraceSideEast")
+	_check_hit(space, Vector3(1, 4.2, -66.0), Vector3(7, 4.2, -66.0), &"FarolEast")
+	_check_hit(space, Vector3(-1, 4.2, -66.0), Vector3(-7, 4.2, -66.0), &"FarolWest")
+	_check_hit(space, Vector3(0, 3.8, -85.5), Vector3(0, 3.8, -89.4), &"FarolBulkhead")
+	_check_hit(space, Vector3(0, 10.0, -20), Vector3(0, 10.0, -34), &"Orb")
+	_check_hit(space, Vector3(7.5, 2.52, -27), Vector3(4.5, 2.52, -27), &"PedestalTier0")
+	_check_hit(space, Vector3(-19, .85, 16), Vector3(-19, .85, 18), &"DeskBody")
+	_check_hit(space, Vector3(-7.8, 2, -1), Vector3(-7.8, -.25, -1), &"PadRampBodyEast")
+	check(_ray(space, Vector3(0, 3.6, -44), Vector3(0, 3.6, -80)).is_empty(),
+		"o vão da passarela não virou parede")
+	check(_ray(space, Vector3(0, 3, 34), Vector3(0, -2, 34)).is_empty(),
+		"não resta piso invisível atrás do limite visual")
+	check(not hub.has_node(^"Colliders/BoundsWest") and not hub.has_node(^"Colliders/BoundsNorth"),
+		"os antigos muros invisíveis foram retirados")
+
+	var player := hub.player
+	var start := Vector3(0, .10, 18.8)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, start).looking_at(start + Vector3.BACK))
+	await wait_physics_frames(5)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	for i in range(108):
+		if i == 16:
+			Input.action_press(InputActions.JUMP)
+		elif i == 17:
+			Input.action_release(InputActions.JUMP)
+		await wait_physics_frames(1)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	check(player.global_position.z > 21.1 and player.global_position.z < 21.8,
+		"o jogador pode correr e pular no mirante sem atravessar o vidro (z=%.3f)" % player.global_position.z)
+	check(player.is_on_floor() and player.global_position.y > -.03, "o jogador continua sobre o piso físico")
+
+	var ramp_start := Vector3(-6.0, .05, -1)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, ramp_start).looking_at(ramp_start + Vector3.LEFT))
+	await wait_physics_frames(4)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	for i in range(100):
+		await wait_physics_frames(1)
+		if player.global_position.x <= -9.1:
+			break
+	Input.action_release(InputActions.MOVE_FORWARD)
+	check(player.global_position.x < -9.0 and player.global_position.y > .26,
+		"a rampa do hangar permite subir ao disco sem saltar (x=%.3f; y=%.3f)" % [
+			player.global_position.x, player.global_position.y])
+
+	var hud := hub.get_node(^"LobbyHud") as LobbyHud
+	for item: Array in [
+		[Vector3(-19, .03, 15.35), Vector3.BACK, &"orion_maintenance", LobbyPanels.INVENTORY],
+		[Vector3(19, .03, 15.35), Vector3.BACK, &"orion_outfit", LobbyPanels.CHARACTER],
+		[Vector3(13, 2.45, -37.75), Vector3.FORWARD, &"orion_cartography", LobbyPanels.MAP],
+	]:
+		var position: Vector3 = item[0]
+		var direction: Vector3 = item[1]
+		player.place_at_spawn(Transform3D(Basis.IDENTITY, position).looking_at(position + direction))
+		await wait_physics_frames(4)
+		var use := player.get_interaction()
+		var target := use.find_best_target() as Interactable
+		check(target != null and target.interaction_id == item[2], "o terminal de %s recebe foco" % item[2])
+		check(use.interact(), "a ação de jogo usa a estação")
+		await wait_frames(2)
+		check_eq(hud.get_open_panel_id(), item[3], "a estação abre o serviço existente")
+		hud.close_panel()
+		await wait_frames(2)
+
+	var back := Vector3(-19, .03, 19.8)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, back).looking_at(back + Vector3.FORWARD))
+	await wait_physics_frames(4)
+	var maintenance := hub.get_node(^"Geometry/OrionSafety/Stations/Maintenance/ConsoleArea") as Interactable
+	check(not maintenance.can_interact(player), "não é possível acionar o painel pelo lado de trás")
+
+
+func _check_hit(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, expected: StringName) -> void:
+	var collision := _ray(space, from, to)
+	var body := collision.get("collider") as StaticBody3D
+	check(body != null and body.name == expected, "%s bloqueia a travessia (encontrado: %s)" % [expected, body])
+
+
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))

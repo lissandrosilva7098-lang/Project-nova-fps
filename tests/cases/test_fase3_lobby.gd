@@ -486,7 +486,7 @@ func test_lobby_mobile_budget() -> void:
 	for particles: GPUParticles3D in hub.find_children("*", "GPUParticles3D", true, false):
 		check(particles.amount <= MAX_PARTICLES_PER_EMITTER, "%s com poucas partículas (%d)" % [particles.name, particles.amount])
 	# Colisões: piso, terraço, rampa da escadaria e limites.
-	for body_name: String in ["GroundBody", "TerraceBody", "StairsRamp", "BoundsWest", "BoundsEast", "BoundsSouth", "BoundsNorth"]:
+	for body_name: String in ["GroundBody", "TerraceBody", "StairsRamp", "PlazaWest", "PlazaEast", "PlazaSouth", "TerraceBackWest", "TerraceBackEast"]:
 		var body := hub.find_child(body_name, true, false) as StaticBody3D
 		check(body != null and body.find_children("*", "CollisionShape3D", false, false).size() == 1, "colisão %s presente" % body_name)
 	var count := 0

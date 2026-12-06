@@ -421,7 +421,7 @@ def plaza(h: Hub) -> None:
     cliff = h.sub("BoxMesh", "size = Vector3(56, 10, 52)")
     h.node("GroundCliff", "MeshInstance3D", g, [f"transform = {xf((0, -5.06, 4))}", f'mesh = SubResource("{cliff}")',
                                                 f'material_override = ExtResource("{h.mat("hub_facade_metal")}")', "cast_shadow = 0"])
-    h.collider("GroundBody", "Colliders", (0, -0.5, -10), (120, 1, 120))
+    h.collider("GroundBody", "Colliders", (0, -0.5, 4), (56, 1, 52))
     # Terraço: caixa de piso (topo y = 2,4) e muros de arrimo dos dois lados da escadaria.
     depth = TERRACE_FRONT_Z - TERRACE_BACK_Z
     center_z = (TERRACE_FRONT_Z + TERRACE_BACK_Z) / 2
@@ -447,29 +447,13 @@ def plaza(h: Hub) -> None:
     for side in (-1, 1):
         h.collider(f"StairsCheek{side}", "Colliders", (side * 7.4, TERRACE_Y / 2 + 0.3, (STAIRS_BOTTOM_Z + TERRACE_FRONT_Z) / 2),
                    (0.8, TERRACE_Y + 0.6, -run + 0.8))
-    # Limites (paredes invisíveis): laterais, mirante ao sul, fundo do terraço.
-    for name, center, size in (("BoundsWest", (-24.5, 3, 0), (1, 8, 100)), ("BoundsEast", (24.5, 3, 0), (1, 8, 100)),
-                               ("BoundsSouth", (0, 3, 22.6), (50, 8, 1)), ("BoundsNorth", (-14.5, 5, TERRACE_BACK_Z + 0.4), (21, 8, 1)),
-                               ("BoundsNorthEast", (14.5, 5, TERRACE_BACK_Z + 0.4), (21, 8, 1))):
-        h.collider(name, "Colliders", center, size)
-    # Mirante ao sul e fundo do terraço: guarda-corpos.
-    for k in range(12):
-        x = -22 + k * 4
-        h.piece(f"RailSouth{k}", "Decor", (x, 0, 22.0), 0, "hub_railing", "arch_steel", "hub_glow_ice",
-                extra={"glass": "hub_glass"}, shadow=False)
-    for k in range(10):
-        x = -18 + k * 4
-        if abs(x) < FAROL_DECK_HALF_WIDTH:
-            continue
-        h.piece(f"RailNorth{k}", "Decor", (x, TERRACE_Y, TERRACE_BACK_Z + 0.4), 0, "hub_railing", "arch_steel", "hub_glow_ice",
-                extra={"glass": "hub_glass"}, shadow=False, layers=LAYER_WORLD | ZONE_TERRACE)
+    # Proteções, vidros e áreas laterais em OrionSafety (generate_orion_safety.py).
 
 
 def centerpiece(h: Hub) -> None:
     g = "Geometry"
     h.piece("HoloPedestal", g, HOLO_POS, 0, "hub_holo_pedestal", "hub_painted_metal", "hub_glow_ice", scale=HOLO_SCALE,
             layers=LAYER_WORLD | ZONE_TERRACE)
-    h.collider("HoloPedestalBody", "Colliders", (HOLO_POS[0], HOLO_POS[1] + 0.8, HOLO_POS[2]), (10.0, 1.6, 10.0))
     # Esfera holográfica + anéis (giram por script) e a luz fria da zona do terraço.
     center = (HOLO_POS[0], HOLO_POS[1] + HOLO_SPHERE_LOCAL_Y, HOLO_POS[2])
     sphere = h.sub("SphereMesh", f"radius = {HOLO_SPHERE_RADIUS}\nheight = {HOLO_SPHERE_RADIUS * 2}\nradial_segments = 40\nrings = 20")
@@ -542,7 +526,6 @@ def flanks(h: Hub) -> None:
     yaw = yaw_toward(KIOSK_POS, (0, 0, 10))
     h.piece("Kiosk", g, KIOSK_POS, yaw, "hub_kiosk", "hub_painted_metal", "hub_glow_gold", layers=LAYER_WORLD | ZONE_PLAZA,
             extra={"screen": "hub_screen_gold"})
-    h.collider("KioskBody", "Colliders", local_to_world(KIOSK_POS, yaw, (0, 1.0, 0.4)), (9.0, 2.0, 3.8), yaw=yaw)
     for k, local in enumerate(((-3.6, 0.45, -3.2), (-2.5, 0.35, -3.4), (3.4, 0.4, -3.3), (3.6, 0.3, -2.4))):
         h.collider(f"KioskFrontCrate{k}", "Colliders", local_to_world(KIOSK_POS, yaw, local), (0.9, 0.9, 0.9), yaw=yaw + k * 17)
     h.node("KioskLight", "OmniLight3D", "Lights", [
@@ -564,7 +547,10 @@ def flanks(h: Hub) -> None:
     h.piece("ParkedShip", g, (PAD_POS[0], 0.3, PAD_POS[2]), ship_yaw, "hub_ship", "hub_ship_hull", "hub_glow_ice",
             layers=LAYER_WORLD | ZONE_HANGAR)
     h.collider("ParkedShipBody", "Colliders", (PAD_POS[0], 1.6, PAD_POS[2]), (6.0, 3.2, 13.0), yaw=ship_yaw)
-    h.collider("LandingPadBody", "Colliders", (PAD_POS[0], 0.15, PAD_POS[2]), (9.5, 0.3, 9.5))
+    pad_shape = h.sub("CylinderShape3D", "radius = 6.92\nheight = 0.3")
+    h.node("LandingPadBody", "StaticBody3D", "Colliders", [f"transform = {xf((PAD_POS[0], 0.15, PAD_POS[2]))}",
+                                                           "collision_layer = 1", "collision_mask = 0"])
+    h.node("Shape", "CollisionShape3D", "Colliders/LandingPadBody", [f'shape = SubResource("{pad_shape}")'])
     h.node("HangarLight", "OmniLight3D", "Lights", [
         f"transform = {xf((PAD_POS[0] + 3.0, 5.5, PAD_POS[2] + 3.0))}", "light_color = Color(0.7, 0.82, 1, 1)",
         "light_energy = 2.2", "omni_range = 13.0", "omni_attenuation = 1.3", f"light_cull_mask = {ZONE_HANGAR}"])
@@ -766,7 +752,6 @@ def farol_access(h: Hub) -> None:
     # Duas longarinas, até o piso do terraço, sem vão no encaixe.
     for tag, sign in (("West", -1), ("East", 1)):
         x = sign * (FAROL_DECK_HALF_WIDTH - 0.12)
-        h.collider(f"FarolGuard{tag}", "Colliders", (x, TERRACE_Y + 0.62, midpoint), (0.24, 1.3, length))
         panel(f"FarolParapet{tag}", (x, TERRACE_Y + 0.30, midpoint), (0.24, 0.60, length), "hub_facade_metal")
         panel(f"FarolHandrail{tag}", (x, TERRACE_Y + 1.05, midpoint), (0.13, 0.08, length), "hub_tower_metal")
         panel(f"FarolDeckLight{tag}", (x - sign * 0.18, TERRACE_Y + 0.31, midpoint), (0.025, 0.04, length),
@@ -833,6 +818,7 @@ def build_scene() -> str:
     particles(h)
     hud_and_tools(h)
     farol_access(h)
+    h.instance("OrionSafety", "Geometry", "res://world/hub/orion_safety.tscn")
     return h.text()
 
 
