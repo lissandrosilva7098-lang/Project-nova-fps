@@ -157,3 +157,37 @@ func test_texts_are_large_enough_for_phone_screens() -> void:
 		check(label.get_theme_font_size("font_size") >= MIN_FONT_SIZE,
 			"%s com fonte >= %d (%d)" % [label.name, MIN_FONT_SIZE, label.get_theme_font_size("font_size")])
 	check(_label(hud, "AmmoLabel").get_theme_font_size("font_size") >= 28, "munição em destaque")
+
+
+func test_drawn_kit_updates_weapon_hud_and_differentiates_special_ammo() -> void:
+	var setup := await _spawn()
+	var hud := setup["hud"] as GameplayHud
+	var player := setup["player"] as Player
+	var kit := tree.root.get_node(^"PlayerData") as PlayerDataService
+	var previous := kit.loadout.get_equipped(LoadoutSlots.GLAIVE)
+	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, &"crimson_katana")
+	var gun := player.get_weapon()
+	gun.set_loadout([&"nemesis_vortex", &"meridian"])
+	gun.equip_by_id(&"nemesis_vortex")
+	await _hold_weapon_gesture(player)
+	check("KATANA" in _label(hud, "WeaponName").text, "HUD acompanha lâmina realmente sacada")
+	check_eq(_label(hud, "AmmoLabel").text, "CORPO A CORPO", "não mostra balas na lâmina")
+	check(_label(hud, "SecondaryName").text.contains("NÊMESIS"), "mostra arma leve guardada")
+	await _hold_weapon_gesture(player)
+	check_eq(gun.definition.id, &"meridian", "segurar novamente seleciona Meridiano")
+	check(_label(hud, "WeaponName").text.ends_with("ESP"), "arma pesada identifica cartucho especial")
+	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [gun.magazine, gun.reserve], "mostra reserva especial real")
+	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
+
+
+func _hold_weapon_gesture(player: Player) -> void:
+	var event := InputEventAction.new()
+	event.action = InputActions.WEAPON_GESTURE
+	event.pressed = true
+	event.strength = 1.0
+	player._input(event)
+	await wait_physics_frames(24)
+	event.pressed = false
+	event.strength = 0.0
+	player._input(event)
+	await wait_physics_frames(46)

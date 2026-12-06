@@ -67,6 +67,9 @@ var _xp_total: int = 0
 var _abilities: Array[AbilityCooldown] = []
 var _pulse_panel: PanelContainer
 var _pulse_hint: Label
+var _active_blade: WeaponDefinition = null
+var _loadout_notice: Label
+var _loadout_notice_tween: Tween
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
@@ -116,6 +119,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_styles()
 	_build_pulse_indicator()
+	_build_loadout_notice()
 	_target_panel.visible = false
 	_reload_bar.visible = false
 	_death_label.visible = false
@@ -154,11 +158,11 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or get_tree().paused or not is_instance_valid(_weapon):
+	if not is_visible_in_tree() or get_tree().paused or not is_instance_valid(_player):
 		return
 	var touch := event as InputEventScreenTouch
 	if touch != null and touch.pressed and _weapon_panel.get_global_rect().has_point(touch.position):
-		_weapon.cycle_weapon()
+		_player.request_light_weapon_swap()
 		get_viewport().set_input_as_handled()
 
 
@@ -213,7 +217,7 @@ func _refresh_pulse_indicator() -> void:
 	var hint := "D-PAD BAIXO" if scheme == InputService.Scheme.GAMEPAD else "G"
 	var seconds := ceili(_player.get_pulse_cooldown_remaining())
 	var state := "%d s" % seconds if seconds > 0 else "PRONTA"
-	var label := "IÔNICA %s  ·  %s" % [state, hint]
+	var label := "GRANADA %s  ·  %s" % [state, hint]
 	if _pulse_hint.text != label:
 		_pulse_hint.text = label
 		_pulse_hint.modulate = HudStyle.WARNING if seconds > 0 else HudStyle.CYAN
@@ -257,6 +261,9 @@ func _bind_player(player: Player) -> void:
 	_ability_slots[0].queue_redraw()
 	_health = player.get_health()
 	_weapon = player.get_weapon()
+	_active_blade = null
+	player.active_blade_changed.connect(_on_active_blade_changed)
+	player.weapon_swap_notice.connect(_on_weapon_swap_notice)
 	_interaction = player.get_interaction()
 	_camera = player.get_camera_rig().get_camera()
 	_damage_indicator.set_camera(_camera)
@@ -276,6 +283,7 @@ func _bind_player(player: Player) -> void:
 	if _weapon.definition != null:
 		_on_weapon_equipped(_weapon.definition)
 		_on_ammo_changed(_weapon.magazine, _weapon.reserve)
+	_on_active_blade_changed(player.get_active_blade_definition())
 	_death_label.visible = player.is_dead()
 
 
@@ -290,6 +298,8 @@ func _on_player_despawned() -> void:
 	_player = null
 	_health = null
 	_weapon = null
+	_active_blade = null
+	_loadout_notice.hide()
 	_interaction = null
 	_camera = null
 	_damage_indicator.set_camera(null)
@@ -334,18 +344,76 @@ func _on_player_respawned() -> void:
 # --- Arma --------------------------------------------------------------------
 
 func _on_weapon_equipped(definition: WeaponDefinition) -> void:
-	_weapon_name.text = definition.display_name.to_upper()
-	_weapon_icon.texture = icon_for(definition)
+	if _active_blade == null:
+		_set_weapon_identity(definition)
 	_refresh_secondary()
 
 
+func _set_weapon_identity(definition: WeaponDefinition) -> void:
+	if definition == null:
+		return
+	_weapon_name.text = definition.display_name.to_upper()
+	if definition.get_ammo_kind() == WeaponDefinition.AmmoKind.SPECIAL:
+		_weapon_name.text += " · ESP"
+	_weapon_icon.texture = icon_for(definition)
+
+
+func _on_active_blade_changed(definition: WeaponDefinition) -> void:
+	_active_blade = definition
+	if not is_instance_valid(_weapon):
+		return
+	_set_weapon_identity(definition if definition != null else _weapon.definition)
+	_reload_bar.hide()
+	if definition != null:
+		_ammo_label.text = "CORPO A CORPO"
+		_ammo_label.add_theme_font_size_override(&"font_size", 23)
+		_ammo_label.modulate = AMMO_COLOR
+	elif _weapon.is_reloading():
+		_on_reload_started(0.0)
+	else:
+		_show_ammo(_weapon.magazine, _weapon.reserve)
+	_refresh_secondary()
+
+
+func _build_loadout_notice() -> void:
+	_loadout_notice = Label.new()
+	_loadout_notice.name = "LoadoutNotice"
+	_loadout_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loadout_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loadout_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_loadout_notice.add_theme_color_override(&"font_color", HudStyle.WARNING)
+	_loadout_notice.add_theme_color_override(&"font_shadow_color", Color.BLACK)
+	_loadout_notice.add_theme_constant_override(&"shadow_offset_y", 2)
+	_loadout_notice.add_theme_font_size_override(&"font_size", 19)
+	%Layout.add_child(_loadout_notice)
+	_loadout_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_loadout_notice.offset_left = -250.0
+	_loadout_notice.offset_right = 250.0
+	_loadout_notice.offset_top = 38.0
+	_loadout_notice.hide()
+
+
+func _on_weapon_swap_notice(message: String) -> void:
+	if _loadout_notice_tween != null and _loadout_notice_tween.is_valid():
+		_loadout_notice_tween.kill()
+	_loadout_notice.text = message
+	_loadout_notice.modulate.a = 1.0
+	_loadout_notice.show()
+	_loadout_notice_tween = create_tween()
+	_loadout_notice_tween.tween_interval(2.6)
+	_loadout_notice_tween.tween_property(_loadout_notice, "modulate:a", 0.0, 0.25)
+	_loadout_notice_tween.tween_callback(_loadout_notice.hide)
+
+
 func _on_ammo_changed(magazine: int, reserve: int) -> void:
-	if _weapon != null and _weapon.is_reloading():
+	_refresh_secondary()
+	if _active_blade != null or (_weapon != null and _weapon.is_reloading()):
 		return
 	_show_ammo(magazine, reserve)
 
 
 func _show_ammo(magazine: int, reserve: int) -> void:
+	_ammo_label.add_theme_font_size_override(&"font_size", 34)
 	_ammo_label.text = "%d / %d" % [magazine, reserve]
 	var capacity := _weapon.definition.magazine_size if _weapon != null and _weapon.definition != null else 0
 	if magazine <= 0:
@@ -357,6 +425,9 @@ func _show_ammo(magazine: int, reserve: int) -> void:
 
 
 func _on_reload_started(_duration: float) -> void:
+	if _active_blade != null:
+		return
+	_ammo_label.add_theme_font_size_override(&"font_size", 34)
 	_ammo_label.text = RELOADING_TEXT
 	_ammo_label.modulate = AMMO_LOW_COLOR
 	_reload_bar.value = 0.0
@@ -365,7 +436,7 @@ func _on_reload_started(_duration: float) -> void:
 
 func _on_reload_finished() -> void:
 	_reload_bar.visible = false
-	if _weapon != null:
+	if _weapon != null and _active_blade == null:
 		_show_ammo(_weapon.magazine, _weapon.reserve)
 
 
@@ -397,6 +468,8 @@ func _refresh_secondary() -> void:
 func _secondary_definition() -> WeaponDefinition:
 	if _weapon == null:
 		return null
+	if _active_blade != null:
+		return _weapon.definition
 	var loadout := _weapon.get_loadout()
 	if loadout.size() < 2:
 		return null
