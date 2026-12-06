@@ -30,17 +30,18 @@ sky_material = SubResource("EarthSkyMaterial")
 [sub_resource type="Environment" id="EarthEnvironment"]
 background_mode = 2
 sky = SubResource("EarthSky")
-ambient_light_source = 3
-ambient_light_energy = 0.62
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 0.89, 1)
+ambient_light_energy = 0.69
 tonemap_mode = 3
 fog_enabled = true
-fog_light_color = Color(0.66, 0.74, 0.79, 1)
+fog_light_color = Color(0.66, 0.77, 0.83, 1)
 fog_light_energy = 0.86
 fog_sun_scatter = 0.19
-fog_height = 5.0
-fog_height_density = 0.035
-fog_density = 0.0045
-fog_sky_affect = 0.24
+fog_height = 2.0
+fog_height_density = 0.013
+fog_density = 0.0017
+fog_sky_affect = 0.08
 
 [node name="EarthFrontier" type="Node3D"]
 script = ExtResource("1")
@@ -51,8 +52,8 @@ environment = SubResource("EarthEnvironment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-34, -32, 0)
-light_color = Color(1, 0.87, 0.69, 1)
-light_energy = 1.12
+light_color = Color(1, 0.93, 0.81, 1)
+light_energy = 0.96
 shadow_enabled = true
 directional_shadow_max_distance = 125.0
 
