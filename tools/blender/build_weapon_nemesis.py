@@ -251,7 +251,12 @@ def sight(nb):
                  taper=.62, bevel=.0025)
         for side in (-1, 1)
     ]
-    obj = nb.join("nemesis_sight", [base, hood, rear, *pods])
+    # The unchanged optical center sits on a real saddle engaged with the
+    # receiver. From the new near side angle the display must not float.
+    foot = nb.box("sight_rail_foot", (.041, .075, .010), (0, -.040, .052), bevel=.0025, segments=2)
+    saddle = nb.wedge("sight_saddle", (.029, .055, .036), (0, -.040, .067),
+                       taper=.66, bevel=.0025)
+    obj = nb.join("nemesis_sight", [foot, saddle, base, hood, rear, *pods])
     nb.delete_cutters()
     return nb.finish(obj)
 

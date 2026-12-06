@@ -35,6 +35,7 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 ROOT = bp.ROOT
 GLB = ROOT / "assets/models/characters/nova_fp_arms.glb"
@@ -69,8 +70,8 @@ PALM_L = Vector((0.0, 0.05, -0.026))    # palma esquerda (lado -z = palma)
 # --- Mão humana (v3.1) ----------------------------------------------------------------
 # A luva é a MÃO da mesma base humana do corpo (MakeHuman hm08, CC0 — ver ASSET_CREDITS.md),
 # levada ao espaço da câmera: punho na cabeça do osso hand.*, dedos para +Y, costas da mão
-# para +Z. Os ossos dos dedos nascem nas juntas do próprio MakeHuman (falange 1 = junta 1→2,
-# falange 2 = junta 2→ponta), então a luva dobra onde a mão dobra.
+# Para +Z. Cada dedo longo tem três falanges; o polegar tem duas.
+# Ossos nas juntas do MakeHuman, não partes de borracha sem articulação.
 MH_FINGERS = {"thumb": 1, "index": 2, "middle": 3, "ring": 4, "pinky": 5}
 HAND: dict = {}
 
@@ -123,9 +124,12 @@ def finger_bones(s):
     for name, f in MH_FINGERS.items():
         pts = [Vector(J[f"{m}-finger-{f}-{i}"]) for i in range(1, 5)]
         tip = pts[3] + (pts[3] - pts[2]) * 0.8
-        a, b = (pts[1], pts[2]) if name == "thumb" else (pts[0], pts[1])
-        out.append((f"{name}.01.{s}", a, b, f"hand.{s}"))
-        out.append((f"{name}.02.{s}", b, tip, f"{name}.01.{s}"))
+        chain = (pts[1], pts[2], tip) if name == "thumb" else (pts[0], pts[1], pts[2], tip)
+        parent = f"hand.{s}"
+        for i, (a, b) in enumerate(zip(chain, chain[1:]), start=1):
+            bone = f"{name}.0{i}.{s}"
+            out.append((bone, a, b, parent))
+            parent = bone
     return out
 
 
@@ -170,7 +174,8 @@ def build_armature():
 
 
 DEFORM_BONES = ([f"{p}.{s}" for s in ("R", "L") for p in ("upperarm", "forearm", "hand")]
-                + [f"{n}.0{i}.{s}" for s in ("R", "L") for n in MH_FINGERS for i in (1, 2)])
+                + [f"{n}.0{i}.{s}" for s in ("R", "L") for n in MH_FINGERS
+                   for i in ((1, 2) if n == "thumb" else (1, 2, 3))])
 
 
 # --- Malhas ----------------------------------------------------------------------
@@ -178,6 +183,69 @@ def plate(name, bone, angles, span, radii, k, thick, offset=0.0, nu=6, nv=4):
     a, b = bp.BONE_SEGMENTS[bone]
     fn = nb.limb_surface(a, b, radii, bp.mirror_angles(angles, k), span, hint=(0.0, 0.0, 1.0), power=2.3)
     return nb.shell(name, fn, nu, nv, thick, inside=nb.axis_inside(a, b), offset=offset)
+
+
+def skin_glove(obj, side):
+    """Do not blend a middle finger into its neighbor when the glove folds."""
+    near_names = [f"forearm.{side}", f"hand.{side}"] + [
+        f"{n}.0{i}.{side}" for n in MH_FINGERS for i in ((1, 2) if n == "thumb" else (1, 2, 3))]
+    groups = {name: obj.vertex_groups.new(name=name) for name in near_names}
+    for v in obj.data.vertices:
+        scores = []
+        for bone in near_names:
+            a, b = bp.BONE_SEGMENTS[bone]
+            v_line = b - a
+            t = max(0.0, min(1.0, (v.co - a).dot(v_line) / v_line.length_squared))
+            distance = (v.co - (a + v_line * t)).length
+            scores.append((distance, bone))
+        scores.sort()
+        family = next((name.split(".")[0] for _, name in scores if name not in near_names[:2]), "")
+        options = [(d, name) for d, name in scores if name in near_names[:2] or name.startswith(family + ".")]
+        weights = [(1.0 / (d + 0.0045) ** 3.0, name) for d, name in options[:2]]
+        total = sum(val for val, _ in weights)
+        for val, name in weights:
+            groups[name].add([v.index], val / total, "REPLACE")
+
+
+def color_leather_panels(obj, side):
+    """Cuts follow the thumb seam and the heel, including the palm visible in reload."""
+    origin = _wrist(side)
+    thumb_base = bp.BONE_SEGMENTS[f"thumb.01.{side}"][0]
+    inner = 1 if thumb_base.x > origin.x else -1
+    attr = obj.data.color_attributes.active_color
+    for loop in obj.data.loops:
+        x, y, z = obj.data.vertices[loop.vertex_index].co - origin
+        # Charcoal palm, cooler textured back and warmer thumb reinforcement.
+        dorsal = bp._smooth(-.012, .016, z)
+        leather = Vector((.46, .49, .54)).lerp(Vector((.69, .75, .84)), dorsal)
+        window = bp._smooth(.022, .037, y) * (1.0 - bp._smooth(.079, .100, y))
+        seam = inner * x - (.021 + 5.8 * (y - .061) ** 2)
+        panel = bp._smooth(-.007, .008, seam) * window
+        leather = leather.lerp(Vector((.65, .52, .46)), panel * .83)
+        trench = (1.0 - bp._smooth(.0015, .006, abs(seam))) * window
+        wrist_band = 1.0 - bp._smooth(.009, .027, y)
+        leather *= 1.0 - .33 * trench - .19 * wrist_band
+        attr.data[loop.index].color = (*leather, 1.0)
+
+
+def stitch_thumb_web(obj, side):
+    # The contact patch is already modeled. Project a small row of stitches
+    # onto its actual outline, rather than floating them above the glove.
+    origin = _wrist(side)
+    thumb_base = bp.BONE_SEGMENTS[f"thumb.01.{side}"][0]
+    inner = 1 if thumb_base.x > origin.x else -1
+    mesh = obj.data
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [list(p.vertices) for p in mesh.polygons])
+    for i in range(6):
+        y = .033 + .0092 * i
+        x = inner * (.021 + 5.8 * (y - .061) ** 2)
+        p, normal, _, _ = tree.ray_cast(origin + Vector((x, y, .070)), Vector((0, 0, -1)), .125)
+        if p is None or normal.z < .16:
+            continue
+        thread = nb.ellipsoid("thumb_binding_thread", (.00053, .0020, .00050), p + normal * .0003,
+                              rotation=(0, 0, -12 * inner), u_segments=5, v_segments=3)
+        bp.add("GloveTextile", thread, (.80, .70, .57, 1.0), {})
+        skin_glove(thread, side)
 
 
 def build_meshes():
@@ -215,8 +283,10 @@ def build_meshes():
         verts, faces, _ = human_hand(s)
         glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho
         bp._decimate(glove, GLOVE_RATIO, keep_uv=False)
-        fingers_b = [f"{n}.0{i}.{s}" for n in MH_FINGERS for i in (1, 2)]
-        bp.add("Gloves", glove, GLOVE_COAL, [fore, hand] + fingers_b)
+        bp.add("Gloves", glove, GLOVE_COAL, {})
+        skin_glove(glove, s)
+        color_leather_panels(glove, s)
+        stitch_thumb_web(glove, s)
         top = max(v[2] for v in verts if 0.03 < v[1] - hd[0].y < 0.075)
         # Recessed wrist plate, curved fabric back, and separate grippy wraps.
         # Each fingertip detail is weighted to its own phalanx.
@@ -250,23 +320,26 @@ def build_meshes():
                                       (x, y, z), rotation=(0, 0, ang), u_segments=5, v_segments=3)
                 bp.add("GloveTextile", thread, (0.68, 0.65, 0.60, 1.0), {hand: 1.0})
         for name in ("thumb", "index", "middle", "ring", "pinky"):
-            for segment, f, color in ((1, 0.47, GLOVE_SLATE), (2, 0.34, GLOVE_GRIP)):
+            pad_specs = [(1, 0.45, GLOVE_SLATE), (2, 0.38, GLOVE_GRIP)]
+            if name != "thumb":
+                pad_specs.append((3, 0.52, (0.71, 0.74, 0.76, 1.0)))
+            for segment, f, color in pad_specs:
                 bone = f"{name}.0{segment}.{s}"
                 a, b = bp.BONE_SEGMENTS[bone]
                 mid = a.lerp(b, f)
                 near = [v for v in verts if (Vector(v) - mid).length < 0.010]
                 ztop = max(v[2] for v in near) if near else mid.z + 0.006
                 # Taper with finger circumference so folds stay human-sized.
-                width = 0.0072 if name in ("thumb", "index", "middle") else 0.0060
+                width = (0.0069 if name in ("thumb", "index", "middle") else 0.0059) * (0.82 if segment == 3 else 1.0)
                 d = b - a
                 rotation = (0, 0, math.degrees(math.atan2(-d.x, d.y)))
-                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.40, 0.011), 0.0027),
+                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.35, 0.010), 0.0022 if segment == 3 else 0.0027),
                                        (mid.x, mid.y, ztop - 0.0009), rotation=rotation, u_segments=7, v_segments=3)
                 bp.add("Gloves", knuckle, color, {bone: 1.0})
 
 
 GLOVE_RATIO = 0.29
-GLOVE_PAD = 1.14
+GLOVE_PAD = 1.10
 
 
 def _mesh_from(name, verts, faces):
@@ -325,7 +398,8 @@ def fingers(arm, s, curl1, curl2, index=None, thumb=(-20.0, 25.0, -25.0)):
     for name in ("index", "middle", "ring", "pinky"):
         c1, c2 = (index if (index and name == "index") else (curl1, curl2))
         pb(arm, f"{name}.01.{s}").rotation_quaternion = Quaternion((1, 0, 0), math.radians(c1))
-        pb(arm, f"{name}.02.{s}").rotation_quaternion = Quaternion((1, 0, 0), math.radians(c2))
+        pb(arm, f"{name}.02.{s}").rotation_quaternion = Quaternion((1, 0, 0), math.radians(c2 * .74))
+        pb(arm, f"{name}.03.{s}").rotation_quaternion = Quaternion((1, 0, 0), math.radians(c2 * .43))
     k = 1 if s == "R" else -1
     tx, tz, t2 = thumb
     pb(arm, f"thumb.01.{s}").rotation_quaternion = (Quaternion((0, 0, 1), math.radians(tz * k)) @ Quaternion((1, 0, 0), math.radians(tx)))

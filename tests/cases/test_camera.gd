@@ -153,7 +153,7 @@ func test_camera_does_not_go_through_wall_behind_player() -> void:
 	_restore_settings()
 
 
-func test_view_socket_follows_pitch_and_profile() -> void:
+func test_view_socket_follows_pitch_and_the_first_person_presentation() -> void:
 	var player := await _spawn_player(CameraRig.Perspective.THIRD_PERSON)
 	var rig := player.get_camera_rig()
 	var socket := rig.get_view_socket()
@@ -162,7 +162,12 @@ func test_view_socket_follows_pitch_and_profile() -> void:
 	check(socket.position.distance_to(profile.view_socket_offset) < 0.05, "encaixe na posição do perfil de 3ª pessoa")
 	rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
 	await wait_physics_frames(60)
-	check(socket.position.distance_to(rig.get_active_profile().view_socket_offset) < 0.05, "encaixe migra para a posição de 1ª pessoa")
+	var fps_offset := socket.position - rig.get_active_profile().view_socket_offset
+	# O perfil é o ponto de partida. O visor FPS passa pela pose de combate da
+	# arma; terceiro/editor continua no encaixe literal do respectivo perfil.
+	check(fps_offset.length() < 0.29 and fps_offset.y < -0.03,
+		"encaixe migra para o quadro de combate abaixo da mira")
+	check(socket.position.z < -0.42, "mantém margem para a arma recuar na tela")
 	var forward_before := -socket.global_basis.z
 	rig.add_pitch(30.0)
 	var forward_after := -socket.global_basis.z
@@ -208,3 +213,49 @@ func _relative_camera_height_span(player: Player, frames: int) -> float:
 		lowest = minf(lowest, height)
 		highest = maxf(highest, height)
 	return highest - lowest
+
+
+func test_weapon_rests_down_left_and_sprint_sways_around_the_same_pose() -> void:
+	var player := await _spawn_player(CameraRig.Perspective.FIRST_PERSON)
+	var rig := player.get_camera_rig()
+	var camera := rig.get_camera()
+	var socket := rig.get_view_socket()
+	var firearm := player.get_weapon()
+	firearm.set_loadout([&"lumen", &"nemesis_vortex"])
+	for id: StringName in [&"lumen", &"nemesis_vortex"]:
+		check(firearm.equip_by_id(id), "modelo do catálogo disponível")
+		await wait_physics_frames(25)
+		var model := firearm.get_view_model()
+		var reference := model.get_node(^"SightAnchor") as Node3D
+		var muzzle := model.get_node(^"Muzzle") as Node3D
+		check(_ready_down_left(camera, reference, muzzle), "repouso mostra cano na diagonal inferior esquerda")
+		var stationary := socket.rotation_degrees
+		Input.action_press(InputActions.MOVE_FORWARD)
+		Input.action_press(InputActions.SPRINT)
+		await wait_physics_frames(24)
+		var low := 20.0
+		var high := -20.0
+		var same_direction := true
+		var running := false
+		var carried := true
+		for _i in 33:
+			await wait_physics_frames(1)
+			running = running or rig.is_ground_sprinting()
+			same_direction = same_direction and _ready_down_left(camera, reference, muzzle)
+			var variation := socket.rotation_degrees - stationary
+			low = minf(low, variation.x)
+			high = maxf(high, variation.x)
+			carried = carried and variation.length() < 5.0
+		check(running, "sprint está ativo de verdade")
+		check(same_direction and carried, "corrida não troca a diagonal do repouso")
+		check(low < -0.65 and high > 0.65, "passadas balançam a arma para os dois lados")
+		Input.action_release(InputActions.SPRINT)
+		Input.action_release(InputActions.MOVE_FORWARD)
+		await wait_physics_frames(29)
+		check(socket.rotation_degrees.distance_to(stationary) < 0.45, "ao parar volta à mesma pose")
+
+
+func _ready_down_left(cam: Camera3D, reference: Node3D, muzzle: Node3D) -> bool:
+	var screen_ref := cam.unproject_position(reference.global_position)
+	var screen_muzzle := cam.unproject_position(muzzle.global_position)
+	return screen_muzzle.x < screen_ref.x - 12.0 and screen_muzzle.y > screen_ref.y + 12.0

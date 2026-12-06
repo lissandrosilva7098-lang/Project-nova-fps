@@ -217,9 +217,30 @@ func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
 	for i in joints.size():
 		if weights[i] > 0.2:
 			skin_bones[gloves.skin.get_bind_name(joints[i])] = true
+	var input_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var pitch := joints.size() / maxi(1, input_vertices.size())
+	var blended_between_fingers := 0
+	for v in input_vertices.size():
+		var family := ""
+		for j in pitch:
+			var offset := v * pitch + j
+			if weights[offset] < 0.12:
+				continue
+			var name := String(gloves.skin.get_bind_name(joints[offset])).get_slice(".", 0)
+			if name in ["forearm", "hand"]:
+				continue
+			if not family.is_empty() and family != name:
+				blended_between_fingers += 1
+			family = name
+	check_eq(blended_between_fingers, 0, "fechar um dedo não puxa a malha do dedo vizinho")
+	var total_faces := 0
+	for mesh: MeshInstance3D in arm.find_children("*", "MeshInstance3D", true, false):
+		total_faces += mesh.mesh.get_faces().size() / 3
+	check(total_faces < 6000, "articulação da luva mantém o orçamento do rig FPS")
 	for side: String in ["R", "L"]:
 		for digit: String in ["thumb", "index", "middle", "ring", "pinky"]:
-			for joint: int in [1, 2]:
+			var joints_for_finger := [1, 2] if digit == "thumb" else [1, 2, 3]
+			for joint: int in joints_for_finger:
 				var bone_name := StringName("%s.0%d.%s" % [digit, joint, side])
 				check(skin_bones.has(bone_name), "%s dobra a sua própria malha" % bone_name)
 
@@ -305,8 +326,14 @@ func test_framing_keeps_hands_in_hip_view_without_moving_the_sight_in_ads() -> v
 		var at_palm := skeleton.to_global(skeleton.get_bone_global_pose(left) * FpsArmRig.LEFT_PALM)
 		var at_tip := skeleton.to_global(skeleton.get_bone_global_pose(tip).origin)
 		check(at_palm.is_finite() and at_tip.is_finite(), "sem inversão ou escala inválida")
-		var z := camera.to_local(at_palm).z
-		check(z < -0.13, "luva não fica dentro do plano próximo da câmera")
+		var palm_view := camera.to_local(at_palm)
+		check(palm_view.z < -0.13, "luva não fica dentro do plano próximo da câmera")
+		var wrist_view := camera.to_local(skeleton.to_global(skeleton.get_bone_global_pose(left).origin))
+		var vertical := tan(deg_to_rad(camera.fov * 0.5))
+		check(wrist_view.y / (wrist_view.z * vertical) > 0.82,
+			"em repouso, a manga começa só na faixa inferior da tela")
+		check(palm_view.y / (palm_view.z * vertical) < 1.02,
+			"a palma continua no visor mesmo com o punho fora do quadro")
 		for side in [&"upperarm.L", &"upperarm.R"]:
 			var shoulder := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(side)).origin)
 			check(not camera.is_position_in_frustum(shoulder), "sem manga solta cortada no enquadramento")

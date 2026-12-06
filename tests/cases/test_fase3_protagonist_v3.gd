@@ -405,14 +405,23 @@ func test_fp_fingers_articulate_and_cycles_close() -> void:
 	var arms := _fp_arms()
 	var skeleton := _skeleton_of(arms)
 	var player := _player_of(arms)
-	var bone := skeleton.find_bone("index.02.L")
+	var middle := skeleton.find_bone(&"index.02.L")
+	var distal := skeleton.find_bone(&"index.03.L")
+	check(middle >= 0 and distal >= 0, "indicador com falanges média e distal independentes")
+	if mini(middle, distal) < 0:
+		return
 	player.play(&"fp_idle")
 	player.seek(0.0, true)
-	var holding := skeleton.get_bone_pose_rotation(bone)
+	var mid_holding := skeleton.get_bone_pose_rotation(middle)
+	var tip_holding := skeleton.get_bone_pose_rotation(distal)
 	player.play(&"fp_equip")
 	player.seek(0.0, true)
-	var open := skeleton.get_bone_pose_rotation(bone)
-	check(holding.angle_to(open) > deg_to_rad(20.0), "os dedos dobram (index.02.L muda %.0f°)" % rad_to_deg(holding.angle_to(open)))
+	var mid_fold := mid_holding.angle_to(skeleton.get_bone_pose_rotation(middle))
+	var tip_fold := tip_holding.angle_to(skeleton.get_bone_pose_rotation(distal))
+	check(mid_fold > deg_to_rad(10.0) and tip_fold > deg_to_rad(5.0),
+		"dobras separadas, em vez de deformar o dedo inteiro numa única peça")
+	check(mid_fold + tip_fold > deg_to_rad(20.0),
+		"articulação total do indicador entre pega e troca: %.0f°" % rad_to_deg(mid_fold + tip_fold))
 	for animation_name: StringName in [&"fp_idle", &"fp_sprint"]:
 		var animation := player.get_animation(animation_name)
 		var closes := true

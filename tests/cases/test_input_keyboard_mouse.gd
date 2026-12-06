@@ -276,24 +276,28 @@ func test_mouse_sensitivity_and_vertical_inversion_drive_the_camera() -> void:
 	InputService.clear_look_delta()
 	var yaw_start := player.rotation_degrees.y
 	Input.parse_input_event(_mouse_motion(Vector2(100.0, 0.0)))
+	Input.flush_buffered_events()
 	await wait_physics_frames(3)
 	var turn_1x := absf(player.rotation_degrees.y - yaw_start)
 	check(turn_1x > 4.0, "o mouse gira o personagem (%.2f°)" % turn_1x)
 	GameSettings.set_value(SettingKeys.CONTROLS_MOUSE_SENSITIVITY, 2.0)
 	var yaw_mid := player.rotation_degrees.y
 	Input.parse_input_event(_mouse_motion(Vector2(100.0, 0.0)))
+	Input.flush_buffered_events()
 	await wait_physics_frames(3)
 	check_near(absf(player.rotation_degrees.y - yaw_mid), turn_1x * 2.0, 0.6, "o dobro da sensibilidade gira o dobro")
 	GameSettings.set_value(SettingKeys.CONTROLS_MOUSE_SENSITIVITY, 1.0)
 	rig.add_pitch(-rig.get_active_profile().pitch_max_degrees * 2.0)
 	var pitch_start := pivot.rotation_degrees.x
 	Input.parse_input_event(_mouse_motion(Vector2(0.0, -60.0)))
+	Input.flush_buffered_events()
 	await wait_physics_frames(3)
 	var pitch_normal := pivot.rotation_degrees.x - pitch_start
 	check(pitch_normal > 1.0, "mouse para cima olha para cima (%.2f°)" % pitch_normal)
 	GameSettings.set_value(SettingKeys.CONTROLS_INVERT_Y, true)
 	var pitch_mid := pivot.rotation_degrees.x
 	Input.parse_input_event(_mouse_motion(Vector2(0.0, -60.0)))
+	Input.flush_buffered_events()
 	await wait_physics_frames(3)
 	check(pivot.rotation_degrees.x - pitch_mid < -1.0, "com a inversão vertical o mesmo movimento olha para baixo")
 	_restore()

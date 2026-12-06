@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_body.obj" id="1_body"]
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_frame.obj" id="2_frame"]
@@ -22,6 +22,15 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_field_tabs.obj" id="field_tabs"]
 [ext_resource type="Material" path="res://assets/materials/weapon_nemesis_field_tabs.tres" id="field_ember"]
+
+[ext_resource type="Script" path="res://weapons/models/weapon_field_readout.gd" id="charge_display"]
+[ext_resource type="FontFile" path="res://assets/ui/title/fonts/Montserrat-Latin.ttf" id="charge_font"]
+
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_readout.tres" id="readout_housing"]
+
+[sub_resource type="BoxMesh" id="readout_bezel"]
+material = ExtResource("readout_housing")
+size = Vector3(0.039, 0.021, 0.012)
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
@@ -118,3 +127,21 @@ cast_shadow = 0
 mesh = ExtResource("field_tabs")
 material_override = ExtResource("field_ember")
 cast_shadow = 0
+
+[node name="ChargeReadout" type="Node3D" parent="."]
+position = Vector3(-0.018, 0.079, 0.123)
+rotation_degrees = Vector3(-12, -9, 0)
+script = ExtResource("charge_display")
+
+[node name="Bezel" type="MeshInstance3D" parent="ChargeReadout"]
+mesh = SubResource("readout_bezel")
+cast_shadow = 0
+
+[node name="ChargeText" type="Label3D" parent="ChargeReadout"]
+position = Vector3(0, 0, 0.0075)
+pixel_size = 0.00049
+font = ExtResource("charge_font")
+font_size = 28
+outline_size = 0
+modulate = Color(0.63, 0.86, 0.86, 1)
+text = "--"

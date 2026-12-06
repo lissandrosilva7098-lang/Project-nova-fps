@@ -663,6 +663,9 @@ func _spawn_model() -> void:
 	_view_muzzle = _view_model.get_node_or_null("Muzzle") as Node3D
 	_view_flash = _view_model.find_child("MuzzleFlash", true, false) as Node3D
 	_style_muzzle_flash(_view_flash)
+	var display := _view_model.get_node_or_null(^"ChargeReadout") as WeaponFieldReadout
+	if display != null:
+		display.bind(self)
 
 
 ## Modelo da mão (3ª pessoa): a `GripRight` fica na origem do osso `weapon.R`

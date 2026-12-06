@@ -5,14 +5,22 @@ dos projéteis. Os quatro grupos de alteração podem ser auditados separadament
 
 1. **Pegada e enquadramento.** A armadura recua no quadro para dar espaço às
    mãos; costuras no dorso e trama no punho têm materiais diferentes. O encaixe
-   dos dedos é por arma. Na recarga, a mão acompanha o volume do carregador
-   animado e solta no trecho sem carregador. O ponto de mira continua no eixo.
-2. **Arsenal.** Lúmen, Vórtice, Vésper, Relé, Pulso Zéfiro, Caldera e Meridiano
+   dos dedos é por arma. Os quatro dedos longos dobram em três articulações;
+   o polegar em duas. Fechar um dedo não puxa a malha do vizinho. Na recarga,
+   a mão acompanha o volume do carregador animado e solta no trecho sem
+   carregador.
+2. **Pose de espera.** O cano descansa na diagonal inferior esquerda. Na
+   corrida, a arma continua nessa posição média e oscila junto às passadas.
+   O encaixe mais próximo deixa as superfícies da arma visíveis sem mudar
+   a câmera do mundo. Uma rotação ao redor do cano expõe o topo sem mudar
+   a diagonal. Mirar alinha a ótica de volta ao eixo da câmera.
+3. **Arsenal.** Lúmen, Vórtice, Vésper, Relé, Pulso Zéfiro, Caldera e Meridiano
    usam acabamentos e ícones do próprio modelo. Mantêm os pontos de pegada,
-   cano, mira e a troca original. A Íon Vestígio recebeu UV, normal e rugosidade
+   cano, mira e a troca original. A carenagem da Vórtice mostra a carga real
+   com um indicador integrado, abaixo da ótica apoiada no receptor. A Íon Vestígio recebeu UV, normal e rugosidade
    sem aumentar o número de triângulos. Carmesim e Vestígio usam rastros de
    duração curta, desenhados somente durante o movimento.
-3. **Efeitos.** Perfil âmbar nos disparos cinéticos, perfil violeta nos
+4. **Efeitos.** Perfil âmbar nos disparos cinéticos, perfil violeta nos
    energéticos, trilhas afinadas e faíscas/poeira agrupadas. Os emissores ocultam
    as próprias malhas em repouso. As texturas e licenças foram incluídas nos
    presets Android. Resultado visual e FPS não são equivalentes; não se infere

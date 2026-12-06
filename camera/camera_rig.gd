@@ -27,6 +27,20 @@ const RUN_STEP_HEIGHT := 0.043
 const GAIT_RESPONSE := 25.0
 const AIR_THRUST_FOV := 4.0
 const AIR_THRUST_DURATION := 0.32
+# Pose de espera por silhueta: graus e deslocamento do encaixe do modelo.
+# A lateral fica próxima aos olhos, mas a câmera e o eixo da mira do jogo
+# não se movem junto com essa pose.
+const LOW_READY := {
+	&"lumen": [Vector3(-14.0, 24.0, 8.0), Vector3(0.113, -0.007, 0.038)],
+	&"nemesis_vortex": [Vector3(-12.0, 17.0, 7.0), Vector3(0.153, -0.026, 0.018)],
+	&"vesper": [Vector3(-13.0, 16.0, 5.0), Vector3(0.112, -0.053, 0.0)],
+	&"caldera": [Vector3(-13.0, 11.0, 5.0), Vector3(0.138, -0.049, 0.008)],
+	&"zephyr_pulse": [Vector3(-13.0, 16.0, 6.0), Vector3(0.142, -0.059, -0.022)],
+	&"relay": [Vector3(-13.0, 14.0, 5.0), Vector3(0.127, -0.055, 0.006)],
+	&"meridian": [Vector3(-13.0, 8.0, 5.0), Vector3(0.128, -0.052, 0.028)],
+}
+const DEFAULT_READY_ANGLES := Vector3(-22.0, 13.0, -4.0)
+const DEFAULT_READY_OFFSET := Vector3(0.090, -0.065, -0.045)
 var _air_thrust_left := 0.0
 
 var perspective: Perspective = Perspective.FIRST_PERSON
@@ -41,6 +55,7 @@ var _gait_weight := 0.0
 var _gait_sprinting := false
 var _gait_offset := Vector3.ZERO
 var _gait_angles := Vector2.ZERO
+var _ready_run_mix := 0.0
 var _side_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 @onready var _pivot: Node3D = %Pivot
@@ -75,6 +90,8 @@ func _process(delta: float) -> void:
 	if wall_limited and absf(_base_pivot.x) > absf(target_pivot.x):
 		_base_pivot.x = target_pivot.x
 	_apply_ground_gait(delta)
+	var sprint_weight := clampf(_gait_weight, 0.0, 1.0) if is_ground_sprinting() and not _is_aiming else 0.0
+	_ready_run_mix = lerpf(_ready_run_mix, sprint_weight, 1.0 - exp(-14.0 * delta))
 	var socket_target := profile.view_socket_offset
 	var socket_angles := Vector3.ZERO
 	var grip_pivot := Vector3.ZERO
@@ -97,13 +114,20 @@ func _process(delta: float) -> void:
 			var compact := firearm.definition.weapon_category == WeaponDefinition.Category.SIDEARM
 			var reload := firearm.get_reload_progress()
 			var lift := smoothstep(0.02, 0.21, reload) * (1.0 - smoothstep(0.72, 0.99, reload))
-			var framing := tan(deg_to_rad(GameSettings.get_float(SettingKeys.CAMERA_FOV) * 0.5)) / tan(deg_to_rad(32.5))
-			socket_target += hip_viewmodel_trim(compact, lift, _hip_long_offset(firearm.definition.id),
-				_reload_view_rise(firearm.definition.id, compact)) * framing
-			# Pivot on the actual grip. This raises the muzzle in the frame without
-			# dragging the cuff back into view or shifting the camera/reticle.
-			var draw := (1.0 - 0.82 * lift) * (0.69 if is_ground_sprinting() else 1.0)
-			socket_angles = Vector3(7.7 if compact else 21.0, 3.4 if compact else 8.5, -1.4 if compact else -2.6) * (PI / 180.0) * draw
+			var framing := clampf(tan(deg_to_rad(GameSettings.get_float(SettingKeys.CAMERA_FOV) * 0.5)) / tan(deg_to_rad(32.5)), 0.80, 1.24)
+			var ready: Array = LOW_READY.get(firearm.definition.id, [])
+			var angles: Vector3 = ready[0] if not ready.is_empty() else DEFAULT_READY_ANGLES
+			var offset: Vector3 = ready[1] if not ready.is_empty() else DEFAULT_READY_OFFSET
+			var raised := Vector3(0.0, _reload_view_rise(firearm.definition.id, compact), -0.048)
+			socket_target += offset.lerp(raised, lift) * Vector3(framing, framing, 1.0)
+			# A corrida parte da MESMA diagonal. Só a oscilação escala com
+			# a passada real; sem arrancar a arma da pose ao apertar sprint.
+			var lateral := sin(_gait_phase)
+			var stride := sin(_gait_phase * 2.0 + 0.42)
+			var rhythm := _ready_run_mix * (1.0 - lift)
+			socket_target += Vector3(0.016 * lateral, 0.011 * stride, 0.004 * cos(_gait_phase)) * rhythm
+			var rocking := Vector3(2.5 * stride, 1.4 * lateral, 2.0 * lateral) * rhythm
+			socket_angles = (angles * (1.0 - 0.9 * lift) + rocking) * (PI / 180.0)
 			var model := firearm.get_view_model()
 			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null
 			if grip != null:
@@ -124,36 +148,14 @@ func _process(delta: float) -> void:
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor + boost * fov_factor, weight)
 
 
-## No repouso, a luva ocupa o canto inferior e a manga sai do quadro.
-## Só a recarga traz o punho para cima; mira, disparo e cinemática de parkour
-## não usam esse deslocamento da câmera da arma.
-static func hip_viewmodel_trim(compact: bool, reload_lift: float, long_drop: float = 0.127, reload_rise: float = -1.0) -> Vector3:
-	var tuck := 1.0 - clampf(reload_lift, 0.0, 1.0)
-	var drop := 0.037 if compact else long_drop
-	var rise := reload_rise if reload_rise >= 0.0 else (0.100 if compact else 0.135)
-	return Vector3((0.035 if compact else 0.059) * tuck, lerpf(rise, -drop, tuck), (0.025 if compact else 0.051) * tuck)
-
-
-static func _hip_long_offset(weapon_id: StringName) -> float:
-	match weapon_id:
-		&"caldera":
-			return 0.219
-		&"nemesis_vortex", &"meridian":
-			return 0.198
-		&"zephyr_pulse":
-			return 0.176
-		&"vesper":
-			return 0.135
-		_:
-			return 0.156
-
-
 static func _reload_view_rise(weapon_id: StringName, compact: bool) -> float:
 	if compact:
-		return 0.119
+		return 0.088
 	match weapon_id:
 		&"caldera":
-			return 0.178
+			return 0.157
+		&"vesper":
+			return 0.102
 		&"relay", &"meridian":
 			return 0.094
 		_:
@@ -180,6 +182,7 @@ func reset_ground_gait() -> void:
 	_gait_weight = 0.0
 	_gait_offset = Vector3.ZERO
 	_gait_angles = Vector2.ZERO
+	_ready_run_mix = 0.0
 
 
 func _apply_ground_gait(delta: float) -> void:

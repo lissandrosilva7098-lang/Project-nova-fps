@@ -142,8 +142,8 @@ static func reload_rotation(progress: float, sidearm: bool) -> Vector3:
 	# The magazine exchange happens on camera. Open the chassis slightly only
 	# while the gloved support hand is on it, and settle back to the aiming line.
 	var reveal := smoothstep(0.12, 0.36, progress) * (1.0 - smoothstep(0.59, 0.9, progress))
-	pose += (Vector3(7.0, -3.0, -5.0) if sidearm else Vector3(19.0, -8.0, -14.0)) * reveal
-	return pose
+	pose += (Vector3(8.0, 1.0, -5.0) if sidearm else Vector3(22.0, 4.0, -13.0)) * reveal
+	return pose.limit_length(26.5 if sidearm else 29.0)
 
 
 func _capture_model() -> void:
