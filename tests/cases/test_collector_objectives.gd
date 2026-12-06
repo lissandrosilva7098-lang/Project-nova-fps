@@ -24,6 +24,9 @@ class CalibrationBench extends Node3D:
 
 var _prior_save := {}
 var _restore_save := false
+var _memory_inventory: Array = []
+var _memory_progression := {}
+var _restore_memory := false
 
 
 func test_collector_definition_declares_real_scoped_encounter() -> void:
@@ -120,8 +123,60 @@ func test_collector_two_controls_fight_and_chest_persist_without_double_reward()
 	check_eq(PlayerData.progression.get_total_xp(), previous_xp + 140, "segunda visita não repete XP")
 
 
+func test_collector_no_slot_survives_same_session_only() -> void:
+	_prior_save = LobbyTestSupport.backup()
+	_restore_save = true
+	_memory_inventory = PlayerData.inventory.to_save_data()
+	_memory_progression = PlayerData.progression_section.capture_state()
+	_restore_memory = true
+	LobbyTestSupport.deactivate_slot()
+	var world := CalibrationBench.new()
+	add_node(world)
+	var component := COMPONENT.new()
+	world.add_child(component)
+	await wait_frames(3)
+	# A luta física anterior cobre a derrota. Este caso isola a continuidade
+	# de sessão e o caminho real de saque na ausência de um slot gravável.
+	component.record.cleared = true
+	component._remember_unsaved_progress()
+	world.remove_child(component)
+	component.queue_free()
+	await wait_frames(1)
+	var retry := COMPONENT.new()
+	world.add_child(retry)
+	await wait_frames(3)
+	var chest := retry.get_device(&"collector_reward")
+	check(retry.record.cleared and not retry.record.claimed and chest.is_available(), "sem slot, voltar na mesma sessão retoma o cofre")
+	PlayerData.inventory.remove_item(SHARDS, 9999)
+	chest.interact(null)
+	check(retry.record.claimed and PlayerData.inventory.get_amount(SHARDS) == 3, "saque único continua utilizável sem escrita")
+	world.remove_child(retry)
+	retry.queue_free()
+	await wait_frames(1)
+	var returned := COMPONENT.new()
+	world.add_child(returned)
+	await wait_frames(3)
+	chest = returned.get_device(&"collector_reward")
+	check(returned.record.claimed and not chest.is_available(), "cofre não duplica no mesmo perfil sem save")
+	chest.interact(null)
+	check_eq(PlayerData.inventory.get_amount(SHARDS), 3, "segunda visita não duplica material")
+	world.remove_child(returned)
+	returned.queue_free()
+	PlayerData.reset_to_new_game()
+	await wait_frames(1)
+	var renewed := COMPONENT.new()
+	world.add_child(renewed)
+	await wait_frames(3)
+	check(not renewed.record.cleared and not renewed.record.claimed
+		and renewed.get_device(&"collector_intake").is_available(), "novo jogo invalida a memória do perfil antigo")
+
+
 func cleanup() -> void:
 	super()
 	if _restore_save:
 		LobbyTestSupport.restore(_prior_save)
 		_restore_save = false
+	if _restore_memory:
+		PlayerData.inventory.load_save_data(_memory_inventory)
+		PlayerData.progression_section.restore_state(_memory_progression, PlayerData.progression_section.get_section_version())
+		_restore_memory = false
