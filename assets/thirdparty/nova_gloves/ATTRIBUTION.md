@@ -47,3 +47,10 @@ mipmaps e compressão de textura da GPU para conservar o detalhe em movimento.
   cinza pintadas; nenhum deslocamento de vértice.
 - A manga preta reutiliza Fabric038, já creditado acima, com novo material
   dedicado. Os ajustes são aplicados só à apresentação FPS do piloto Vórtex.
+
+### Ondulações da manga do Vórtex
+
+`textile_softfold_normal_1024.webp` combina detalhes existentes de
+[Fabric038](https://ambientcg.com/view?id=Fabric038), ambientCG (CC0), com
+ondulações procedurais no normal, usando `tools/textures/build_vortex_sleeve_folds.py`.
+É exclusivo da manga do piloto; não usa deslocamento de vértices.

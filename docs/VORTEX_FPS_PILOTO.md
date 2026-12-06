@@ -56,3 +56,11 @@ na base do polegar. O lado em contato com a arma, os ossos, a pega, a câmera e
 os clipes originais continuam no lugar. O tecido/couro não é recriado a
 partir de pixels da referência, e os dedos não têm ponteiras azuis isoladas.
 A malha anterior fica oculta apenas enquanto está ativo o piloto.
+
+### Acabamento da abertura e das ondulações
+
+A abertura da luva tem uma linha plana com o couro virado para dentro. A
+faixa de pele conserva a espessura na recarga: a mistura de pesos acontece
+por baixo da barra da manga, e a parte visível acompanha mais o punho. As
+pequenas ondulações combinam um normal map derivado do tecido Fabric038
+com dobras procedurais suaves, sem aumentar a silhueta nem alterar a mão.

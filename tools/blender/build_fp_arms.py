@@ -365,14 +365,56 @@ def pilot_scan_sculpt(side, source):
     return source + np.column_stack((np.zeros_like(x), np.zeros_like(y), np.clip(growth, -.0008, .00225)*back))
 
 
+def sew_pilot_glove_opening(glove, origin):
+    """Plane the old ragged scan cut and turn the leather inward at its edge."""
+    bm = bmesh.new()
+    bm.from_mesh(glove.data)
+    boundary = [e for e in bm.edges if e.is_boundary
+                and all(abs(v.co.y-origin.y) < .022 for v in e.verts)]
+    ring = {v for e in boundary for v in e.verts}
+    if not boundary or any(len([e for e in v.link_edges if e in boundary]) != 2 for v in ring):
+        bm.free()
+        raise RuntimeError("The pilot glove opening must be a single closed edge loop.")
+    original = {v:v.co.copy() for v in ring}
+    hem_y = origin.y-.0061
+    inner = {}
+    for v in ring:
+        nbrs = [e.other_vert(v) for e in v.link_edges if e in boundary]
+        avg = (original[nbrs[0]]+original[nbrs[1]])*.5
+        smooth = original[v].lerp(avg,.30)
+        # A level hem, only on the opening, never on the palm or fingers.
+        v.co = Vector((smooth.x,hem_y,smooth.z))
+        inner[v] = bm.verts.new(Vector((origin.x+(smooth.x-origin.x)*.945, hem_y+.00145,
+                                       origin.z+(smooth.z-origin.z)*.945)))
+    for e in boundary:
+        a,b = e.verts
+        bm.faces.new((a,b,inner[b],inner[a]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    bm.verts.index_update()
+    controlled = [v.index for v in ring] + [v.index for v in inner.values()]
+    bm.to_mesh(glove.data)
+    bm.free()
+    return controlled
+
+
 def pilot_leather_glove(side, source, faces):
     """A separately rendered pilot glove. The legacy rig and other weapons retain their look."""
     origin = _wrist(side)
     sc = pilot_scan_sculpt(side, source)
     glove = _mesh_from(f"pilot_anatomical_glove.{side}", sc, faces)
     bp._decimate(glove, PILOT_GLOVE_DENSITY, keep_uv=False)
+    hem_vertices = sew_pilot_glove_opening(glove, origin)
     bp.add("PilotAnatomicalGlove", glove, (.78,.79,.81,1), {})
     skin_glove(glove, side)
+    # All hem vertices follow exactly the same blend, so the cut stays
+    # level as the wrist bends and the normal folding continues above it.
+    for g in glove.vertex_groups:
+        if g.name == f"hand.{side}":
+            g.add(hem_vertices, .91, "REPLACE")
+        elif g.name == f"forearm.{side}":
+            g.add(hem_vertices, .09, "REPLACE")
+        else:
+            g.remove(hem_vertices)
     dorsal_color = glove.data.color_attributes.active_color
     for loop in glove.data.loops:
         x, y, z = glove.data.vertices[loop.vertex_index].co - origin
@@ -572,8 +614,8 @@ def build_pilot_wrist_details(side, handedness, fore, hand, center):
     skin_single_sleeve(seam, f"upperarm.{side}", fore, hand, center)
     # The ends tuck under the sleeve and the existing glove boundary. The
     # exposed area is the small anatomical gap, not a ring painted as skin.
-    rings = [(-.038,.0305,.0269),(-.027,.0300,.0258),(-.021,.0292,.0248),
-             (-.015,.0280,.0233),(-.009,.0268,.0214),(-.003,.0249,.0195),
+    rings = [(-.044,.0305,.0269),(-.031,.0300,.0260),(-.023,.0295,.0254),
+             (-.016,.0290,.0244),(-.010,.0280,.0227),(-.003,.0249,.0195),
              (.005,.0227,.0165),(.012,.0214,.0150)]
     sides = 16
     verts, faces = [], []
@@ -600,7 +642,16 @@ def build_pilot_wrist_details(side, handedness, fore, hand, center):
         a = math.tau*j/sides
         warm = .91 + .044*math.cos(a+.4*handedness) + .018*math.sin(i*.96 + 2*a)
         color.data[item.index].color = (warm, warm*.98, warm*.973,1)
-    skin_wrist_cuff(skin, fore, hand, center)
+    # The visible strip should not collapse when two rotations are blended.
+    # Interpolate mainly inside the sleeve, and keep the uncovered section
+    # close to one rotation as the hand rolls the magazine through the pose.
+    g_fore = skin.vertex_groups.new(name=fore)
+    g_hand = skin.vertex_groups.new(name=hand)
+    for v in skin.data.vertices:
+        w = .91 * bp._smooth(-.038, -.011, v.co.y - center.y)
+        g_fore.add([v.index],1.0-w,"REPLACE")
+        if w > 0:
+            g_hand.add([v.index],w,"REPLACE")
 
 
 def build_meshes():

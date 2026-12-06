@@ -383,3 +383,80 @@ func test_vortex_glove_preserves_separate_fingers_and_replaces_the_legacy_shell(
 	check(gun.equip_by_id(&"lumen"), "troca para arma que não faz parte do piloto")
 	await wait_physics_frames(14)
 	check(old.visible and not pilot.visible, "outras armas mantêm a malha anterior")
+
+
+func test_vortex_wrist_keeps_its_width_and_the_glove_hem_sits_level() -> void:
+	var player := await _player()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"nemesis_vortex"])
+	check(weapon.equip_by_id(&"nemesis_vortex"), "equipamento-piloto")
+	await wait_physics_frames(20)
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
+	var sk := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var wrist := sk.get_bone_global_rest(sk.find_bone(&"hand.L"))
+	var glove := arms.find_child("PilotAnatomicalGlove", true, false) as MeshInstance3D
+	var points: PackedVector3Array = glove.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var hem_count := 0
+	for p: Vector3 in points:
+		var v := wrist.affine_inverse() * p
+		if absf(v.x) < .051 and absf(v.y + .0061) < .00022:
+			hem_count += 1
+	check(hem_count >= 16, "a abertura do couro tem uma linha reta no punho")
+	var skin := arms.find_child("PilotWristSkin", true, false) as MeshInstance3D
+	var rest_span := _skin_span(skin, sk, wrist)
+	check(rest_span > .045 and rest_span < .068, "dimensão de pulso adulto: %.3f m" % rest_span)
+	weapon.magazine = 3
+	check(weapon.request_reload(), "recarga real")
+	var peak_min := rest_span
+	var peak_max := rest_span
+	for i in 41:
+		await wait_physics_frames(2)
+		var span := _skin_span(skin, sk, wrist)
+		peak_min = minf(peak_min, span)
+		peak_max = maxf(peak_max, span)
+	check(peak_min >= rest_span*.975 and peak_max <= rest_span*1.025,
+		"o pulso não perde volume durante a recarga: %.3f–%.3f m" % [peak_min, peak_max])
+	var sleeve := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
+	var mat := sleeve.get_active_material(0) as StandardMaterial3D
+	check(mat.normal_texture.resource_path.ends_with("textile_softfold_normal_1024.webp"),
+		"as ondulações estão no mapa de normal do tecido")
+
+
+func _skin_span(mesh: MeshInstance3D, sk: Skeleton3D, wrist: Transform3D) -> float:
+	var a := mesh.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per_vertex := joints.size() / vertices.size()
+	var first := -1
+	var last := -1
+	var lx := INF
+	var rx := -INF
+	for i in vertices.size():
+		var v := wrist.affine_inverse() * vertices[i]
+		if absf(v.x) > .06 or absf(v.y + .010) > .0002:
+			continue
+		if v.x < lx:
+			lx = v.x
+			first = i
+		if v.x > rx:
+			rx = v.x
+			last = i
+	if first == -1 or last == -1:
+		return 0.0
+	var samples: Array[Vector3] = []
+	for i: int in [first, last]:
+		var posed := Vector3.ZERO
+		for j in per_vertex:
+			var pos := i*per_vertex+j
+			var weight := weights[pos]
+			if weight < .00001:
+				continue
+			var idx := joints[pos]
+			var bone := sk.find_bone(mesh.skin.get_bind_name(idx))
+			if bone < 0:
+				bone = mesh.skin.get_bind_bone(idx)
+			var transform := sk.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(idx)
+			posed += (transform * vertices[i]) * weight
+		samples.append(posed)
+	return samples[0].distance_to(samples[1])
