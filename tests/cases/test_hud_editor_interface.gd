@@ -58,6 +58,7 @@ func test_settings_controls_editor_is_first_and_keeps_changes_only_when_saved() 
 	await wait_frames(4)
 	check_eq(GameSettings.get_touch_layout(), saved, "Salvar confirma o layout normalizado real")
 	GameSettings.set_touch_layout(original)
+	GameSettings.save_now()
 	InputService.call(&"_set_scheme", scheme)
 
 
