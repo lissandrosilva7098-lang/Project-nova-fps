@@ -7,8 +7,8 @@ extends Node
 ## nó do modelo, relativo à pose original, e dorme quando não há movimento.
 ##
 ## Na recarga a arma desce e inclina (rolando o fundo para o centro da tela)
-## em `RELOAD_BLEND`, fica parada enquanto o `WeaponModelAnimator` tira e põe o
-## carregador e volta no fim; no encaixe (`reload_inserted`) leva um tranco.
+## usando o movimento de punho adaptado do clipe de Quaternius; o
+## `WeaponModelAnimator` sincroniza o carregador e o encaixe leva um tranco.
 ##
 ## Troca de arma (Fase 3, `swap_started`): a arma atual desce girando o cano para
 ## baixo até sair de cena; no meio da troca o modelo muda e a nova sobe do mesmo
@@ -26,6 +26,7 @@ const RELOAD_PITCH_DEGREES := 10.0
 const RELOAD_ROLL_DEGREES := -22.0
 ## Fração da recarga gasta para entrar e para sair da pose de recarga.
 const RELOAD_BLEND := 0.18
+const RELOAD_MOTION := preload("res://assets/animations/quaternius_reload/pistol_reload_motion.gd")
 ## Tranco ao encaixar o carregador (fração do recuo de um disparo).
 const INSERT_KICK := 0.45
 const _SETTLE_EPSILON := 0.0005
@@ -99,20 +100,23 @@ func _process(delta: float) -> void:
 		return
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-RECOVERY_SPEED * delta))
 	var drop := 0.0
-	var pitch := _kick * KICK_PITCH_DEGREES
-	var roll := 0.0
+	var rotation := Vector3(_kick * KICK_PITCH_DEGREES, 0.0, 0.0)
 	if _reloading:
 		_reload_elapsed += delta
-		var progress := clampf(_reload_elapsed / maxf(_reload_total, 0.01), 0.0, 1.0)
-		var curve := reload_weight(progress)
-		drop = curve * RELOAD_DROP_METERS
-		pitch += curve * RELOAD_PITCH_DEGREES
-		roll = curve * RELOAD_ROLL_DEGREES
+		var duration := maxf(_reload_total, 0.01)
+		var progress := clampf(_reload_elapsed / duration, 0.0, 1.0)
+		var compact := false
+		if _weapon != null and _weapon.is_reloading():
+			var tick := 1.0 / float(Engine.physics_ticks_per_second)
+			progress = clampf(_weapon.get_reload_progress()
+				+ Engine.get_physics_interpolation_fraction() * tick / duration, 0.0, 1.0)
+			compact = _weapon.definition != null and _weapon.definition.weapon_category == WeaponDefinition.Category.SIDEARM
+		drop = reload_weight(progress) * RELOAD_DROP_METERS
+		rotation += reload_rotation(progress, compact)
 	drop += swap_curve * SWAP_DROP_METERS
-	pitch += swap_curve * SWAP_PITCH_DEGREES
-	roll += swap_curve * SWAP_ROLL_DEGREES
+	rotation += Vector3(SWAP_PITCH_DEGREES, 0.0, SWAP_ROLL_DEGREES) * swap_curve
 	_model.position = _rest.origin + Vector3(0.0, -drop, _kick * KICK_BACK_METERS)
-	_model.rotation_degrees = _rest.basis.orthonormalized().get_euler() * (180.0 / PI) + Vector3(pitch, 0.0, roll)
+	_model.rotation_degrees = _rest.basis.orthonormalized().get_euler() * (180.0 / PI) + rotation
 	if not _reloading and not _swapping and _kick < _SETTLE_EPSILON:
 		_kick = 0.0
 		_model.transform = _rest
@@ -125,6 +129,16 @@ static func reload_weight(progress: float) -> float:
 	var t := minf(p, 1.0 - p) / RELOAD_BLEND
 	var c := clampf(t, 0.0, 1.0)
 	return c * c * (3.0 - 2.0 * c)
+
+
+## Redireciona os eixos e comprime a amplitude para manter a arma e os
+## marcadores de pegada no quadro. Armas longas inclinam menos que pistolas.
+static func reload_rotation(progress: float, sidearm: bool) -> Vector3:
+	var weight := reload_weight(progress)
+	var motion := RELOAD_MOTION.sample(progress)
+	var baseline := Vector3(RELOAD_PITCH_DEGREES, 0.0, RELOAD_ROLL_DEGREES) * weight
+	var retargeted := Vector3(-motion.x * 0.31, motion.y * 0.20, -motion.z * 0.40)
+	return baseline.lerp(retargeted, 0.80 if sidearm else 0.50)
 
 
 func _capture_model() -> void:
