@@ -156,24 +156,51 @@ func get_stat_modifier(stat: StringName) -> float:
 	return EquipmentStats.modifier_for_points(stat, get_stat_points(stat))
 
 
-func save_build(index: int) -> void:
-	if index >= 0 and index < BUILD_COUNT:
-		saved_builds[str(index)] = to_save_data()
+const _WEAPONS_ONLY_KEY := "_weapons_only"
 
 
-func apply_build(index: int) -> Result:
+static func weapons_from_build(snapshot: Dictionary) -> Dictionary:
+	var weapons := {}
+	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
+		var key := String(slot)
+		if snapshot.has(key):
+			weapons[key] = snapshot[key]
+	return weapons
+
+
+func save_build(index: int, weapons_only: bool = false) -> void:
+	if index < 0 or index >= BUILD_COUNT:
+		return
+	var key := str(index)
+	var current := to_save_data()
+	if not weapons_only:
+		saved_builds[key] = current
+		return
+	# Preserve legacy armor data when replacing a saved weapons configuration.
+	var snapshot := weapons_from_build(current)
+	var previous: Dictionary = saved_builds.get(key, {})
+	for slot: StringName in LoadoutSlots.ARMOR_SLOTS:
+		if previous.has(String(slot)):
+			snapshot[String(slot)] = previous[String(slot)]
+	snapshot[_WEAPONS_ONLY_KEY] = true
+	saved_builds[key] = snapshot
+
+
+func apply_build(index: int, weapons_only: bool = false) -> Result:
 	var key := str(index)
 	if not saved_builds.has(key):
 		return Result.UNKNOWN_ITEM
 	var slots: Dictionary = saved_builds[key]
 	if not slots.has(String(LoadoutSlots.KINETIC)):
 		return Result.UNKNOWN_ITEM
-	for slot: StringName in LoadoutSlots.ALL:
+	var plan := LoadoutSlots.WEAPON_SLOTS if weapons_only or slots.get(_WEAPONS_ONLY_KEY, false) == true else LoadoutSlots.ALL
+	# Validate every selected slot before emitting any equipment changes.
+	for slot: StringName in plan:
 		if slots.has(String(slot)):
 			var result := check_equip(slot, SaveValues.to_id(slots[String(slot)]))
 			if result != Result.OK:
 				return result
-	for slot: StringName in LoadoutSlots.ALL:
+	for slot: StringName in plan:
 		_set_slot(slot, SaveValues.to_id(slots.get(String(slot), "")))
 	return Result.OK
 
@@ -192,6 +219,8 @@ func restore_builds(value: Variant) -> void:
 			if id != &"":
 				clean[String(slot)] = String(id)
 		if clean.has(String(LoadoutSlots.KINETIC)):
+			if saved.get(_WEAPONS_ONLY_KEY, false) == true:
+				clean[_WEAPONS_ONLY_KEY] = true
 			saved_builds[str(i)] = clean
 
 
