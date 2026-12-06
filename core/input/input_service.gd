@@ -23,6 +23,7 @@ extends Node
 
 signal scheme_changed(scheme: Scheme)
 signal touch_controls_visibility_changed(is_shown: bool)
+signal touch_quick_nav_visibility_changed(is_shown: bool)
 ## Um controle físico foi detectado (conectado agora ou já presente ao abrir o jogo).
 signal gamepad_connected(device: int, device_name: String)
 signal gamepad_disconnected(device: int)
@@ -59,6 +60,12 @@ var current_scheme: Scheme = Scheme.KEYBOARD_MOUSE
 
 var _look_delta_degrees: Vector2 = Vector2.ZERO
 var _touch_controls_shown: bool = false
+# Não confundir os atalhos laterais do Órion com analógico/tiro e outros controles.
+const QUICK_NAV_DEVICE_POLL_SECONDS := 1.0
+var _quick_nav_poll_seconds := 0.0
+var _quick_nav_native_device := false
+var _quick_nav_valid_press := false
+var _touch_quick_nav_shown := true
 var _is_gameplay_active: bool = false
 var _has_window_focus: bool = true
 var _connected_gamepads: Array[int] = []
@@ -134,6 +141,8 @@ func _ready() -> void:
 	for device: int in Input.get_connected_joypads():
 		_register_gamepad(device)
 	InputActions.apply_deadzone(GameSettings.get_float(SettingKeys.CONTROLS_GAMEPAD_DEADZONE))
+	if OS.get_name() == "Android":
+		_poll_quick_nav_devices()
 	_refresh_touch_controls_visibility()
 	_refresh_mouse_capture()
 	if _android_bridge.is_available():
@@ -172,10 +181,16 @@ func _process(delta: float) -> void:
 	else:
 		_capture_timer = 0.0
 	_update_android_bridge(delta)
+	if OS.get_name() == "Android" and _has_window_focus:
+		_quick_nav_poll_seconds -= delta
+		if _quick_nav_poll_seconds <= 0.0:
+			_poll_quick_nav_devices()
 
 
 func _input(event: InputEvent) -> void:
 	_detect_scheme(event)
+	if OS.get_name() == "Android":
+		_note_quick_nav_input(event)
 	_track_mouse_buttons(event)
 	_classify_motion(event)
 	_verify_capture(event)
@@ -291,6 +306,50 @@ func _is_real_keyboard_key(key: InputEventKey) -> bool:
 	if not PlatformInfo.is_mobile():
 		return true
 	return not (_SYSTEM_KEYS.has(key.keycode) or _SYSTEM_KEYS.has(key.physical_keycode))
+
+
+## Atalhos laterais somente, independentes da preferência de controles de combate.
+## Em plataformas não Android, mantém o comportamento existente da barra.
+func are_touch_quick_nav_shortcuts_shown() -> bool:
+	return _touch_quick_nav_shown
+
+
+func _poll_quick_nav_devices() -> void:
+	_quick_nav_poll_seconds = QUICK_NAV_DEVICE_POLL_SECONDS
+	_update_quick_nav_presence(AndroidInputDevices.has_keyboard_or_gamepad() or not Input.get_connected_joypads().is_empty())
+
+
+func _update_quick_nav_presence(has_physical_device: bool) -> void:
+	if _quick_nav_native_device and not has_physical_device:
+		_quick_nav_valid_press = false
+	_quick_nav_native_device = has_physical_device
+	_refresh_quick_nav_visibility()
+
+
+func _note_quick_nav_input(event: InputEvent) -> void:
+	# Alguns modos desktop (ex.: DeskPad) só ficam evidentes quando chega a tecla.
+	# Mouse sintetizado pela tela, IME e botões de sistema não escondem a barra.
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if not key.echo and key.physical_keycode != KEY_NONE and key.physical_keycode not in _SYSTEM_KEYS \
+				and key.pressed and key.keycode not in _SYSTEM_KEYS:
+			_quick_nav_valid_press = true
+	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		_quick_nav_valid_press = true
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > _JOYPAD_AXIS_THRESHOLD:
+		_quick_nav_valid_press = true
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		_quick_nav_valid_press = false
+	_refresh_quick_nav_visibility()
+
+
+func _refresh_quick_nav_visibility() -> void:
+	var shown := not (_quick_nav_native_device or _quick_nav_valid_press)
+	if shown != _touch_quick_nav_shown:
+		_touch_quick_nav_shown = shown
+		touch_quick_nav_visibility_changed.emit(shown)
 
 
 func _compute_touch_controls_shown() -> bool:
@@ -773,6 +832,8 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		_register_gamepad(device)
 	else:
 		_unregister_gamepad(device)
+	if OS.get_name() == "Android":
+		_poll_quick_nav_devices()
 
 
 func _on_setting_changed(key: StringName, value: Variant) -> void:

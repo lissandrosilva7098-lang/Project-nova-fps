@@ -83,6 +83,7 @@ func _ready() -> void:
 	EventBus.interacted.connect(_on_interacted)
 	GameManager.options_requested.connect(_on_options_requested)
 	InputService.scheme_changed.connect(_on_scheme_changed)
+	InputService.touch_quick_nav_visibility_changed.connect(_on_touch_quick_nav_visibility_changed)
 	var data := LobbyPanels.player_data(get_tree())
 	if data != null:
 		data.progression.xp_gained.connect(func(_a: int, _t: int) -> void: refresh())
@@ -580,12 +581,21 @@ func _refresh_walk_visibility() -> void:
 	var walking := _arrived and GameManager.state != GameState.Id.PAUSED
 	_hud.visible = _arrived
 	_markers.visible = walking
-	(_hud.get_node(^"BottomBar") as Control).visible = walking
+	_refresh_touch_quick_nav_visibility()
 	_activities_button.visible = walking
 	if _touch_host != null:
 		_touch_host.visible = walking
 	if _touch != null and not walking:
 		_touch.release_all()
+
+
+func _on_touch_quick_nav_visibility_changed(_shown: bool) -> void:
+	_refresh_touch_quick_nav_visibility()
+
+
+func _refresh_touch_quick_nav_visibility() -> void:
+	var walking := _arrived and GameManager.state != GameState.Id.PAUSED
+	(_hud.get_node(^"BottomBar") as Control).visible = walking and InputService.are_touch_quick_nav_shortcuts_shown()
 
 
 func _on_game_state_changed(_previous: int, new_state: int) -> void:
@@ -741,4 +751,3 @@ func _show_entry_notice() -> void:
 func _hide_toast() -> void:
 	if is_instance_valid(_toast):
 		_toast.visible = false
-
