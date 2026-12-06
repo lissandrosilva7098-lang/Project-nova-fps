@@ -9,6 +9,11 @@ const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
 const VORTEX_ID := &"nemesis_vortex"
 const VORTEX_BLACK_LEATHER := preload("res://assets/materials/protagonist_fp_vortex_black_leather.tres")
 const VORTEX_BLUE_LEATHER := preload("res://assets/materials/protagonist_fp_vortex_blue_leather.tres")
+# One rigid adjustment of the visible body around the existing dominant grip.
+# Weapon nodes used for the hand, sight and shot stay at their original pose.
+const VORTEX_READY_SEAT := -0.076
+const VORTEX_DRAW_PARTS := [&"Body", &"Frame", &"Barrel", &"Stock", &"Grip", &"Sight",
+	&"Accent", &"Core", &"Magazine", &"MarcaAtelie", &"FieldTabs", &"ChargeReadout"]
 const IDLE := &"fp_idle"
 const FIRE := &"fp_fire"
 const RELOAD := &"fp_reload"
@@ -143,6 +148,10 @@ var _blade_ribbon: BladeMotionRibbon
 var _glove_shell: MeshInstance3D
 var _glove_panels: MeshInstance3D
 var _vortex_finish_active := false
+var _vortex_draw_nodes: Array[Node3D] = []
+var _vortex_draw_offsets: Array[Transform3D] = []
+var _vortex_draw_seat := Transform3D.IDENTITY
+var _vortex_draw_weight := 0.0
 
 
 func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> void:
@@ -239,9 +248,17 @@ func _set_vortex_finish(active: bool) -> void:
 
 
 func _on_equip(definition: WeaponDefinition) -> void:
+	_restore_vortex_draw_seat()
+	_vortex_draw_nodes.clear()
+	_vortex_draw_weight = 0.0
 	_set_vortex_finish(definition != null and definition.id == VORTEX_ID)
 	_is_sidearm = definition != null and definition.weapon_category == WeaponDefinition.Category.SIDEARM
 	_model = _weapon.get_view_model()
+	if is_instance_valid(_model) and definition != null and definition.id == VORTEX_ID:
+		for label: StringName in VORTEX_DRAW_PARTS:
+			var element := _model.get_node_or_null(NodePath(label)) as Node3D
+			if element != null:
+				_vortex_draw_nodes.append(element)
 	_right_grip = _model.get_node_or_null(^"GripRight") as Node3D if _model != null else null
 	_left_grip = _model.get_node_or_null(^"GripLeft") as Node3D if _model != null else null
 	_magazine = _model.get_node_or_null(^"Magazine") as Node3D if _model != null else null
@@ -345,6 +362,7 @@ func _on_shot(_origin: Vector3, _end: Vector3, _did_hit: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_restore_vortex_draw_seat()
 	if _rig.perspective == CameraRig.Perspective.THIRD_PERSON and _weapon.is_third_person():
 		_clear_blade_ribbon()
 		_restore_mantle_layers()
@@ -422,6 +440,53 @@ func _process(delta: float) -> void:
 			# O encaixe da mão direita fica com a arma; não prender o punho
 			# esquerdo ao guarda-mão durante o golpe do clipe fp_melee.
 			_pass_punch_back_to_grip(time)
+		_update_vortex_draw_seat(clip, time, delta)
+
+
+func _restore_vortex_draw_seat() -> void:
+	if _vortex_draw_offsets.is_empty():
+		return
+	var undo := _vortex_draw_seat.affine_inverse()
+	for i in _vortex_draw_nodes.size():
+		var part := _vortex_draw_nodes[i]
+		if not is_instance_valid(part):
+			continue
+		var applied := _vortex_draw_offsets[i]
+		# The magazine animator may already have written a fresh absolute
+		# transform. Core pulse only changes scale; preserve that scale.
+		if part.position.is_equal_approx(applied.origin) and part.basis.orthonormalized().is_equal_approx(applied.basis.orthonormalized()):
+			part.transform = undo * part.transform
+	_vortex_draw_offsets.clear()
+
+
+func _update_vortex_draw_seat(clip: StringName, phase: float, delta: float) -> void:
+	if _vortex_draw_nodes.is_empty() or not is_instance_valid(_right_grip):
+		return
+	var target := 0.0
+	if not _rig.is_aiming():
+		match clip:
+			IDLE, SPRINT:
+				target = 1.0
+			RELOAD:
+				# Recover the visual fit only when the support hand returns
+				# to the foregrip; do not shift the visible magazine in transit.
+				target = 1.0 - smoothstep(0.0, 0.10, phase) + smoothstep(0.85, 0.99, phase)
+	_vortex_draw_weight = lerpf(_vortex_draw_weight, target, 1.0 - exp(-26.0 * delta))
+	var weight := _vortex_draw_weight
+	if _rig.is_aiming() or clip == FIRE:
+		weight = 0.0 # keep the drawn muzzle aligned with the sight and shot FX
+	elif clip == RELOAD:
+		weight = minf(target, weight)
+	if weight < 0.001:
+		return
+	var pivot := _right_grip.position
+	var rotation := Basis(Vector3.RIGHT, VORTEX_READY_SEAT * weight)
+	_vortex_draw_seat = Transform3D(rotation, pivot - rotation * pivot)
+	for part: Node3D in _vortex_draw_nodes:
+		var pose := _vortex_draw_seat * part.transform if is_instance_valid(part) else Transform3D.IDENTITY
+		_vortex_draw_offsets.append(pose)
+		if is_instance_valid(part):
+			part.transform = pose
 
 
 ## Physical ledge contact comes from the player, not from the weapon. Keep camera

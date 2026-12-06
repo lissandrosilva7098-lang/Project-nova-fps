@@ -6,12 +6,12 @@
 
 [resource]
 resource_name = "NOVA — couro de aderência"
-albedo_color = Color(0.66, 0.66, 0.70, 1)
+albedo_color = Color(0.43, 0.44, 0.48, 1)
 albedo_texture = ExtResource("1")
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 metallic = 0.0
-metallic_specular = 0.32
+metallic_specular = 0.22
 roughness = 0.89
 roughness_texture = ExtResource("3")
 roughness_texture_channel = 0

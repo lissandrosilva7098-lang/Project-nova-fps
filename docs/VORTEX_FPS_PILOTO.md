@@ -15,7 +15,10 @@ anterior enquanto a comparação do piloto estiver em revisão.
 3. Deixe o movimento de girar a mão passar pelo antebraço, mantendo o punho
    próximo da linha da mão. Revise repouso, saque, corrida, mira e recarga.
    A animação deve continuar seguindo a troca real do carregador e o tempo
-   do sistema de armas.
+   do sistema de armas. No Vórtex, o último ajuste aproxima apenas a malha
+   visível da palma em repouso, pivotando na empunhadura dominante. Os ossos
+   e os pontos da mira, do cano e da pegada não são deslocados. A compensação
+   sai durante a mira, os disparos e o transporte do carregador.
 4. Reaproveite os materiais preto/azul, inclusive a diferença de rugosidade
    e escala do grão, só depois da revisão visual. Evite copiar desgaste,
    cores emissivas e proporções de outras armas.

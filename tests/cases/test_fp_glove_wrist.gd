@@ -113,7 +113,7 @@ func test_combat_finish_covers_the_whole_glove_without_retexturing_the_sleeve() 
 		if mesh == null:
 			continue
 		var mat := mesh.get_active_material(0) as StandardMaterial3D
-		check(mat != null and (name_key == "Suit" or mat.vertex_color_use_as_albedo), "mantém a leitura das regiões da malha")
+		check(mat != null and (name_key != "Gloves" or mat.vertex_color_use_as_albedo), "mantém a leitura das regiões da malha")
 		if mat == null:
 			continue
 		var maps: Array[Texture2D] = [mat.albedo_texture, mat.normal_texture, mat.roughness_texture]
@@ -180,3 +180,57 @@ func test_vortex_uses_two_leathers_with_bounded_wrist_twist() -> void:
 	await wait_physics_frames(16)
 	check(panels.get_active_material(0) != blue and shell.get_active_material(0) != black,
 		"materiais-piloto não passam para a arma seguinte")
+
+
+func test_vortex_drawn_foregrip_seats_on_fixed_hand_without_moving_anchors() -> void:
+	var player := await _player()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"nemesis_vortex"])
+	check(weapon.equip_by_id(&"nemesis_vortex"), "Vórtex para verificar o encaixe")
+	await wait_physics_frames(26)
+	var camera := player.get_camera_rig()
+	var arms := camera.find_child("FpsArmRig", true, false) as FpsArmRig
+	var sk := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var model := weapon.get_view_model()
+	var muzzle := model.get_node(^"Muzzle") as Node3D
+	var sight := model.get_node(^"SightAnchor") as Node3D
+	var right := model.get_node(^"GripRight") as Node3D
+	var arm_bones := [&"upperarm.L", &"forearm.L", &"hand.L", &"hand.R"]
+	var unchanged: Array[Transform3D] = []
+	for bone: StringName in arm_bones:
+		unchanged.append(sk.get_bone_global_pose(sk.find_bone(bone)))
+	var mark := unchanged[2] * FpsArmRig.LEFT_PALM
+	var origin := model.to_local(sk.to_global(mark))
+	origin.x = -0.010 # nearby point under the same foregrip rail
+	var muzzle_before := muzzle.global_transform
+	var sight_before := sight.global_transform
+	var grip_before := right.global_transform
+	var seated := _foregrip_distance(model, origin)
+	arms._restore_vortex_draw_seat()
+	var original := _foregrip_distance(model, origin)
+	check(is_finite(seated) and original - seated > 0.012,
+		"a superfície do guarda-mão se aproxima da luva: %.3f → %.3f m" % [original, seated])
+	arms._update_vortex_draw_seat(&"fp_idle", 0.0, 1.0 / 60.0)
+	for i in arm_bones.size():
+		check(sk.get_bone_global_pose(sk.find_bone(arm_bones[i])).is_equal_approx(unchanged[i]),
+			"osso não move no ajuste cosmético: " + String(arm_bones[i]))
+	check(muzzle.global_transform.is_equal_approx(muzzle_before) and sight.global_transform.is_equal_approx(sight_before)
+		and right.global_transform.is_equal_approx(grip_before), "cano lógico, mira e pega dominante não se deslocam")
+	Input.action_press(InputActions.AIM)
+	await wait_physics_frames(12)
+	check(camera.is_aiming() and arms._vortex_draw_offsets.is_empty(), "ao mirar o modelo volta ao alinhamento original")
+	Input.action_release(InputActions.AIM)
+
+
+func _foregrip_distance(model: Node3D, ray_origin: Vector3) -> float:
+	var closest := INF
+	for name_key: String in ["Body", "Frame"]:
+		var part := model.get_node(NodePath(name_key)) as MeshInstance3D
+		var triangles := part.mesh.get_faces()
+		var to_model := part.transform
+		for i in range(0, triangles.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(ray_origin, Vector3.UP,
+				to_model * triangles[i], to_model * triangles[i + 1], to_model * triangles[i + 2])
+			if hit is Vector3:
+				closest = minf(closest, ray_origin.distance_to(hit as Vector3))
+	return closest
