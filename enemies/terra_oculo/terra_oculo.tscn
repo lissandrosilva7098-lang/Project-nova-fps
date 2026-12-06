@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://enemies/terra_oculo/terra_oculo.gd" id="2_ai"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/terra_oculo/oculo_explorador.glb" id="3_art"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_oculo"]
+radius = 0.48
+height = 1.44
+
+[node name="TerraOculo" instance=ExtResource("1_base")]
+enemy_id = &"terra_oculo"
+simulation_radius = 36.0
+script = ExtResource("2_ai")
+
+[node name="CollisionShape" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+shape = SubResource("CapsuleShape3D_oculo")
+
+[node name="Model" parent="." index="1"]
+transform = Transform3D(-0.94, 0, 0, 0, 0.94, 0, 0, 0, -0.94, 0, 0.94, 0)
+model_scene = ExtResource("3_art")
+material = null
+cape_simulation = false
+loop_animations = PackedStringArray("idle", "scan")
+
+[node name="EyeMesh" parent="." index="2"]
+visible = false
