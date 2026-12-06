@@ -536,7 +536,7 @@ func _on_died(_info: DamageInfo) -> void:
 	set_deferred("collision_mask", 0)
 	var pickup := preload("res://combat/ammo_pickup.tscn").instantiate() as Area3D
 	pickup.position = position + Vector3.UP * 0.35
-	if enemy_id in [&"aurora_guard", &"terra_coletor_guardiao"]:
+	if enemy_id in [&"knighty", &"terra_coletor_guardiao"]:
 		pickup.set(&"ammo_kind", 1)
 	get_parent().call_deferred(&"add_child", pickup)
 	died.emit(self)
