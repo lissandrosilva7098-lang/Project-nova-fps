@@ -17,8 +17,11 @@ const CONIFER := "res://assets/earth/conifer.glb"
 const DECIDUOUS := "res://assets/earth/deciduous.glb"
 const ROCK := "res://assets/earth/boulder.glb"
 const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
+const COBALTO: Array[Vector2] = [Vector2(65, 0), Vector2(77, 13), Vector2(88, 22), Vector2(108, 26), Vector2(121, 43)]
+const REFUGIO: Array[Vector2] = [Vector2(108, 26), Vector2(112, 15), Vector2(121, 11)]
 const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
 	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49)]
+const COBALTO_PROTECTED: Array[Rect2] = [Rect2(105, 22, 12, 13), Rect2(118, 8, 8, 8), Rect2(117, 38, 11, 12)]
 const APOLLO := "res://assets/thirdparty/orion/apollo/"
 const STATION := "res://assets/thirdparty/orion/station/1024/"
 const ROAD: Array[Vector2] = [Vector2(0, 105), Vector2(-6, 81), Vector2(-23, 59),
@@ -30,6 +33,9 @@ const RIDGE_TRAIL: Array[Vector2] = [Vector2(37, 10), Vector2(44, -11), Vector2(
 	Vector2(30, -64), Vector2(21, -87)]
 const SITES := {
 	&"landing": Vector2(0, 109),
+	&"cobalto": Vector2(108, 26),
+	&"cobalto_refuge": Vector2(121, 11),
+	&"cobalto_threshold": Vector2(121, 43),
 	&"forest_patrol": Vector2(-17, 52),
 	&"outpost_patrol": Vector2(-66, -57),
 	&"campaign_terminal": Vector2(-46, -86),
@@ -113,6 +119,7 @@ func _ready() -> void:
 	_build_mountain_ring()
 	_build_roads()
 	_build_sites()
+	_build_cobalto()
 	_build_forest()
 	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
 	_forest_shelter.clear()
@@ -124,7 +131,7 @@ func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_earth_quality_changed)
 	_apply_earth_quality()
 	_spawn_patrols()
-	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL])
+	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO])
 	var ship_marker := get_anchor(&"return_ship")
 	if ship_marker != null:
 		PlanetTravel.install(self, ship_marker.global_transform, &"earth_frontier")
@@ -674,6 +681,7 @@ func _build_forest() -> void:
 						z * CHUNK + row * 8.0 + rng.randf_range(1.1, 7.5))
 					if not _can_place_decor(p):
 						continue
+					var clear := _clears_cobalto(p)
 					var density := 0.52 + 0.35 * _noise.get_noise_2dv(p * 0.46)
 					var north := smoothstep(-75.0, 72.0, p.y)
 					var pos := _terrain_point(p, -0.22)
@@ -686,6 +694,8 @@ func _build_forest() -> void:
 						var target := short_trees if is_young else tall_trees
 						if p.x > 28.0 and not deciduous.is_empty() and rng.randf() < 0.54:
 							target = broadleaf
+						if clear:
+							continue
 						target.append(Transform3D(basis, pos))
 						_tree_collision(collision, pos, height)
 						_forest_shelter.append(p)
@@ -693,12 +703,16 @@ func _build_forest() -> void:
 						var width := rng.randf_range(0.65, 2.3)
 						var height := width * rng.randf_range(0.47, 0.85)
 						var b := Basis(Vector3.UP, yaw).scaled(Vector3(width, height, width * 0.85))
+						if clear:
+							continue
 						stones.append(Transform3D(b, pos))
 						if width >= 1.4:
 							_rock_collision(collision, pos, width, height)
 							_forest_shelter.append(p)
 					else:
 						var size := rng.randf_range(0.38, 1.1)
+						if clear:
+							continue
 						shrubs.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
 			_batch_parts(region, young, short_trees, "ArvoresBaixas")
 			_batch_parts(region, high, tall_trees, "ArvoresAltas")
@@ -713,10 +727,22 @@ func _build_forest() -> void:
 func _can_place_decor(p: Vector2) -> bool:
 	if p.distance_to(_nearest(ROAD, p)) < 5.7 			or p.distance_to(_nearest(TRAIL, p)) < 3.0 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 2.7:
 		return false
+	
 	for bounds: Rect2 in PROTECTED_SITES:
 		if bounds.has_point(p):
 			return false
 	return _normal(p).y > 0.58
+
+
+func _clears_cobalto(p: Vector2) -> bool:
+	if p.x < 63.0 or p.y < -2.0 or p.y >= 54.0:
+		return false
+	if p.distance_to(_nearest(COBALTO, p)) < 2.15 or p.distance_to(_nearest(REFUGIO, p)) < 1.20:
+		return true
+	for footprint: Rect2 in COBALTO_PROTECTED:
+		if footprint.has_point(p):
+			return true
+	return false
 
 
 func _can_place_understory(p: Vector2) -> bool:
@@ -905,3 +931,70 @@ func _scrub_mesh() -> Mesh:
 func _spawn_patrols() -> void:
 	var roster := preload("res://enemies/earth_patrol_roster.gd")
 	roster.install(_container("PatrulhasLocais"), _terrain_point)
+
+
+func _build_cobalto() -> void:
+	_road_strip(COBALTO, 2.65, _dirt, false)
+	_road_strip(REFUGIO, 1.5, _dirt, false)
+	var cobalt := _material(Color(0.105, 0.28, 0.35), 0.52, 0.73)
+	var amber := _material(Color(0.96, 0.52, 0.15), 0.08, 0.6)
+	amber.emission_enabled = true
+	amber.emission = Color(0.96, 0.52, 0.15)
+	amber.emission_energy_multiplier = 0.48
+	var outpost := surface_point(Vector2(111, 31))
+	_cobalto_arch("Pórtico da estação", outpost, 7.0, 3.85, cobalt, amber)
+	_prop(APOLLO + "cupola_body.obj", outpost + Vector3(2.9, 2.8, 0.7), 5.1, _hull)
+	_prop(APOLLO + "cupola_accent.obj", outpost + Vector3(2.9, 2.85, 0.7), 5.1, cobalt)
+	var beacon := surface_point(Vector2(117, 34))
+	_prop(APOLLO + "navigation_body.obj", beacon, 7.9, _hull)
+	_site_label("VÁRZEA COBALTO", "Estação de monitoramento desativada", outpost + Vector3.UP * 3.15)
+	# Refúgio pouco visível da trilha principal, sob uma cobertura em arco.
+	var concrete: Material = _wall
+	var concrete_path := "res://assets/thirdparty/terra_library/concrete_outpost.tres"
+	if ResourceLoader.exists(concrete_path, "Material"):
+		concrete = load(concrete_path) as Material
+	var refuge := surface_point(Vector2(121, 11))
+	_cobalto_arch("Refúgio de manutenção", refuge - Vector3.BACK * 1.5, 4.0, 2.8, concrete, cobalt)
+	_cobalto_arch("Fundos de manutenção", refuge - Vector3.BACK * 3.5, 4.0, 2.8, cobalt, amber)
+	_prop(APOLLO + "cargo_body.obj", refuge + Vector3(1.35, 0, -1.9), 1.45, _rust)
+	# A câmara não existe nesta etapa. A porta fechada marca o futuro acesso.
+	var threshold := surface_point(Vector2(121, 44))
+	_cobalto_arch("Entrada do coletor lacrado", threshold, 5.2, 3.45, cobalt, amber)
+	_box(_built, threshold + Vector3(0, 1.0, -0.49), Vector3(3.12, 3.15, 0.31), _wall, true)
+	var rock_path := "res://assets/thirdparty/terra_library/moss_rock_a.glb"
+	if ResourceLoader.exists(rock_path, "PackedScene"):
+		var blocks := _load_parts(rock_path)
+		var placements: Array[Transform3D] = []
+		for pos: Vector2 in [Vector2(103, 31), Vector2(118, 16), Vector2(124, 11), Vector2(125, 42)]:
+			var basis := Basis(Vector3.UP, pos.x * 0.97).scaled(Vector3(1.35, 1.42, 1.55))
+			placements.append(Transform3D(basis, surface_point(pos, -0.18)))
+		_batch_parts(_decor, blocks, placements, "RochasCobalto")
+	_site_label("COLETOR INFERIOR", "Acesso selado", threshold + Vector3(-0.3, 2.7, -1.3))
+
+
+func _cobalto_arch(label: String, center: Vector3, width: float, height: float,
+		shell: Material, light: Material) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(shell)
+	const N := 16
+	for segment: int in N:
+		var quad: Array[Vector3] = []
+		for row: int in 4:
+			for end: int in 2:
+				var a := PI * float(segment + end) / N
+				var out := 1.0 if row % 2 == 0 else 0.82
+				var depth := -0.48 if row < 2 else 0.48
+				quad.append(Vector3(cos(a) * width * 0.5 * out, sin(a) * height * out - 0.15, depth))
+		for index: int in [0,1,4,1,5,4,2,6,3,3,6,7,0,2,1,1,2,3,4,5,6,5,7,6]:
+			surface.add_vertex(quad[index])
+	surface.generate_normals()
+	var view := MeshInstance3D.new()
+	view.name = label
+	view.position = center
+	view.mesh = surface.commit()
+	_built.add_child(view)
+	view.create_trimesh_collision()
+	for side: int in [-1, 1]:
+		_box(_built, center + Vector3(side * width * 0.445, 0.45, -0.52),
+			Vector3(0.10, 0.88, 0.05), light, false)
