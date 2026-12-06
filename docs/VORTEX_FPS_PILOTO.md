@@ -31,3 +31,8 @@ dedicado, sem reaproveitar o cinza dos vértices do modelo.
 
 A correção do punho é local ao modelo de primeira pessoa. Não altera eixo de
 mira, dano, munição, câmera do mundo nem os modelos das armas.
+
+A manga preta chega ao pulso sem aumentar o comprimento do braço. A luva
+continua de couro preto/azul; a tira preta sobreposta, a costura e o fecho
+baixo são malhas separadas. Elas compartilham pesos entre o antebraço e a
+mão para acompanharem a recarga e só ficam visíveis no piloto.

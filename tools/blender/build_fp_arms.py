@@ -43,6 +43,7 @@ FPS = 30
 MESH_MATERIALS = {
     "Armor": "protagonist_arms", "Suit": "protagonist_fp_sleeve",
     "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
+    "PilotSleeveCuff": "protagonist_fp_vortex_sleeve", "PilotWristStrap": "protagonist_fp_vortex_wrist_strap",
 }
 # Original NOVA equipment: matte graphite, warmer grippy fingers and a woven
 # slate dorsal insert. No meshes or textures taken from screenshot references.
@@ -332,6 +333,59 @@ def stitch_thumb_web(obj, side):
 
 
 
+def build_pilot_wrist_details(side, handedness, fore, hand, center):
+    """Optional Vortex pieces. Follow the original wrist and never lengthen a bone."""
+    cuff = nb.loft("suit_cuff_extension",
+                   [center + Vector((0.0, y, 0.0)) for y in (-.075, -.050, -.024, -.002)],
+                   [(.0360, .0340), (.0352, .0310), (.0334, .0300), (.0326, .0291)],
+                   sides=10, caps=False, up=(0, 0, 1))
+    bp.add("PilotSleeveCuff", cuff, (.78, .78, .78, 1.0), {})
+    skin_wrist_cuff(cuff, fore, hand, center)
+    band = nb.loft("wrist_wrap_leather",
+                   [center + Vector((0.0, y, 0.0)) for y in (-.014, -.011, .003, .006)],
+                   [(.0330, .0294), (.0347, .0315), (.0341, .0313), (.0320, .0294)],
+                   sides=12, caps=False, up=(0, 0, 1))
+    bp.add("PilotWristStrap", band, (.75, .75, .77, 1.0), {})
+    skin_wrist_cuff(band, fore, hand, center)
+    # A short tab through a flat keeper: unlike an isolated ring, the user
+    # can see how the strap overlaps. The keeper is pressed into the leather.
+    dorsal_x = .009 * handedness
+    fixed = {fore: .45, hand: .55}
+    tab = nb.box("overlapping_strap_tail", (.019, .013, .0032),
+                 center + Vector((dorsal_x, -.005, .0305)), rotation=(0, 18 * handedness, 0))
+    bp.add("PilotWristStrap", tab, (.53, .53, .56, 1.0), fixed)
+    for lateral in (-1, 1):
+        x = dorsal_x + lateral * .009
+        z = .0329 - (x - dorsal_x) * .30 * handedness
+        keeper = nb.box("strap_keeper_side", (.0022, .0145, .0020),
+                        center + Vector((x, -.005, z)), rotation=(0, 18 * handedness, 0))
+        bp.add("PilotWristStrap", keeper, (.37, .37, .40, 1.0), fixed)
+    keeper = nb.box("strap_keeper_bridge", (.016, .0020, .0020),
+                    center + Vector((dorsal_x, -.0109, .0330)), rotation=(0, 18 * handedness, 0))
+    bp.add("PilotWristStrap", keeper, (.44, .44, .47, 1.0), fixed)
+    # Flattened seams are laid on the leather, not shown as floating beads.
+    stitch_verts, stitch_faces = [], []
+    for y in (-.0102, .0010):
+        for sample in range(7):
+            t = .28 + sample * .38
+            def point(a, d):
+                interval = math.tau / 12
+                mid = math.floor(a / interval) * interval + interval * .5
+                chord = math.cos(interval*.5) / math.cos(a-mid)
+                mix = (y + .011) / .014
+                rx = .0347 * (1.0-mix) + .0341 * mix
+                rz = .0315 * (1.0-mix) + .0313 * mix
+                return center + Vector((math.sin(a) * (rx*chord+.00026), y+d,
+                                        math.cos(a) * (rz*chord+.00026)))
+            n = len(stitch_verts)
+            stitch_verts.extend([point(t-.053,-.0004), point(t+.053,-.0004),
+                                 point(t+.053,.0004), point(t-.053,.0004)])
+            stitch_faces.append((n,n+1,n+2,n+3))
+    stitches = _mesh_from("wrist_flat_saddle_stitches", stitch_verts, stitch_faces)
+    bp.add("PilotWristStrap", stitches, (.92, .92, .94, 1.0), {})
+    skin_wrist_cuff(stitches, fore, hand, center)
+
+
 def build_meshes():
     for s, k in (("R", 1), ("L", -1)):
         up, fore, hand = f"upperarm.{s}", f"forearm.{s}", f"hand.{s}"
@@ -426,6 +480,7 @@ def build_meshes():
                 knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.35, 0.010), 0.0018 if segment == 2 else 0.0022),
                                        (mid.x, mid.y, ztop - 0.0009), rotation=rotation, u_segments=7, v_segments=3)
                 bp.add("GloveTextile", knuckle, color, {bone: 1.0})
+        build_pilot_wrist_details(s, k, fore, hand, fa[1])
 
 
 GLOVE_RATIO = 0.31

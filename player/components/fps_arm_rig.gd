@@ -14,7 +14,10 @@ const VORTEX_ARM_MATERIALS := {
 	&"Armor": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
 	# Old indicator meshes remain in place under the new opaque black coating.
 	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
+	&"PilotSleeveCuff": preload("res://assets/materials/protagonist_fp_vortex_sleeve.tres"),
+	&"PilotWristStrap": preload("res://assets/materials/protagonist_fp_vortex_wrist_strap.tres"),
 }
+const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotWristStrap"]
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.
 const VORTEX_READY_SEAT := -0.076
@@ -225,6 +228,8 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		mesh.lod_bias = 64.0
 		if VORTEX_ARM_MATERIALS.has(mesh.name):
 			_vortex_arm_meshes[mesh.name] = mesh
+		if mesh.name in VORTEX_PILOT_ONLY_ARM_PARTS:
+			mesh.hide()
 	_weapon.shot_fired.connect(_on_shot)
 	_weapon.weapon_equipped.connect(_on_equip)
 	_on_equip(_weapon.definition)
@@ -248,6 +253,8 @@ func _set_vortex_finish(active: bool) -> void:
 		var mesh := _vortex_arm_meshes[slot]
 		if is_instance_valid(mesh):
 			mesh.set_surface_override_material(0, VORTEX_ARM_MATERIALS[slot] if active else null)
+			if slot in VORTEX_PILOT_ONLY_ARM_PARTS:
+				mesh.visible = active
 
 
 func _on_equip(definition: WeaponDefinition) -> void:
