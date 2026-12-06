@@ -9,6 +9,7 @@ extends Control
 signal closed
 
 const _LIST_SEPARATION := 8
+const HUD_EDITOR = preload("res://ui/settings/hud_layout_editor.gd")
 
 ## Seção de cada aba, na ordem das abas.
 var _tab_sections: Array[StringName] = []
@@ -16,6 +17,8 @@ var _tab_sections: Array[StringName] = []
 var _rows: Dictionary = {}
 var _is_closing: bool = false
 var _analog_warning: Label
+var _edit_hud: Button
+var _hud_editor: Control
 
 @onready var _tabs: TabContainer = %Tabs
 @onready var _close_button: Button = %CloseButton
@@ -58,6 +61,7 @@ func _build_tabs() -> void:
 		var scroll := ScrollContainer.new()
 		scroll.name = String(section)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_theme_constant_override(&"separation", _LIST_SEPARATION)
@@ -65,6 +69,8 @@ func _build_tabs() -> void:
 		_tabs.add_child(scroll)
 		_tabs.set_tab_title(_tabs.get_tab_count() - 1, str(SettingsSchema.SECTION_TITLES.get(section, section)))
 		_tab_sections.append(section)
+		if section == &"controls":
+			_add_hud_entry(list)
 		for spec: SettingSpec in specs:
 			var row := SettingRow.new()
 			list.add_child(row)
@@ -76,6 +82,45 @@ func _build_tabs() -> void:
 				_analog_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				_analog_warning.add_theme_color_override(&"font_color", Color(1.0, 0.76, 0.36))
 				list.add_child(_analog_warning)
+
+
+## Abre a aba pelo identificador do esquema, independente da ordem dos títulos.
+func select_category(section: StringName) -> bool:
+	var index := _tab_sections.find(section)
+	if index < 0:
+		return false
+	_tabs.current_tab = index
+	if section == &"controls" and _edit_hud != null and InputService.current_scheme != InputService.Scheme.TOUCH:
+		_edit_hud.grab_focus.call_deferred()
+	return true
+
+
+func _add_hud_entry(list: VBoxContainer) -> void:
+	_edit_hud = LobbyStyle.button("Editar HUD", LobbyStyle.GOLD, 20)
+	_edit_hud.name = "EditHudButton"
+	_edit_hud.custom_minimum_size = Vector2(0, 54)
+	_edit_hud.pressed.connect(_open_hud_editor)
+	list.add_child(_edit_hud)
+	var explanation := LobbyStyle.label("Organize os botões de toque: mova, redimensione ou restaure um layout.", 16, LobbyStyle.MUTED)
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(explanation)
+
+
+func _open_hud_editor() -> void:
+	if is_instance_valid(_hud_editor) or _is_closing:
+		return
+	$SafeArea.hide()
+	_hud_editor = HUD_EDITOR.new()
+	_hud_editor.connect(&"closed", _on_hud_editor_closed)
+	add_child(_hud_editor)
+
+
+func _on_hud_editor_closed() -> void:
+	_hud_editor = null
+	if not _is_closing:
+		$SafeArea.show()
+		if InputService.current_scheme != InputService.Scheme.TOUCH:
+			_edit_hud.grab_focus.call_deferred()
 
 
 func _get_section_specs(section: StringName) -> Array[SettingSpec]:
