@@ -1,0 +1,89 @@
+name: APK e integração de uma etapa do refinamento NOVA
+on:
+  push:
+    branches: [nova/publicar-refino-*]
+    paths: ['.github/workflows/publicar-refino.yml']
+concurrency:
+  group: nova-publicacao-refino-${{ github.ref }}
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  android:
+    name: Android ${{ matrix.release }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {release: '0.3.16', ref: nova/refino-01-fps, sha: 252a5215bcaaf4bb4de3bb42f7b800aabfaaa219}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE_REF: ${{ matrix.ref }}
+      CANDIDATE_SHA: ${{ matrix.sha }}
+    steps:
+      - name: Conferir aprovação no commit e exportar pelo workflow oficial
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag="nova-android-${CANDIDATE_SHA:0:12}"
+          verified_asset() {
+            gh api "repos/$repo/releases/tags/$tag" 2>/dev/null | jq -e '.draft == false and ([.assets[] | select(.name == "projeto-nova-debug.apk" and .state == "uploaded" and .size > 10000000)] | length == 1)' >/dev/null
+          }
+          assert_ref() {
+            test "$(gh api "repos/$repo/git/ref/heads/$CANDIDATE_REF" --jq .object.sha)" = "$CANDIDATE_SHA"
+          }
+          assert_ref
+          ci_conclusion() {
+            gh api --method GET "repos/$repo/actions/workflows/godot-validate.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=push --jq '.workflow_runs[0].conclusion // ""'
+          }
+          if verified_asset && [ "$(ci_conclusion)" = success ]; then exit 0; fi
+          # A exportação roda os mesmos testes antes da publicação.
+          # Validar a cena de ponta a ponta em paralelo, sem duplicar a espera.
+          if ! verified_asset; then
+            existing=$(gh api --method GET "repos/$repo/actions/workflows/android-debug.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=workflow_dispatch --jq '.workflow_runs[0].id // ""')
+            if [ -z "$existing" ]; then
+              gh workflow run android-debug.yml --repo "$repo" --ref "$CANDIDATE_REF"
+            fi
+          fi
+          for _ in $(seq 1 150); do
+            if verified_asset && [ "$(ci_conclusion)" = success ]; then
+              gh api "repos/$repo/releases/tags/$tag" --jq '.html_url'
+              exit 0
+            fi
+            case "$(ci_conclusion)" in
+              failure|cancelled|timed_out) echo "Validação integrada não aprovada."; exit 1 ;;
+            esac
+            outcome=$(gh api --method GET "repos/$repo/actions/workflows/android-debug.yml/runs" -f head_sha="$CANDIDATE_SHA" -f branch="$CANDIDATE_REF" -f event=workflow_dispatch --jq '.workflow_runs[0].conclusion // ""')
+            case "$outcome" in
+              failure|cancelled|timed_out) echo "Exportação terminou: $outcome."; exit 1 ;;
+            esac
+            sleep 8
+          done
+          exit 1
+  advance:
+    name: Integrar a etapa depois de verificar o APK
+    needs: [android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Avançar sem sobrescrever mudanças concorrentes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="repos/$GITHUB_REPOSITORY/git/refs/heads/ccr-8c2eba1e-5sc3c5"
+          current=$(gh api "$ref" --jq .object.sha)
+          case "$current" in
+            252a5215bcaaf4bb4de3bb42f7b800aabfaaa219) exit 0 ;;
+            cd16cc4ab6148623fe4d7b5e28b6b619d48298d9) ;;
+            *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
+          esac
+          gh api --method PATCH "$ref" -f sha=252a5215bcaaf4bb4de3bb42f7b800aabfaaa219 -F force=false --jq .object.sha
