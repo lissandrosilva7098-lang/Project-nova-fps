@@ -34,11 +34,12 @@ func test_katana_sweep_uses_reach_collision_pose_and_no_ammo() -> void:
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)))
 	player.get_camera_rig().set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
 	var katana := player.get_node("Katana") as PlayerKatana
-	var scene := PackedScene.new()
-	var plain := Node3D.new()
-	scene.pack(plain)
-	plain.free()
-	katana.model_override = scene
+	if not PlayerKatana.model_is_available():
+		var scene := PackedScene.new()
+		var plain := Node3D.new()
+		scene.pack(plain)
+		plain.free()
+		katana.model_override = scene
 	var target := make_block(Vector3(0, 1.21, -1.75), Vector3(0.45, 1.30, 0.50))
 	target.collision_layer = PhysicsLayers.ENEMIES
 	var health := HealthComponent.new()
@@ -121,3 +122,44 @@ func test_katana_draw_persists_uses_own_grip_and_clears_on_firearm_swap() -> voi
 	check(gun.switch_to_slot(1), "inicia a troca no seletor normal")
 	check(not katana.is_drawn() and not katana.is_blade_active(), "troca de arma guarda a katana")
 	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
+
+
+func test_atelier_glb_preserves_grip_axis_profile_and_mobile_budget() -> void:
+	if not PlayerKatana.model_is_available():
+		return # The licensed model can be excluded from source-sharing builds.
+	var packed := load(PlayerKatana.MODEL_PATH) as PackedScene
+	var prop := packed.instantiate() as Node3D
+	add_node(prop)
+	var parts := prop.find_children("*", "MeshInstance3D", true, false)
+	check_eq(parts.size(), 1, "one consolidated prop")
+	if parts.size() != 1:
+		return
+	var part := parts[0] as MeshInstance3D
+	check(part.name.begins_with("CrimsonKatana_Carmesim_Atelie"), "runtime loads the remodeled visual")
+	var bounds := AABB()
+	var first := true
+	var hand_vertices := 0
+	var triangles := 0
+	var out_of_grip_profile := 0
+	for i: int in part.mesh.get_surface_count():
+		var arrays := part.mesh.surface_get_arrays(i)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		triangles += floori(float(indices.size() if not indices.is_empty() else verts.size()) / 3.0)
+		for v: Vector3 in verts:
+			var point := prop.to_local(part.to_global(v))
+			if first:
+				bounds = AABB(point, Vector3.ZERO)
+				first = false
+			else:
+				bounds = bounds.expand(point)
+			if absf(point.z) <= 0.052:
+				hand_vertices += 1
+				if absf(point.x) > 0.0155 or absf(point.y) > 0.0255:
+					out_of_grip_profile += 1
+	check_near(bounds.size.z, 1.03, 0.002, "retains original blade length")
+	check_near(bounds.end.z, 0.1184, 0.002, "retains pommel position relative to the palm")
+	check_near(bounds.position.z, -0.9116, 0.002, "blade still extends toward Godot -Z")
+	check(hand_vertices > 0 and out_of_grip_profile == 0, "braided grip stays inside the inherited palm envelope")
+	check(triangles > 2800 and triangles <= 4300, "visual topology is within Android triangle budget")
+	check(part.mesh.get_surface_count() <= 9, "bounded material batches")
