@@ -36,6 +36,10 @@ const SITES := {
 	&"cobalto": Vector2(108, 26),
 	&"cobalto_refuge": Vector2(121, 11),
 	&"cobalto_threshold": Vector2(121, 43),
+	&"cobalto_mission_start": Vector2(106.5, 25.1),
+	&"cobalto_sensor": Vector2(119.7, 40.8),
+	&"cobalto_recorder": Vector2(120.6, 10.1),
+	&"cobalto_uplink": Vector2(109.2, 27.2),
 	&"forest_patrol": Vector2(-17, 52),
 	&"outpost_patrol": Vector2(-66, -57),
 	&"campaign_terminal": Vector2(-46, -86),
@@ -957,6 +961,9 @@ func _build_cobalto() -> void:
 	_cobalto_arch("Refúgio de manutenção", refuge - Vector3.BACK * 1.5, 4.0, 2.8, concrete, cobalt)
 	_cobalto_arch("Fundos de manutenção", refuge - Vector3.BACK * 3.5, 4.0, 2.8, cobalt, amber)
 	_prop(APOLLO + "cargo_body.obj", refuge + Vector3(1.35, 0, -1.9), 1.45, _rust)
+	_site_label("REFÚGIO 04", "Manutenção • equipamento offline", refuge + Vector3(0, 2.78, -0.4))
+	var signpost := surface_point(Vector2(110.2, 22.5))
+	_site_label("DERIVAÇÃO 04", "Desvio para o abrigo • trilha do coletor", signpost + Vector3.UP * 1.73)
 	# A câmara não existe nesta etapa. A porta fechada marca o futuro acesso.
 	var threshold := surface_point(Vector2(121, 44))
 	_cobalto_arch("Entrada do coletor lacrado", threshold, 5.2, 3.45, cobalt, amber)

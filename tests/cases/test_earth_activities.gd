@@ -4,7 +4,8 @@ extends TestCase
 class ActivityRange extends Node3D:
 	const IDS := [&"campaign", &"eliminate", &"investigate", &"recover", &"defend", &"destroy", &"find",
 		&"signal_cache", &"lab_terminal", &"objective_recover", &"objective_find",
-		&"defense_zone", &"relay_target", &"campaign_combat"]
+		&"defense_zone", &"relay_target", &"campaign_combat", &"cobalto_mission_start", &"cobalto_sensor",
+		&"cobalto_recorder", &"cobalto_uplink"]
 
 	func _ready() -> void:
 		for index in IDS.size():
@@ -53,7 +54,7 @@ func test_earth_activities_all_records_valid_and_known_rewards() -> void:
 		check(activity.validate().is_empty(), "definição válida: " + String(activity.id))
 		for id: StringName in activity.reward_items:
 			check(PlayerData.catalog.has_item(id), "recompensa existe no catálogo")
-	check_eq(found, 8, "uma campanha, seis patrulhas e um baú")
+	check_eq(found, 9, "duas missões, seis patrulhas e um baú")
 
 
 func test_earth_scan_recovery_and_search_require_physical_devices() -> void:
