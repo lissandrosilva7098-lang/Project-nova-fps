@@ -80,3 +80,44 @@ func test_katana_sweep_uses_reach_collision_pose_and_no_ammo() -> void:
 	check_eq(health.current_health, before, "o corte não atravessa a parede")
 	check_eq(gun.get_ammo_for(id), ammo, "munição também intacta em terceira pessoa")
 	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
+
+
+func test_katana_draw_persists_uses_own_grip_and_clears_on_firearm_swap() -> void:
+	add_node(make_floor())
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)))
+	var rig := player.get_camera_rig()
+	rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
+	var katana := player.get_node("Katana") as PlayerKatana
+	if not PlayerKatana.model_is_available():
+		var scene := PackedScene.new()
+		var plain := Node3D.new()
+		scene.pack(plain)
+		plain.free()
+		katana.model_override = scene
+	await wait_physics_frames(15)
+	var gun := player.get_weapon()
+	var other: StringName = &"nemesis_vortex" if gun.definition.id != &"nemesis_vortex" else &"zephyr_pulse"
+	gun.set_loadout([gun.definition.id, other])
+	var previous := PlayerData.loadout.get_equipped(LoadoutSlots.GLAIVE)
+	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, PlayerKatana.ID)
+	check(katana.toggle_drawn(), "sacar mantém a katana, sem iniciar um ataque")
+	await wait_physics_frames(10)
+	var blade := katana.get_fps_blade()
+	var arms := player.find_child("FpsArmRig", true, false) as FpsArmRig
+	check(katana.is_drawn() and not katana.is_swinging() and blade != null and blade.visible, "katana sacada em repouso")
+	if arms != null and blade != null:
+		var skeletons := arms.find_children("*", "Skeleton3D", true, false)
+		if not skeletons.is_empty():
+			var skeleton := skeletons[0] as Skeleton3D
+			var hand := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.R"))
+			var palm := skeleton.to_global(hand * Vector3(0.0, 0.05, -0.03))
+			check(blade.global_position.distance_to(palm) < 0.02, "lâmina fica na palma resolvida")
+		check(arms.transform.is_equal_approx(Transform3D.IDENTITY), "lâmina não gira todos os braços")
+	check(katana.try_swing() > 0.0, "katana sacada pode cortar")
+	await wait_physics_frames(48)
+	check(katana.is_drawn() and not katana.is_swinging(), "golpe devolve postura sacada, não à arma de fogo")
+	check(gun.switch_to_slot(1), "inicia a troca no seletor normal")
+	check(not katana.is_drawn() and not katana.is_blade_active(), "troca de arma guarda a katana")
+	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)

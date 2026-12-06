@@ -144,3 +144,27 @@ func _max_skin_edge(suit: MeshInstance3D, skeleton: Skeleton3D) -> float:
 		var v2 := skinned[indices[i + 2]]
 		peak = maxf(peak, maxf(v0.distance_to(v1), maxf(v1.distance_to(v2), v2.distance_to(v0))))
 	return peak
+
+
+func test_lumen_sidearm_grips_use_a_compact_two_handed_pose() -> void:
+	var player := await _spawn()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"lumen"])
+	check(weapon.equip_by_id(&"lumen"), "Lúmen P4 equipada pelo catálogo")
+	await wait_physics_frames(12)
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	check(arms != null, "rig FPS disponível")
+	if arms == null:
+		return
+	var nodes := arms.find_children("*", "Skeleton3D", true, false)
+	if nodes.is_empty():
+		check(false, "esqueleto FPS disponível")
+		return
+	var skeleton := nodes[0] as Skeleton3D
+	var model := weapon.get_view_model()
+	var support := model.get_node("GripLeft") as Node3D
+	var hand := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L"))
+	var palm := skeleton.to_global(hand * Vector3(0.0, 0.05, -0.026))
+	check(palm.distance_to(support.global_position) < 0.08, "palma esquerda junto à empunhadura curta")
+	var back := skeleton.global_basis * hand.basis.z
+	check(back.normalized().dot(-model.global_basis.x.normalized()) > 0.45, "palma de suporte fica de lado, não sob um guarda-mão inexistente")

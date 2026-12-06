@@ -35,34 +35,30 @@ func test_fire_aim_option_is_optional_and_releases_with_fire() -> void:
 	player._apply_weapon_input()
 	check(player.is_aiming(), "mira manual permanece independente")
 
-func test_empty_hides_sight_until_an_actual_shot_after_reload() -> void:
+func test_empty_and_reload_hide_sight_but_ready_restores_held_ads_without_firing() -> void:
 	var setup := await _spawn()
 	var player := setup["player"] as Player
 	var weapon := player.get_weapon()
 	Input.action_press(InputActions.AIM)
 	player._apply_weapon_input()
 	check(player.should_show_weapon_sight(), "mira disponível ao mirar")
-	weapon.magazine = 0
-	weapon.ammo_changed.emit(0, weapon.reserve)
-	check(not player.should_show_weapon_sight(), "pente vazio oculta")
-	weapon.refill_ammo()
-	check(not player.should_show_weapon_sight(), "reabastecer sozinho não reabre a mira")
-	weapon.set_trigger(true)
-	weapon.advance(0.02)
-	check(player.should_show_weapon_sight(), "disparo real reabre")
-	weapon.set_trigger(false)
-	check(weapon.request_reload(), "recarga manual iniciada")
-	check(not player.should_show_weapon_sight(), "recarga oculta")
-	weapon.cancel_reload()
-	check(player.should_show_weapon_sight(), "recarga cancelada com balas retorna")
-	# Deixa a cadência anterior terminar com o gatilho solto.
-	weapon.advance(1.0)
 	weapon.magazine = 1
 	weapon.set_trigger(true)
 	for tick in 20:
 		weapon.advance(1.0 / 60.0)
+	weapon.set_trigger(false)
 	check_eq(weapon.magazine, 0, "a última munição foi disparada")
 	check(not player.should_show_weapon_sight(), "última bala oculta imediatamente")
+	if not weapon.is_reloading():
+		check(weapon.request_reload(), "inicia a recarga com o pente vazio")
+	check(not player.should_show_weapon_sight(), "mira continua oculta durante a recarga")
+	weapon.advance(weapon.definition.reload_seconds + 0.05)
+	check(not weapon.is_reloading() and weapon.magazine > 0, "arma pronta com munição")
+	check(player.should_show_weapon_sight(), "ADS volta imediatamente sem disparar")
+	check(player.get_camera_rig().is_aiming(), "zoom já foi restaurado")
+	check_eq(weapon.magazine, weapon.definition.magazine_size, "a mira não gastou munição")
+	Input.action_release(InputActions.AIM)
+
 
 func test_hud_uses_equipped_weapon_sight_and_hides_on_empty() -> void:
 	var setup := await _spawn()
