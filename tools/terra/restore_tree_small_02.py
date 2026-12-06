@@ -80,6 +80,7 @@ def keep_canopy(mesh):
     for bucket in buckets.values():
         bucket.sort(key=lambda entry: entry[0])
     used = set()
+    retained = []
     budget = 9400
     cells = sorted(buckets)
     for visit in range(max(map(len, buckets.values()))):
@@ -92,7 +93,21 @@ def keep_canopy(mesh):
             cost = triangles(cluster)
             if cost <= budget:
                 used.update(cluster)
+                retained.append(cluster)
                 budget -= cost
+    # The source has 386k leaf triangles. Thinning to a mobile budget makes
+    # the real crown nearly naked unless retained leaf group size compensates.
+    # Grow each intact island in place, retaining its orientation, UV and
+    # original branch/canopy distribution without adding more geometry.
+    stretched = set()
+    for cluster in retained:
+        middle = center(cluster)
+        vertices = {vertex for face in cluster for vertex in face.verts}
+        for vertex in vertices - stretched:
+            delta = vertex.co - middle
+            if delta.length < 0.24:
+                vertex.co = middle + delta * min(3.90, 0.21 / max(delta.length, 0.001))
+        stretched.update(vertices)
     bmesh.ops.delete(mesh, geom=[face for face in mesh.faces if face not in used], context="FACES")
     print("leaf triangles kept:", triangles(mesh.faces), "canopy cells:", len(cells))
     assert 5000 < triangles(mesh.faces) <= 9400
