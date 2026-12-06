@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EarthActivityDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/earth_activities/earth_activity_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="read"]
+script = ExtResource("2_obj")
+type = 5
+text = "Siga a trilha do coletor e leia o sensor de cheia do lado de fora"
+target_id = &"earth_cobalto_sensor"
+
+[sub_resource type="Resource" id="recover"]
+script = ExtResource("2_obj")
+type = 5
+text = "O sensor gravou três pulsos antes da pane. Recupere a cópia no Refúgio 04"
+target_id = &"earth_cobalto_recorder"
+
+[sub_resource type="Resource" id="report"]
+script = ExtResource("2_obj")
+type = 5
+text = "O alerta foi enviado antes da cheia. Retransmita o registro no posto Cobalto"
+target_id = &"earth_cobalto_uplink"
+
+[resource]
+script = ExtResource("1_def")
+id = &"earth_cobalto_echo"
+display_name = "Eco da Várzea"
+description = "Reconstrua o último alerta emitido pela estação Cobalto."
+scene_id = &"earth_frontier"
+terminal_anchor = &"cobalto_mission_start"
+recommended_level = 3
+reward_xp = 85
+objective_transition_seconds = 0.7
+objectives = Array[ExtResource("2_obj")]([SubResource("read"), SubResource("recover"), SubResource("report")])
+reward_items = Array[StringName]([&"ion_shard"])
+campaign = true
+one_time = true

@@ -6,6 +6,7 @@ const TERMINAL: PackedScene = preload("res://world/interaction/mission_terminal.
 const DEFENSE_RADIUS := 8.0
 const CYAN := Color("#9ae8f4")
 const AMBER := Color("#ffcc86")
+const COBALTO_STATION := preload("res://world/earth_activities/cobalto_station.gd")
 const DEVICE_DATA := [
 	[&"earth_scan_lab", &"lab_terminal", "Investigar os registros", "ARQUIVO DE PESQUISA", false],
 	[&"earth_recover_case", &"objective_recover", "Recolher caixa", "EQUIPAMENTO DA EXPEDIÇÃO", true],
@@ -56,6 +57,7 @@ func _install() -> void:
 	_install_relay()
 	for entry: Array in DEVICE_DATA:
 		_install_device(entry)
+	_install_cobalto_stations()
 	# Compartilha runner, HUD e recompensas existentes; apenas uma missão ativa.
 	mission_runner = EarthMissionRunner.new()
 	mission_runner.auto_start = false
@@ -118,6 +120,25 @@ func _install_device(entry: Array) -> void:
 	if bool(entry[4]):
 		device.hide()
 	_devices[entry[0]] = device
+
+
+func _install_cobalto_stations() -> void:
+	for entry: Array in [
+		[&"cobalto_sensor", &"earth_cobalto_sensor", COBALTO_STATION.Mode.SENSOR],
+		[&"cobalto_recorder", &"earth_cobalto_recorder", COBALTO_STATION.Mode.RECORDER],
+		[&"cobalto_uplink", &"earth_cobalto_uplink", COBALTO_STATION.Mode.UPLINK],
+	]:
+		var marker := _anchor(entry[0])
+		if marker == null:
+			push_error("Dispositivo de Cobalto sem âncora: %s" % entry[0])
+			continue
+		var station := COBALTO_STATION.new()
+		station.mode = entry[2]
+		station.name = entry[0]
+		station.interaction_id = entry[1]
+		station.position = to_local(marker.global_position)
+		add_child(station)
+		_devices[entry[1]] = station
 
 
 func _install_defense() -> void:
