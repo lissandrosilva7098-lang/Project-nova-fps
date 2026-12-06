@@ -97,6 +97,7 @@ const EDGE_MARGIN_PIXELS := 2.0
 const ANDROID_DEVICES_REFRESH_MSEC := 2000
 var _android_bridge: AndroidInputBridge = AndroidInputBridge.new()
 var _android_raw_debug_requested := false
+var _android_mouse_touch_emulation := false
 var _bridge_poll_timer: float = 0.0
 var _bridge_next_request_msec: int = 0
 var _bridge_episode_requests: int = 0
@@ -122,6 +123,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.get_name() == "Android":
+		_android_mouse_touch_emulation = Input.emulate_touch_from_mouse
 	if PlatformInfo.is_mobile() and PlatformInfo.has_touchscreen():
 		current_scheme = Scheme.TOUCH
 	GameSettings.setting_changed.connect(_on_setting_changed)
@@ -144,6 +147,8 @@ func _exit_tree() -> void:
 	_android_bridge.set_pointer_hidden(false)
 	_android_bridge.set_raw_listeners_enabled(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if OS.get_name() == "Android":
+		Input.emulate_touch_from_mouse = _android_mouse_touch_emulation
 
 
 func _notification(what: int) -> void:
@@ -398,7 +403,7 @@ func _update_android_bridge(delta: float) -> void:
 
 
 func _use_raw_relative() -> bool:
-	return _android_bridge.is_raw_relative_active(_android_bridge.has_pointer_capture())
+	return _android_bridge.is_raw_relative_active(_android_bridge.has_pointer_capture(), AndroidInputBridge.POINTER_DEDUP_MSEC)
 
 
 ## Relativo bruto do Android (AXIS_RELATIVE_X/Y): continua mesmo com o ponteiro na borda.
@@ -770,5 +775,9 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 
 func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 	_is_gameplay_active = new_state == GameState.Id.GAMEPLAY
+	if OS.get_name() == "Android":
+		# Mouse físico não vira também um toque quando o botão fica abaixado.
+		# Mantém a opção anterior fora da partida e mantém o toque real sempre.
+		Input.emulate_touch_from_mouse = _android_mouse_touch_emulation and not _is_gameplay_active
 	clear_look_delta()
 	_refresh_mouse_capture()
