@@ -1,0 +1,45 @@
+name: Capturar a arquitetura do Coletor em Godot
+on:
+  push:
+    branches: [nova/verificar-coletor-visual]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.7 verificado
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          target=Godot_v4.7-stable_linux.x86_64.zip
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSL --retry 3 "$base/$target" -o "$target"
+          curl -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $target\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$target"
+          chmod +x "${target%.zip}"
+          echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
+      - name: Importar projeto e preparar tela de teste
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb mesa-vulkan-drivers
+          "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/visual-import.log" 2>&1
+          if grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/visual-import.log"; then exit 1; fi
+      - name: Capturar o mundo real na galeria, máquinas e arquivo
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export VK_ICD_FILENAMES="$(find /usr/share/vulkan/icd.d -iname 'lvp*json' | head -n1)"
+          if ! timeout 110 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --path . --rendering-method mobile --resolution 1100x620 --audio-driver Dummy --script res://tools/collector_visual_review.gd ; then
+            unset VK_ICD_FILENAMES
+            timeout 90 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --path . --rendering-method gl_compatibility --resolution 1100x620 --audio-driver Dummy --script res://tools/collector_visual_review.gd
+          fi
+          for name in galeria maquinas arquivo; do
+            base64 -w 384 "/tmp/nova_visual_$name.jpg" | sed "s/^/NOVA_FRAME_$name /"
+          done
