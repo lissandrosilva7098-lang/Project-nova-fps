@@ -7,13 +7,14 @@ script = ExtResource("1_npc")
 role = "Habilidades e Registros"
 greeting = "Os registros da esfera guardam cada técnica que você domina. Consulte quando quiser."
 panel_id = &"abilities"
-model_path = "res://assets/models/characters/player_robot.glb"
-model_style = &"tinted"
+model_path = "res://world/hub/npc/avatar_oren.tscn"
+model_style = &"authored"
 tint = Color(0.46, 0.4, 0.68, 1)
 accent = Color(0.62, 0.45, 1, 1)
 idle_animation = &"idle"
-model_scale = 0.96
+model_scale = 1.0
 prompt_text = "Consultar o Arquivista"
 id = &"archivist_oren"
 display_name = "Arquivista Oren Sael"
 description = "Guardião dos registros da esfera de Órion: habilidades, técnicas e histórico do piloto."
+

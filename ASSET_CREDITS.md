@@ -102,3 +102,9 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 - **Montserrat (fonte variável, subconjunto latino)** — The Montserrat Project Authors, https://github.com/JulietaUla/Montserrat, obtida de https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf em 2026-11-26. Licença: **SIL Open Font License 1.1** (uso comercial e modificação permitidos; sem nome reservado). Arquivos: `assets/ui/title/fonts/Montserrat-Latin.ttf` e `OFL.txt`. Uso: tela de entrada e menu.
 - **Arte de fundo da tela de entrada** — derivada da arte do próprio dono do projeto (`docs/referencias/imagens/ref1_tela_entrada.png`): textos gravados removidos por inpainting, ampliação, recortes e máscaras por `tools/ui/build_title_assets.py`. Logotipo NOVA, estrela, órbita, emblema e ruído: originais, gerados por script.
 
+
+### Refinamento Android: acabamento de personagens e armas (CC0)
+
+- [ambientCG Fabric036](https://ambientcg.com/view?id=Fabric036) e [Leather001](https://ambientcg.com/view?id=Leather001), Lennart Demes: mapas reduzidos para as roupas, o couro e a armadura dos vendedores/Guarda. [Proveniência e hashes](assets/thirdparty/nova_people/ATTRIBUTION.md).
+- [ambientCG Metal012](https://ambientcg.com/view?id=Metal012), Lennart Demes: mapas normais e de rugosidade no catálogo Aurora. [Proveniência e hashes](assets/materials/refinamento_aurora/ATTRIBUTION.md).
+- Os mapas foram distribuídos pela ambientCG sob [Creative Commons CC0 1.0](https://docs.ambientcg.com/license/).

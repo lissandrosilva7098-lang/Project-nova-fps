@@ -1,9 +1,11 @@
 [gd_scene format=3]
 [ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/relay.glb" id="model"]
+[ext_resource type="Script" path="res://weapons/models/aurora_finish.gd" id="finish"]
 [sub_resource type="SphereMesh" id="flash"]
 radius = 0.04
 height = 0.08
 [node name="Arma" type="Node3D"]
+script = ExtResource("finish")
 [node name="Core" parent="." instance=ExtResource("model")]
 [node name="GripRight" type="Marker3D" parent="."]
 position = Vector3(0,-0.075,0.015)

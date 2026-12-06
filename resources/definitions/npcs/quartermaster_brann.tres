@@ -7,13 +7,14 @@ script = ExtResource("1_npc")
 role = "Arsenal e Suprimentos"
 greeting = "Unidade Brann-7 a postos. Seu arsenal está registrado; nada sai do balcão sem a sua assinatura."
 panel_id = &"arsenal"
-model_path = "res://assets/models/characters/player_robot.glb"
-model_style = &"tinted"
+model_path = "res://world/hub/npc/avatar_brann.tscn"
+model_style = &"authored"
 tint = Color(0.62, 0.48, 0.32, 1)
 accent = Color(1, 0.66, 0.26, 1)
 idle_animation = &"idle"
-model_scale = 1.0
+model_scale = 1.09
 prompt_text = "Falar com o Intendente"
 id = &"quartermaster_brann"
 display_name = "Intendente Brann-7"
 description = "Androide intendente do posto de suprimentos: guarda armas, armaduras e fragmentos iônicos."
+

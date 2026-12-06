@@ -9,6 +9,7 @@ extends GameDefinition
 const CATEGORY := &"npc"
 const STYLE_HOLOGRAM := &"hologram"
 const STYLE_TINTED := &"tinted"
+const STYLE_AUTHORED := &"authored"
 
 ## Função exibida no marcador e na fala (ex.: "Missões e Atividades").
 @export var role: String = ""
@@ -26,7 +27,7 @@ const STYLE_TINTED := &"tinted"
 		_model_scene = null
 		if not value.is_empty() and ResourceLoader.exists(value):
 			_model_scene = load(value) as PackedScene
-## `hologram` (projeção: material holográfico) ou `tinted` (material próprio colorido).
+## O estilo `authored` preserva materiais do avatar. Outros modelos podem usar `hologram` ou `tinted`.
 @export var model_style: StringName = STYLE_TINTED
 ## Cor principal do material próprio (estilo `tinted`) ou do holograma.
 @export var tint: Color = Color(0.85, 0.7, 0.4)
@@ -62,6 +63,7 @@ func validate() -> PackedStringArray:
 		problems.append("panel_id vazio")
 	if not model_path.is_empty() and not ResourceLoader.exists(model_path):
 		problems.append("modelo inexistente: %s" % model_path)
-	if model_style != STYLE_HOLOGRAM and model_style != STYLE_TINTED:
+	if model_style not in [STYLE_HOLOGRAM, STYLE_TINTED, STYLE_AUTHORED]:
 		problems.append("model_style inválido: %s" % model_style)
 	return problems
+

@@ -5,8 +5,8 @@ extends Interactable
 ##
 ## A interação emite `EventBus.interacted(npc_id, &"npc")` (contrato da Fase 3); o
 ## HUD do lobby escuta e abre o painel da definição (`panel_id`). Este nó não
-## conhece a interface. Modelos: até haver modelos próprios de NPC, usa os GLB
-## existentes com material próprio (`tinted`) ou como projeção holográfica.
+## conhece a interface. Os avatares de Órion mantêm a direção visual e a
+## animação próprias; outros modelos ainda podem usar material tingido ou projeção.
 
 const MARKER_HEIGHT := 2.45
 const TURN_SPEED := 3.0
@@ -16,7 +16,8 @@ const HOLOGRAM_MATERIAL := preload("res://world/hub/materials/hub_holo_npc.tres"
 
 var definition: NpcDefinition = null
 var _model: Node3D = null
-var _rest_yaw: float = 0.0
+var _animator: AnimationPlayer = null
+var _avatar: OrionVendorAvatar = null
 
 
 func _ready() -> void:
@@ -29,21 +30,34 @@ func _ready() -> void:
 		prompt_text = definition.prompt_text
 	super()
 	add_to_group(HubMarker.GROUP)
-	_rest_yaw = rotation.y
 	_build_model()
 
 
 func _process(delta: float) -> void:
-	# Vira devagar para o jogador quando ele chega perto; depois volta à pose.
+	# Use o próprio corpo na área interativa, não procure todos os jogadores a cada frame.
 	if _model == null:
 		return
 	var target := 0.0
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player != null and is_player_nearby():
-		var to_player := player.global_position - global_position
-		target = atan2(-to_player.x, -to_player.z) - global_rotation.y
-		target = wrapf(target, -PI, PI)
+	if is_player_nearby():
+		var planar := to_local(_nearby_player.global_position)
+		if Vector2(planar.x, planar.z).length_squared() > 0.04:
+			target = atan2(-planar.x, -planar.z)
+	if _avatar != null:
+		target = clampf(target, -0.82, 0.82)
 	_model.rotation.y = lerp_angle(_model.rotation.y, target, 1.0 - exp(-TURN_SPEED * delta))
+	if _avatar != null:
+		var eyes := Vector3.FORWARD * 2.0 + Vector3.UP * 1.57
+		if is_player_nearby():
+			eyes = _avatar.to_local(_nearby_player.global_position + Vector3.UP * 1.57)
+		_avatar.set_player_gaze(eyes, delta)
+
+
+func _on_interacted(_by: Node) -> void:
+	if _animator != null and _animator.has_animation(&"greet"):
+		# O painel pausa a simulação, mas o personagem pode terminar a saudação atrás dele.
+		if _avatar != null:
+			_avatar.process_mode = Node.PROCESS_MODE_ALWAYS
+		_animator.play(&"greet", 0.16)
 
 
 func get_definition() -> NpcDefinition:
@@ -95,12 +109,17 @@ func _build_model() -> void:
 	_model.name = "Model"
 	_model.scale = Vector3.ONE * definition.model_scale
 	add_child(_model)
+	_avatar = _model as OrionVendorAvatar
 	_apply_materials()
 	_play_idle()
 
 
 func _apply_materials() -> void:
+	if definition.model_style == NpcDefinition.STYLE_AUTHORED:
+		return
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
 		if definition.model_style == NpcDefinition.STYLE_HOLOGRAM:
 			mesh.material_override = HOLOGRAM_MATERIAL
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -121,14 +140,25 @@ func _apply_materials() -> void:
 
 
 func _play_idle() -> void:
-	var players := _model.find_children("*", "AnimationPlayer", true, false)
-	if players.is_empty():
+	if _avatar != null:
+		_animator = _avatar.get_animator()
+	else:
+		var players := _model.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty():
+			_animator = players[0] as AnimationPlayer
+	if _animator == null or not _animator.has_animation(definition.idle_animation):
 		return
-	var animation_player := players[0] as AnimationPlayer
-	if not animation_player.has_animation(definition.idle_animation):
-		return
-	var animation := animation_player.get_animation(definition.idle_animation)
-	animation.loop_mode = Animation.LOOP_LINEAR
-	animation_player.play(definition.idle_animation)
+	var animation := _animator.get_animation(definition.idle_animation)
+	if animation.loop_mode == Animation.LOOP_NONE:
+		animation.loop_mode = Animation.LOOP_LINEAR
+	_animator.animation_finished.connect(_on_greeting_finished)
+	_animator.play(definition.idle_animation)
 	# Cada NPC respira num tempo diferente.
-	animation_player.seek(fmod(float(hash(npc_id) % 1000) / 1000.0 * animation.length, animation.length), true)
+	_animator.seek(fposmod(float(hash(npc_id) % 1000) / 1000.0 * animation.length, animation.length), true)
+
+
+func _on_greeting_finished(clip: StringName) -> void:
+	if clip == &"greet":
+		_animator.play(definition.idle_animation, 0.22)
+		if _avatar != null:
+			_avatar.process_mode = Node.PROCESS_MODE_INHERIT

@@ -17,9 +17,10 @@ patrol_radius = 5.0
 patrol_wait_seconds = 2.0
 difficulty_tier = 1
 body_color = Color(0.35, 0.08, 0.16, 1)
-eye_color = Color(1, 0.25, 0.35, 1)
+eye_color = Color(0.43, 0.92, 0.75, 1)
 loot_table_id = &"aurora_recon"
 id = &"scolitex"
 display_name = "Scolitex das Docas"
 description = "Scolitex das Docas da guarnição de Zênite."
 tags = Array[StringName]([&"alien", &"melee"])
+

@@ -104,6 +104,10 @@ func _ready() -> void:
 		Log.error(_TAG, "Definição de inimigo inexistente: %s" % enemy_id)
 		loaded = EnemyDefinition.new()
 	apply_definition(loaded)
+	var real_lens := AuroraEnemyAppearance.install(_visual, enemy_id)
+	if real_lens != null:
+		_eye_material = real_lens
+		_update_eye_color()
 	_has_aurora_rig_motion = AuroraEnemyMotion.install(_visual, enemy_id)
 	_idle_timer = definition.patrol_wait_seconds * rng.randf()
 	_update_animation()
@@ -145,6 +149,10 @@ func apply_definition(new_definition: EnemyDefinition) -> void:
 		_build_materials()
 	# O modelo é texturizado: a cor da definição vira um tom que multiplica a textura.
 	_body_material.albedo_color = Color.WHITE.lerp(definition.body_color, BODY_TINT_WEIGHT)
+	_update_eye_color()
+
+
+func _update_eye_color() -> void:
 	_eye_material.albedo_color = definition.eye_color
 	_eye_material.emission = definition.eye_color
 	_eye_material.emission_energy_multiplier = IDLE_EYE_ENERGY
@@ -409,6 +417,7 @@ func _after_hurt(clip: StringName) -> void:
 
 func _on_died(_info: DamageInfo) -> void:
 	_set_state(State.DEAD)
+	_eye_material.emission_energy_multiplier = 0.0
 	velocity = Vector3.ZERO
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
@@ -447,3 +456,4 @@ func _duplicate_material(mesh_instance: MeshInstance3D) -> StandardMaterial3D:
 	if source == null:
 		return StandardMaterial3D.new()
 	return source.duplicate() as StandardMaterial3D
+
