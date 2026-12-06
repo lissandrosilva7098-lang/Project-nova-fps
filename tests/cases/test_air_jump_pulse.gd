@@ -126,3 +126,31 @@ func test_pulse_warns_then_only_hits_exposed_enemies_once() -> void:
 	await wait_physics_frames(32)
 	check_eq(exposed.current_health, after, "efeito visual final não repete dano")
 	check(not is_instance_valid(pulse), "orbe some após o efeito")
+
+
+func test_keyboard_hud_reads_real_pulse_seconds_without_using_veil_slot() -> void:
+	var player := await _player()
+	var prior_scheme := InputService.current_scheme
+	var prior_touch := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, "auto")
+	InputService._set_scheme(InputService.Scheme.KEYBOARD_MOUSE)
+	var hud := preload("res://ui/hud/gameplay_hud.tscn").instantiate() as GameplayHud
+	add_node(hud)
+	await wait_frames(2)
+	var indicator := hud.find_child("PulseIndicator", true, false) as Control
+	var hint := hud.find_child("PulseCooldownHint", true, false) as Label
+	check(indicator.visible and hint.text.contains("PRONTA") and hint.text.ends_with("G"),
+		"teclado mostra a granada pronta sem consumir espaço de outra habilidade")
+	await _tap(InputActions.PULSE_GRENADE)
+	await wait_frames(2)
+	var seconds := ceili(player.get_pulse_cooldown_remaining())
+	check(hint.text.contains("%d s" % seconds), "indicador segue o mesmo temporizador do lançamento")
+	check(not hud.get_ability_state(1).is_timing(), "HUD do Véu continua pronto")
+	InputService._set_scheme(InputService.Scheme.GAMEPAD)
+	await wait_frames(2)
+	check(hint.text.ends_with("D-PAD BAIXO"), "troca para a dica de controle")
+	InputService._set_scheme(InputService.Scheme.TOUCH)
+	await wait_frames(2)
+	check(not indicator.visible, "botão táctil mostra tempo, sem duplicar o indicador")
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, prior_touch)
+	InputService._set_scheme(prior_scheme)

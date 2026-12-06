@@ -65,6 +65,8 @@ var _boss_id: StringName = &""
 var _level: int = 1
 var _xp_total: int = 0
 var _abilities: Array[AbilityCooldown] = []
+var _pulse_panel: PanelContainer
+var _pulse_hint: Label
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
@@ -113,6 +115,7 @@ var _abilities: Array[AbilityCooldown] = []
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_styles()
+	_build_pulse_indicator()
 	_target_panel.visible = false
 	_reload_bar.visible = false
 	_death_label.visible = false
@@ -162,6 +165,7 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(_player):
 		%SuperEnergy.value = _player.super_energy()
+	_refresh_pulse_indicator()
 	if _weapon != null and _weapon.is_reloading():
 		_reload_bar.value = _weapon.get_reload_progress() * 100.0
 	if _target_time_left > 0.0:
@@ -178,6 +182,41 @@ func _process(delta: float) -> void:
 	if _boss_panel.visible and _boss_trail.value > _boss_bar.value:
 		_boss_trail.value = maxf(_boss_trail.value - _boss_trail.max_value * BOSS_TRAIL_SPEED * delta, _boss_bar.value)
 	_update_crosshair(delta)
+
+
+func _build_pulse_indicator() -> void:
+	_pulse_panel = PanelContainer.new()
+	_pulse_panel.name = "PulseIndicator"
+	_pulse_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	%Layout.add_child(_pulse_panel)
+	_pulse_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_pulse_panel.offset_left = -96.0
+	_pulse_panel.offset_right = 96.0
+	_pulse_panel.offset_top = -117.0
+	_pulse_panel.offset_bottom = -85.0
+	_pulse_panel.add_theme_stylebox_override(&"panel", HudStyle.panel(HudStyle.CYAN, HudStyle.PANEL_BG, 7, 9.0, 4.0))
+	_pulse_hint = Label.new()
+	_pulse_hint.name = "PulseCooldownHint"
+	_pulse_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pulse_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pulse_hint.add_theme_font_size_override(&"font_size", 13)
+	_pulse_panel.add_child(_pulse_hint)
+	_pulse_panel.hide()
+
+
+func _refresh_pulse_indicator() -> void:
+	var scheme := InputService.current_scheme
+	_pulse_panel.visible = is_instance_valid(_player) and _player.is_combat_enabled() and not _player.is_dead() \
+		and scheme != InputService.Scheme.TOUCH and not InputService.are_touch_controls_shown()
+	if not _pulse_panel.visible:
+		return
+	var hint := "D-PAD BAIXO" if scheme == InputService.Scheme.GAMEPAD else "G"
+	var seconds := ceili(_player.get_pulse_cooldown_remaining())
+	var state := "%d s" % seconds if seconds > 0 else "PRONTA"
+	var label := "IÔNICA %s  ·  %s" % [state, hint]
+	if _pulse_hint.text != label:
+		_pulse_hint.text = label
+		_pulse_hint.modulate = HudStyle.WARNING if seconds > 0 else HudStyle.CYAN
 
 
 func _apply_styles() -> void:
