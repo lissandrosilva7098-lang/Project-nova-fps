@@ -19,7 +19,7 @@ var _boxes: Dictionary = {}
 
 func _ready() -> void:
 	_rock = _pbr("concrete_outpost", Color(0.27,0.32,0.34))
-	_deck = _pbr("steel_service_panel", Color(0.20,0.26,0.30))
+	_deck = preload("res://assets/earth/varzea/industrial/collector_floor_steel.tres")
 	_steel = _mat(Color(0.11,0.23,0.29))
 	_cold = _mat(Color(0.19,0.68,0.81), true)
 	_amber = _mat(Color(0.93,0.52,0.17), true)
@@ -102,6 +102,17 @@ func _build() -> void:
 			_box(Vector3(x, -6.11, z), Vector3(0.58,3.7,1.08), _deck)
 			_box(Vector3(x*0.96,-4.5,z), Vector3(0.044,0.31,0.77), _amber, false)
 	_sign("03  ARQUIVO DO COLETOR", Vector3(0,-2.55,-87), _amber.albedo_color)
+	_mount_service_panel("Inspeção lateral", Vector3(-7.78, -3.96, -24.7), PI * 0.5)
+	_mount_service_panel("Arquivo lateral", Vector3(9.78, -7.96, -86.8), -PI * 0.5)
+
+
+func _mount_service_panel(label: String, at: Vector3, angle: float) -> void:
+	const SERVICE_PANEL := preload("res://world/earth/varzea/props/varzea_service_seal.glb")
+	var decoration := SERVICE_PANEL.instantiate() as Node3D
+	decoration.name = label
+	decoration.position = at
+	decoration.rotation.y = angle
+	_art.add_child(decoration)
 
 func _floor(a: Vector3, b: Vector3, width: float) -> void:
 	var basis := Basis.looking_at(b-a)

@@ -1,0 +1,19 @@
+[gd_resource type="ORMMaterial3D" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/earth/varzea/industrial/albedo.jpg" id="1_albedo"]
+[ext_resource type="Texture2D" path="res://assets/earth/varzea/industrial/normal.jpg" id="2_normal"]
+[ext_resource type="Texture2D" path="res://assets/earth/varzea/industrial/orm.jpg" id="3_orm"]
+
+[resource]
+resource_name = "Coletor | Piso de aço oxidado"
+albedo_color = Color(0.43, 0.55, 0.59, 1)
+albedo_texture = ExtResource("1_albedo")
+orm_texture = ExtResource("3_orm")
+ao_enabled = true
+normal_enabled = true
+normal_scale = 0.68
+normal_texture = ExtResource("2_normal")
+texture_filter = 5
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52, 0.52, 0.52)
