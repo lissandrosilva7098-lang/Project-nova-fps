@@ -63,4 +63,5 @@ directional_shadow_max_distance = 125.0
 script = ExtResource("4")
 sun = NodePath("../Sun")
 world_environment = NodePath("../Environment")
+supports_photo_sky = true
 

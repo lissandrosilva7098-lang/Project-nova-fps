@@ -1,4 +1,5 @@
 shader_type sky;
+#include "res://world/environment/shaders/static_photo_sky.gdshaderinc"
 
 uniform sampler2D cloud_density : filter_linear_mipmap, repeat_enable;
 uniform vec3 zenith_color : source_color = vec3(0.175, 0.389, 0.607);
@@ -15,10 +16,14 @@ float formation(vec2 p) {
 
 void sky() {
 	vec3 d = normalize(EYEDIR);
+	// Preserve the existing diffuse/reflection lighting bake; photo is background only.
+	bool photo_background = static_photo_sky && !AT_CUBEMAP_PASS;
 	float daylight = clamp(d.y, 0.0, 1.0);
 	vec3 color = mix(horizon_color, zenith_color, pow(daylight, 0.54));
 	color = mix(color, low_color, smoothstep(0.02, 0.50, -d.y));
-	if (d.y > 0.012) {
+	if (photo_background && d.y > 0.012) {
+		color = mix(color, nova_photo_sky(d, 0.14), smoothstep(0.012, 0.14, d.y));
+	} else if (d.y > 0.012) {
 		// Two projected sheets, no raymarch and no time-dependent cubemap update.
 		vec2 uv = d.xz / (d.y + 0.19);
 		float main_cloud = formation(uv + vec2(1.81, -0.22));
@@ -29,7 +34,7 @@ void sky() {
 		float field = max(layer, high_layer) * smoothstep(0.012, 0.21, daylight);
 		color = mix(color, clouds, field);
 	}
-	if (LIGHT0_ENABLED) {
+	if (LIGHT0_ENABLED && !photo_background) {
 		float alignment = dot(d, LIGHT0_DIRECTION);
 		float glow = pow(max(alignment, 0.0), 13.0) * 0.24;
 		color += LIGHT0_COLOR * glow;

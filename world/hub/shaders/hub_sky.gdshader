@@ -1,4 +1,5 @@
 shader_type sky;
+#include "res://world/environment/shaders/static_photo_sky.gdshaderinc"
 #include "res://world/environment/shaders/orion_clouds.gdshaderinc"
 // Céu noturno do Bastião Órion (sem TIME: o mapa de radiância é calculado uma vez).
 // Camadas, de trás para a frente:
@@ -91,11 +92,7 @@ vec4 city_layer(vec3 d, float u, float elevation_deg, float layer, float max_deg
 	return vec4(col, inside);
 }
 
-void sky() {
-	vec3 d = normalize(EYEDIR);
-	float up = clamp(d.y, -1.0, 1.0);
-	float elevation_deg = degrees(asin(up));
-	vec3 col = mix(vec3(0.91, 0.77, 0.62), vec3(0.20, 0.43, 0.71), smoothstep(0.0, 0.62, up));
+vec3 orion_standard_sky(vec3 d, vec3 col) {
 	vec3 light = normalize(planet_light_direction);
 	// Planeta.
 	vec3 pc = normalize(planet_direction);
@@ -156,6 +153,19 @@ void sky() {
 		}
 	}
 	col = orion_cloudscape(col, d, 0.65);
+	return col;
+}
+
+void sky() {
+	vec3 d = normalize(EYEDIR);
+	// Preserve the existing diffuse/reflection lighting bake; photo is background only.
+	bool photo_background = static_photo_sky && !AT_CUBEMAP_PASS;
+	float up = clamp(d.y, -1.0, 1.0);
+	float elevation_deg = degrees(asin(up));
+	vec3 col = mix(vec3(0.91, 0.77, 0.62), vec3(0.20, 0.43, 0.71), smoothstep(0.0, 0.62, up));
+	if (!photo_background) {
+		col = orion_standard_sky(d, col);
+	}
 	// Panorâmica terrestre original, sob a camada do céu do Bastião.
 	// O horizonte fica abaixo do planeta, com as ruínas voltadas para o Farol.
 	vec2 landscape_uv = equirect(d);
@@ -178,6 +188,9 @@ void sky() {
 		float distance_haze = 0.10 * (1.0 - smoothstep(0.0, 0.28, abs(d.y)));
 		landscape = mix(landscape, col, distance_haze);
 		col = mix(col, landscape, terrain_visibility);
+	}
+	if (photo_background && terrain_visibility < 0.999) {
+		col = mix(col, nova_photo_sky(d, -0.18), 1.0 - terrain_visibility);
 	}
 	COLOR = col;
 }
