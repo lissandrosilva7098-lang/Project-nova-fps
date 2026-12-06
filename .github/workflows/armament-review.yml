@@ -33,6 +33,7 @@ jobs:
           "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=armament_counter
           "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=farol_synthesis
           "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=orion_vendor_avatars
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --only=lobby_definition_and_scene_are_registered
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

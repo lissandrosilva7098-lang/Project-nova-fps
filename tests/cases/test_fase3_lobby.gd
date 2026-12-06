@@ -87,7 +87,7 @@ func test_lobby_definition_and_scene_are_registered() -> void:
 	var strategist := DataRegistry.get_definition(NpcDefinition.CATEGORY, &"strategist_iara") as NpcDefinition
 	check(strategist != null and strategist.panel_id == LobbyPanels.ACTIVITIES, "a Estrategista abre as Atividades")
 	var quartermaster := DataRegistry.get_definition(NpcDefinition.CATEGORY, &"quartermaster_brann") as NpcDefinition
-	check(quartermaster != null and quartermaster.panel_id == LobbyPanels.ARSENAL, "o Intendente abre o Arsenal")
+	check(quartermaster != null and quartermaster.panel_id == LobbyPanels.WEAPON_VENDOR, "o Intendente abre o Vendedor de Armas")
 
 
 func test_first_run_without_save_creates_slot() -> void:
