@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {release: '0.3.36', ref: nova/refino-parkour-maos, sha: 31ec2aee9f292d3111277da19a2fc672e338990e}
+          - {release: '0.3.36', ref: nova/refino-parkour-maos, sha: 6cc8cab075f0cfe7e20c4647b04d2d7d4dff4c72}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -83,14 +83,14 @@ jobs:
           for _ in $(seq 1 100); do
             current=$(gh api "$ref" --jq .object.sha)
             case "$current" in
-              31ec2aee9f292d3111277da19a2fc672e338990e|1becd8d7870dbda7e619cd797b922e30956c8e39) break ;;
+              6cc8cab075f0cfe7e20c4647b04d2d7d4dff4c72|1becd8d7870dbda7e619cd797b922e30956c8e39) break ;;
               d6cc34c7d35756818067e5c07528eae4ebfad853) sleep 8 ;;
               *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
             esac
           done
           case "$current" in
-            31ec2aee9f292d3111277da19a2fc672e338990e) exit 0 ;;
+            6cc8cab075f0cfe7e20c4647b04d2d7d4dff4c72) exit 0 ;;
             1becd8d7870dbda7e619cd797b922e30956c8e39) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=31ec2aee9f292d3111277da19a2fc672e338990e -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=6cc8cab075f0cfe7e20c4647b04d2d7d4dff4c72 -F force=false --jq .object.sha
