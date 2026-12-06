@@ -222,6 +222,10 @@ func _pose_katana(blade: Node3D, phase: float) -> void:
 	# Raiz no referencial da câmera, não na rotação da lâmina. Ombros e
 	# antebraços mantêm a trajetória do clipe mesmo quando o corte gira.
 	transform = Transform3D.IDENTITY
+	if _katana.is_dagger_active():
+		# The FPS-only shoulder follows the lunge. IK still locks the palm
+		# to the blade with the original upper/forearm lengths.
+		position.z = -0.13 * _katana.get_dagger_extension()
 	if _hand_r < 0 or _upper_r < 0 or _lower_r < 0:
 		return
 	var hand := _skeleton.get_bone_global_pose(_hand_r)
@@ -240,6 +244,8 @@ func _pose_katana(blade: Node3D, phase: float) -> void:
 		var guard := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
 		var lift := sin(PI * phase)
 		var ready := Vector3(-0.29, -0.52 + 0.14 * lift, -0.38)
+		if _katana.is_dagger_active():
+			ready = Vector3(-0.32, -0.44 + 0.07 * lift, -0.36 - 0.04 * lift)
 		_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(to_global(ready)), LEFT_PALM, guard, 0.9)
 
 

@@ -42,6 +42,7 @@ const WEAPON_SYNTHESIS_COSTS := {
 	&"meridian": 13,
 	&"caldera": 16,
 	WeaponDefinition.CRIMSON_KATANA_ID: 8,
+	&"vestigio_ion": 5,
 }
 ## Loadout de um jogo novo; os itens também entram no inventário.
 const STARTER_LOADOUT := {
