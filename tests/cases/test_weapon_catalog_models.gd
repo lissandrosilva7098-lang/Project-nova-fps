@@ -3,7 +3,7 @@ extends TestCase
 const Preview := preload("res://ui/lobby/weapon_workbench_preview.gd")
 const ORIGINAL_IDS := [
 	&"caldera", &"crimson_katana", &"eclipse_glaive", &"lumen", &"meridian",
-	&"nemesis_vortex", &"relay", &"vesper", &"zephyr_pulse",
+	&"nemesis_vortex", &"relay", &"vesper", &"vestigio_ion", &"zephyr_pulse",
 ]
 
 

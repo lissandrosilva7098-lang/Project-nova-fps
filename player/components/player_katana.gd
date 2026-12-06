@@ -1,10 +1,14 @@
 class_name PlayerKatana
 extends Node
-## A lâmina ocupa GLAIVE no loadout existente. É sacada só para o golpe,
-## sem usar WeaponController para dano, munição ou projéteis.
+## Portador de lâminas do espaço GLAIVE. Compartilha golpe, colisão,
+## som e saque sem envolver o controlador de armas de fogo.
 
 const ID := WeaponDefinition.CRIMSON_KATANA_ID
 const MODEL_PATH := WeaponDefinition.CRIMSON_KATANA_MODEL
+const DAGGER_ID := &"vestigio_ion"
+const DAGGER_DAMAGE_FRAME := 0.15
+const DAGGER_FINISH_FRAME := 0.38
+const DAGGER_SWEEP_DEGREES := [-16.0, -10.0, -5.0, 0.0, 5.0, 10.0, 16.0]
 const DAMAGE_FRAME := 0.26
 const FINISH_FRAME := 0.58
 const TARGET_SWEEP_DEGREES := [-32.0, -24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0, 32.0]
@@ -27,6 +31,7 @@ var _hand := -1
 var _view_blade: Node3D
 var _hand_blade: Node3D
 var _blade_definition: WeaponDefinition
+var _rendered_id := &""
 var _elapsed := -1.0
 var _drawn := false
 var _strike_applied := false
@@ -70,12 +75,15 @@ func is_blade_active() -> bool:
 	return _drawn or is_swinging()
 
 
-## Só saca se a katana estiver equipada no loadout. O mesmo comando guarda.
+## Só saca quando uma lâmina jogável está equipada. O mesmo comando guarda.
 func toggle_drawn() -> bool:
 	if _drawn:
 		cancel()
 		return false
-	if is_swinging() or _gun.is_swapping() or PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID or not _make_views():
+	if is_swinging() or _gun.is_swapping():
+		return false
+	var definition := _equipped_blade()
+	if definition == null or not _make_views(definition):
 		return false
 	_drawn = true
 	_prepare_blade_view()
@@ -92,23 +100,23 @@ func _on_firearm_equipped(_definition: WeaponDefinition) -> void:
 
 
 func _on_slot_equipped(slot: StringName, _item: StringName) -> void:
-	if slot == LoadoutSlots.GLAIVE and PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID:
+	if slot == LoadoutSlots.GLAIVE and PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != _rendered_id:
 		cancel()
 
 
 ## Duração mínima até o próximo comando aceito. Zero: usa o golpe desarmado.
 func try_swing() -> float:
-	if is_swinging() or _gun.is_swapping() or PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID:
+	if is_swinging() or _gun.is_swapping():
 		return 0.0
-	var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, ID) as WeaponDefinition
-	if definition == null or not definition.is_melee() or not _make_views():
+	var definition := _equipped_blade()
+	if definition == null or not _make_views(definition):
 		return 0.0
 	_blade_definition = definition
 	_elapsed = 0.0
 	_strike_applied = false
 	_prepare_blade_view()
 	_update_blades()
-	return maxf(FINISH_FRAME, definition.get_fire_interval())
+	return maxf(_finish_frame(), definition.get_fire_interval())
 
 
 func _prepare_blade_view() -> void:
@@ -123,12 +131,14 @@ func advance(delta: float) -> void:
 		return
 	var before := _elapsed
 	_elapsed += delta
-	if before < 0.08 and _elapsed >= 0.08:
-		_play_sample(SWING_SOUNDS, -2.0)
-	if not _strike_applied and _elapsed >= DAMAGE_FRAME:
+	var sound_frame := 0.05 if is_dagger_active() else 0.08
+	var damage_frame := DAGGER_DAMAGE_FRAME if is_dagger_active() else DAMAGE_FRAME
+	if before < sound_frame and _elapsed >= sound_frame:
+		_play_sample(SWING_SOUNDS, -5.0 if is_dagger_active() else -2.0)
+	if not _strike_applied and _elapsed >= damage_frame:
 		_strike_applied = true
 		_sweep()
-	if _elapsed >= FINISH_FRAME:
+	if _elapsed >= _finish_frame():
 		_finish_swing()
 		return
 	_update_blades()
@@ -147,7 +157,15 @@ func _finish_swing() -> void:
 
 
 func get_swing_progress() -> float:
-	return clampf(_elapsed / FINISH_FRAME, 0.0, 1.0)
+	return clampf(_elapsed / _finish_frame(), 0.0, 1.0)
+
+
+func is_dagger_active() -> bool:
+	return is_blade_active() and _rendered_id == DAGGER_ID
+
+
+func _finish_frame() -> float:
+	return DAGGER_FINISH_FRAME if is_dagger_active() else FINISH_FRAME
 
 
 func get_fps_blade() -> Node3D:
@@ -159,15 +177,30 @@ func set_third_person(third_person: bool) -> void:
 	_update_blades()
 
 
-func _make_views() -> bool:
-	if is_instance_valid(_view_blade):
+func _equipped_blade() -> WeaponDefinition:
+	var equipped := PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE)
+	if equipped != ID and equipped != DAGGER_ID:
+		return null
+	var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, equipped) as WeaponDefinition
+	return definition if definition != null and definition.is_melee() else null
+
+
+func _make_views(definition: WeaponDefinition) -> bool:
+	if is_instance_valid(_view_blade) and _rendered_id == definition.id:
 		return true
-	var scene := model_override if model_override != null else (load(MODEL_PATH) as PackedScene if model_is_available() else null)
+	var path := MODEL_PATH if definition.id == ID else definition.model_scene_path
+	var scene := model_override if definition.id == ID and model_override != null else (
+		load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path, "PackedScene") else null)
 	if scene == null:
 		return false
-	_view_blade = _make_blade(scene, _view_socket, &"CrimsonKatanaView", true)
-	if _hand_socket != null:
-		_hand_blade = _make_blade(scene, _hand_socket, &"CrimsonKatanaHand", false)
+	for blade: Node3D in [_view_blade, _hand_blade]:
+		if is_instance_valid(blade):
+			blade.get_parent().remove_child(blade)
+			blade.queue_free()
+	_rendered_id = definition.id
+	var label := "CrimsonKatana" if _rendered_id == ID else "VestigioDagger"
+	_view_blade = _make_blade(scene, _view_socket, StringName(label + "View"), true)
+	_hand_blade = _make_blade(scene, _hand_socket, StringName(label + "Hand"), false) if _hand_socket != null else null
 	return _view_blade != null
 
 
@@ -196,6 +229,9 @@ func _update_blades() -> void:
 		_hand_blade.visible = active and use_hand
 	if not active:
 		return
+	if is_dagger_active():
+		_update_dagger_pose(use_hand)
+		return
 	var draw := smoothstep(0.0, 0.15, _elapsed) if is_swinging() else 1.0
 	var cut := smoothstep(0.14, 0.36, _elapsed)
 	var recover := smoothstep(0.36, FINISH_FRAME, _elapsed)
@@ -213,6 +249,24 @@ func _update_blades() -> void:
 		_hand_blade.basis = _hand_socket.global_basis.orthonormalized().inverse() * _player.global_basis.orthonormalized() * aim
 
 
+## Vestígio usa um avanço curto e recuperação no mesmo plano, não o arco da Katana.
+func get_dagger_extension() -> float:
+	if not is_swinging():
+		return 0.0
+	return smoothstep(0.05, 0.16, _elapsed) * (1.0 - smoothstep(0.18, DAGGER_FINISH_FRAME, _elapsed))
+
+
+func _update_dagger_pose(use_hand: bool) -> void:
+	var extension := get_dagger_extension()
+	var wind := sin(PI * clampf(_elapsed / 0.10, 0.0, 1.0)) if is_swinging() else 0.0
+	_view_blade.position = Vector3(0.22, -0.30, -0.38) + Vector3(-0.12, 0.08, -0.22) * extension + Vector3(0.08, -0.04, 0.09) * wind
+	_view_blade.rotation_degrees = Vector3(27.0, -24.0, 31.0).lerp(Vector3(4.0, -7.0, 12.0), extension)
+	_view_blade.scale = Vector3.ONE
+	if use_hand:
+		var swing := Vector3(deg_to_rad(16.0 - 9.0 * extension), deg_to_rad(-20.0 + 20.0 * extension), deg_to_rad(21.0))
+		_hand_blade.basis = _hand_socket.global_basis.orthonormalized().inverse() * _player.global_basis.orthonormalized() * Basis.from_euler(swing)
+
+
 ## Faz a mão direita acompanhar o corte no corpo em terceira pessoa. Os dois
 ## segmentos mantêm seus comprimentos; as pernas continuam na locomoção.
 func _pose_hand() -> void:
@@ -224,6 +278,8 @@ func _pose_hand() -> void:
 	var desired := Vector3(0.32, 0.88, -0.08).lerp(Vector3(0.54, 1.40, -0.08), draw)
 	desired += Vector3(-0.94, -0.18, -0.39) * cut + Vector3(0.57, -0.31, 0.19) * recovery
 	desired.z -= 0.15 * sin(PI * cut)
+	if is_dagger_active():
+		desired = Vector3(0.34, 1.12, -0.18).lerp(Vector3(0.18, 1.25, -0.62), get_dagger_extension())
 	var target := _skeleton.to_local(_player.to_global(desired))
 	var pole := _skeleton.to_local(_player.to_global(Vector3(0.68, 0.90, -0.02)))
 	_solve_arm(target, pole)
@@ -268,8 +324,9 @@ func _sweep() -> void:
 	var space := _player.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * max_range,
 		PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [_player.get_rid()])
+	var sweep := DAGGER_SWEEP_DEGREES if is_dagger_active() else TARGET_SWEEP_DEGREES
 	for pitch: float in [-0.08, 0.0, 0.09]:
-		for yaw: float in TARGET_SWEEP_DEGREES:
+		for yaw: float in sweep:
 			var ray := (forward.rotated(Vector3.UP, deg_to_rad(yaw)) + Vector3.UP * pitch).normalized()
 			query.to = origin + ray * max_range
 			var hit := space.intersect_ray(query)

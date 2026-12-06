@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"vestigio_ion"
+display_name = "Adaga Íon Vestígio"
+description = "Adaga cerâmica de incursão. Um golpe rápido de alcance curto, sem consumir munição."
+tags = Array[StringName]([&"melee"])
+weapon_category = 5
+fire_mode = 0
+damage = 31.0
+fire_rate_rpm = 145.0
+melee_reach_meters = 1.62
+magazine_size = 0
+reserve_ammo = 0
+reload_seconds = 0.0
+model_scene_path = "res://assets/models/weapons/aurora/vestigio_ion.glb"
