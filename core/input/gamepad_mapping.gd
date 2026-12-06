@@ -37,6 +37,7 @@ const ACTION_BUTTONS := {
 	&"jump": [JOY_BUTTON_A],
 	&"crouch": [JOY_BUTTON_B],
 	&"melee": [JOY_BUTTON_DPAD_RIGHT],
+	&"pulse_grenade": [JOY_BUTTON_DPAD_DOWN],
 	&"reload": [JOY_BUTTON_X],
 	&"interact": [JOY_BUTTON_DPAD_UP],
 	# R3 é o principal; L3 cobre layouts Android que invertem os cliques.

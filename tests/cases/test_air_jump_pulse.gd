@@ -1,0 +1,128 @@
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const Pulse := preload("res://combat/pulse_grenade.gd")
+
+
+func _player() -> Player:
+	add_node(make_floor())
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 0.06))
+	await wait_physics_frames(20)
+	return player
+
+
+func _action(action: StringName, pressed: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = pressed
+	event.strength = 1.0 if pressed else 0.0
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _tap(action: StringName) -> void:
+	_action(action, true)
+	await wait_physics_frames(2)
+	_action(action, false)
+	await wait_physics_frames(2)
+
+
+func test_air_jump_needs_a_second_press_and_recharges_only_on_landing() -> void:
+	var player := await _player()
+	await _tap(InputActions.JUMP)
+	check(not player.is_on_floor() and player.has_air_jump_charge(), "primeiro pulo abre uma carga aérea")
+	check(await wait_until(func() -> bool: return player.velocity.y < -0.4, 75), "começa a cair antes do segundo toque")
+	Input.action_press(InputActions.MOVE_RIGHT)
+	await _tap(InputActions.JUMP)
+	check(not player.has_air_jump_charge(), "segundo toque consome a carga")
+	check(player.velocity.y > 3.4, "segundo toque recupera a subida")
+	check(player.velocity.x > 2.0, "analógico/tecla orienta impulso lateral")
+	Input.action_release(InputActions.MOVE_RIGHT)
+	var before := player.velocity.y
+	await _tap(InputActions.JUMP)
+	check(player.velocity.y < before, "terceiro toque não concede impulso nem voo")
+	check(await wait_until(func() -> bool: return player.is_on_floor(), 180), "força e gravidade levam de volta ao piso")
+	await _tap(InputActions.JUMP)
+	check(player.has_air_jump_charge(), "novo pulo real depois de aterrissar abre nova carga")
+
+
+func test_holding_jump_or_teleporting_never_adds_an_extra_lift() -> void:
+	var player := await _player()
+	_action(InputActions.JUMP, true)
+	var peak := 0.0
+	for frame: int in 76:
+		await wait_physics_frames(1)
+		peak = maxf(peak, player.global_position.y)
+	_action(InputActions.JUMP, false)
+	check(peak > 1.2 and peak < 1.8, "manter pressionado preserva somente o salto primário")
+	await _tap(InputActions.JUMP)
+	check(player.has_air_jump_charge(), "nova decolagem concede carga")
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 5.0))
+	await wait_physics_frames(3)
+	check(not player.has_air_jump_charge(), "respawn cancela carga anterior")
+	await _tap(InputActions.JUMP)
+	check(player.velocity.y < 0.0, "aparecer em queda não concede salto extra gratuito")
+
+
+func test_aimed_pulse_launch_has_independent_cooldown_and_combat_guard() -> void:
+	var player := await _player()
+	var mapping := InputActions.gamepad_events_for(InputActions.PULSE_GRENADE)
+	check(mapping.size() == 1 and (mapping[0] as InputEventJoypadButton).button_index == JOY_BUTTON_DPAD_DOWN,
+		"atalho D-pad abaixo não usa o botão de agachar ou habilidade antiga")
+	var start := player.get_camera_rig().get_camera().global_position
+	await _tap(InputActions.PULSE_GRENADE)
+	var pulses := tree.get_nodes_in_group(&"nova_pulse_grenades")
+	check_eq(pulses.size(), 1, "pressionar ação realmente lança um orbe")
+	if pulses.is_empty():
+		return
+	var pulse := pulses[0] as Node3D
+	check(pulse.global_position.z < start.z - 0.18, "trajetória avança na mira")
+	check(player.get_pulse_cooldown_remaining() > 7.7 and not player.is_pulse_ready(), "relógio vem do lançador")
+	var cooldown := player.get_pulse_cooldown_remaining()
+	await _tap(InputActions.PULSE_GRENADE)
+	check_eq(tree.get_nodes_in_group(&"nova_pulse_grenades").size(), 1, "cooldown impede lançamento repetido")
+	check(player.get_pulse_cooldown_remaining() < cooldown, "tempo continua avançando")
+	check_eq(player.super_energy(), 1.0, "Véu anterior não perde a carga com o pulso")
+	player.set_combat_enabled(false)
+	await wait_physics_frames(3)
+	check(tree.get_nodes_in_group(&"nova_pulse_grenades").is_empty(), "desligar combate cancela o orbe pendente")
+	await _tap(InputActions.PULSE_GRENADE)
+	check(not player.is_pulse_ready(), "não se arremessa no Bastião")
+	player.set_combat_enabled(true)
+	check(await wait_until(func() -> bool: return player.is_pulse_ready(), 530), "recarga termina pelo relógio de física")
+	await _tap(InputActions.PULSE_GRENADE)
+	check_eq(tree.get_nodes_in_group(&"nova_pulse_grenades").size(), 1, "habilidade realmente reutilizável")
+
+
+func _dummy(at: Vector3, layer: int) -> HealthComponent:
+	var body := make_block(at, Vector3(0.36, 0.85, 0.36))
+	body.collision_layer = layer
+	add_node(body)
+	var health := HealthComponent.new()
+	body.add_child(health)
+	health.setup(100.0)
+	return health
+
+
+func test_pulse_warns_then_only_hits_exposed_enemies_once() -> void:
+	add_node(make_floor())
+	add_node(make_block(Vector3(0.85, 0.95, 0.0), Vector3(0.22, 1.9, 2.3)))
+	var exposed := _dummy(Vector3(-0.80, 0.43, -1.10), PhysicsLayers.ENEMIES)
+	var covered := _dummy(Vector3(1.36, 0.43, 0.0), PhysicsLayers.ENEMIES)
+	var friendly := _dummy(Vector3(-0.76, 0.43, 1.05), PhysicsLayers.PLAYER)
+	var pulse := Pulse.new()
+	pulse.position = Vector3(0.0, 0.45, 0.0)
+	add_node(pulse)
+	check(await wait_until(func() -> bool: return pulse.phase == Pulse.Phase.CHARGING, 90), "contato com o piso inicia sinal")
+	check((pulse.get_node("AvisoDeArea") as MeshInstance3D).visible, "círculo de aviso aparece antes do pulso")
+	check_near(exposed.current_health, 100.0, 0.001, "sem dano antes do aviso")
+	check(await wait_until(func() -> bool: return pulse.phase == Pulse.Phase.DISCHARGED, 90), "sinal termina com onda")
+	check(exposed.current_health < 86.0, "inimigo visível recebe pressão iônica")
+	check_eq(covered.current_health, 100.0, "parede protege o inimigo")
+	check_eq(friendly.current_health, 100.0, "não atinge jogador ou aliado")
+	var after := exposed.current_health
+	await wait_physics_frames(32)
+	check_eq(exposed.current_health, after, "efeito visual final não repete dano")
+	check(not is_instance_valid(pulse), "orbe some após o efeito")
