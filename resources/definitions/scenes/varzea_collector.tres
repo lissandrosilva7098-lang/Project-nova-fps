@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1_scene"]
+
+[resource]
+script = ExtResource("1_scene")
+scene_path = "res://world/earth/varzea/collector/varzea_collector.tscn"
+kind = 1
+loading_hint = "Elevador de serviço • Coletor da Várzea"
+id = &"varzea_collector"
+display_name = "Coletor da Várzea"
+description = "Câmara de drenagem subterrânea da estação Cobalto."

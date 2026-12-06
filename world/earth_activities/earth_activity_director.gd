@@ -48,6 +48,15 @@ func _install() -> void:
 		SaveManager.register_section(record)
 		_registered = true
 		SaveManager.slot_loaded.connect(_on_slot_loaded)
+	# Preserve in-memory one-time records even when Android cannot write the slot.
+	# The elevator only restores its session snapshot at the matching return point.
+	if SceneManager.get_scene_param(&"spawn_id", &"") == &"varzea_collector_return":
+		var snapshot: Variant = SceneManager.get_scene_param(&"collector_earth_claims", {})
+		if snapshot is Dictionary:
+			var transient := EarthActivitySave.new()
+			transient.restore_state(snapshot, transient.get_section_version())
+			for claimed: String in transient.capture_state().get("claimed", []):
+				record.claim(StringName(claimed))
 	mission_spawner = EncounterSpawner.new()
 	mission_spawner.name = "EarthEncounterSpawner"
 	mission_spawner.min_player_distance = 7.0

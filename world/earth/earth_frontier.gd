@@ -124,6 +124,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_sites()
 	_build_cobalto()
+	_install_collector_route()
 	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
 	_build_forest()
 	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
@@ -974,7 +975,7 @@ func _build_cobalto() -> void:
 	_site_label("REFÚGIO 04", "Manutenção • equipamento offline", refuge + Vector3(0, 2.78, -0.4))
 	var signpost := surface_point(Vector2(110.2, 22.5))
 	_site_label("DERIVAÇÃO 04", "Desvio para o abrigo • trilha do coletor", signpost + Vector3.UP * 1.73)
-	# A câmara não existe nesta etapa. A porta fechada marca o futuro acesso.
+	# A vedação e o colisor ficam intactos; o elevador usa o terminal lateral.
 	var threshold := surface_point(Vector2(121, 44))
 	_cobalto_arch("Entrada do coletor lacrado", threshold, 5.2, 3.45, cobalt, amber)
 	_box(_built, threshold + Vector3(0, 1.0, -0.49), Vector3(3.12, 3.15, 0.31), _wall, true)
@@ -993,7 +994,14 @@ func _build_cobalto() -> void:
 			var basis := Basis(Vector3.UP, pos.x * 0.97).scaled(Vector3(1.35, 1.42, 1.55))
 			placements.append(Transform3D(basis, surface_point(pos, -0.18)))
 		_batch_parts(_decor, blocks, placements, "RochasCobalto")
-	_site_label("COLETOR INFERIOR", "Acesso selado", threshold + Vector3(-0.3, 2.7, -1.3))
+	_site_label("COLETOR INFERIOR", "Elevador técnico • terminal lateral", threshold + Vector3(-0.3, 2.7, -1.3))
+
+
+func _install_collector_route() -> void:
+	var console := surface_point(Vector2(123.3, 42.65))
+	var return_spot := surface_point(Vector2(121.0, 41.2), 0.34)
+	CollectorGate.mark_surface_spawn(self, return_spot, return_spot + Vector3.FORWARD)
+	CollectorGate.mount(self, Transform3D(Basis.IDENTITY, console), false)
 
 
 func _cobalto_arch(label: String, center: Vector3, width: float, height: float,
