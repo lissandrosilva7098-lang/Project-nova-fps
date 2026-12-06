@@ -25,6 +25,9 @@ const SIDE_WALL_EXTRA_MARGIN := 0.03
 const WALK_STEP_HEIGHT := 0.026
 const RUN_STEP_HEIGHT := 0.043
 const GAIT_RESPONSE := 25.0
+const AIR_THRUST_FOV := 4.0
+const AIR_THRUST_DURATION := 0.32
+var _air_thrust_left := 0.0
 
 var perspective: Perspective = Perspective.FIRST_PERSON
 var _stance_offset := 0.0
@@ -85,7 +88,13 @@ func _process(delta: float) -> void:
 	_view_socket.position = _view_socket.position.lerp(socket_target, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
-	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor, weight)
+	_air_thrust_left = maxf(0.0, _air_thrust_left - delta)
+	var boost := AIR_THRUST_FOV * smoothstep(0.0, AIR_THRUST_DURATION, _air_thrust_left)
+	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor + boost * fov_factor, weight)
+
+
+func pulse_air_thrust() -> void:
+	_air_thrust_left = AIR_THRUST_DURATION
 
 
 ## Recebe a fase da passada do corpo após a física ter resolvido o movimento.
@@ -100,6 +109,7 @@ func is_ground_sprinting() -> bool:
 
 
 func reset_ground_gait() -> void:
+	_air_thrust_left = 0.0
 	_gait_weight = 0.0
 	_gait_offset = Vector3.ZERO
 	_gait_angles = Vector2.ZERO

@@ -24,6 +24,11 @@ enum FireMode {
 	FULL_AUTO,
 }
 
+## Usado para selecionar o grupo e filtrar os cartuchos físicos.
+enum AmmoKind { COMMON, SPECIAL, NONE }
+
+@export var firearm_ammo: AmmoKind = AmmoKind.COMMON
+
 enum SightStyle { HOLOGRAPHIC_RING, CHEVRON }
 
 @export var sight_style: SightStyle = SightStyle.HOLOGRAPHIC_RING
@@ -80,6 +85,14 @@ func is_melee() -> bool:
 	return weapon_category == Category.MELEE
 
 
+func get_ammo_kind() -> AmmoKind:
+	return AmmoKind.NONE if is_melee() else firearm_ammo
+
+
+func is_heavy() -> bool:
+	return get_ammo_kind() != AmmoKind.COMMON
+
+
 func validate() -> PackedStringArray:
 	var problems: PackedStringArray = super()
 	if damage <= 0.0:
@@ -92,6 +105,8 @@ func validate() -> PackedStringArray:
 		if magazine_size != 0 or reserve_ammo != 0 or not is_zero_approx(reload_seconds):
 			problems.append("lâmina não usa pente, reserva nem recarga")
 		return problems
+	if firearm_ammo == AmmoKind.NONE:
+		problems.append("arma de fogo deve usar munição comum ou especial")
 	if magazine_size < 1:
 		problems.append("pente deve ter ao menos 1 munição")
 	if pellets < 1:

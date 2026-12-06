@@ -34,11 +34,14 @@ func test_air_jump_needs_a_second_press_and_recharges_only_on_landing() -> void:
 	await _tap(InputActions.JUMP)
 	check(not player.is_on_floor() and player.has_air_jump_charge(), "primeiro pulo abre uma carga aérea")
 	check(await wait_until(func() -> bool: return player.velocity.y < -0.4, 75), "começa a cair antes do segundo toque")
+	var camera := player.get_camera_rig().get_camera()
+	var normal_fov := camera.fov
 	Input.action_press(InputActions.MOVE_RIGHT)
 	await _tap(InputActions.JUMP)
 	check(not player.has_air_jump_charge(), "segundo toque consome a carga")
-	check(player.velocity.y > 3.4, "segundo toque recupera a subida")
+	check(player.velocity.y > 4.8, "segundo toque aplica empuxo mesmo na descida")
 	check(player.velocity.x > 2.0, "analógico/tecla orienta impulso lateral")
+	check(await wait_until(func() -> bool: return camera.fov > normal_fov + 0.35, 8), "propulsão também aparece na câmera")
 	Input.action_release(InputActions.MOVE_RIGHT)
 	var before := player.velocity.y
 	await _tap(InputActions.JUMP)
@@ -119,6 +122,7 @@ func test_pulse_warns_then_only_hits_exposed_enemies_once() -> void:
 	check((pulse.get_node("AvisoDeArea") as MeshInstance3D).visible, "círculo de aviso aparece antes do pulso")
 	check_near(exposed.current_health, 100.0, 0.001, "sem dano antes do aviso")
 	check(await wait_until(func() -> bool: return pulse.phase == Pulse.Phase.DISCHARGED, 90), "sinal termina com onda")
+	check((pulse.get_node("FrenteDaOnda") as MeshInstance3D).visible, "explosão tem frente de onda volumétrica")
 	check(exposed.current_health < 86.0, "inimigo visível recebe pressão iônica")
 	check_eq(covered.current_health, 100.0, "parede protege o inimigo")
 	check_eq(friendly.current_health, 100.0, "não atinge jogador ou aliado")

@@ -322,6 +322,32 @@ func cycle_weapon(step: int = 1) -> bool:
 	return switch_to_slot(posmod(current + step, _loadout.size()))
 
 
+## Primeiro retorna à última leve; nas trocas seguintes só percorre armas leves.
+func cycle_light_weapon(step: int = 1, preferred_slot: int = -1) -> bool:
+	var preferred := get_weapon_in_slot(preferred_slot)
+	if preferred != null and not preferred.is_heavy():
+		return switch_to_slot(preferred_slot)
+	if _loadout.is_empty():
+		return false
+	var current := _active_slot if _active_slot >= 0 else (-1 if step > 0 else 0)
+	var direction := -1 if step < 0 else 1
+	for offset in range(1, _loadout.size() + 1):
+		var slot := posmod(current + offset * direction, _loadout.size())
+		var candidate := get_weapon_in_slot(slot)
+		if candidate != null and not candidate.is_heavy():
+			return switch_to_slot(slot)
+	return false
+
+
+func get_heavy_firearm_slots() -> Array[int]:
+	var slots: Array[int] = []
+	for slot in _loadout.size():
+		var candidate := get_weapon_in_slot(slot)
+		if candidate != null and candidate.get_ammo_kind() == WeaponDefinition.AmmoKind.SPECIAL:
+			slots.append(slot)
+	return slots
+
+
 ## Troca para a arma de um espaço, com animação. Devolve `false` se o espaço não
 ## existir, já estiver em mãos ou se outra troca estiver em andamento.
 func switch_to_slot(slot: int) -> bool:
@@ -360,13 +386,27 @@ func _advance_swap(delta: float) -> void:
 		swap_finished.emit(definition.id, _active_slot)
 
 
-## Enche pente e reserva (usado ao reaparecer).
-func collect_magazine() -> bool:
-	if definition == null or reserve >= definition.reserve_ammo:
+## Recolhe apenas o tipo de munição correspondente. Um pacote também pode
+## abastecer uma arma guardada, sem alterar a arma atualmente na mão.
+func collect_magazine(kind: WeaponDefinition.AmmoKind = WeaponDefinition.AmmoKind.COMMON) -> bool:
+	if kind == WeaponDefinition.AmmoKind.NONE:
 		return false
-	reserve = mini(reserve + definition.magazine_size, definition.reserve_ammo)
-	ammo_changed.emit(magazine, reserve)
-	return true
+	if definition != null and definition.get_ammo_kind() == kind and reserve < definition.reserve_ammo:
+		reserve = mini(reserve + definition.magazine_size, definition.reserve_ammo)
+		ammo_changed.emit(magazine, reserve)
+		return true
+	for weapon_id: StringName in _loadout:
+		if definition != null and weapon_id == definition.id:
+			continue
+		var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+		if weapon == null or weapon.get_ammo_kind() != kind:
+			continue
+		var ammo := get_ammo_for(weapon_id)
+		if ammo.y >= weapon.reserve_ammo:
+			continue
+		_stored_ammo[weapon_id] = Vector2i(ammo.x, mini(ammo.y + weapon.magazine_size, weapon.reserve_ammo))
+		return true
+	return false
 
 
 func refill_ammo() -> void:
