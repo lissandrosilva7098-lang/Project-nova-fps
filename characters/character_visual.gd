@@ -30,6 +30,8 @@ extends Node3D
 @export var model_scene: PackedScene
 ## Material único aplicado a todas as malhas. Vazio = materiais por peça do modelo.
 @export var material: Material
+## Capacete fechado só para modelos com a malha opcional CombatHelmet.
+@export var combat_helmet_enabled: bool = false
 ## Animações que repetem (ciclos).
 @export var loop_animations: PackedStringArray = PackedStringArray(["idle", "walk", "run", "air", "fall", "idle_combat", "aim", "idle_lobby"])
 ## Brilho de impacto: cor aditiva por cima do material.
@@ -91,6 +93,7 @@ func _ready() -> void:
 		_model = model_scene.instantiate() as Node3D
 		add_child(_model)
 	_collect()
+	set_combat_helmet_visible(combat_helmet_enabled)
 
 
 func _collect() -> void:
@@ -238,6 +241,24 @@ func get_meshes() -> Array[MeshInstance3D]:
 
 func get_skeleton() -> Skeleton3D:
 	return _skeleton
+
+
+## Alterna o capacete sem remover o rosto humano original, barba ou cabelo.
+## Num modelo sem CombatHelmet (ex. inimigos), não altera as malhas.
+func set_combat_helmet_visible(active: bool) -> bool:
+	combat_helmet_enabled = active
+	var closed: MeshInstance3D = null
+	for mesh: MeshInstance3D in _meshes:
+		if mesh.name == &"CombatHelmet":
+			closed = mesh
+			break
+	if closed == null:
+		return false
+	closed.visible = active
+	for mesh: MeshInstance3D in _meshes:
+		if mesh.name in [&"Helmet", &"Hair"]:
+			mesh.visible = not active
+	return true
 
 
 func get_cape_simulator() -> SpringBoneSimulator3D:
@@ -456,3 +477,4 @@ func get_triangle_count() -> int:
 			if indices != null:
 				total += (indices as PackedInt32Array).size() / 3
 	return total
+
