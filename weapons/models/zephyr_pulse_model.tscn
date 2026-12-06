@@ -1,15 +1,8 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_body.obj" id="1_body"]
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_barrel.obj" id="2_barrel"]
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_stock.obj" id="3_stock"]
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_grip.obj" id="4_grip"]
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_magazine.obj" id="5_magazine"]
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_sight.obj" id="6_sight"]
-[ext_resource type="ArrayMesh" path="res://assets/models/weapons/zephyr_accent.obj" id="7_accent"]
-[ext_resource type="Material" path="res://assets/materials/weapon_metal.tres" id="8_metal"]
-[ext_resource type="Material" path="res://assets/materials/weapon_steel.tres" id="10_steel"]
-[ext_resource type="Material" path="res://assets/materials/nova_glow_cyan.tres" id="9_glow"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/zephyr_atelier.glb" id="1_body"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/zephyr_atelier_cell.glb" id="2_cell"]
+[ext_resource type="Script" path="res://weapons/models/aurora_finish.gd" id="3_finish"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
@@ -26,41 +19,11 @@ radial_segments = 8
 rings = 4
 
 [node name="RifleModel" type="Node3D"]
+script = ExtResource("3_finish")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-mesh = ExtResource("1_body")
-material_override = ExtResource("8_metal")
-cast_shadow = 0
+[node name="Core" parent="." instance=ExtResource("1_body")]
 
-[node name="Barrel" type="MeshInstance3D" parent="."]
-mesh = ExtResource("2_barrel")
-material_override = ExtResource("10_steel")
-cast_shadow = 0
-
-[node name="Accent" type="MeshInstance3D" parent="."]
-mesh = ExtResource("7_accent")
-material_override = ExtResource("9_glow")
-cast_shadow = 0
-
-[node name="Stock" type="MeshInstance3D" parent="."]
-mesh = ExtResource("3_stock")
-material_override = ExtResource("8_metal")
-cast_shadow = 0
-
-[node name="Grip" type="MeshInstance3D" parent="."]
-mesh = ExtResource("4_grip")
-material_override = ExtResource("8_metal")
-cast_shadow = 0
-
-[node name="Magazine" type="MeshInstance3D" parent="."]
-mesh = ExtResource("5_magazine")
-material_override = ExtResource("8_metal")
-cast_shadow = 0
-
-[node name="Sight" type="MeshInstance3D" parent="."]
-mesh = ExtResource("6_sight")
-material_override = ExtResource("8_metal")
-cast_shadow = 0
+[node name="Magazine" parent="." instance=ExtResource("2_cell")]
 
 [node name="Muzzle" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -0.505)
