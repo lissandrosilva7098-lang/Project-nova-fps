@@ -1,3 +1,12 @@
+## 0.3.32 · 06/12/2026
+
+- **Várzea Cobalto**, região conectada da Terra: trilha nova, posto de monitoramento e atalho para o Refúgio 04. O relevo anterior e a vista sob Órion permanecem.
+- Samambaias e juncos nos bancos e no herbário. Rochas musgosas, concreto e aço oxidado com arquivos PBR livres e créditos rastreáveis.
+- Dois **Óculos Exploradores** visíveis e derrotáveis na Várzea, com comportamento de batedor, animações e loot pelo sistema existente.
+- **Eco da Várzea** começa no terminal da estação: investigar o sensor externo, recolher o registro no refúgio e transmiti-lo. Recompensa persistente e concedida somente uma vez.
+- O coletor inferior é uma entrada selada nesta entrega. A próxima etapa abre o setor subterrâneo; este APK traz a superfície, não um subterrâneo completo.
+- [Direção e referências](docs/TERRA_VARZEA_REFERENCIAS.md) · [Aço e vedação](docs/ASSET_VARZEA_SERVICE_SEAL.md). Teste físico RedMagic pendente.
+
 ## 0.3.31 · 06/12/2026
 
 - **Editar HUD** em Configurações > Controles. Posicione ou redimensione os controles de toque, cancele o rascunho, restaure os padrões e salve o layout.
