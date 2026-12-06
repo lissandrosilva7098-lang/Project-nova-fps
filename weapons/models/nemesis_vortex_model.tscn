@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_body.obj" id="1_body"]
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_frame.obj" id="2_frame"]
@@ -28,9 +28,17 @@
 
 [ext_resource type="Material" path="res://assets/materials/weapon_nemesis_readout.tres" id="readout_housing"]
 
-[sub_resource type="BoxMesh" id="readout_bezel"]
-material = ExtResource("readout_housing")
-size = Vector3(0.039, 0.021, 0.012)
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_readout_bezel.obj" id="readout_bezel"]
+[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_readout_glass.obj" id="readout_glass"]
+
+[sub_resource type="StandardMaterial3D" id="readout_dark_glass"]
+albedo_color = Color(0.038, 0.095, 0.103, 1)
+roughness = 0.31
+metallic = 0.22
+metallic_specular = 0.54
+clearcoat_enabled = true
+clearcoat = 0.38
+clearcoat_roughness = 0.29
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
@@ -134,7 +142,13 @@ rotation_degrees = Vector3(-12, -9, 0)
 script = ExtResource("charge_display")
 
 [node name="Bezel" type="MeshInstance3D" parent="ChargeReadout"]
-mesh = SubResource("readout_bezel")
+mesh = ExtResource("readout_bezel")
+material_override = ExtResource("readout_housing")
+cast_shadow = 0
+
+[node name="Glass" type="MeshInstance3D" parent="ChargeReadout"]
+mesh = ExtResource("readout_glass")
+material_override = SubResource("readout_dark_glass")
 cast_shadow = 0
 
 [node name="ChargeText" type="Label3D" parent="ChargeReadout"]

@@ -57,8 +57,8 @@ com o jogador real, sem ser teste de FPS ou gravação externa.
   sem reaproveitar o punho sob o guarda-mão do fuzil. O polegar direito fica
   ao lado da carenagem e a mão de apoio muda de pose só quando o carregador
   é segurado. O contato continua preso aos tempos reais de recarga.
-- O conjunto é de 5.854 triângulos, 36 ossos e seis clipes. Os dedos perderam
-  cápsulas claras que pareciam unhas; reforços de tecido, costuras baixas
+- O conjunto é de 5.918 triângulos, 36 ossos e seis clipes. Os dedos perderam
+  cápsulas claras que pareciam unhas; reforços de tecido na palma, costuras baixas
   e couro têm acabamentos separados. A manga da vista local não altera
   corpo, armadura ou NPCs. Albedo, normal e rugosidade têm mapas 1K; o tecido
   tem AO no canal G da textura de superfície.

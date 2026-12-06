@@ -221,7 +221,7 @@ def color_leather_panels(obj, side):
         window = bp._smooth(.022, .037, y) * (1.0 - bp._smooth(.079, .100, y))
         seam = inner * x - (.021 + 5.8 * (y - .061) ** 2)
         panel = bp._smooth(-.007, .008, seam) * window
-        leather = leather.lerp(Vector((.58, .51, .46)), panel * .71)
+        leather = leather.lerp(Vector((.52, .52, .53)), panel * .73)
         trench = (1.0 - bp._smooth(.0015, .006, abs(seam))) * window
         wrist_band = 1.0 - bp._smooth(.009, .027, y)
         # Dark grip leather wraps over the tips instead of separate bright
@@ -251,6 +251,35 @@ def stitch_thumb_web(obj, side):
         bp.add("GloveTextile", thread, (.78, .76, .70, 1.0), {})
         skin_glove(thread, side)
 
+    # Low, real padding on the heel of the hand. Follow the actual skinned
+    # palm rather than adding an unweighted plane over the lifeline.
+    patch_verts = []
+    patch_faces = []
+    patch_points = {}
+    for row in range(5):
+        v = row / 4
+        y = .020 + .049 * v
+        half_width = .020 * (.75 + .25 * math.sin(math.pi * v))
+        for col in range(5):
+            u = col / 4 * 2 - 1
+            x = -.006 * inner + u * half_width
+            point, normal, _, _ = tree.ray_cast(origin + Vector((x, y, -.067)), Vector((0, 0, 1)), .110)
+            if point is None or normal.z > -.18:
+                continue
+            # Thin rounded edge. Each side rises less than the seam yarn.
+            edge = max(0, 1.0 - abs(u)) * math.sin(math.pi * v)
+            patch_points[(row, col)] = len(patch_verts)
+            patch_verts.append(point + normal * (.00040 + .00185 * edge))
+    for row in range(4):
+        for col in range(4):
+            key = [(row,col), (row+1,col), (row+1,col+1), (row,col+1)]
+            if all(p in patch_points for p in key):
+                patch_faces.append(tuple(patch_points[p] for p in key))
+    if patch_faces:
+        patch = _mesh_from(f"knit_palm_pad.{side}", patch_verts, patch_faces)
+        bp.add("GloveTextile", patch, (.70,.73,.75,1.0), {})
+        skin_glove(patch, side)
+
     # Short, recessed cross-stitches at the worn edge of the palm patch.
     # Project from both sides of the real mesh so the threads cannot float.
     for i in range(4):
@@ -272,7 +301,7 @@ def build_meshes():
         # Macacão (manga) contínuo do ombro ao punho.
         pts = [ua[0], ua[0].lerp(ua[1], 0.5), ua[0].lerp(ua[1], 0.9), ua[1], fa[0].lerp(fa[1], 0.12),
                fa[0].lerp(fa[1], 0.5), fa[0].lerp(fa[1], 0.86), fa[1] + Vector((0, 0.012, 0))]
-        radii = [0.056, 0.052, 0.047, 0.046, 0.042, 0.039, 0.033, 0.030]
+        radii = [0.056, 0.052, 0.047, 0.046, 0.042, 0.039, 0.030, 0.026]
         bp.add("Suit", nb.loft("sleeve", pts, radii, sides=12, up=(0, 0, 1)), bp.SUIT, [up, fore, hand])
         # Mantém o antebraço unido à manga; a peça do bíceps fica fora da câmera.
         elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=8, v_segments=4)
