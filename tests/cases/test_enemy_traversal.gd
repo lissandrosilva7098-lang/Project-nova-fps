@@ -130,3 +130,40 @@ func test_mantle_rejects_a_roof_and_a_narrow_rail() -> void:
 		await wait_physics_frames(8)
 		highest = maxf(highest, crawler.global_position.y)
 	check(highest < 0.12, "topo estreito sem apoio seguro não vira plataforma")
+
+
+func _elevated_crawler(height: float) -> Enemy:
+	var crawler := _enemy()
+	crawler.position = Vector3.UP * (height + 0.06)
+	await wait_physics_frames(14)
+	return crawler
+
+
+func test_descends_one_meter_ledge_and_reengages_below() -> void:
+	add_node(make_floor())
+	add_node(make_block(Vector3(0.0, 0.56, 0.5), Vector3(6.0, 1.12, 3.4)))
+	var target := _target(Vector3(0.0, 0.0, -4.3))
+	var crawler := await _elevated_crawler(1.12)
+	check(crawler.is_on_floor(), "começa apoiado na plataforma")
+	crawler.set_target(target)
+	check(await wait_until(func() -> bool: return crawler.is_on_floor() and crawler.global_position.y < 0.15, 225),
+		"cruza a borda de 1,12 m e aterrissa no piso inferior")
+	check(crawler.global_position.z < -1.55, "o corpo fica fora da lateral sólida da plataforma")
+	check(await wait_until(func() -> bool: return crawler.state == Enemy.State.ATTACK, 165),
+		"retoma a perseguição e ataca no nível inferior")
+
+
+func test_chase_does_not_commit_to_unsafe_drops() -> void:
+	# Tem chão de verdade lá embaixo, mas a altura excede o limite.
+	add_node(make_floor())
+	add_node(make_block(Vector3(0.0, 1.75, 0.5), Vector3(12.0, 3.5, 3.4)))
+	var target := _target(Vector3(0.0, 0.0, -7.0))
+	var crawler := await _elevated_crawler(3.5)
+	crawler.set_target(target)
+	check(await wait_until(func() -> bool: return crawler.state == Enemy.State.CHASE, 80),
+		"alvo no piso de baixo realmente atrai o inimigo")
+	var minimum := crawler.global_position.y
+	for _i: int in 24:
+		await wait_physics_frames(8)
+		minimum = minf(minimum, crawler.global_position.y)
+	check(minimum > 3.36, "inimigo não se joga de uma altura insegura")

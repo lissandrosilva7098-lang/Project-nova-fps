@@ -172,7 +172,7 @@ func _physics_process(delta: float) -> void:
 	if suspended:
 		velocity = Vector3.ZERO
 		return
-	if _traversal.advance_mantle(self, delta):
+	if _traversal.advance_traversal(self, delta):
 		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
@@ -187,7 +187,7 @@ func _physics_process(delta: float) -> void:
 			_process_chase(delta)
 		State.ATTACK:
 			_process_attack(delta)
-	if _traversal.advance_mantle(self, delta):
+	if _traversal.advance_traversal(self, delta):
 		return
 	_traversal.try_step(self, _move_heading)
 	move_and_slide()
@@ -364,7 +364,7 @@ func _process_chase(delta: float) -> void:
 		_begin_attack()
 		return
 	var destination := target.global_position if visible_now else _last_contact
-	if _traversal.try_begin_mantle(self, destination, delta):
+	if _traversal.try_begin_mantle(self, destination, delta) or _traversal.try_begin_descent(self, destination):
 		return
 	var distance := global_position.distance_to(destination)
 	if not visible_now and distance <= ARRIVE_DISTANCE:
