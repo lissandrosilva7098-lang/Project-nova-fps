@@ -2,9 +2,13 @@
 blender -b -t 4 --python tools/blender/build_vestigio_dagger.py -- OUT.glb [STUDIO.png]
 """
 import bpy, math, sys
+from pathlib import Path
 from mathutils import Vector
 
 target,*renders=sys.argv[sys.argv.index('--')+1:]
+ROOT=Path(__file__).resolve().parents[2]
+FIELD=ROOT/'assets/materials/atelier_finish'
+GLOVE=ROOT/'assets/thirdparty/nova_gloves' 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(name,c,metal,rough):
     m=bpy.data.materials.new(name); m.diffuse_color=(*c,1); m.use_nodes=True
@@ -21,6 +25,31 @@ PALETTE=[
     mat('Latão ionico',(.44,.205,.072),.70,.44),
     mat('Incrustacao turquesa',(.026,.31,.32),.30,.36),
 ]
+def surface_maps(material, normal, rough, strength):
+    """Existing licensed micro-materials, not a texture copied from a game."""
+    nodes=material.node_tree.nodes
+    links=material.node_tree.links
+    shader=nodes.get('Principled BSDF')
+    detail=nodes.new('ShaderNodeNormalMap')
+    detail.inputs['Strength'].default_value=strength
+    for path,name in ((normal,'Normal'),(rough,'Roughness')):
+        tex=nodes.new('ShaderNodeTexImage')
+        tex.image=bpy.data.images.load(str(path), check_existing=True)
+        tex.image.colorspace_settings.name='Non-Color'
+        tex.extension='REPEAT'
+        if name=='Normal':
+            links.new(tex.outputs['Color'],detail.inputs['Color'])
+            links.new(detail.outputs['Normal'],shader.inputs['Normal'])
+        else:
+            links.new(tex.outputs['Color'],shader.inputs['Roughness'])
+
+# Only broad surfaces pick up wear; the polish along the thin bevel and the
+# turquoise inlaid mark stay clean and legible in first person.
+for slot in (0,1,3):
+    surface_maps(PALETTE[slot],FIELD/'field_coat_512_normal.webp',FIELD/'field_coat_512_rough.webp',
+                 (0.48,0.34,0.0,0.25)[slot])
+surface_maps(PALETTE[4],GLOVE/'leather_normal_512.webp',GLOVE/'leather_roughness_512.webp',0.43)
+
 verts=[]; faces=[]; mids=[]
 def form(rings, slot, cap):
     k=len(rings[0]); n=len(verts); verts.extend(sum(rings,[]))
@@ -72,9 +101,20 @@ for material in PALETTE: geo.materials.append(material)
 for p,idx in zip(geo.polygons,mids):p.material_index=idx
 import bmesh
 bm=bmesh.new(); bm.from_mesh(geo); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(geo); bm.free()
+# Physical UV density follows the long axis. The hard machined edge marks the
+# seam and the finer scale on the grip carries the tactile pattern.
+uv=geo.uv_layers.new(name='Aco e borracha')
+geo.update()
+for polygon in geo.polygons:
+    scale=0.058 if polygon.material_index in (3,4) else 0.19
+    axis=max(range(3),key=lambda a:abs(polygon.normal[a]))
+    for loop_id in polygon.loop_indices:
+        x,y,z=geo.vertices[geo.loops[loop_id].vertex_index].co
+        u,v=(y,z) if axis==0 else ((x,z) if axis==1 else (y,x))
+        uv.data[loop_id].uv=(u/scale,v/scale)
 model=bpy.data.objects.new('Vestigio_Ion_Adaga',geo); bpy.context.collection.objects.link(model)
 model.select_set(True); bpy.context.view_layer.objects.active=model
-bpy.ops.export_scene.gltf(filepath=target,export_format='GLB',use_selection=True)
+bpy.ops.export_scene.gltf(filepath=target,export_format='GLB',use_selection=True,export_image_format="AUTO")
 geo.calc_loop_triangles(); print('VISIBLE TRIANGLES:',len(geo.loop_triangles))
 if renders:
     s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.use_denoising=False

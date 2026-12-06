@@ -76,21 +76,88 @@ func _process(delta: float) -> void:
 		_base_pivot.x = target_pivot.x
 	_apply_ground_gait(delta)
 	var socket_target := profile.view_socket_offset
+	var socket_angles := Vector3.ZERO
+	var grip_pivot := Vector3.ZERO
+	var aimed_anchor := Vector3.ZERO
+	var has_aimed_anchor := false
+	var player := get_parent() as Player
 	if _is_aiming:
-		var player := get_parent() as Player
 		var weapon_model := player.get_weapon().get_view_model() if player != null else null
 		var anchor := weapon_model.get_node_or_null("SightAnchor") as Node3D if weapon_model != null else null
 		if anchor != null:
 			var rest: Transform3D = weapon_model.get_meta(&"fps_rest_transform", weapon_model.transform)
-			socket_target = Vector3(0, 0, -0.31) - rest * anchor.position
+			aimed_anchor = rest * anchor.position
+			has_aimed_anchor = true
+			socket_target = Vector3(0, 0, -0.31)
 		else:
 			socket_target = Vector3(0.0, -0.1, -0.3)
+	elif perspective == Perspective.FIRST_PERSON and player != null and player.get_active_blade_definition() == null:
+		var firearm := player.get_weapon()
+		if is_instance_valid(firearm) and firearm.definition != null:
+			var compact := firearm.definition.weapon_category == WeaponDefinition.Category.SIDEARM
+			var reload := firearm.get_reload_progress()
+			var lift := smoothstep(0.02, 0.21, reload) * (1.0 - smoothstep(0.72, 0.99, reload))
+			var framing := tan(deg_to_rad(GameSettings.get_float(SettingKeys.CAMERA_FOV) * 0.5)) / tan(deg_to_rad(32.5))
+			socket_target += hip_viewmodel_trim(compact, lift, _hip_long_offset(firearm.definition.id),
+				_reload_view_rise(firearm.definition.id, compact)) * framing
+			# Pivot on the actual grip. This raises the muzzle in the frame without
+			# dragging the cuff back into view or shifting the camera/reticle.
+			var draw := (1.0 - 0.82 * lift) * (0.69 if is_ground_sprinting() else 1.0)
+			socket_angles = Vector3(7.7 if compact else 21.0, 3.4 if compact else 8.5, -1.4 if compact else -2.6) * (PI / 180.0) * draw
+			var model := firearm.get_view_model()
+			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null
+			if grip != null:
+				var rest: Transform3D = model.get_meta(&"fps_rest_transform", model.transform)
+				grip_pivot = rest * grip.position
+	var previous := _view_socket.rotation
+	_view_socket.rotation = Vector3(lerp_angle(previous.x, socket_angles.x, weight),
+		lerp_angle(previous.y, socket_angles.y, weight), lerp_angle(previous.z, socket_angles.z, weight))
+	if has_aimed_anchor:
+		socket_target -= _view_socket.basis * aimed_anchor
+	else:
+		socket_target += grip_pivot - _view_socket.basis * grip_pivot
 	_view_socket.position = _view_socket.position.lerp(socket_target, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
 	_air_thrust_left = maxf(0.0, _air_thrust_left - delta)
 	var boost := AIR_THRUST_FOV * smoothstep(0.0, AIR_THRUST_DURATION, _air_thrust_left)
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor + boost * fov_factor, weight)
+
+
+## No repouso, a luva ocupa o canto inferior e a manga sai do quadro.
+## Só a recarga traz o punho para cima; mira, disparo e cinemática de parkour
+## não usam esse deslocamento da câmera da arma.
+static func hip_viewmodel_trim(compact: bool, reload_lift: float, long_drop: float = 0.127, reload_rise: float = -1.0) -> Vector3:
+	var tuck := 1.0 - clampf(reload_lift, 0.0, 1.0)
+	var drop := 0.037 if compact else long_drop
+	var rise := reload_rise if reload_rise >= 0.0 else (0.100 if compact else 0.135)
+	return Vector3((0.035 if compact else 0.059) * tuck, lerpf(rise, -drop, tuck), (0.025 if compact else 0.051) * tuck)
+
+
+static func _hip_long_offset(weapon_id: StringName) -> float:
+	match weapon_id:
+		&"caldera":
+			return 0.219
+		&"nemesis_vortex", &"meridian":
+			return 0.198
+		&"zephyr_pulse":
+			return 0.176
+		&"vesper":
+			return 0.135
+		_:
+			return 0.156
+
+
+static func _reload_view_rise(weapon_id: StringName, compact: bool) -> float:
+	if compact:
+		return 0.119
+	match weapon_id:
+		&"caldera":
+			return 0.178
+		&"relay", &"meridian":
+			return 0.094
+		_:
+			return 0.135
 
 
 func pulse_air_thrust() -> void:
@@ -231,6 +298,7 @@ func _snap_to_profile() -> void:
 	_base_pivot = profile.pivot_offset
 	_pivot.position = _base_pivot
 	_view_socket.position = profile.view_socket_offset
+	_view_socket.rotation = Vector3.ZERO
 	_arm.spring_length = _get_target_arm_length(profile)
 	_camera.fov = GameSettings.get_float(SettingKeys.CAMERA_FOV)
 	add_pitch(0.0)
@@ -274,4 +342,5 @@ func _perspective_from_key(key: String) -> Perspective:
 	if key == "first_person":
 		return Perspective.FIRST_PERSON
 	return Perspective.THIRD_PERSON
+
 

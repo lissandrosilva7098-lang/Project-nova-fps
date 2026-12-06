@@ -6,17 +6,17 @@
 
 [resource]
 resource_name = "NOVA — trama de punho"
-albedo_color = Color(1, 1, 1, 1)
+albedo_color = Color(0.86, 0.87, 0.86, 1)
 albedo_texture = ExtResource("1")
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 metallic = 0.0
 metallic_specular = 0.17
-roughness = 1.00
+roughness = 0.96
 roughness_texture = ExtResource("3")
 roughness_texture_channel = 0
 normal_enabled = true
 normal_texture = ExtResource("2")
-normal_scale = 0.59
+normal_scale = 0.76
 uv1_scale = Vector3(1.65, 1.65, 1.65)
 texture_filter = 5

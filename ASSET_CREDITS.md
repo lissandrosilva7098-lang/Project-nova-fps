@@ -122,3 +122,21 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 ### NOVA · couro e trama das luvas
 
 - [Leather 001](https://ambientcg.com/view?id=Leather001) e [Fabric 038](https://ambientcg.com/view?id=Fabric038) da ambientCG, [CC0 1.0](https://docs.ambientcg.com/license/): albedo, normal OpenGL e rugosidade. [Proveniência e hashes dos arquivos](assets/thirdparty/nova_gloves/ATTRIBUTION.md).
+
+### Acabamento NOVA em primeira pessoa
+
+- **Luvas:** [Leather001](https://ambientcg.com/view?id=Leather001) e
+  [Fabric038](https://ambientcg.com/view?id=Fabric038), ambientCG, CC0. Mapas,
+  alterações e licença em `assets/thirdparty/nova_gloves/ATTRIBUTION.md`.
+  A base humana MakeHuman continua a mesma; costuras, reforços, poses e rig do
+  equipamento são do NOVA.
+- **Armas:** [Metal037](https://ambientcg.com/view?id=Metal037) para Lúmen e
+  Vórtice, [PaintedMetal001](https://ambientcg.com/view?id=PaintedMetal001)
+  para os outros cinco modelos e o acabamento da Íon Vestígio. São materiais
+  CC0 com adaptação, não modelos de terceiros. Ver
+  `assets/materials/nova_field_forge/ATTRIBUTION.md` e
+  `assets/materials/atelier_finish/ATTRIBUTION.md`.
+- **Partículas:** [Smoke Particles](https://kenney.nl/assets/smoke-particles)
+  e [Particle Pack](https://kenney.nl/assets/particle-pack), Kenney, CC0. As
+  licenças e as origens acompanham as pastas
+  `assets/vfx/kenney_smoke_particles/` e `assets/vfx/kenney_shot_profiles/`.

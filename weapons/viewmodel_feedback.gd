@@ -138,7 +138,12 @@ static func reload_rotation(progress: float, sidearm: bool) -> Vector3:
 	var motion := RELOAD_MOTION.sample(progress)
 	var baseline := Vector3(RELOAD_PITCH_DEGREES, 0.0, RELOAD_ROLL_DEGREES) * weight
 	var retargeted := Vector3(-motion.x * 0.31, motion.y * 0.20, -motion.z * 0.40)
-	return baseline.lerp(retargeted, 0.80 if sidearm else 0.50)
+	var pose := baseline.lerp(retargeted, 0.80 if sidearm else 0.50)
+	# The magazine exchange happens on camera. Open the chassis slightly only
+	# while the gloved support hand is on it, and settle back to the aiming line.
+	var reveal := smoothstep(0.12, 0.36, progress) * (1.0 - smoothstep(0.59, 0.9, progress))
+	pose += (Vector3(7.0, -3.0, -5.0) if sidearm else Vector3(19.0, -8.0, -14.0)) * reveal
+	return pose
 
 
 func _capture_model() -> void:
@@ -201,3 +206,4 @@ func _on_reload_inserted() -> void:
 		return
 	_kick = maxf(_kick, INSERT_KICK)
 	set_process(true)
+

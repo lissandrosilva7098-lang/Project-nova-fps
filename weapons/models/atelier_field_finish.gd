@@ -2,7 +2,6 @@ extends Node3D
 ## Acabamento dos módulos de campo. Conserva emissivos, o pivô de recarga
 ## e os materiais originais de peças sem mapa de desgaste.
 
-const MAPS := "res://assets/materials/atelier_finish/"
 const LIGHT_NORMAL := preload("res://assets/materials/atelier_finish/field_coat_512_normal.webp")
 const LIGHT_ROUGH := preload("res://assets/materials/atelier_finish/field_coat_512_rough.webp")
 const METAL_NORMAL := preload("res://assets/materials/refinamento_aurora/metal012_normal.webp")
@@ -117,10 +116,11 @@ func _finish(source: StandardMaterial3D, swatch_key: String, ultra: bool) -> Sta
 	if not bare_metal:
 		mat.roughness = clampf(float(swatch[2]) / 0.70, 0.80, 1.0)
 	if ultra:
-		var prefix := "res://assets/materials/refinamento_aurora/alloy_2k_" if bare_metal else MAPS + "field_coat_2k_"
-		mat.albedo_texture = load(prefix + "color.webp") as Texture2D
-		mat.normal_texture = load(prefix + "normal.webp") as Texture2D
-		mat.roughness_texture = load(prefix + "rough.webp") as Texture2D
+		# Caminhos completos permitem validar os três mapas no CI, sem
+		# pré-carregar texturas 2K quando o preset leve estiver ativo.
+		mat.albedo_texture = load("res://assets/materials/refinamento_aurora/alloy_2k_color.webp" if bare_metal else "res://assets/materials/atelier_finish/field_coat_2k_color.webp") as Texture2D
+		mat.normal_texture = load("res://assets/materials/refinamento_aurora/alloy_2k_normal.webp" if bare_metal else "res://assets/materials/atelier_finish/field_coat_2k_normal.webp") as Texture2D
+		mat.roughness_texture = load("res://assets/materials/refinamento_aurora/alloy_2k_rough.webp" if bare_metal else "res://assets/materials/atelier_finish/field_coat_2k_rough.webp") as Texture2D
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if bare_metal:
 			mat.roughness = 0.88

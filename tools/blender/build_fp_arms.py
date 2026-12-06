@@ -47,9 +47,9 @@ MESH_MATERIALS = {
 # slate dorsal insert. No meshes or textures taken from screenshot references.
 GLOVE_COAL = (0.85, 0.87, 0.89, 1.0)
 GLOVE_SLATE = (0.88, 0.93, 0.96, 1.0)
-GLOVE_GRIP = (0.92, 0.87, 0.80, 1.0)
-GLOVE_STITCH = (1.0, 0.94, 0.82, 1.0)
-FP_PLATE = (0.42, 0.47, 0.52, 1.0)
+GLOVE_GRIP = (0.89, 0.83, 0.76, 1.0)
+GLOVE_STITCH = (0.92, 0.86, 0.76, 1.0)
+FP_PLATE = (0.33, 0.37, 0.41, 1.0)
 
 # --- Posição da arma em repouso (coordenadas da câmera no Blender: x direita, y frente,
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
@@ -192,20 +192,25 @@ def build_meshes():
         # Mantém o antebraço unido à manga; a peça do bíceps fica fora da câmera.
         elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=10, v_segments=6)
         bp.add("Armor", elbow, bp.DARK, {fore: 0.6, up: 0.4})
-        # Manopla: placa superior branca, inferior cinza, faixa vermelha e LED azul.
+        # Manopla NOVA: metal fosco, acabamento grafite e uma pequena marca carmim.
         gaunt = lambda t: (0.046 - 0.011 * t, 0.044 - 0.012 * t)  # noqa: E731
-        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.69), gaunt, k, 0.012, 0.004, 8, 4), 0.004), FP_PLATE, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.67), gaunt, k, 0.008, 0.020, 3, 2), 0.003), bp.GREY, {fore: 1.0})
-        bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.71), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.605), gaunt, k, 0.012, 0.004, 8, 4), 0.004), FP_PLATE, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.565), gaunt, k, 0.008, 0.020, 3, 2), 0.003), bp.GREY, {fore: 1.0})
+        bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.61), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
         # v3.1: placa vermelha no antebraço, perto do cotovelo (como o corpo)
         bp.add("Armor", bp.bevel(plate("gauntlet_red", fore, (-30, 100), (0.03, 0.13), gaunt, k, 0.012, 0.016, 5, 1), 0.003), bp.RED, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.77, 0.84), (0.035, 0.033), k, 0.006, 0.002, 8, 1), 0.002), bp.RED, {fore: 1.0})
-        bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
-        bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.758, 0.795), (0.035, 0.033), k, 0.006, 0.002, 8, 1), 0.002), (0.36, 0.042, 0.035, 1.0), {fore: 1.0})
+        bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.57), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
+        bp.add("Lights", plate("gauntlet_led2", fore, (19, 24), (0.713, 0.737), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
         cuff = nb.loft("elastic_glove_cuff", [fa[1] - Vector((0, 0.054, 0)), fa[1] - Vector((0, 0.020, 0)),
                        fa[1] + Vector((0, 0.017, 0))], [(0.032, 0.029), (0.031, 0.027), (0.029, 0.025)], sides=12, up=(0, 0, 1))
         bp.add("GloveTextile", cuff, GLOVE_SLATE, [fore, hand])
+        # Separate soft binding at the cut of the cuff, with the fabric edge
+        # rolling into the sleeve instead of an unbroken hard armor cylinder.
+        binding = nb.loft("woven_cuff_binding", [fa[1] - Vector((0, 0.015, 0)), fa[1] - Vector((0, 0.007, 0))],
+                          [(0.0324, 0.0286), (0.0316, 0.0278)], sides=10, up=(0, 0, 1))
+        bp.add("GloveTextile", binding, (0.66, 0.69, 0.71, 1.0), [fore, hand])
         # Luva = mão humana (MakeHuman CC0) reduzida, com pesos pelos ossos da mão/dedos.
         verts, faces, _ = human_hand(s)
         glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho
@@ -218,9 +223,32 @@ def build_meshes():
         back = nb.ellipsoid("dorsal_pad", (0.026, 0.035, 0.0058),
                             (hd[0].x + 0.002*k, hd[0].y + 0.048, top - 0.002), u_segments=10, v_segments=4)
         bp.add("GloveTextile", back, GLOVE_SLATE, {hand: 1.0})
+        # A second layer of cut leather under the knuckle line gives the
+        # standing pose its padded silhouette without swelling the fingers.
+        y_pad = hd[0].y + 0.074
+        for lateral in (-1, 1):
+            x_pad = hd[0].x + lateral * 0.011
+            neighborhood = [v[2] for v in verts if (v[0] - x_pad) ** 2 + (v[1] - y_pad) ** 2 < 0.014 ** 2]
+            z_pad = min(top, max(neighborhood) if neighborhood else top - 0.002)
+            bridge = nb.ellipsoid("knuckle_bridge", (0.0090, 0.0095, 0.00235),
+                                  (x_pad, y_pad, z_pad - 0.0005), rotation=(0, 0, 10 * lateral),
+                                  u_segments=6, v_segments=3)
+            bp.add("Gloves", bridge, (0.73, 0.77, 0.80, 1.0), {hand: 1.0})
         stitch = nb.ellipsoid("seam_spine", (0.0014, 0.025, 0.0016),
                               (hd[0].x - 0.011*k, hd[0].y + 0.045, top + 0.004), u_segments=6, v_segments=3)
         bp.add("GloveTextile", stitch, GLOVE_STITCH, {hand: 1.0})
+        # Staggered double-thread follows the side of the flexible dorsal insert.
+        # Embedded into the textile surface (not bright floating beads).
+        for side in (-1, 1):
+            for dash in range(5):
+                t = (dash - 2.0) / 2.5
+                x = hd[0].x + 0.002 * k + side * (0.022 - 0.006 * t * t)
+                y = hd[0].y + 0.048 + 0.024 * t
+                z = top + 0.00075 - 0.0023 * t * t
+                ang = math.degrees(math.atan(-side * 0.30 * t))
+                thread = nb.ellipsoid("dorsal_topstitch", (0.00068, 0.0026, 0.00072),
+                                      (x, y, z), rotation=(0, 0, ang), u_segments=5, v_segments=3)
+                bp.add("GloveTextile", thread, (0.68, 0.65, 0.60, 1.0), {hand: 1.0})
         for name in ("thumb", "index", "middle", "ring", "pinky"):
             for segment, f, color in ((1, 0.47, GLOVE_SLATE), (2, 0.34, GLOVE_GRIP)):
                 bone = f"{name}.0{segment}.{s}"
@@ -530,3 +558,4 @@ def build():
 
 if __name__ == "__main__":
     build()
+

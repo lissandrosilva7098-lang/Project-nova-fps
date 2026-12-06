@@ -97,3 +97,27 @@ func test_actual_dagger_draw_lunge_palm_damage_and_wall() -> void:
 	check_eq(health.current_health, before, "adaga não acerta através da parede")
 	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
 	check(not blade_ctrl.is_blade_active(), "mudar o equipamento guarda a adaga")
+
+
+func test_vestigio_retains_a_compact_mapped_model_for_first_person() -> void:
+	var source := load("res://assets/models/weapons/aurora/vestigio_ion.glb") as PackedScene
+	check(source != null, "adaga real está importada")
+	if source == null:
+		return
+	var model := source.instantiate()
+	add_node(model)
+	var parts := model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		parts.push_front(model)
+	var faces := 0
+	var mapped := 0
+	for part: MeshInstance3D in parts:
+		if part.mesh == null:
+			continue
+		faces += part.mesh.get_faces().size() / 3
+		for i in part.mesh.get_surface_count():
+			var material := part.get_active_material(i) as StandardMaterial3D
+			if material != null and material.normal_enabled and material.normal_texture != null and material.roughness_texture != null:
+				mapped += 1
+	check(faces > 500 and faces < 1100, "malha detalhada continua no orçamento da adaga")
+	check(mapped >= 3, "borracha e placas recebem normal e rugosidade reais")

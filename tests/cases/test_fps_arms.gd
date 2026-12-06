@@ -245,3 +245,75 @@ func test_mantle_pose_places_both_gloves_in_frame_and_never_touches_weapon_visib
 	check(left.distance_to(right) > 0.18 and left.distance_to(right) < 0.38, "as mãos não se cruzam ao segurar")
 	arm._restore_mantle_layers()
 	check_eq(piece.layers, before, "arma volta à camada exata ao soltar")
+
+
+func test_left_glove_follows_the_real_magazine_and_releases_in_the_empty_phase() -> void:
+	var player := await _spawn()
+	var weapon := player.get_weapon()
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	if arms == null:
+		check(false, "rig independente de primeira pessoa")
+		return
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var left := skeleton.find_bone(&"hand.L")
+	weapon.set_loadout([&"lumen", &"nemesis_vortex", &"caldera"])
+	for id: StringName in [&"lumen", &"nemesis_vortex", &"caldera"]:
+		check(weapon.equip_by_id(id), "equipou o modelo real " + String(id))
+		await wait_physics_frames(17)
+		weapon.magazine = 1
+		check(weapon.request_reload(), "iniciou a recarga normal da arma")
+		var mag := weapon.get_view_model().get_node_or_null(^"Magazine") as Node3D
+		check(mag != null, "carregador existe como nó animado")
+		if mag == null:
+			weapon.cancel_reload()
+			continue
+		for p in [0.12, 0.39, weapon.definition.reload_insert_fraction - 0.045]:
+			# Põe a arma em três quadros da sua linha do tempo, sem atribuir a
+			# pose da mão nem o estado do carregador diretamente.
+			for i in 7:
+				weapon._reload_remaining = weapon.definition.reload_seconds * (1.0 - p)
+				await wait_physics_frames(1)
+			var palm := skeleton.to_global(skeleton.get_bone_global_pose(left) * FpsArmRig.LEFT_PALM)
+			var contact := mag.to_global(arms._magazine_contact)
+			if p < 0.2 or p > 0.5:
+				check(mag.visible, "mão pega no carregador quando ele aparece")
+				check(palm.distance_to(contact) < 0.065, "palma ajusta ao volume do carregador: %s" % id)
+			else:
+				check(not mag.visible, "não desenha carregador na troca")
+				check(palm.distance_to(contact) > 0.085, "a mão não fica presa no carregador invisível")
+		weapon.cancel_reload()
+
+
+func test_framing_keeps_hands_in_hip_view_without_moving_the_sight_in_ads() -> void:
+	var player := await _spawn()
+	var rig := player.get_camera_rig()
+	var weapon := player.get_weapon()
+	var camera := rig.get_camera()
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	if arms == null:
+		check(false, "rig de primeira pessoa para testar a composição")
+		return
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	weapon.set_loadout([&"lumen", &"nemesis_vortex"])
+	for id: StringName in [&"lumen", &"nemesis_vortex"]:
+		check(weapon.equip_by_id(id), "equipou a arma de referência")
+		await wait_physics_frames(26)
+		var gun := weapon.get_view_model()
+		var sight := gun.get_node(^"SightAnchor") as Node3D
+		var left := skeleton.find_bone(&"hand.L")
+		var tip := skeleton.find_bone(&"index.02.L")
+		var at_palm := skeleton.to_global(skeleton.get_bone_global_pose(left) * FpsArmRig.LEFT_PALM)
+		var at_tip := skeleton.to_global(skeleton.get_bone_global_pose(tip).origin)
+		check(at_palm.is_finite() and at_tip.is_finite(), "sem inversão ou escala inválida")
+		var z := camera.to_local(at_palm).z
+		check(z < -0.13, "luva não fica dentro do plano próximo da câmera")
+		for side in [&"upperarm.L", &"upperarm.R"]:
+			var shoulder := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(side)).origin)
+			check(not camera.is_position_in_frustum(shoulder), "sem manga solta cortada no enquadramento")
+		Input.action_press(InputActions.AIM)
+		await wait_physics_frames(28)
+		var optic := camera.to_local(sight.global_position)
+		check(Vector2(optic.x, optic.y).length() < 0.014, "mira permanece alinhada ao eixo da câmera")
+		check(optic.z < -0.24, "mira não atravessa a câmera")
+		Input.action_release(InputActions.AIM)
+		await wait_physics_frames(12)
