@@ -1,0 +1,48 @@
+name: NOVA RedMagic — integração de toque, combate e Terra
+on:
+  push:
+    branches: [nova/verificar-pacote-redmagic]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.7 verificado
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          target=Godot_v4.7-stable_linux.x86_64.zip
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7-stable
+          curl -fsSL --retry 3 "$base/$target" -o "$target"
+          curl -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o SHA512-SUMS.txt
+          grep " $target\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$target"
+          chmod +x "${target%.zip}"
+          echo "GODOT=$RUNNER_TEMP/${target%.zip}" >> "$GITHUB_ENV"
+      - name: Importar e verificar recursos
+        run: |
+          set -euo pipefail
+          python3 -I tools/validate_project.py
+          "$GODOT" --headless --path . --editor --import > "$RUNNER_TEMP/cobalto-import.log" 2>&1
+          grep -E '^((SCRIPT|SHADER) ERROR|ERROR):' "$RUNNER_TEMP/cobalto-import.log" && exit 1
+          true
+      - name: Executar testes integrados de HUD, arma, travessia e chão
+        run: |
+          set -euo pipefail
+          mkdir -p .nova_coletor_preflight
+          for case in test_touch_controls test_hud_editor_interface test_air_jump_pulse test_crimson_katana test_nova_heavy_and_punch test_display_and_fps test_fps_arms test_hud test_combat_art_assets test_earth_cobalto test_enemy_traversal test_pulse_touch_hud; do cp "tests/cases/${case}.gd" .nova_coletor_preflight/; done
+          "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --cases-dir=res://.nova_coletor_preflight 2>&1 | tee "$RUNNER_TEMP/coletor-focus.log"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: coletor-log
+          path: |
+            ${{ runner.temp }}/cobalto-import.log
+            ${{ runner.temp }}/coletor-focus.log
+          if-no-files-found: ignore
+          retention-days: 3
