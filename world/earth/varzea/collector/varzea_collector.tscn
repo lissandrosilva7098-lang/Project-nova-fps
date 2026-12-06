@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/earth/varzea/collector/varzea_collector.gd" id="1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="3"]
+
+[sub_resource type="Environment" id="Cobalto"]
+background_mode = 1
+background_color = Color(0.043, 0.06, 0.069, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.54, 0.66, 0.73, 1)
+ambient_light_energy = 0.57
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.34
+fog_enabled = true
+fog_light_color = Color(0.13, 0.19, 0.22, 1)
+fog_density = 0.006
+
+[node name="VarzeaCollector" type="Node3D"]
+script = ExtResource("1")
+player_scene = ExtResource("2")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Cobalto")
+
+[node name="GameHUD" parent="." instance=ExtResource("3")]
