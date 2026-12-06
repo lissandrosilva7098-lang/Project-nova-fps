@@ -137,7 +137,7 @@ func _check_layout(hud: GameplayHud, touch: TouchControls, screen: Vector2, labe
 	var panels := _hud_panels(hud)
 	var buttons := _touch_rects(touch)
 	check(panels.size() == 7, "%s: os 7 painéis estão visíveis no pior caso (%d)" % [label, panels.size()])
-	check(buttons.size() == 14, "%s: os 14 elementos de toque estão visíveis (%d)" % [label, buttons.size()])
+	check(buttons.size() == 15, "%s: os 15 elementos de toque estão visíveis (%d)" % [label, buttons.size()])
 	var all := {}
 	for key: String in panels:
 		all["hud:" + key] = panels[key]
@@ -213,7 +213,8 @@ func test_every_touch_button_triggers_its_action() -> void:
 		TouchControls.ELEMENT_FIRE: InputActions.FIRE, TouchControls.ELEMENT_FIRE_LEFT: InputActions.FIRE,
 		TouchControls.ELEMENT_AIM: InputActions.AIM, TouchControls.ELEMENT_JUMP: InputActions.JUMP,
 		TouchControls.ELEMENT_RELOAD: InputActions.RELOAD, TouchControls.ELEMENT_SWAP: InputActions.WEAPON_SWAP,
-		TouchControls.ELEMENT_MELEE: InputActions.MELEE, TouchControls.ELEMENT_ABILITY_1: InputActions.ABILITY_1,
+		TouchControls.ELEMENT_MELEE: InputActions.MELEE, TouchControls.ELEMENT_PULSE: InputActions.PULSE_GRENADE,
+		TouchControls.ELEMENT_ABILITY_1: InputActions.ABILITY_1,
 		TouchControls.ELEMENT_ABILITY_2: InputActions.ABILITY_2, TouchControls.ELEMENT_INTERACT: InputActions.INTERACT,
 		TouchControls.ELEMENT_PAUSE: InputActions.OPTIONS,
 		TouchControls.ELEMENT_SPRINT: InputActions.SPRINT,

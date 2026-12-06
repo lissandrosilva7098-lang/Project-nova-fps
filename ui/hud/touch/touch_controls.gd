@@ -32,6 +32,7 @@ const ELEMENT_FIRE_LEFT := &"fire_left"
 const ELEMENT_AIM := &"aim"
 const ELEMENT_SWAP := &"weapon_swap"
 const ELEMENT_MELEE := &"melee"
+const ELEMENT_PULSE := &"pulse_grenade"
 const ELEMENT_ABILITY_1 := &"ability_1"
 const ELEMENT_ABILITY_2 := &"ability_2"
 const ELEMENT_INTERACT := &"interact"
@@ -70,7 +71,7 @@ var _suppressed: Array[StringName] = []
 @onready var _buttons_root: Control = %Layout
 @onready var _buttons: Array[TouchButton] = [
 	%CrouchButton, %JumpButton, %SprintButton, %PauseButton, %FireButton, %ReloadButton,
-	%LeftFireButton, %AimButton, %SwapButton, %MeleeButton, %Ability1Button, %Ability2Button, %InteractButton]
+	%LeftFireButton, %AimButton, %SwapButton, %MeleeButton, %PulseButton, %Ability1Button, %Ability2Button, %InteractButton]
 
 
 func _ready() -> void:
@@ -173,6 +174,7 @@ func _register_elements() -> void:
 		ELEMENT_AIM: %AimButton,
 		ELEMENT_SWAP: %SwapButton,
 		ELEMENT_MELEE: %MeleeButton,
+		ELEMENT_PULSE: %PulseButton,
 		ELEMENT_ABILITY_1: %Ability1Button,
 		ELEMENT_ABILITY_2: %Ability2Button,
 		ELEMENT_INTERACT: %InteractButton,

@@ -27,7 +27,7 @@ const GROUP := &"lobby_hud"
 const TOUCH_SUPPRESSED: Array[StringName] = [
 	TouchControls.ELEMENT_FIRE, TouchControls.ELEMENT_FIRE_LEFT, TouchControls.ELEMENT_AIM,
 	TouchControls.ELEMENT_RELOAD, TouchControls.ELEMENT_SWAP, TouchControls.ELEMENT_MELEE,
-	TouchControls.ELEMENT_ABILITY_1, TouchControls.ELEMENT_ABILITY_2,
+	TouchControls.ELEMENT_ABILITY_1, TouchControls.ELEMENT_ABILITY_2, TouchControls.ELEMENT_PULSE,
 ]
 const TOAST_SECONDS := 5.0
 const SAVE_UNREADABLE_TEXT := "O save deste perfil não pôde ser lido e foi PRESERVADO sem alterações. O progresso desta sessão não será gravado; \"Novo jogo\" no menu recomeça (e apaga o arquivo danificado)."
