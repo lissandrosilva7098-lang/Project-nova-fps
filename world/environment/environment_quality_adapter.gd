@@ -38,6 +38,7 @@ const _TIER_BY_SHADOW_QUALITY := {
 
 @export var sun: DirectionalLight3D
 @export var world_environment: WorldEnvironment
+@export var supports_photo_sky := false
 ## Raiz das luzes de preenchimento extras (sem sombra). Ficam visíveis só no nível HIGH.
 @export var high_quality_lights: Node3D
 
@@ -53,6 +54,8 @@ func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	EventBus.player_spawned.connect(_on_player_spawned)
 	apply_all()
+	if supports_photo_sky:
+		_refresh_photo_sky()
 
 
 func apply_all() -> void:
@@ -106,6 +109,12 @@ func _apply_draw_distance() -> void:
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
 	if _WATCHED_KEYS.has(key):
 		apply_all()
+	elif key == SettingKeys.GRAPHICS_SKY_PHOTO and supports_photo_sky:
+		_refresh_photo_sky()
+
+
+func _refresh_photo_sky() -> void:
+	SkyPhotoMode.apply(world_environment, GameSettings.get_bool(SettingKeys.GRAPHICS_SKY_PHOTO))
 
 
 ## A câmera do jogador só existe depois que o jogador surge.
