@@ -162,12 +162,26 @@ func test_lumen_sidearm_grips_use_a_compact_two_handed_pose() -> void:
 		return
 	var skeleton := nodes[0] as Skeleton3D
 	var model := weapon.get_view_model()
-	var support := model.get_node("GripLeft") as Node3D
+	var magazine := model.get_node(^"Magazine") as Node3D
+	var bounds: AABB = arms._magazine_bounds
 	var hand := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L"))
-	var palm := skeleton.to_global(hand * Vector3(0.0, 0.05, -0.026))
-	check(palm.distance_to(support.global_position) < 0.08, "palma esquerda junto à empunhadura curta")
+	var palm := skeleton.to_global(hand * FpsArmRig.LEFT_PALM)
+	check(palm.distance_to(magazine.to_global(arms._magazine_contact)) < 0.018,
+		"palma de apoio segue a lateral do pente real, não o marcador vazio ao lado da pistola")
 	var back := skeleton.global_basis * hand.basis.z
-	check(back.normalized().dot(-model.global_basis.x.normalized()) > 0.45, "palma de suporte fica de lado, não sob um guarda-mão inexistente")
+	check(back.normalized().dot(-magazine.global_basis.x.normalized()) > 0.62, "palma de suporte fica de lado")
+	var thumb := skeleton.get_bone_global_pose(skeleton.find_bone(&"thumb.02.L"))
+	var thumb_pad := magazine.to_local(skeleton.to_global(thumb * Vector3(0.0, 0.030, 0.0)))
+	check(absf(thumb_pad.x - bounds.position.x) < 0.012 and thumb_pad.y > bounds.position.y
+		and thumb_pad.y < bounds.end.y and thumb_pad.z > bounds.position.z and thumb_pad.z < bounds.end.z,
+		"polegar encosta na face do pente sem ficar suspenso ao lado")
+	for digit in ["index", "middle", "ring", "pinky"]:
+		var base := skeleton.get_bone_global_pose(skeleton.find_bone("%s.01.L" % digit))
+		var tip := skeleton.get_bone_global_pose(skeleton.find_bone("%s.03.L" % digit))
+		var from := magazine.to_local(skeleton.to_global(base.origin))
+		var until := magazine.to_local(skeleton.to_global(tip.origin))
+		check(until.x > from.x + 0.012 and until.z < from.z - 0.014,
+			"o dedo %s contorna a quina em vez de ficar de fora" % digit)
 
 
 func test_first_person_sleeve_and_gloves_use_separate_close_detail_maps() -> void:

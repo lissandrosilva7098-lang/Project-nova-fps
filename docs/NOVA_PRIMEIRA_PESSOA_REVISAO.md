@@ -77,3 +77,13 @@ com o jogador real, sem ser teste de FPS ou gravação externa.
   grandes só para os frisos.
 - A proteção fina do visor da Vórtice tem vidro rebaixado e chanfros
   modelados; o contador continua ligado à mesma carga do jogo.
+
+## Contato da mão com o pente da Lúmen
+
+Após revisão da prévia, a pose da mão de apoio foi trocada por um encaixe
+no carregador animado. O polegar procura um ponto da face lateral; os
+quatro dedos percorrem arcos individuais na quina da frente. As juntas
+mantêm o comprimento de cada falange e soltam o pente quando ele some
+na animação. Isso não muda a arma, a mira nem o tempo de municiamento.
+O teste do rig confere o polegar na face do pente e cada dedo contornando
+a quina enquanto a palma acompanha a peça.

@@ -104,6 +104,8 @@ var _dominant_thumb := -1
 var _thumb_base_before_pose := Vector3.ZERO
 var _has_thumb_pose := false
 var _mag_contact_weight := 0.0
+var _lumen_wrap_weight := 0.0
+var _lumen_wrap_chains: Array[Vector3i] = []
 var _fine_bones_left := PackedInt32Array()
 var _fine_bends_left := PackedFloat32Array()
 var _cell_bones_left := PackedInt32Array()
@@ -173,6 +175,12 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		if thumb_bone >= 0:
 			_support_thumb.append(thumb_bone)
 			_support_bones.append(thumb_bone)
+	for digit in ["index", "middle", "ring", "pinky"]:
+		var chain := Vector3i(-1, -1, -1)
+		for part in 3:
+			chain[part] = _skeleton.find_bone("%s.0%d.L" % [digit, part + 1])
+		if mini(chain.x, mini(chain.y, chain.z)) >= 0:
+			_lumen_wrap_chains.append(chain)
 	for side: String in ["L", "R"]:
 		for digit: String in ["thumb", "index", "middle", "ring", "pinky"]:
 			for joint: int in [1, 2, 3]:
@@ -276,6 +284,8 @@ func _find_magazine_contact() -> Vector3:
 	if not found:
 		return Vector3.ZERO
 	_magazine_bounds = bounds
+	if _weapon.definition != null and _weapon.definition.id == &"lumen":
+		return Vector3(bounds.position.x - 0.014, bounds.position.y + bounds.size.y * 0.71, bounds.end.z + 0.016)
 	var grip_height := minf(0.017, bounds.size.y * 0.18) if _is_sidearm else -0.008
 	var x_clearance := 0.026 if _is_sidearm else 0.008
 	return Vector3(bounds.position.x - x_clearance, bounds.position.y + grip_height,
@@ -635,6 +645,8 @@ func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 		_fold_once(_cell_bones_left[i], _cell_bends_left[i] * _mag_contact_weight * (1.0 - exit_weight * 0.70))
 	var lift_thumb := smoothstep(0.06, 0.17, phase) * (1.0 - smoothstep(0.26, 0.37, phase)) if clip == RELOAD else 0.0
 	_set_dominant_thumb_clearance(support_release, lift_thumb)
+	if _lumen_wrap_weight > 0.01:
+		_finish_lumen_wrap()
 
 
 func _fold_once(bone: int, radians: float) -> void:
@@ -674,11 +686,15 @@ func _set_dominant_thumb_clearance(reload_weight: float, lift: float) -> void:
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
 	_mag_contact_weight = 0.0
+	_lumen_wrap_weight = 0.0
 	if _upper_l < 0 or _lower_l < 0 or _hand_l < 0 or _left_grip == null:
 		return
 	# No meio da troca, a mão deliberadamente sai do guarda-mão; o clipe
 	# original faz a mão nova voltar no final. Isso evita pinçar no ar.
 	var influence := smoothstep(0.48, 0.97, phase) if clip == EQUIP else 1.0
+	if _weapon.definition.id == &"lumen" and _magazine != null and _magazine_bounds.has_volume():
+		_place_lumen_wrap(clip, phase, influence)
+		return
 	var target := _left_grip.global_position + _model.global_basis * _left_fit_offset
 	var compact_weight := 1.0 if _is_sidearm else 0.0
 	var magazine_weight := 0.0
@@ -753,6 +769,104 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		elif compact_weight > 0.0:
 			var face := _left_grip.position + Vector3(0.005, -0.018, -0.046)
 			_conform_support_thumb(_model.to_global(face), 0.59 * compact_weight * influence)
+
+
+## Lúmen: a mão de apoio se ancora ao volume animado do carregador.
+## A pose não puxa a mão até um marcador vazio ao lado da arma.
+func _place_lumen_wrap(clip: StringName, phase: float, influence: float) -> void:
+	if influence < 0.01:
+		return
+	if not _magazine.visible:
+		_limit_lumen_release_wrist()
+		return
+	var attached := 1.0
+	if clip == RELOAD:
+		var at := _weapon.definition.reload_insert_fraction
+		var join := maxf(at - WeaponModelAnimator.INSERT_SPAN, WeaponModelAnimator.EJECT_END)
+		attached = maxf(1.0 - smoothstep(0.20, 0.31, phase), smoothstep(join - 0.022, join + 0.065, phase))
+	_lumen_wrap_weight = influence * attached
+	_mag_contact_weight = _lumen_wrap_weight if clip == RELOAD else 0.0
+	if _lumen_wrap_weight <= 0.01:
+		_limit_lumen_release_wrist()
+		return
+	var space := _skeleton.global_basis.orthonormalized().inverse() * _magazine.global_basis.orthonormalized()
+	# Ossos da mão: y para os dedos, x do mínimo para o indicador, z pelo dorso.
+	# Dedos saem do lado esquerdo para a quina da frente; o polegar fica na lateral.
+	var finger_axis := Vector3(-0.19, 0.0, -0.9818).normalized()
+	var wrist_basis := space * Basis(Vector3.UP, finger_axis, Vector3.UP.cross(finger_axis))
+	var target_world := _magazine.to_global(_magazine_contact)
+	if not _rig.is_aiming() and _has_authored_left_shoulder:
+		_tuck_support_elbow(clip, phase, target_world)
+	var authored := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
+	wrist_basis = authored.slerp(wrist_basis, _lumen_wrap_weight)
+	var target := _skeleton.to_local(target_world)
+	var shoulder := _skeleton.get_bone_global_pose(_upper_l).origin
+	var elbow := _skeleton.get_bone_global_pose(_lower_l).origin
+	var authored_wrist := _skeleton.get_bone_global_pose(_hand_l).origin
+	var lower_len := elbow.distance_to(authored_wrist)
+	var arm_axis := (target - wrist_basis * LEFT_PALM - wrist_basis.y * lower_len - shoulder).normalized()
+	var original_axis := (elbow - shoulder).normalized()
+	var bias := (arm_axis - original_axis) * _lumen_wrap_weight * 1.85
+	_solve_arm(_upper_l, _lower_l, _hand_l, target, LEFT_PALM, wrist_basis,
+		_lumen_wrap_weight, bias, deg_to_rad(52.0))
+
+
+func _limit_lumen_release_wrist() -> void:
+	var authored := _skeleton.get_bone_global_pose(_hand_l)
+	_solve_arm(_upper_l, _lower_l, _hand_l, authored * LEFT_PALM, LEFT_PALM,
+		authored.basis, 1.0, Vector3.ZERO, deg_to_rad(50.0))
+
+
+func _finish_lumen_wrap() -> void:
+	var mag := _magazine_bounds
+	var xf := _skeleton.global_transform.affine_inverse() * _magazine.global_transform
+	var inv := xf.affine_inverse()
+	var weight := _lumen_wrap_weight
+	var left := mag.position.x
+	var front := mag.position.z
+	# Cada fileira mantém a própria altura. O percurso parte pela face lateral,
+	# contorna a borda dianteira, depois fecha para dentro sem dobrar para trás.
+	for i in _lumen_wrap_chains.size():
+		var chain := _lumen_wrap_chains[i]
+		var base := inv * _skeleton.get_bone_global_pose(chain.x).origin
+		var y := base.y
+		_point_lumen_joint(chain.x, xf * Vector3(left - 0.014, y, front + 0.003 + 0.006 * i), weight, deg_to_rad(92.0))
+		_point_lumen_joint(chain.y, xf * Vector3(left - 0.008, y - 0.002, front - 0.024 + 0.003 * i), weight, deg_to_rad(80.0))
+		_point_lumen_joint(chain.z, xf * Vector3(left + 0.027 - i * 0.003, y - 0.003, front - 0.021 + 0.002 * i), weight, deg_to_rad(80.0))
+
+	if _support_thumb.size() != 2:
+		return
+	var thumb_contact := Vector3(left - 0.005, mag.position.y + mag.size.y * 0.73, mag.end.z - mag.size.z * 0.22)
+	_fit_lumen_thumb(xf * thumb_contact, xf.basis.x.normalized(), weight)
+
+
+func _point_lumen_joint(bone: int, target: Vector3, weight: float, max_bend: float) -> void:
+	var joint := _skeleton.get_bone_global_pose(bone)
+	var delta := target - joint.origin
+	if delta.length_squared() < 0.000001:
+		return
+	var bend := _shortest_rotation(joint.basis.y, delta)
+	var angle := bend.get_angle()
+	var blend := weight * clampf(max_bend / maxf(angle, 0.001), 0.0, 1.0)
+	_set_support_rotation(bone, Basis(Quaternion.IDENTITY.slerp(bend, blend)) * joint.basis)
+
+
+func _fit_lumen_thumb(contact: Vector3, outward: Vector3, weight: float) -> void:
+	var root := _support_thumb[0]
+	var middle := _support_thumb[1]
+	var a := _skeleton.get_bone_global_pose(root).origin
+	var b := _skeleton.get_bone_global_pose(middle).origin
+	var near := a.distance_to(b)
+	var far := 0.030
+	var axis := (contact - a).normalized()
+	if near < 0.005 or axis.is_zero_approx():
+		return
+	var reach := clampf(a.distance_to(contact), absf(near - far) + 0.002, near + far - 0.003)
+	var along := (near * near - far * far + reach * reach) / (2.0 * reach)
+	var side := (-outward + axis * outward.dot(axis)).normalized()
+	var hinge := a + axis * along + side * sqrt(maxf(near * near - along * along, 0.0))
+	_point_lumen_joint(root, hinge, weight, deg_to_rad(110.0))
+	_point_lumen_joint(middle, contact, weight, deg_to_rad(85.0))
 
 
 static func _compact_magazine_escape(phase: float, insert_at: float) -> float:
