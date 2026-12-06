@@ -119,7 +119,7 @@ func _refresh() -> void:
 		var item := _data.catalog.get_item(id)
 		if item == null:
 			continue
-		if not _inventory_only and _definition(item) == null:
+		if not _inventory_only and _definition(item) == null and item.inspection_scene_path.is_empty():
 			continue
 		if _filter_rarity != &"" and _filter_rarity != item.rarity:
 			continue
@@ -180,8 +180,9 @@ func _select_details() -> void:
 	_remove_contents(_detail_content)
 	var item := _data.catalog.get_item(_selected)
 	var weapon := _definition(item)
-	_preview.visible = not _inventory_only or weapon != null
-	_preview.show_weapon(weapon)
+	var inspection_only := item != null and weapon == null and not item.inspection_scene_path.is_empty()
+	_preview.visible = not _inventory_only or weapon != null or inspection_only
+	_preview.show_weapon(weapon, item)
 	if item == null:
 		_detail_content.add_child(_wrap_label("Nenhum item para inspecionar", 23, LobbyStyle.TEXT))
 		return
@@ -198,6 +199,9 @@ func _select_details() -> void:
 		_detail_content.add_child(_wrap_label(item.description, 16, LobbyStyle.MUTED))
 	if weapon != null:
 		_build_comparison(item, weapon)
+	elif inspection_only:
+		_add_head("INSPEÇÃO VISUAL")
+		_detail_content.add_child(_wrap_label("Modelo 3D disponível; combate ainda não implementado.", 15, LobbyStyle.MUTED))
 	elif item.is_armor():
 		_add_head("ATRIBUTOS DA PEÇA")
 		for stat: StringName in EquipmentStats.ALL:
@@ -301,6 +305,8 @@ static func _is_currency(item: ItemDefinition) -> bool:
 static func category_name(item: ItemDefinition, weapon: WeaponDefinition) -> String:
 	if weapon != null:
 		return ["Pistola", "Fuzil automático", "Fuzil de pulso", "Espingarda", "Fuzil de precisão", "Corpo a corpo"][weapon.weapon_category]
+	if item.is_weapon() and item.slot == LoadoutSlots.GLAIVE:
+		return "Arma de haste"
 	if item.is_armor():
 		return LoadoutSlots.get_display_name(item.slot)
 	if matches_category(item, Filter.RESOURCE):
