@@ -27,11 +27,7 @@ var _inspection_title: Label
 var _inspection_subtitle: Label
 var _description: Label
 var _detail: Label
-var _aggregate: Label
-var _level: Label
 var _gun_preview: GunPreview
-var _portrait_camera: Camera3D
-var _portrait_viewport: SubViewport
 var _refresh_waiting := false
 
 
@@ -46,17 +42,15 @@ func setup(owner_data: PlayerDataService) -> void:
 	var weapons := _column(roster, "ARMAS", "A", "WeaponLoadoutColumn")
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		_add_slot(weapons, slot)
-	_aggregate = _wrap("", 14, MUTED_METAL)
-	_aggregate.name = "EquippedAttributeTotals"
-	weapons.add_child(_aggregate)
-	_level = LobbyStyle.label("", 15, BRASS, LobbyStyle.FONT_MEDIUM)
-	weapons.add_child(_level)
-	_add_character_preview(roster)
-	var armor := _column(roster, "ARMADURA", "B", "ArmorLoadoutColumn")
-	for slot: StringName in LoadoutSlots.ARMOR_SLOTS:
-		_add_slot(armor, slot)
-	add_child(_stored)
-	_build_inspector()
+	weapons.custom_minimum_size.x = 242
+	weapons.size_flags_horizontal = Control.SIZE_FILL
+	weapons.add_child(_stored)
+	var inspection := VBoxContainer.new()
+	inspection.name = "WeaponBuildInspection"
+	inspection.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inspection.add_theme_constant_override(&"separation", 5)
+	roster.add_child(inspection)
+	_build_inspector(inspection)
 	_status = _wrap("", 15, SEC)
 	add_child(_status)
 	data.loadout.equipped_changed.connect(_schedule_refresh)
@@ -95,7 +89,7 @@ func _build_controls() -> void:
 		choice.pressed.connect(_select_build.bind(i))
 		controls.add_child(choice)
 		_build_choices.append(choice)
-	_save_button = LobbyStyle.button("Salvar build", LobbyStyle.ICE, 15)
+	_save_button = LobbyStyle.button("Salvar build de armas", LobbyStyle.ICE, 15)
 	_save_button.name = "SaveEquipmentBuild"
 	_save_button.custom_minimum_size.y = 44
 	_save_button.pressed.connect(_save_build)
@@ -113,14 +107,22 @@ func _add_slot(col: VBoxContainer, slot: StringName) -> void:
 	var card := LobbyStyle.button("", SEC, 15)
 	card.name = "InspectSlot_%s" % slot
 	card.clip_contents = true
-	card.custom_minimum_size = Vector2(0, 46)
+	card.custom_minimum_size = Vector2(0, 52)
 	card.toggle_mode = true
 	card.pressed.connect(_select_slot.bind(slot, true))
 	col.add_child(card)
 	_cards[slot] = card
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.custom_minimum_size = Vector2(51, 42)
+	icon.position = Vector2(6, 4)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(icon)
 	var stack := VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.offset_left = 10.0
+	stack.offset_left = 64.0
 	stack.offset_top = 2.0
 	stack.offset_right = -10.0
 	stack.offset_bottom = -2.0
@@ -140,21 +142,21 @@ func _add_slot(col: VBoxContainer, slot: StringName) -> void:
 	_style_slot(card, SEC)
 
 
-func _build_inspector() -> void:
+func _build_inspector(section: VBoxContainer) -> void:
 	var separator := ColorRect.new()
 	separator.color = Color(SEC, 0.33)
 	separator.custom_minimum_size.y = 1
-	add_child(separator)
+	section.add_child(separator)
 	_inspection_title = _wrap("", 20, LobbyStyle.TEXT)
 	_inspection_title.name = "BuildInspectionTitle"
-	add_child(_inspection_title)
+	section.add_child(_inspection_title)
 	_inspection_subtitle = _wrap("", 14, SEC)
 	_inspection_subtitle.name = "BuildInspectionSubtitle"
-	add_child(_inspection_subtitle)
+	section.add_child(_inspection_subtitle)
 	var toolbar := HBoxContainer.new()
 	toolbar.add_theme_constant_override(&"separation", 10)
-	add_child(toolbar)
-	for slot: StringName in LoadoutSlots.ALL:
+	section.add_child(toolbar)
+	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		var picker := OptionButton.new()
 		LobbyStyle.style_button(picker, SEC, 16)
 		picker.name = "OwnedChoices_%s" % slot
@@ -165,92 +167,25 @@ func _build_inspector() -> void:
 		picker.hide()
 		pickers[slot] = picker
 		toolbar.add_child(picker)
-	_equip_button = LobbyStyle.button("Equipar peça", BRASS, 16)
+	_equip_button = LobbyStyle.button("Equipar arma", BRASS, 16)
 	_equip_button.name = "EquipBuildCandidate"
 	_equip_button.custom_minimum_size = Vector2(162, 46)
 	_equip_button.pressed.connect(_equip_candidate)
 	toolbar.add_child(_equip_button)
 	_description = _wrap("", 15, MUTED_METAL)
-	add_child(_description)
-	var detail_row := HBoxContainer.new()
-	detail_row.add_theme_constant_override(&"separation", 12)
-	add_child(detail_row)
+	section.add_child(_description)
+	_gun_preview = GunPreview.new()
+	_gun_preview.name = "WeaponBuildTurntable"
+	_gun_preview.custom_minimum_size.x = 236
+	section.add_child(_gun_preview)
 	_detail = _wrap("", 15, LobbyStyle.TEXT)
 	_detail.name = "BuildInspectionStats"
-	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_row.add_child(_detail)
-	_gun_preview = GunPreview.new()
-	_gun_preview.custom_minimum_size.x = 236
-	detail_row.add_child(_gun_preview)
-
-
-func _add_character_preview(row: HBoxContainer) -> void:
-	var portrait := VBoxContainer.new()
-	portrait.name = "BuildOperator"
-	portrait.custom_minimum_size.x = 264
-	portrait.add_theme_constant_override(&"separation", 5)
-	row.add_child(portrait)
-	var tag := LobbyStyle.label("OPERADOR NOVA / TRAJE PADRÃO", 13, MUTED_METAL, LobbyStyle.FONT_MEDIUM)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	portrait.add_child(tag)
-	var frame := GMTurntable.new()
-	frame.custom_minimum_size = Vector2(264, 207)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.add_child(frame)
-	var view := SubViewportContainer.new()
-	view.stretch = true
-	view.stretch_shrink = 1
-	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(view)
-	_portrait_viewport = SubViewport.new()
-	_portrait_viewport.own_world_3d = true
-	_portrait_viewport.transparent_bg = true
-	_portrait_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	view.add_child(_portrait_viewport)
-	var hero := CharacterVisual.new()
-	hero.name = "OperatorPreview"
-	hero.model_scene = preload("res://assets/models/characters/nova_protagonist.glb")
-	hero.cape_simulation = false
-	hero.combat_helmet_enabled = true
-	hero.rotation.y = 0.20
-	_portrait_viewport.add_child(hero)
-	hero.play.call_deferred(&"idle_lobby")
-	_portrait_camera = Camera3D.new()
-	_portrait_camera.fov = 35.0
-	_portrait_viewport.add_child(_portrait_camera)
-	_portrait_camera.position = Vector3(0.0, 1.09, -3.50)
-	_portrait_camera.look_at_from_position(_portrait_camera.position, Vector3(0.0, 1.01, 0.0))
-	_portrait_camera.make_current()
-	_add_light(Vector3(-38, 155, 3), Color("#fff0dd"), 2.5)
-	_add_light(Vector3(-19, -72, 0), Color("#84d8ed"), 1.2)
-	_add_light(Vector3(-49, 40, 0), Color("#d0a481"), 0.7)
-	var face := LobbyStyle.button("Mostrar rosto", SEC, 14)
-	face.name = "ToggleHelmetPreview"
-	face.custom_minimum_size.y = 35
-	face.toggle_mode = true
-	face.toggled.connect(func(show_face: bool) -> void:
-		hero.set_combat_helmet_visible(not show_face)
-		face.text = "Mostrar capacete" if show_face else "Mostrar rosto")
-	portrait.add_child(face)
-
-
-func _add_light(angles: Vector3, tint: Color, energy: float) -> void:
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = angles
-	light.light_color = tint
-	light.light_energy = energy
-	_portrait_viewport.add_child(light)
+	section.add_child(_detail)
 
 
 func _refresh() -> void:
 	_refresh_waiting = false
-	_level.text = "NÍVEL  %02d" % data.get_level()
-	var values := PackedStringArray()
-	for stat: StringName in EquipmentStats.ALL:
-		values.append("%s  %d" % [EquipmentStats.get_display_name(stat), data.get_stat_points(stat)])
-	_aggregate.text = "ATRIBUTOS EQUIPADOS\n" + " · ".join(values)
-	for slot: StringName in LoadoutSlots.ALL:
+	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		var item := data.loadout.get_equipped_item(slot)
 		var tint := data.catalog.get_rarity_color(item.rarity) if item != null else FAINT
 		var rarity := data.catalog.get_rarity(item.rarity) if item != null else null
@@ -261,8 +196,12 @@ func _refresh() -> void:
 		header.text = "%s / %s" % [_slot_name(slot).to_upper(), status]
 		header.add_theme_color_override(&"font_color", tint.lightened(0.32))
 		var line := _names[slot] as Label
-		line.text = item.display_name if item != null else "Sem equipamento"
-		_style_slot(_cards[slot] as Button, tint)
+		line.text = item.display_name if item != null else "Sem arma"
+		var card := _cards[slot] as Button
+		var weapon := _weapon(item)
+		var icon := card.get_node(^"Icon") as TextureRect
+		icon.texture = GameplayHud.icon_for(weapon)
+		_style_slot(card, tint)
 		_refresh_picker(slot)
 	_select_build(_build_index)
 	_refresh_inspection()
@@ -310,7 +249,7 @@ func _refresh_picker(slot: StringName) -> void:
 func _select_slot(slot: StringName, focus_picker: bool) -> void:
 	_slot = slot
 	_candidate = data.loadout.get_equipped(slot)
-	for key: StringName in LoadoutSlots.ALL:
+	for key: StringName in LoadoutSlots.WEAPON_SLOTS:
 		(_cards[key] as Button).set_pressed_no_signal(key == slot)
 		(pickers[key] as OptionButton).visible = key == slot
 	_refresh_picker(slot)
@@ -336,9 +275,9 @@ func _choose_item(index: int, slot: StringName) -> void:
 func _refresh_inspection() -> void:
 	var item := data.catalog.get_item(_candidate)
 	var equipped := data.loadout.get_equipped_item(_slot)
-	_inspection_title.text = item.display_name if item != null else "Espaço sem equipamento"
+	_inspection_title.text = item.display_name if item != null else "Espaço sem arma"
 	_inspection_subtitle.text = "INSPEÇÃO / %s" % _slot_name(_slot).to_upper()
-	_description.text = item.description if item != null else "Selecione uma peça possuída para inspecionar ou equipar."
+	_description.text = item.description if item != null else "Selecione uma arma para inspecionar ou equipar."
 	_detail.text = ""
 	_equip_button.disabled = true
 	_equip_button.text = "Indisponível"
@@ -369,16 +308,6 @@ func _refresh_inspection() -> void:
 			var diff := str(entry["delta"])
 			values.append("%s   %s%s" % [entry["label"], entry["value"], "   (%s)" % diff if diff not in ["—", "="] else ""])
 		_detail.text = "\n".join(values)
-	elif item != null and item.is_armor():
-		var values := PackedStringArray()
-		for stat: StringName in EquipmentStats.ALL:
-			var points := item.get_stat_points(stat)
-			var equipped_points := equipped.get_stat_points(stat) if equipped != null else 0
-			if points > 0 or equipped_points > 0:
-				var diff := points - equipped_points
-				var delta := "  (%+d)" % diff if diff != 0 else ""
-				values.append("%s  %d%s" % [EquipmentStats.get_display_name(stat), points, delta])
-		_detail.text = "ATRIBUTOS DA PEÇA\n" + "\n".join(values)
 
 
 func _equip_candidate() -> void:
@@ -399,39 +328,34 @@ func _equip_candidate() -> void:
 
 func _select_build(index: int) -> void:
 	_build_index = index
-	var actual := data.loadout.to_save_data()
+	var actual := Loadout.weapons_from_build(data.loadout.to_save_data())
 	for i in _build_choices.size():
-		var snapshot: Dictionary = data.loadout.saved_builds.get(str(i), {})
+		var snapshot := Loadout.weapons_from_build(data.loadout.saved_builds.get(str(i), {}))
 		var caption := "VAZIA" if snapshot.is_empty() else ("ATIVA" if actual == snapshot else "SALVA")
 		_build_choices[i].set_pressed_no_signal(i == index)
 		_build_choices[i].text = "%02d / %s" % [i + 1, caption]
-	var stored: Dictionary = data.loadout.saved_builds.get(str(index), {})
+	var stored := Loadout.weapons_from_build(data.loadout.saved_builds.get(str(index), {}))
 	_save_button.text = "Salvar build" if stored.is_empty() else "Substituir build"
 	_apply_button.disabled = stored.is_empty()
 	var armed := PackedStringArray()
-	var plated := 0
 	for key: StringName in LoadoutSlots.ALL:
 		var equipped_id := StringName(stored.get(String(key), ""))
 		var item := data.catalog.get_item(equipped_id)
 		if item == null:
 			continue
-		if item.is_weapon():
-			armed.append(item.display_name)
-		elif item.is_armor():
-			plated += 1
-	_stored.text = "Build %02d · %s" % [index + 1, "Sem configuração salva." if stored.is_empty() else
-		"%s  /  %d peças de armadura" % ["  ·  ".join(armed), plated]]
+		armed.append(item.display_name)
+	_stored.text = "Build %02d · %s" % [index + 1, "Sem configuração salva." if stored.is_empty() else "  ·  ".join(armed)]
 
 
 func _save_build() -> void:
-	data.loadout.save_build(_build_index)
+	data.loadout.save_build(_build_index, true)
 	var persisted := GameManager.save_progress()
 	_status.text = "Build %02d %s." % [_build_index + 1, "salva no perfil" if persisted else "registrada nesta sessão"]
 	_select_build(_build_index)
 
 
 func _apply_build() -> void:
-	var result := data.loadout.apply_build(_build_index)
+	var result := data.loadout.apply_build(_build_index, true)
 	if result != Loadout.Result.OK:
 		_status.text = Loadout.result_to_text(result).capitalize()
 		return
@@ -468,18 +392,6 @@ static func _wrap(value: String, font_size: int, tint: Color) -> Label:
 	var label := LobbyStyle.label(value, font_size, tint)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
-
-
-class GMTurntable extends Control:
-	func _draw() -> void:
-		var center := Vector2(size.x * 0.5, size.y * 0.48)
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#101923"))
-		draw_rect(Rect2(Vector2(8, 8), size - Vector2(16, 16)), Color(0.38, 0.62, 0.67, 0.17), false, 1.0)
-		for j in 5:
-			var scale_value := float(j + 1) * 0.14
-			draw_arc(center, size.y * scale_value * 0.59, TAU * 0.04, TAU * 0.96, 48, Color(0.29, 0.63, 0.63, 0.16), 1.0, true)
-		draw_line(Vector2(center.x, 14), Vector2(center.x, size.y - 14), Color(0.29, 0.63, 0.63, 0.14))
-		draw_line(Vector2(17, size.y - 15), Vector2(size.x - 17, size.y - 15), Color(0.51, 0.69, 0.73, 0.35))
 
 
 static func comparison_text(item: ItemDefinition, weapon: WeaponDefinition, against: WeaponDefinition, rarity: String) -> String:

@@ -23,6 +23,7 @@ shape = SubResource("CapsuleShape3D_body")
 
 [node name="BodyMesh" type="Node3D" parent="."]
 unique_name_in_owner = true
+visible = false
 script = ExtResource("6_visual")
 model_scene = ExtResource("7_model")
 flash_color = Color(1, 0.3, 0.3, 1)

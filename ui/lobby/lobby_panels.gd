@@ -118,17 +118,7 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 		panel.add_custom(fitting)
 		fitting.setup(data)
 		panel.set_initial_focus(fitting.get_entry_focus())
-	panel.add_section("Perfil")
-	panel.add_row("Nome", GameManager.profile.profile_name)
-	if data != null:
-		var p := data.progression
-		panel.add_row("Nível", str(p.get_level()), LobbyStyle.GOLD)
-		panel.add_row("Experiência total", "%d XP" % p.get_total_xp())
-		if not p.is_max_level():
-			panel.add_row("Próximo nível", "faltam %d XP" % (p.get_xp_needed_for_next_level() - p.get_xp_into_level()))
-	panel.add_row("Tempo de jogo", _format_playtime(int(GameManager.profile.playtime_seconds)))
-	if data == null:
-		return
+
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
@@ -140,7 +130,7 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	tabs.add_theme_constant_override(&"separation", 8)
 	panel.add_custom(tabs)
 	var catalog_tab := LobbyStyle.button("Catálogo de armas", LobbyStyle.ICE, 16)
-	var builds_tab := LobbyStyle.button("Builds de armas e armadura", LobbyStyle.GOLD, 16)
+	var builds_tab := LobbyStyle.button("Builds de armas", LobbyStyle.GOLD, 16)
 	builds_tab.name = "OpenArsenalBuilds"
 	catalog_tab.name = "OpenArsenalCatalog"
 	for tab: Button in [catalog_tab, builds_tab]:
