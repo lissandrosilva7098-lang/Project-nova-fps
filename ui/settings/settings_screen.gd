@@ -78,7 +78,7 @@ func _build_tabs() -> void:
 			_rows[spec.key] = row
 			if spec.key == SettingKeys.CONTROLS_TOUCH_SHOW_STICK:
 				_analog_warning = Label.new()
-				_analog_warning.text = "Sem controle conectado, desativar o analógico impede a movimentação por toque."
+				_analog_warning.text = "Esconder o desenho não desativa o movimento por toque."
 				_analog_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				_analog_warning.add_theme_color_override(&"font_color", Color(1.0, 0.76, 0.36))
 				list.add_child(_analog_warning)

@@ -26,6 +26,7 @@ var _origin: Vector2 = Vector2.ZERO
 var _value: Vector2 = Vector2.ZERO
 var _is_auto_sprinting: bool = false
 var _sprint_locked: bool = false
+var _graphic_visible := true
 
 
 func _ready() -> void:
@@ -130,7 +131,20 @@ func is_active() -> bool:
 	return _touch_index != -1
 
 
+## Oculta somente a arte (a área de toque e todos os eixos ficam ativos).
+func set_graphic_visible(shown: bool) -> void:
+	if _graphic_visible != shown:
+		_graphic_visible = shown
+		queue_redraw()
+
+
+func is_graphic_visible() -> bool:
+	return _graphic_visible
+
+
 func _draw() -> void:
+	if not _graphic_visible:
+		return
 	var accent := Color(0.208, 0.839, 1.0)
 	var active := _touch_index != -1
 	var center := get_origin()

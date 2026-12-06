@@ -252,3 +252,63 @@ func test_button_labels_fit_inside_their_circles() -> void:
 		var width := button.get_theme_default_font().get_string_size(button.label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		check(font_size >= TouchButton.LABEL_MIN_FONT_SIZE, "rótulo de '%s' legível (%d)" % [id, font_size])
 		check(width <= button.button_radius * 2.0, "rótulo de '%s' cabe no círculo (%.0f <= %.0f)" % [id, width, button.button_radius * 2.0])
+
+
+
+func test_mobile_layout_has_direct_grenade_and_emits_punch_and_swap_hold() -> void:
+	var controls := await _make_controls()
+	var elements := controls.get_elements()
+	var jump := elements[TouchControls.ELEMENT_JUMP] as TouchButton
+	var crouch := elements[TouchControls.ELEMENT_CROUCH] as TouchButton
+	var grenade := elements[TouchControls.ELEMENT_PULSE] as TouchButton
+	var punch := elements[TouchControls.ELEMENT_MELEE] as TouchButton
+	var swap := elements[TouchControls.ELEMENT_SWAP] as TouchButton
+	check_eq(controls._default_centers[TouchControls.ELEMENT_JUMP], Vector2(-46.0, -156.0), "Pular mudou para o lugar anterior de Pulso")
+	check_eq(controls._default_centers[TouchControls.ELEMENT_CROUCH], Vector2(-56.0, -64.0), "Agachar mudou para o lugar anterior de Pular")
+	check_eq(jump.action, InputActions.JUMP, "Pular preserva a própria ação")
+	check_eq(crouch.action, InputActions.CROUCH, "Agachar preserva a própria ação")
+	check_eq(grenade.label_text, "Granada", "identifica o que o botão arremessa")
+	check_eq(grenade.action, InputActions.PULSE_GRENADE, "Granada usa a habilidade real")
+	check_eq(punch.label_text, "Soco", "legenda explícita para o corpo a corpo")
+	check_eq(punch.action, InputActions.MELEE, "Soco usa a ação real")
+	check_eq(swap.action, InputActions.WEAPON_GESTURE, "toque e pressão longa passam pelo mesmo gesto")
+	punch._gui_input(_touch(22, true))
+	swap._gui_input(_touch(23, true))
+	await wait_frames(2)
+	check(Input.is_action_pressed(InputActions.MELEE), "toque mantém Soco pressionado")
+	check(Input.is_action_pressed(InputActions.WEAPON_GESTURE), "Trocar fica pressionado para o reconhecedor de gesto")
+	punch._gui_input(_touch(22, false))
+	swap._gui_input(_touch(23, false))
+	await wait_frames(2)
+	check(not Input.is_action_pressed(InputActions.MELEE), "Soco solta")
+	check(not Input.is_action_pressed(InputActions.WEAPON_GESTURE), "Trocar informa a soltura")
+
+
+func test_hiding_stick_art_preserves_zone_drag_and_held_direction() -> void:
+	var show_before := GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
+	var mode_before := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, true)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, InputService.TOUCH_MODE_ALWAYS)
+	var controls := await _make_controls()
+	var zone := controls.get_node("%MoveZone") as TouchMoveZone
+	var stick := controls.get_elements()[TouchControls.ELEMENT_MOVE_STICK] as VirtualStick
+	var origin := Vector2(120.0, 240.0)
+	zone._gui_input(_touch(25, true, origin))
+	zone._gui_input(_drag(25, origin + Vector2(40.0, 0.0)))
+	await wait_frames(2)
+	check(Input.is_action_pressed(InputActions.MOVE_RIGHT), "zona entrega o arrasto")
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, false)
+	await wait_frames(2)
+	check(zone.is_visible_in_tree() and stick.is_visible_in_tree(), "os controles de entrada continuam ativos")
+	check(not stick.is_graphic_visible(), "desenho é ocultado")
+	check(Input.is_action_pressed(InputActions.MOVE_RIGHT), "ocultar não interrompe o dedo atual")
+	zone._gui_input(_touch(25, false))
+	zone._gui_input(_touch(26, true, origin))
+	zone._gui_input(_drag(26, origin + Vector2(0.0, -35.0)))
+	await wait_frames(2)
+	check(Input.get_action_strength(InputActions.MOVE_FORWARD) > 0.20, "novo toque anda mesmo sem desenho")
+	zone._gui_input(_touch(26, false))
+	await wait_frames(2)
+	check(not Input.is_action_pressed(InputActions.MOVE_FORWARD), "soltar continua zerando o eixo")
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, show_before)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, mode_before)

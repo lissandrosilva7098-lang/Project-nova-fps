@@ -63,6 +63,7 @@ var _half_sizes: Dictionary = {}
 var _group_extents: Dictionary = {}
 var _layout: Dictionary = {}
 var _layout_preview := false
+var _preview_stick_visible := true
 var _interaction: PlayerInteraction = null
 ## Elementos escondidos por quem usa os controles (lobby: sem os de combate).
 var _suppressed: Array[StringName] = []
@@ -151,6 +152,13 @@ func set_layout_preview(enabled: bool) -> void:
 	_refresh_optional_elements()
 	_apply_appearance()
 	_refresh()
+
+
+## Simula a preferência visual sem mudar o jogo nem o arquivo de opções.
+func set_preview_stick_visible(shown: bool) -> void:
+	_preview_stick_visible = shown
+	if is_node_ready() and _layout_preview:
+		_refresh_optional_elements()
 
 
 func get_layout_area() -> Rect2:
@@ -288,14 +296,16 @@ func _refresh_optional_elements() -> void:
 	if _layout_preview:
 		for id: StringName in _elements:
 			(_elements[id] as Control).show()
+		_stick.set_graphic_visible(_preview_stick_visible)
 		_move_zone.hide()
 		return
-	var show_stick := GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK) \
-		and not _suppressed.has(ELEMENT_MOVE_STICK)
-	if not show_stick:
+	# Esconder a arte não solta o dedo nem remove a zona de entrada.
+	var allow_stick := not _suppressed.has(ELEMENT_MOVE_STICK)
+	if not allow_stick:
 		_stick.release()
-	_set_element_shown(ELEMENT_MOVE_STICK, show_stick)
-	_move_zone.visible = show_stick
+	_set_element_shown(ELEMENT_MOVE_STICK, allow_stick)
+	_stick.set_graphic_visible(GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK))
+	_move_zone.visible = allow_stick
 	_set_element_shown(ELEMENT_FIRE_LEFT, GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE))
 	_set_element_shown(ELEMENT_INTERACT, _interaction != null and _interaction.has_focus())
 
