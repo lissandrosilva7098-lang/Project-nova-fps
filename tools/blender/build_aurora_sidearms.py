@@ -53,7 +53,7 @@ class Model:
     def body(self, group, mat, verts, faces):
         self.groups[group].append((mat, list(verts), list(faces)))
 
-    def loft(self, group, mat, rings, cut=.007):
+    def loft(self, group, mat, rings, cut=.007, pockets=()):
         # Axial rings: (z, center x, half-width, lower Y, upper Y).
         v=[]
         for z,x,w,l,h in rings:
@@ -61,10 +61,51 @@ class Model:
             v.extend([(x-w+b,l,z),(x+w-b,l,z),(x+w,l+b,z),(x+w,h-b,z),
                       (x+w-b,h,z),(x-w+b,h,z),(x-w,h-b,z),(x-w,l+b,z)])
         f=[tuple(reversed(range(8)))]
+        floors=[]
         for j in range(1,len(rings)):
-            f.extend((8*(j-1)+i,8*(j-1)+(i+1)%8,8*j+(i+1)%8,8*j+i) for i in range(8))
-        f.append(tuple(range(len(v)-8,len(v))))
+            for i in range(8):
+                face=(8*(j-1)+i,8*(j-1)+(i+1)%8,8*j+(i+1)%8,8*j+i)
+                if j not in pockets or i not in (2,6):
+                    f.append(face)
+                    continue
+                side=1 if i==2 else -1
+                outer=[Vector(v[k]) for k in face]
+                center=sum(outer,Vector())/4
+                # Three concentric wall rings make a genuine recessed receiver:
+                # outer bevel, wall, then the pocket floor below the plate line.
+                span=[face]
+                for uy,uz,depth in ((.82,.89,.0010),(.73,.82,.0048),(.66,.74,.0060)):
+                    at=len(v)
+                    for co in outer:
+                        v.append((center.x+(co.x-center.x)*uz-side*depth,
+                                  center.y+(co.y-center.y)*uy,
+                                  center.z+(co.z-center.z)*uz))
+                    span.append(tuple(range(at,at+4)))
+                for a,b in zip(span,span[1:]):
+                    f.extend((a[k],a[(k+1)%4],b[(k+1)%4],b[k]) for k in range(4))
+                pad=[v[k] for k in span[-1]]
+                floors.append(pad)
+                # Flush titanium fastener heads inside the pocket; the outline
+                # has true faceting while the exposed top gets a soft bevel.
+                for gain in (-.19,.24):
+                    wid=max(x.z for x in outer)-min(x.z for x in outer)
+                    self.bolt(group,side,center.x-side*.0052,center.y-.003,center.z+wid*gain,.0036)
+        f.append(tuple(range((len(rings)-1)*8,len(rings)*8)))
         self.body(group,mat,v,f)
+        for pad in floors:
+            self.body(group,"dark",pad,[(0,1,2,3)])
+
+    def bolt(self,g,side,x,y,z,r):
+        v=[]
+        for mul,step in ((1,0),(.94,.0010),(.74,.0019)):
+            for n in range(8):
+                a=(n+.5)*math.tau/8
+                v.append((x+side*step,y+math.cos(a)*r*mul,z+math.sin(a)*r*mul))
+        f=[tuple(reversed(range(8))),tuple(range(16,24))]
+        for j in range(2):
+            f.extend((j*8+i,j*8+(i+1)%8,(j+1)*8+(i+1)%8,(j+1)*8+i) for i in range(8))
+        self.body(g,"alloy",v,f)
+        self.stripe(g,"graph",side,abs(x+side*.0020),[(y-.00045,z-r*.48),(y+.00045,z-r*.48),(y+.00045,z+r*.48),(y-.00045,z+r*.48)],.0004)
 
     def panel(self,g,mat,x,y,z,w,h,d, b=.002):
         b=min(b,d*.23,w*.34,h*.34)
@@ -110,16 +151,38 @@ class Model:
         f.extend((i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n))
         self.body(g,mat,v,f)
 
-    def sight(self,g,z):
-        # Optical tunnel kept centered exactly on 0.112 m above the rails.
-        self.panel(g,"graph",0,.083,z,.052,.018,.047,.003)
-        self.ring(g,"graph",0,.112,z,.028,.019,.036,10,.95)
-        self.ring(g,"alloy",0,.112,z-.017,.024,.020,.005,10,.95)
-        self.panel(g,"ice",0,.099,z-.020,.006,.002,.002,.0004)
+    def lumen_sight(self,z):
+        # Compact radiused round peep, with an actual stepped metal bezel.
+        self.panel("main","graph",0,.084,z,.045,.018,.039,.0033)
+        self.ring("main","graph",0,.112,z,.024,.016,.029,20,.94)
+        self.ring("main","alloy",0,.112,z-.013,.020,.0167,.007,20,.94)
+        self.ring("main","dark",0,.112,z+.012,.020,.017,.006,20,.94)
+        self.panel("main","ice",0,.101,z-.016,.005,.002,.002,.0004)
+
+    def vesper_sight(self,z):
+        # Panoramic rounded window framed by forked support cheeks. Cross
+        # section never occupies the actual optical center (0, .112, z).
+        loop=[(-1,-.64),(-.92,-.87),(-.71,-1),(.71,-1),(.92,-.87),(1,-.64),
+              (1,.55),(.89,.82),(.63,1),(-.63,1),(-.89,.82),(-1,.55)]
+        v=[]
+        for w,h,zz in [(.025,.021,z+.018),(.033,.027,z+.012),(.034,.027,z-.010),
+                        (.029,.024,z-.021),(.023,.017,z-.021),(.022,.016,z+.018)]:
+            v.extend((x*w,.112+y*h,zz) for x,y in loop)
+        n=len(loop)
+        faces=[]
+        for j in range(6):
+            a=j*n; b=((j+1)%6)*n
+            faces.extend((a+i,a+(i+1)%n,b+(i+1)%n,b+i) for i in range(n))
+        self.body("main","graph",v,faces)
+        self.panel("main","alloy",0,.082,z,.046,.014,.043,.0028)
+        for side in (-1,1):
+            self.loft("main","plate",[(z+.020,side*.025,.005,.078,.094),(z+.010,side*.028,.007,.077,.109),
+                (z-.010,side*.032,.006,.077,.118),(z-.020,side*.026,.005,.087,.104)],.003)
+            self.panel("main","ice",side*.015,.098,z-.021,.004,.002,.002,.00045)
 
     def lumen(self):
         self.loft("main","graph",[(.055,0,.022,-.026,.031),(.034,0,.031,-.035,.043),(-.066,0,.032,-.035,.042),
-                  (-.174,0,.028,-.024,.038),(-.249,0,.021,-.010,.031),(-.266,0,.017,.000,.024)],.008)
+                  (-.174,0,.028,-.024,.038),(-.249,0,.021,-.010,.031),(-.266,0,.017,.000,.024)],.008,pockets=(2,3,4))
         self.loft("slide","plate",[(.050,0,.022,.033,.055),(.026,0,.037,.028,.073),
                   (-.052,0,.036,.029,.073),(-.173,0,.034,.025,.065),(-.238,0,.028,.021,.051),
                   (-.267,0,.021,.018,.036)],.009)
@@ -148,11 +211,11 @@ class Model:
                 y=-.072-i*.013
                 self.stripe("main","plate",side,.030-i*.001,[(y,.035),(y+.004,.030),(y+.005,-.002),(y,-.009)],.0015)
             self.stripe("slide","ice",side,.038,[(.050,-.048),(.052,-.052),(.052,-.080),(.050,-.077)],.001)
-        self.sight("main",-.0360)
+        self.lumen_sight(-.0360)
 
     def vesper(self):
         self.loft("main","graph",[(.074,0,.032,-.031,.030),(.049,0,.044,-.043,.045),(-.102,0,.044,-.047,.053),
-                  (-.260,0,.037,-.049,.045),(-.389,0,.029,-.041,.035),(-.455,0,.018,-.022,.020)],.011)
+                  (-.260,0,.037,-.049,.045),(-.389,0,.029,-.041,.035),(-.455,0,.018,-.022,.020)],.011,pockets=(2,3))
         self.loft("slide","plate",[(.056,0,.026,.021,.054),(.023,0,.044,.033,.076),
                   (-.137,0,.044,.027,.076),(-.209,0,.036,.018,.059),(-.257,0,.029,.016,.044)],.010)
         self.loft("main","plate",[(-.197,0,.030,-.028,.041),(-.225,0,.039,-.034,.052),(-.298,0,.039,-.035,.051),
@@ -187,7 +250,7 @@ class Model:
                 y=-.065-i*.012
                 self.stripe("main","plate",side,.029-i*.001,[(y,.035),(y+.004,.029),(y+.003,-.001),(y,-.008)],.0015)
             self.stripe("mag","alloy",side,.022,[(-.064,-.146),(-.065,-.127),(-.134,-.098),(-.135,-.113)],.002)
-        self.sight("main",-.0615)
+        self.vesper_sight(-.0615)
 
     def mesh(self, group, name):
         import bmesh
