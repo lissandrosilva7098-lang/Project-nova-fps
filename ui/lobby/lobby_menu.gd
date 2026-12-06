@@ -87,6 +87,7 @@ func _build() -> void:
 		_add(StringName("%sButton" % String(id).capitalize().replace(" ", "")), LobbyPanels.title_of(id),
 			func() -> void: panel_requested.emit(panel_id))
 	_add(&"SettingsButton", "Configurações", open_settings)
+	_add(&"CaptureButton", "Capturar sem HUD", _on_capture_pressed)
 	_add(&"InfoButton", "Informações", func() -> void: panel_requested.emit(LobbyPanels.INFO))
 	_add(&"NewGameButton", "Novo jogo", request_new_game, HudStyle.DANGER)
 	_add(&"QuitButton", "Sair do jogo", request_quit, HudStyle.DANGER)
@@ -106,6 +107,10 @@ func _add(node_name: StringName, text: String, on_pressed: Callable, accent: Col
 	_list.add_child(button)
 	_buttons[node_name] = button
 	return button
+
+
+func _on_capture_pressed() -> void:
+	GameCapture.request_capture()
 
 
 func get_button(node_name: StringName) -> Button:

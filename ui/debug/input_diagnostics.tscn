@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/debug/input_diagnostics.gd" id="1_diag"]
 
-[node name="InputDiagnostics" type="CanvasLayer"]
+[node name="InputDiagnostics" type="CanvasLayer" groups=["capture_ui"]]
 process_mode = 3
 layer = 95
 script = ExtResource("1_diag")

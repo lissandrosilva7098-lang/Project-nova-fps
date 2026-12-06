@@ -30,6 +30,7 @@ static func install(world: WorldRoot, routes: Array) -> void:
 
 func _ready() -> void:
 	layer = 22
+	add_to_group(&"capture_ui")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := Control.new()
 	add_child(root)

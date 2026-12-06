@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/lobby/lobby_hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://ui/hud/touch/touch_controls.tscn" id="2_touch"]
 
-[node name="LobbyHud" type="CanvasLayer"]
+[node name="LobbyHud" type="CanvasLayer" groups=["capture_ui"]]
 layer = 10
 script = ExtResource("1_hud")
 

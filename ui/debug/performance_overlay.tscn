@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/debug/performance_overlay.gd" id="1_perf"]
 
-[node name="PerformanceOverlay" type="CanvasLayer"]
+[node name="PerformanceOverlay" type="CanvasLayer" groups=["capture_ui"]]
 process_mode = 3
 layer = 90
 script = ExtResource("1_perf")

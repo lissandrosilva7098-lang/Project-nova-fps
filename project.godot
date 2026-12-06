@@ -38,6 +38,7 @@ PlayerData="*res://progression/player_data.gd"
 LoadingScreen="*res://ui/loading/loading_screen.tscn"
 PerformanceOverlay="*res://ui/debug/performance_overlay.tscn"
 InputDiagnostics="*res://ui/debug/input_diagnostics.tscn"
+GameCapture="*res://core/capture/game_capture.gd"
 
 [display]
 
