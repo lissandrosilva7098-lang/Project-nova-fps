@@ -525,6 +525,12 @@ func _fit_to(target: Node3D, grip: Vector3, fit: Basis, clip: StringName, phase:
 	transform = free_rig
 	if _run_anchor > 0.002:
 		transform = free_rig.interpolate_with(Transform3D(Basis.IDENTITY, Vector3(0.0, -0.018, 0.018)), _run_anchor)
+	# Do not rotate the whole person with a lifted weapon on reload.
+	# The hand is still solved to its socket; the shoulders stay at the POV.
+	if clip == RELOAD:
+		var lock := smoothstep(0.035, 0.18, phase) * (1.0 - smoothstep(0.75, 0.98, phase))
+		var torso_local := Transform3D(Basis.IDENTITY, Vector3(0.005, -0.036, 0.006))
+		transform = transform.interpolate_with(torso_local, lock * 0.74)
 	if mini(_upper_r, mini(_lower_r, _hand_r)) < 0 or not hip and _run_anchor < 0.002:
 		return
 	var authored_wrist := _skeleton.get_bone_global_pose(_hand_r)
@@ -542,8 +548,20 @@ func _fit_to(target: Node3D, grip: Vector3, fit: Basis, clip: StringName, phase:
 		elif clip == EQUIP:
 			uncover *= smoothstep(0.38, 0.92, phase)
 		bend += _lower_dominant_shoulder(camera_pivot, target_local, uncover)
-	_solve_arm(_upper_r, _lower_r, _hand_r, target_local, authored_wrist.affine_inverse() * authored_socket.origin,
-		aligned_wrist, 1.0, bend, deg_to_rad(56.0))
+	var hand_socket := authored_wrist.affine_inverse() * authored_socket.origin
+	var palm_limit := 56.0
+	if _weapon.definition.id == &"lumen":
+		# Direct the elbow along the glove instead of hinging the wrist back.
+		# The trigger hand remains attached to its original grab point.
+		var shoulder := _skeleton.get_bone_global_pose(_upper_r).origin
+		var elbow := _skeleton.get_bone_global_pose(_lower_r).origin
+		var wrist := _skeleton.get_bone_global_pose(_hand_r).origin
+		var aligned_elbow := target_local - aligned_wrist * hand_socket - aligned_wrist.y * elbow.distance_to(wrist)
+		var native := (elbow - shoulder).normalized()
+		bend = bend * 0.78 + ((aligned_elbow - shoulder).normalized() - native) * 1.45
+		palm_limit = 39.0
+	_solve_arm(_upper_r, _lower_r, _hand_r, target_local, hand_socket,
+		aligned_wrist, 1.0, bend, deg_to_rad(palm_limit))
 
 
 func _lower_dominant_shoulder(camera_pivot: Node3D, target: Vector3, weight: float) -> Vector3:
@@ -835,13 +853,13 @@ func _place_lumen_wrap(clip: StringName, phase: float, influence: float) -> void
 	var original_axis := (elbow - shoulder).normalized()
 	var bias := (arm_axis - original_axis) * _lumen_wrap_weight * 1.85
 	_solve_arm(_upper_l, _lower_l, _hand_l, target, LEFT_PALM, wrist_basis,
-		_lumen_wrap_weight, bias, deg_to_rad(52.0))
+		_lumen_wrap_weight, bias, deg_to_rad(34.0))
 
 
 func _limit_lumen_release_wrist() -> void:
 	var authored := _skeleton.get_bone_global_pose(_hand_l)
 	_solve_arm(_upper_l, _lower_l, _hand_l, authored * LEFT_PALM, LEFT_PALM,
-		authored.basis, 1.0, Vector3.ZERO, deg_to_rad(50.0))
+		authored.basis, 1.0, Vector3.ZERO, deg_to_rad(43.0))
 
 
 func _finish_lumen_wrap() -> void:
@@ -934,6 +952,9 @@ func _tuck_support_elbow(clip: StringName, phase: float, target_world: Vector3) 
 	var parent_basis := _skeleton.get_bone_global_pose(parent_index).basis.orthonormalized() if parent_index >= 0 else Basis.IDENTITY
 	var camera_basis := (get_parent() as Node3D).global_basis.orthonormalized()
 	var slot := Vector3(-0.024, -0.15 if _is_sidearm else -0.24, 0.115) * tuck
+	if clip == RELOAD:
+		slot.x += 0.026 * tuck
+		slot.y -= 0.03 * tuck
 	var skeleton_delta := _skeleton.global_basis.inverse() * (camera_basis * slot)
 	var shoulder := _skeleton.get_bone_global_pose(_upper_l).origin
 	var elbow := _skeleton.get_bone_global_pose(_lower_l).origin

@@ -230,7 +230,11 @@ func _queue_combat_layout() -> void:
 ## é que sobe ou desloca um pouco quando há controles na rota.
 func _layout_combat_stack() -> void:
 	_combat_layout_pending = false
-	if not is_instance_valid(_combat_stack):
+	# A scene change may remove this HUD before the deferred layout runs.
+	if not is_inside_tree() or not is_instance_valid(_combat_stack):
+		return
+	var viewport := get_viewport()
+	if viewport == null:
 		return
 	var bounds: Control = %Layout
 	var touches := get_parent().get_node_or_null("TouchControls") as TouchControls
@@ -247,7 +251,7 @@ func _layout_combat_stack() -> void:
 		slot.visible = not show_touch
 	var board := _combat_stack.get_combined_minimum_size()
 	var blocked := _touch_control_rects()
-	var central := get_viewport().get_visible_rect().get_center()
+	var central := viewport.get_visible_rect().get_center()
 	blocked.append(Rect2(central - Vector2(135.0, 96.0), Vector2(270.0, 192.0)))
 	for panel: Control in [%StatusPanel, _objective_panel]:
 		if panel.is_visible_in_tree():

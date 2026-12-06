@@ -112,6 +112,17 @@ def human_hand(s):
     used = sorted({v for f in faces for v in f})
     remap = {v: i for i, v in enumerate(used)}
     verts = to_fp(V[used])
+    # Add the mass of a padded glove to the palm only. Leave the finger
+    # bones and their mating lengths unchanged so the magazine stays seated.
+    local = verts - wrist
+    lengthwise = np.clip((local[:, 1] - .013) / .037, 0., 1.)
+    taper = 1.0 - np.clip((local[:, 1] - .078) / .031, 0., 1.)
+    mass = (lengthwise * lengthwise * (3 - 2 * lengthwise)
+            * taper * taper * (3 - 2 * taper) * np.exp(-(local[:, 0] / .047) ** 2))
+    # Most bulk is inside the padded palm. The back stays softly sculpted.
+    local[:, 2] *= 1.0 + mass * np.where(local[:, 2] < 0, .40, .29)
+    local[:, 0] *= 1.0 + mass * .045
+    verts = wrist + local
     joints = {name: to_fp(J[name]) for name in J if name.startswith(f"{m}-finger") or name == f"{m}-hand"}
     HAND[s] = (verts, [[remap[v] for v in f] for f in faces], joints)
     return HAND[s]
@@ -203,8 +214,32 @@ def skin_glove(obj, side):
         options = [(d, name) for d, name in scores if name in near_names[:2] or name.startswith(family + ".")]
         weights = [(1.0 / (d + 0.0045) ** 3.0, name) for d, name in options[:2]]
         total = sum(val for val, _ in weights)
-        for val, name in weights:
-            groups[name].add([v.index], val / total, "REPLACE")
+        weight_values = {name: val / total for val, name in weights}
+        # Keep hand thickness stable at the center of the palm. The softer
+        # fabric still follows the separate digits at their actual joints.
+        x, y, _ = v.co - _wrist(side)
+        palm = (bp._smooth(.017, .035, y) * (1.0 - bp._smooth(.066, .095, y))
+                * (1.0 - bp._smooth(.022, .042, abs(x)))) * .87
+        for name in weight_values:
+            weight_values[name] *= 1.0 - palm
+        hand = f"hand.{side}"
+        weight_values[hand] = weight_values.get(hand, 0.0) + palm
+        for name, value in weight_values.items():
+            if value > 1e-5:
+                groups[name].add([v.index], value, "REPLACE")
+
+
+def skin_wrist_cuff(obj, forearm, hand, wrist_center):
+    """Gradient across five rings keeps the wrist sewn together as it bends."""
+    g_fore = obj.vertex_groups.new(name=forearm)
+    g_hand = obj.vertex_groups.new(name=hand)
+    for v in obj.data.vertices:
+        y = v.co.y - wrist_center.y
+        follow_hand = bp._smooth(-.041, .019, y)
+        if follow_hand < 1:
+            g_fore.add([v.index], 1.0 - follow_hand, "REPLACE")
+        if follow_hand > 0:
+            g_hand.add([v.index], follow_hand, "REPLACE")
 
 
 def color_leather_panels(obj, side):
@@ -316,18 +351,23 @@ def build_meshes():
         bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.61), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
         # v3.1: placa vermelha no antebraço, perto do cotovelo (como o corpo)
         bp.add("Armor", bp.bevel(plate("gauntlet_red", fore, (-30, 100), (0.03, 0.13), gaunt, k, 0.012, 0.016, 5, 1), 0.003), bp.RED, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.758, 0.795), (0.035, 0.033), k, 0.006, 0.002, 8, 1), 0.002), (0.36, 0.042, 0.035, 1.0), {fore: 1.0})
+        # The lower wrist is textile, not a rigid floating wrist ring.
         bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.57), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led2", fore, (19, 24), (0.713, 0.737), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
-        cuff = nb.loft("elastic_glove_cuff", [fa[1] - Vector((0, 0.054, 0)), fa[1] - Vector((0, 0.020, 0)),
-                       fa[1] + Vector((0, 0.017, 0))], [(0.032, 0.029), (0.031, 0.027), (0.029, 0.025)], sides=12, up=(0, 0, 1))
-        bp.add("GloveTextile", cuff, GLOVE_SLATE, [fore, hand])
+        # An actual layered transition, avoiding a hard crease on the wrist.
+        cuff_offsets = [-.059, -.041, -.021, .000, .021]
+        cuff_section = [(.031, .027), (.032, .029), (.032, .029), (.031, .027), (.028, .024)]
+        cuff = nb.loft("elastic_glove_cuff", [fa[1] + Vector((0, off, 0)) for off in cuff_offsets],
+                       cuff_section, sides=10, up=(0, 0, 1))
+        bp.add("GloveTextile", cuff, GLOVE_SLATE, {})
+        skin_wrist_cuff(cuff, fore, hand, fa[1])
         # Separate soft binding at the cut of the cuff, with the fabric edge
         # rolling into the sleeve instead of an unbroken hard armor cylinder.
         binding = nb.loft("woven_cuff_binding", [fa[1] - Vector((0, 0.015, 0)), fa[1] - Vector((0, 0.007, 0))],
                           [(0.0324, 0.0286), (0.0316, 0.0278)], sides=10, up=(0, 0, 1))
-        bp.add("GloveTextile", binding, (0.66, 0.69, 0.71, 1.0), [fore, hand])
+        bp.add("GloveTextile", binding, (0.55, 0.48, 0.48, 1.0), {})
+        skin_wrist_cuff(binding, fore, hand, fa[1])
         # Luva = mão humana (MakeHuman CC0) reduzida, com pesos pelos ossos da mão/dedos.
         verts, faces, _ = human_hand(s)
         glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho

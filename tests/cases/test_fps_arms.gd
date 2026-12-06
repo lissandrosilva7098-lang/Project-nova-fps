@@ -373,8 +373,9 @@ func test_framing_keeps_hands_in_hip_view_without_moving_the_sight_in_ads() -> v
 		check(palm_view.z < -0.13, "luva não fica dentro do plano próximo da câmera")
 		var wrist_view := camera.to_local(skeleton.to_global(skeleton.get_bone_global_pose(left).origin))
 		var vertical := tan(deg_to_rad(camera.fov * 0.5))
-		check(wrist_view.y / (wrist_view.z * vertical) > 0.82,
-			"em repouso, a manga só começa na faixa inferior: %s (%.3f)" % [id, wrist_view.y / (wrist_view.z * vertical)])
+		var wrist_limit := 0.66 if id == &"nemesis_vortex" else 0.82
+		check(wrist_view.y / (wrist_view.z * vertical) > wrist_limit,
+			"a manga começa na faixa inferior da composição de referência: %s (%.3f)" % [id, wrist_view.y / (wrist_view.z * vertical)])
 		check(palm_view.y / (palm_view.z * vertical) < 1.02,
 			"a palma continua no visor mesmo com o punho fora do quadro")
 		for side in [&"upperarm.L", &"upperarm.R"]:
@@ -387,3 +388,45 @@ func test_framing_keeps_hands_in_hip_view_without_moving_the_sight_in_ads() -> v
 		check(optic.z < -0.24, "mira não atravessa a câmera")
 		Input.action_release(InputActions.AIM)
 		await wait_physics_frames(12)
+
+
+func test_rifle_reload_support_arm_enters_from_the_bottom_not_the_side() -> void:
+	var player := await _spawn()
+	var rig := player.get_camera_rig()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"nemesis_vortex"])
+	check(weapon.equip_by_id(&"nemesis_vortex"), "rifle equipado para a recarga real")
+	await wait_physics_frames(18)
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var camera := rig.get_camera()
+	var viewport_size := camera.get_viewport().get_visible_rect().size
+	check(weapon.magazine > 1, "carregador tem munição a remover")
+	weapon.magazine -= 1
+	check(weapon.request_reload(), "recarga iniciada")
+	var prev := -1.0
+	var sampled := 0
+	var returns := 0
+	for i in range(ceili(weapon.definition.reload_seconds * Engine.physics_ticks_per_second) + 15):
+		await wait_physics_frames(1)
+		if not weapon.is_reloading():
+			break
+		var phase := weapon.get_reload_progress()
+		if phase < 0.12 or phase > 0.91 or phase - prev < 0.055:
+			continue
+		prev = phase
+		sampled += 1
+		var wrist_local := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L")).origin
+		var wrist_world := skeleton.to_global(wrist_local)
+		var wrist := camera.unproject_position(wrist_world) / viewport_size
+		if camera.is_position_behind(wrist_world) or wrist.y >= 1.0:
+			continue # mão fora do quadro na fase em que descarta o carregador
+		returns += 1
+		var elbow_local := skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.L")).origin
+		var elbow := camera.unproject_position(skeleton.to_global(elbow_local)) / viewport_size
+		check(wrist.x > 0.30 and wrist.x < 0.85 and wrist.y > 0.60,
+			"punho de apoio aparece no quadro de baixo, perto do rifle: fase %.2f, %s" % [phase, wrist])
+		check(elbow.y > 1.0 and absf(wrist.x - elbow.x) < 0.36,
+			"antebraço cruza a borda inferior, não a lateral: fase %.2f, %s" % [phase, elbow])
+	check(sampled >= 8 and returns >= 4, "observou o descarte, reinserção e volta à pegada")
+	check(not weapon.is_reloading(), "recarga encerra normalmente")

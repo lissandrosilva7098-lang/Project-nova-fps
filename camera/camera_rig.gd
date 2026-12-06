@@ -30,17 +30,20 @@ const AIR_THRUST_DURATION := 0.32
 # Pose de espera por silhueta: graus e deslocamento do encaixe do modelo.
 # A lateral fica próxima aos olhos, mas a câmera e o eixo da mira do jogo
 # não se movem junto com essa pose.
+# Ready composition derived from the reference screen, not from the aiming
+# axis: the muzzle projects left and above the optic, with the stock low right.
+# The real eye camera and the ADS optic keep their existing trajectories.
 const LOW_READY := {
-	&"lumen": [Vector3(-14.0, 24.0, 8.0), Vector3(0.144, 0.035, 0.052)],
-	&"nemesis_vortex": [Vector3(-10.8, 17.7, 7.0), Vector3(0.153, -0.007, 0.024)],
-	&"vesper": [Vector3(-13.0, 16.0, 5.0), Vector3(0.112, -0.053, 0.0)],
-	&"caldera": [Vector3(-13.0, 11.0, 5.0), Vector3(0.138, -0.049, 0.008)],
-	&"zephyr_pulse": [Vector3(-13.0, 16.0, 6.0), Vector3(0.142, -0.059, -0.022)],
-	&"relay": [Vector3(-13.0, 14.0, 5.0), Vector3(0.127, -0.055, 0.006)],
-	&"meridian": [Vector3(-14.5, 8.0, 5.0), Vector3(0.128, -0.052, 0.028)],
+	&"lumen": [Vector3(11.5, 28.0, 7.0), Vector3(0.145, 0.070, 0.051)],
+	&"nemesis_vortex": [Vector3(14.0, 21.5, 10.0), Vector3(0.151, -0.045, 0.004)],
+	&"vesper": [Vector3(13.0, 20.0, 7.0), Vector3(0.124, -0.054, 0.010)],
+	&"caldera": [Vector3(12.0, 13.5, 8.0), Vector3(0.149, -0.048, 0.013)],
+	&"zephyr_pulse": [Vector3(13.0, 20.0, 8.0), Vector3(0.150, -0.058, -0.010)],
+	&"relay": [Vector3(13.0, 17.0, 7.0), Vector3(0.137, -0.054, 0.010)],
+	&"meridian": [Vector3(14.0, 11.0, 7.0), Vector3(0.141, -0.057, 0.028)],
 }
-const DEFAULT_READY_ANGLES := Vector3(-22.0, 13.0, -4.0)
-const DEFAULT_READY_OFFSET := Vector3(0.090, -0.065, -0.045)
+const DEFAULT_READY_ANGLES := Vector3(12.0, 14.0, 5.0)
+const DEFAULT_READY_OFFSET := Vector3(0.112, -0.059, 0.0)
 var _air_thrust_left := 0.0
 
 var perspective: Perspective = Perspective.FIRST_PERSON
@@ -122,6 +125,24 @@ func _process(delta: float) -> void:
 			var rightward := 0.063 if firearm.definition.id == &"nemesis_vortex" else 0.0
 			var raised := Vector3(rightward, _reload_view_rise(firearm.definition.id, compact), -0.048)
 			socket_target += offset.lerp(raised, lift)
+			# Bring the presentation only towards the eye. The world lens,
+			# aiming axis and game hit detection keep their original values.
+			var close_view := 0.040
+			match firearm.definition.id:
+				&"lumen":
+					close_view = 0.043
+				&"nemesis_vortex":
+					close_view = 0.036
+				&"caldera":
+					close_view = 0.025
+				&"relay":
+					close_view = 0.016
+				&"meridian", &"vesper":
+					close_view = 0.032
+			var framing_margin := lerpf(0.38, 1.0, smoothstep(49.0, 63.0, configured_fov))
+			var approach := close_view * framing_margin * (1.0 - lift * 0.58)
+			socket_target += Vector3(-0.28, 0.42, 1.0) * approach
+
 			# Compensa o quadro da arma, não a lente do mundo: aumentar o FOV
 			# não deve puxar a manga inteira para dentro da visão.
 			socket_target.x *= framing
@@ -129,13 +150,13 @@ func _process(delta: float) -> void:
 			# A coronha pode invadir a região da mira em lentes muito
 			# fechadas. Reserve essa margem sem descer a mira nem a câmera.
 			var narrow := (1.0 - smoothstep(50.0, 60.0, configured_fov)) * (1.0 - lift)
-			socket_target += Vector3(0.009, -0.040, 0.0) * narrow
+			socket_target += Vector3(0.066, -0.050, 0.0) * narrow
 			if firearm.definition.id == &"nemesis_vortex":
 				# Lentes muito abertas não devem revelar a manga inteira.
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)
 				socket_target.y -= 0.090 * wide
-				angles.x -= 7.0 * wide
-			# A corrida parte da MESMA diagonal. Só a oscilação escala com
+				angles.x += 3.0 * wide
+			# A corrida parte da mesma composição de repouso. Só a oscilação escala com
 			# a passada real; sem arrancar a arma da pose ao apertar sprint.
 			var lateral := sin(_gait_phase)
 			var stride := sin(_gait_phase * 2.0 + 0.42)

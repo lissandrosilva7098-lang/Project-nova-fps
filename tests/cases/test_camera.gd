@@ -165,8 +165,10 @@ func test_view_socket_follows_pitch_and_the_first_person_presentation() -> void:
 	var fps_offset := socket.position - rig.get_active_profile().view_socket_offset
 	# O perfil é o ponto de partida. O visor FPS passa pela pose de combate da
 	# arma; terceiro/editor continua no encaixe literal do respectivo perfil.
-	check(fps_offset.length() < 0.29 and fps_offset.y < -0.03,
-		"encaixe migra para o quadro de combate abaixo da mira")
+	var combat_muzzle := player.get_weapon().get_muzzle()
+	var in_camera := rig.get_camera().to_local(combat_muzzle.global_position)
+	check(fps_offset.length() < 0.29 and in_camera.x > 0.035,
+		"a arma de repouso fica à direita da mira depois da transição")
 	check(socket.position.z < -0.42, "mantém margem para a arma recuar na tela")
 	var forward_before := -socket.global_basis.z
 	rig.add_pitch(30.0)
@@ -215,7 +217,7 @@ func _relative_camera_height_span(player: Player, frames: int) -> float:
 	return highest - lowest
 
 
-func test_weapon_rests_down_left_and_sprint_sways_around_the_same_pose() -> void:
+func test_weapon_rests_in_reference_pose_and_sprint_sways_around_it() -> void:
 	var player := await _spawn_player(CameraRig.Perspective.FIRST_PERSON)
 	var rig := player.get_camera_rig()
 	var camera := rig.get_camera()
@@ -228,7 +230,7 @@ func test_weapon_rests_down_left_and_sprint_sways_around_the_same_pose() -> void
 		var model := firearm.get_view_model()
 		var reference := model.get_node(^"SightAnchor") as Node3D
 		var muzzle := model.get_node(^"Muzzle") as Node3D
-		check(_ready_down_left(camera, reference, muzzle), "repouso mostra cano na diagonal inferior esquerda")
+		check(_ready_reference_diagonal(camera, reference, muzzle, id), "repouso mostra o cano à esquerda e ligeiramente acima da ótica")
 		var stationary := socket.rotation_degrees
 		Input.action_press(InputActions.MOVE_FORWARD)
 		Input.action_press(InputActions.SPRINT)
@@ -241,7 +243,7 @@ func test_weapon_rests_down_left_and_sprint_sways_around_the_same_pose() -> void
 		for _i in 33:
 			await wait_physics_frames(1)
 			running = running or rig.is_ground_sprinting()
-			same_direction = same_direction and _ready_down_left(camera, reference, muzzle)
+			same_direction = same_direction and _ready_reference_diagonal(camera, reference, muzzle, id)
 			var variation := socket.rotation_degrees - stationary
 			low = minf(low, variation.x)
 			high = maxf(high, variation.x)
@@ -255,7 +257,8 @@ func test_weapon_rests_down_left_and_sprint_sways_around_the_same_pose() -> void
 		check(socket.rotation_degrees.distance_to(stationary) < 0.45, "ao parar volta à mesma pose")
 
 
-func _ready_down_left(cam: Camera3D, reference: Node3D, muzzle: Node3D) -> bool:
+func _ready_reference_diagonal(cam: Camera3D, reference: Node3D, muzzle: Node3D, id: StringName) -> bool:
 	var screen_ref := cam.unproject_position(reference.global_position)
 	var screen_muzzle := cam.unproject_position(muzzle.global_position)
-	return screen_muzzle.x < screen_ref.x - 12.0 and screen_muzzle.y > screen_ref.y + 12.0
+	# P4 tem ótica mais alta e cano curto; a referência principal é o rifle.
+	return screen_muzzle.x < screen_ref.x - 12.0 and (id == &"lumen" or screen_muzzle.y < screen_ref.y - 12.0)
