@@ -1,0 +1,25 @@
+name: Inspect exact Knighty source asset
+on:
+  push:
+    branches: [nova/diagnostico-malha-knighty]
+    paths: ['.github/workflows/inspect-knighty.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preserve digest and make connector-readable private diagnostics
+        run: |
+          set -euo pipefail
+          mesh='assets/models/enemies/aurora/knighty.glb'
+          git hash-object "$mesh"
+          mkdir -p diagnostics/knighty
+          base64 -w 0 "$mesh" | split -a 2 -d -b 600000 - diagnostics/knighty/part-
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diagnostics/knighty
+          git commit -m 'diagnóstico privado do GLB original (fragmentos de leitura)'
+          git push origin HEAD:refs/heads/nova/diagnostico-malha-knighty
