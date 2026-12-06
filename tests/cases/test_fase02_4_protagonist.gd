@@ -171,13 +171,19 @@ func test_triangles_and_proportions() -> void:
 	check(triangles > 8000 and triangles <= MAX_TRIANGLES, "orçamento do jogador (%d triângulos ≤ %d)" % [triangles, MAX_TRIANGLES])
 	var bounds := AABB()
 	var first := true
+	var armor_bounds := AABB()
+	var first_armor := true
 	for mesh: MeshInstance3D in visual.get_meshes():
 		var box := visual.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
 		bounds = box if first else bounds.merge(box)
 		first = false
+		if mesh.name != &"Cape":
+			armor_bounds = box if first_armor else armor_bounds.merge(box)
+			first_armor = false
 	check_near(bounds.position.y, 0.0, 0.02, "pés na origem")
 	check_near(bounds.end.y, 1.85, 0.07, "altura ~1,85 m (com o cabelo)")
-	check(bounds.size.x <= 0.85, "largura de ombreira a ombreira cabe (%.2f m)" % bounds.size.x)
+	check(armor_bounds.size.x <= 0.85, "largura da armadura sem a capa cabe (%.2f m)" % armor_bounds.size.x)
+	check(bounds.size.x <= 1.02, "envelope completo com a capa aberta (%.2f m)" % bounds.size.x)
 	var helmet := visual.find_child("Helmet", true, false) as MeshInstance3D
 	var cape := visual.find_child("Cape", true, false) as MeshInstance3D
 	var helmet_box := helmet.get_aabb()

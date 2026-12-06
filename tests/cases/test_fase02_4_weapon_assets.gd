@@ -13,7 +13,8 @@ const ZEPHYR_SCENE := "res://weapons/models/zephyr_pulse_model.tscn"
 const SFX_DIR := "res://assets/audio/sfx/weapons/nemesis_vortex/"
 const MATERIAL_DIR := "res://assets/materials/"
 const MATERIAL_PREFIX := "weapon_nemesis_"
-const MAX_TRIANGLES := 9000
+## Teto da Nêmesis reconstruída em peças, com uma única instância no viewmodel.
+const MAX_TRIANGLES := 14000
 const MESH_PARTS: Array[String] = ["Body", "Frame", "Barrel", "Stock", "Grip", "Sight", "Accent", "Core", "Magazine"]
 const SOUNDS: Array[String] = [
 	"fire_1", "fire_2", "fire_3", "fire_4", "fire_energy_1", "fire_energy_2",
