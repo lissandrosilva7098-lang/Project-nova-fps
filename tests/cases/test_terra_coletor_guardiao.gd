@@ -1,12 +1,13 @@
 extends TestCase
 
-const ACTOR := preload("res://enemies/terra_coletor_guardiao/terra_coletor_guardiao.tscn")
+const ACTOR_PATH := "res://enemies/terra_coletor_guardiao/terra_coletor_guardiao.tscn"
 const PROFILE := preload("res://resources/definitions/enemies/terra_coletor_guardiao.tres")
 
 
 func _spawn(target: Node3D) -> Enemy:
 	add_node(make_floor())
-	var enemy := ACTOR.instantiate() as Enemy
+	var scene := load(ACTOR_PATH) as PackedScene
+	var enemy := scene.instantiate() as Enemy
 	enemy.position.y = 0.07
 	add_node(enemy)
 	var config := PROFILE.duplicate() as EnemyDefinition
@@ -70,7 +71,7 @@ func test_guardiao_ring_attack_full_recovery_and_real_kill() -> void:
 	check(not warning.visible and enemy.state == Enemy.State.ATTACK, "janela de recuperação sem reutilizar o anel")
 	check_eq(health.current_health, 77.0, "não causa dano repetido durante a recuperação")
 	var defeated: Array[StringName] = []
-	EventBus.enemy_defeated.connect(func(id: StringName, _point: Vector3, _boss: bool) -> void: defeated.append(id), CONNECT_ONE_SHOT)
+	Signal(Engine.get_main_loop().root.get_node(^"EventBus"), &"enemy_defeated").connect(func(id: StringName, _point: Vector3, _boss: bool) -> void: defeated.append(id), CONNECT_ONE_SHOT)
 	var hp := enemy.get_health()
 	hp.apply_damage(DamageInfo.create(200.0, target, enemy.global_position))
 	check(enemy.is_dead() and not warning.visible, "derrota real e anel retirado")
