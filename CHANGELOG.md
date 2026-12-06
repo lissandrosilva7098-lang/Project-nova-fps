@@ -1,3 +1,12 @@
+## 0.3.36 · 06/12/2026
+
+- Inimigos perseguem por descidas alcançáveis e retomam o combate depois de aterrissar. Evitam quedas altas ou sem piso.
+- Correndo, B/Agachar inicia um deslize com a cápsula abaixada. A saída tenta levantar sem atravessar tetos. Fora de Órion, pule em direção a uma borda livre para agarrar e subir; o pulo duplo permanece em espaço livre.
+- Perfil e Builds do Arsenal exibem só as armas e sua inspeção 3D. Aplicar uma build pelo menu não troca a armadura, inclusive com builds antigas.
+- Luvas, dedos e punhos refinados em primeira pessoa, com apoio real das mãos durante a escalada. Novos acabamentos e ícones sincronizados de Vórtice Nêmesis, Relé e Pulso Zéfiro.
+- Várzea Cobalto ganha vestígios de obras antigas e pavimento desgastado entre a vegetação. O relevo e o acesso existente permanecem.
+- **Configurações → Gráficos → Céu por imagem (mais leve)** alterna o céu original com um panorama de nuvens em 4K. A paisagem sob Órion permanece intacta.
+
 ## 0.3.35 · 06/12/2026
 
 - **Controles:** Pular assume o lugar do antigo Pulsar; Agachar vai para o lugar do antigo Pular. No ar, o segundo toque dá um impulso vertical. Granada e Soco estão identificados nos controles de combate. Ocultar o analógico deixa a área de movimento ativa, só não desenha o controle.
