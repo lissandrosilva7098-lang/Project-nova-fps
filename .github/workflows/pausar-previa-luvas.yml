@@ -1,0 +1,26 @@
+name: Pausar prévia de luvas a pedido do proprietário
+on:
+  push:
+    branches: [nova/pausar-previa-luvas]
+permissions:
+  contents: write
+jobs:
+  hold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tirar apenas a prévia 0.3.37 de circulação
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="repos/$GITHUB_REPOSITORY/releases/471504940"
+          preview="$(gh api "$ref")"
+          jq -e '.tag_name == "nova-android-1c69508995d0" and .target_commitish == "1c69508995d0760783ada1957d91605598e8fe88"' <<<"$preview" >/dev/null
+          if jq -e '.draft' <<<"$preview" >/dev/null; then exit 0; fi
+          if gh api --method PATCH "$ref" -F draft=true -f make_latest=false --jq '.draft'; then
+            gh api "$ref" --jq '.draft' | grep -Fx true
+          else
+            gh api --method PATCH "$ref" -F prerelease=true -f make_latest=false -f name="PRÉVIA RETIDA — NOVA 0.3.37 (não instalar)" --jq '{draft, prerelease, name}'
+          fi
