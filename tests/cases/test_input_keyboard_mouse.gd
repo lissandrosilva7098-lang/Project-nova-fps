@@ -71,7 +71,7 @@ func test_every_keyboard_binding_triggers_its_action() -> void:
 		KEY_LEFT: InputActions.MOVE_LEFT, KEY_RIGHT: InputActions.MOVE_RIGHT,
 		KEY_SHIFT: InputActions.SPRINT, KEY_SPACE: InputActions.JUMP,
 		KEY_R: InputActions.RELOAD, KEY_E: InputActions.INTERACT,
-		# Fase 3: V = corpo a corpo (contrato); a câmera 1ª/3ª passou para C.
+		# V continua sendo o comando corpo a corpo.
 		KEY_V: InputActions.MELEE,
 		KEY_1: InputActions.WEAPON_SLOT_1, KEY_2: InputActions.WEAPON_SLOT_2,
 		KEY_P: InputActions.PAUSE, KEY_F1: InputActions.OPTIONS,
@@ -159,7 +159,7 @@ func test_space_makes_the_player_jump() -> void:
 
 ## Fase 3: a tecla da câmera mudou de V para C (V é o corpo a corpo); o teste
 ## continua provando o mesmo comportamento (uma tecla alterna e volta).
-func test_c_key_toggles_first_and_third_person() -> void:
+func test_c_key_never_changes_first_person_camera() -> void:
 	var player := await _spawn_player()
 	var rig := player.get_camera_rig()
 	var before := rig.perspective
@@ -167,12 +167,12 @@ func test_c_key_toggles_first_and_third_person() -> void:
 	await wait_frames(2)
 	Input.parse_input_event(_key(KEY_C, false))
 	await wait_frames(2)
-	check(rig.perspective != before, "a tecla C alterna a perspectiva")
+	check_eq(rig.perspective, before, "a tecla C não altera a perspectiva")
 	Input.parse_input_event(_key(KEY_C, true))
 	await wait_frames(2)
 	Input.parse_input_event(_key(KEY_C, false))
 	await wait_frames(2)
-	check_eq(rig.perspective, before, "C de novo volta à perspectiva anterior")
+	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "o jogo permanece em primeira pessoa")
 
 
 func test_mouse_look_only_works_in_gameplay_with_keyboard_and_mouse() -> void:
