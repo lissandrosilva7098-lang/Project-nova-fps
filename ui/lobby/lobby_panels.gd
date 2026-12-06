@@ -114,6 +114,7 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 		var fitting := preload("res://ui/lobby/guardian_equipment.gd").new()
 		panel.add_custom(fitting)
 		fitting.setup(data)
+		panel.set_initial_focus(fitting.get_entry_focus())
 	panel.add_section("Perfil")
 	panel.add_row("Nome", GameManager.profile.profile_name)
 	if data != null:
@@ -128,25 +129,14 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ARSENAL, title_of(ARSENAL), "Armas do loadout e suprimentos", ICONS[ARSENAL])
+	panel.setup(ARSENAL, title_of(ARSENAL), "Oficina de campo · inspeção, comparação e equipamento", ICONS[ARSENAL])
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
 		return
-	panel.add_section("Armas equipadas")
-	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
-		var item_id := data.loadout.get_equipped(slot)
-		var detail := ""
-		var weapon_id := data.get_equipped_weapon_id(slot)
-		var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
-		if weapon != null:
-			detail = "Dano %.0f · %d disparos/min · pente %d · recarga %.1f s" % [
-				weapon.damage, int(weapon.fire_rate_rpm), weapon.magazine_size, weapon.reload_seconds]
-		elif item_id == &"":
-			detail = "Espaço vazio"
-		panel.add_row(LoadoutSlots.get_display_name(slot), item_name(data, item_id), rarity_color(data, item_id), detail)
-	panel.add_section("Suprimentos")
-	panel.add_row("Fragmentos iônicos", str(shard_count(data)), LobbyStyle.GOLD,
-		"Material de aprimoramento; vem de inimigos e de equipamento repetido.")
+	var workbench := preload("res://ui/lobby/guardian_armory.gd").new()
+	panel.add_custom(workbench)
+	workbench.setup(data, false)
+	panel.set_initial_focus(workbench.get_entry_focus())
 
 
 static func _build_synthesis(panel: LobbyPanel, data: PlayerDataService) -> void:
@@ -209,26 +199,14 @@ static func _synthesis_button_text(result: Inventory.ExchangeResult) -> String:
 
 
 static func _build_inventory(panel: LobbyPanel, data: PlayerDataService) -> void:
+	panel.setup(INVENTORY, title_of(INVENTORY), "Registro de armas, armaduras e suprimentos", ICONS[INVENTORY])
 	if data == null:
-		panel.setup(INVENTORY, title_of(INVENTORY), "", ICONS[INVENTORY])
 		panel.add_text("Dados do jogador indisponíveis.")
 		return
-	var ids := data.inventory.get_item_ids()
-	panel.setup(INVENTORY, title_of(INVENTORY), "%d de %d espaços ocupados" % [data.inventory.get_entry_count(), data.inventory.capacity],
-		ICONS[INVENTORY])
-	if ids.is_empty():
-		panel.add_text("O inventário está vazio.")
-		return
-	for item_id: StringName in ids:
-		var item := data.catalog.get_item(item_id)
-		var amount := data.inventory.get_amount(item_id)
-		var detail := ""
-		if item != null:
-			detail = item.description
-			if item.slot != &"":
-				detail = "%s · %s%s" % [LoadoutSlots.get_display_name(item.slot), "equipado" if data.loadout.is_equipped(item_id) else "guardado",
-					"" if item.description.is_empty() else " · " + item.description]
-		panel.add_row(item_name(data, item_id), "x%d" % amount, rarity_color(data, item_id), detail)
+	var registry := preload("res://ui/lobby/guardian_armory.gd").new()
+	panel.add_custom(registry)
+	registry.setup(data, true)
+	panel.set_initial_focus(registry.get_entry_focus())
 
 
 static func _build_abilities(panel: LobbyPanel, data: PlayerDataService) -> void:

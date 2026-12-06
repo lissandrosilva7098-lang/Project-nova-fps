@@ -4,6 +4,7 @@ var data: PlayerDataService
 var stats := Label.new()
 var message := Label.new()
 var pickers := {}
+var _build_selector: OptionButton
 
 
 func setup(owner_data: PlayerDataService) -> void:
@@ -21,24 +22,50 @@ func setup(owner_data: PlayerDataService) -> void:
 		_add_picker(column, slot)
 	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(stats)
-	_add_weapon_comparison()
+	add_child(LobbyStyle.label("Inspecione e compare as armas no Arsenal.", 16, LobbyStyle.MUTED))
 	add_child(message)
 	_refresh_stats()
 
 
+func get_entry_focus() -> Control:
+	return _build_selector
+
+
 func _add_builds() -> void:
+	add_child(LobbyStyle.label("COMBINAÇÕES // LOADOUTS", 19, LobbyStyle.GOLD, LobbyStyle.FONT_MEDIUM))
 	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override(&"separation", 12)
 	add_child(bar)
 	var build := OptionButton.new()
+	build.name = "SelectEquipmentBuild"
+	build.custom_minimum_size = Vector2(160, 46)
+	_build_selector = build
+	LobbyStyle.style_button(build, LobbyStyle.ICE, 16)
 	for i in Loadout.BUILD_COUNT:
 		build.add_item("Build %d" % (i + 1))
 	bar.add_child(build)
-	var save := LobbyStyle.button("Salvar combinação", LobbyStyle.ICE, 16)
+	var save := LobbyStyle.button("Salvar equipamento", LobbyStyle.ICE, 16)
+	save.name = "SaveEquipmentBuild"
 	var apply := LobbyStyle.button("Equipar build", LobbyStyle.GOLD, 16)
+	apply.name = "ApplyEquipmentBuild"
 	bar.add_child(save)
 	bar.add_child(apply)
+	var entry := LobbyStyle.label("", 15, LobbyStyle.MUTED)
+	entry.name = "BuildEquipmentPreview"
+	entry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(entry)
 	var refresh := func() -> void:
-		apply.disabled = not data.loadout.saved_builds.has(str(build.selected))
+		var stored: Dictionary = data.loadout.saved_builds.get(str(build.selected), {})
+		apply.disabled = stored.is_empty()
+		save.text = "Salvar equipamento" if stored.is_empty() else "Substituir build"
+		var contents := PackedStringArray()
+		for slot: StringName in LoadoutSlots.ALL:
+			var item_id := StringName(stored.get(String(slot), ""))
+			var item := data.catalog.get_item(item_id)
+			if item != null:
+				contents.append(item.display_name)
+		entry.text = "%s\nAs habilidades da classe não mudam ao trocar equipamento." % (
+			"Espaço vazio" if contents.is_empty() else "  /  ".join(contents))
 	build.item_selected.connect(func(_i: int) -> void: refresh.call())
 	save.pressed.connect(func() -> void:
 		data.loadout.save_build(build.selected)
@@ -124,52 +151,6 @@ func _refresh_stats() -> void:
 	for stat: StringName in EquipmentStats.ALL:
 		values.append("%s  %d" % [EquipmentStats.get_display_name(stat), data.get_stat_points(stat)])
 	stats.text = "NÍVEL %d  ·  %s" % [data.get_level(), "   ·   ".join(values)]
-
-
-func _add_weapon_comparison() -> void:
-	var choices: Array[ItemDefinition] = []
-	for slot: StringName in LoadoutSlots.ALL:
-		if not LoadoutSlots.is_weapon_slot(slot):
-			continue
-		for item: ItemDefinition in data.catalog.get_items_for_slot(slot):
-			if DataRegistry.get_definition(WeaponDefinition.CATEGORY, item.weapon_id) is WeaponDefinition:
-				choices.append(item)
-	if choices.size() < 2:
-		return
-	add_child(LobbyStyle.label("COMPARAR ARMAS", 18, LobbyStyle.GOLD))
-	var pair := HBoxContainer.new()
-	pair.add_theme_constant_override(&"separation", 15)
-	add_child(pair)
-	var selectors: Array[OptionButton] = []
-	var details: Array[Label] = []
-	for i in 2:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pair.add_child(col)
-		var selector := OptionButton.new()
-		selector.custom_minimum_size.y = 42
-		selector.fit_to_longest_item = false
-		col.add_child(selector)
-		selectors.append(selector)
-		for weapon_item: ItemDefinition in choices:
-			selector.add_item(weapon_item.display_name)
-		selector.select(i)
-		var detail := LobbyStyle.label("", 15, LobbyStyle.ICE)
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(detail)
-		details.append(detail)
-	var refresh := func() -> void:
-		for i in 2:
-			var item := choices[selectors[i].selected]
-			var other := choices[selectors[1 - i].selected]
-			var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, item.weapon_id) as WeaponDefinition
-			var against := DataRegistry.get_definition(WeaponDefinition.CATEGORY, other.weapon_id) as WeaponDefinition
-			var rarity := data.catalog.get_rarity(item.rarity)
-			details[i].text = comparison_text(item, weapon, against, rarity.display_name if rarity != null else str(item.rarity))
-			details[i].add_theme_color_override(&"font_color", data.catalog.get_rarity_color(item.rarity))
-	for selector: OptionButton in selectors:
-		selector.item_selected.connect(func(_index: int) -> void: refresh.call())
-	refresh.call()
 
 
 static func comparison_text(item: ItemDefinition, weapon: WeaponDefinition, against: WeaponDefinition, rarity: String) -> String:

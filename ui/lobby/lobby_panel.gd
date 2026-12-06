@@ -92,13 +92,29 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 
 func _ready() -> void:
 	GameManager.push_back_handler(close)
+	InputService.scheme_changed.connect(_on_panel_input_scheme)
+	_on_panel_input_scheme(InputService.current_scheme)
+
+
+func _on_panel_input_scheme(scheme: int) -> void:
+	if scheme == InputService.Scheme.TOUCH:
+		return
+	var current := get_viewport().gui_get_focus_owner()
+	if current != null and is_ancestor_of(current):
+		return
 	var focus_target: Control = _first_focus if _first_focus != null else _close_button
-	if focus_target != null and InputService.current_scheme != InputService.Scheme.TOUCH:
+	if focus_target != null:
 		focus_target.grab_focus.call_deferred()
 
 
 func _exit_tree() -> void:
 	GameManager.remove_back_handler(close)
+
+
+## Os painéis compostos também podem fornecer um alvo para D-pad/teclado.
+func set_initial_focus(target: Control) -> void:
+	if target != null and is_ancestor_of(target):
+		_first_focus = target
 
 
 func get_content() -> VBoxContainer:
