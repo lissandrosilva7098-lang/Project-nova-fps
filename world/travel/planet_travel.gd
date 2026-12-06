@@ -179,14 +179,16 @@ func _confirm_departure(port: TravelPortDefinition) -> void:
 	await _cross_space(port)
 	if not is_inside_tree():
 		return
-	var arrived := await SceneManager.change_scene_in_flight(port.scene_id, {
+	SceneManager.flight_change_aborted.connect(_on_flight_aborted, CONNECT_ONE_SHOT)
+	SceneManager.change_scene_in_flight(port.scene_id, {
 		&"spawn_id": port.spawn_id,
 		&"skip_arrival": true,
 		PARAM_FLIGHT: port.id,
 	}, _overlay)
-	if not arrived and is_inside_tree():
-		_restore_controls()
-		_console.prompt_text = "Rota indisponível • tentar novamente"
+
+func _on_flight_aborted() -> void:
+	_restore_controls()
+	_console.prompt_text = "Rota indisponível • tentar novamente"
 
 func _launch_shot(t: float) -> void:
 	var lift := smoothstep(0.0, 0.4, t)

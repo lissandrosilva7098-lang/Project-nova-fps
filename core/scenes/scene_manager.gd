@@ -18,6 +18,8 @@ extends Node
 signal load_progress_changed(progress: float)
 ## A troca falhou; `reason` descreve o motivo.
 signal scene_change_failed(scene_id: StringName, reason: String)
+## Flight-only preactivation failure; the departure world is still alive.
+signal flight_change_aborted
 
 ## Parâmetro da cena de recuperação com o texto da falha (lido pela tela de entrada).
 const LOAD_ERROR_PARAM := &"load_error"
@@ -226,12 +228,14 @@ func discard_flight_warmup(scene_id: StringName) -> void:
 
 ## A portal owns the last rendered frame via `curtain`. No generic presenter
 ## interrupts it. If the world is not ready, keep the current cinematic running.
-func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: CanvasLayer) -> bool:
+func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: CanvasLayer) -> void:
 	if _is_changing or not is_instance_valid(curtain):
-		return false
+		flight_change_aborted.emit()
+		return
 	var definition := DataRegistry.get_definition(SceneDefinition.CATEGORY, scene_id) as SceneDefinition
 	if definition == null:
-		return false
+		flight_change_aborted.emit()
+		return
 	_is_changing = true
 	warm_flight_scene(scene_id)
 	var path := definition.scene_path
@@ -240,11 +244,13 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_LOADED:
 		Log.warn(_TAG, "Destino de voo não disponível: %s." % scene_id)
 		_is_changing = false
-		return false
+		flight_change_aborted.emit()
+		return
 	var packed := ResourceLoader.load_threaded_get(path) as PackedScene
 	if packed == null:
 		_is_changing = false
-		return false
+		flight_change_aborted.emit()
+		return
 	curtain.reparent(get_tree().root)
 	EventBus.scene_change_started.emit(scene_id)
 	await _unload_current_scene()
@@ -256,4 +262,3 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	await get_tree().process_frame
 	curtain.queue_free()
 	_is_changing = false
-	return true
