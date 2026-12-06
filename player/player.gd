@@ -17,6 +17,8 @@ signal respawned
 signal melee_requested
 ## Explica como equipar quando o gesto longo não tem uma opção disponível.
 signal weapon_swap_notice(message: String)
+## null ao guardar; definição efetivamente visível ao sacar.
+signal active_blade_changed(definition: WeaponDefinition)
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
@@ -104,6 +106,7 @@ var _blade_delay := 0.0
 var _last_light_slot := -1
 var _last_heavy_slot := -1
 var _refresh_weapon_slots := false
+var _hud_blade: WeaponDefinition
 var _original_materials: Dictionary = {}
 
 
@@ -455,6 +458,7 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 	_update_pulse_request()
 	_update_melee(delta)
+	_publish_active_blade()
 	_apply_weapon_input()
 	_locomotion.update(self, delta, _sprint_requested)
 	# O protagonista (Fase 02.4) já olha para -Z, a frente do jogador: sem o giro de 180°
@@ -485,6 +489,21 @@ func _update_melee(delta: float) -> void:
 	_punch_pose_remaining = PUNCH_POSE_SECONDS
 	_punch_impact_pending = true
 	_weapon.clear_trigger_intent()
+
+
+func get_active_blade_definition() -> WeaponDefinition:
+	if _katana == null or not _katana.is_blade_active():
+		return null
+	var blade_id := PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE)
+	return DataRegistry.get_definition(WeaponDefinition.CATEGORY, blade_id) as WeaponDefinition
+
+
+func _publish_active_blade() -> void:
+	var visible_blade := get_active_blade_definition()
+	if visible_blade == _hud_blade:
+		return
+	_hud_blade = visible_blade
+	active_blade_changed.emit(visible_blade)
 
 
 func get_punch_animation_progress() -> float:
@@ -521,6 +540,7 @@ func _cancel_melee() -> void:
 	_punch_impact_pending = false
 	_blade_swing_pending = false
 	_katana.cancel()
+	_publish_active_blade()
 
 
 ## Posiciona o personagem e define este local como o ponto de retorno.
