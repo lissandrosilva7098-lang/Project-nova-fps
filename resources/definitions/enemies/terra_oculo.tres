@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/data/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_oculo"
+display_name = "Óculo Explorador"
+description = "Sentinela da Várzea: abre a íris antes do pulso iônico e recua em seguida."
+max_health = 48.0
+move_speed = 3.8
+detection_range = 12.0
+lose_target_range = 18.0
+attack_range = 4.2
+attack_damage = 9.0
+attack_windup_seconds = 0.62
+attack_cooldown_seconds = 1.45
+patrol_radius = 4.0
+patrol_wait_seconds = 1.7
+difficulty_tier = 2
+xp_reward = 12
+loot_table_id = &"enemy_common"
+eye_color = Color(0.34, 0.76, 1.0, 1)
