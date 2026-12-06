@@ -60,7 +60,10 @@ var _sparks: Array[CPUParticles3D] = []
 ## Uma rampa de cor por emissor, criada uma vez (cor muda por impacto).
 var _spark_ramps: Array[Gradient] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _next_spark: int = 0
+# Índices pares e ímpares para cenário e alvo. A alteração de 'amount' num
+# emissor já no mapa redimensionaria buffers precisamente durante o disparo.
+var _next_world_spark: int = 0
+var _next_target_spark: int = 1
 var _flash: Node3D = null
 var _flash_time_left: float = 0.0
 var _flash_profile: ShaderMaterial = null
@@ -90,6 +93,9 @@ func _ready() -> void:
 	haze_mesh.size = Vector2.ONE * 0.44
 	for index in IMPACT_HAZE_POOL_SIZE:
 		var haze := _make_unshaded_mesh(haze_mesh)
+		# Movimento de renderização, não de física. Não espere o tick para
+		# mostrar a deriva curta do cartão, sobretudo em telas de alto Hz.
+		haze.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		haze.name = "ImpactHaze%d" % index
 		var material := _particle_card(IMPACT_HAZE_TEXTURES[index % IMPACT_HAZE_TEXTURES.size()], Color.WHITE)
 		material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -102,8 +108,8 @@ func _ready() -> void:
 		_haze_normal.append(Vector3.UP)
 		_haze_tint.append(Color.WHITE)
 	var spark_mesh := _make_spark_mesh()
-	for _i in SPARK_POOL_SIZE:
-		var emitter := _make_spark_emitter(spark_mesh)
+	for index in SPARK_POOL_SIZE:
+		var emitter := _make_spark_emitter(spark_mesh, index % 2 == 1)
 		var ramp := Gradient.new()
 		ramp.set_color(0, Color.WHITE)
 		ramp.set_color(1, Color.WHITE)
@@ -258,10 +264,12 @@ func _animate_haze(delta: float) -> void:
 func _burst_sparks(point: Vector3, normal: Vector3, hit_a_target: bool, color: Color, end_color: Color) -> void:
 	if _sparks.is_empty():
 		return
-	var index := _next_spark
+	var index := _next_target_spark if hit_a_target else _next_world_spark
 	var emitter := _sparks[index]
-	_next_spark = (_next_spark + 1) % _sparks.size()
-	emitter.amount = SPARK_COUNT_TARGET if hit_a_target else SPARK_COUNT_WORLD
+	if hit_a_target:
+		_next_target_spark = (_next_target_spark + 2) % SPARK_POOL_SIZE
+	else:
+		_next_world_spark = (_next_world_spark + 2) % SPARK_POOL_SIZE
 	emitter.global_position = point
 	emitter.reset_physics_interpolation()
 	emitter.direction = normal if normal.length_squared() > 0.001 else Vector3.UP
@@ -398,19 +406,19 @@ func _make_spark_mesh() -> Mesh:
 	return mesh
 
 
-func _make_spark_emitter(mesh: Mesh) -> CPUParticles3D:
+func _make_spark_emitter(mesh: Mesh, hit_a_target: bool) -> CPUParticles3D:
 	var emitter := CPUParticles3D.new()
 	emitter.mesh = mesh
 	emitter.emitting = false
 	emitter.one_shot = true
-	emitter.amount = SPARK_COUNT_WORLD
+	emitter.amount = SPARK_COUNT_TARGET if hit_a_target else SPARK_COUNT_WORLD
 	emitter.lifetime = SPARK_LIFETIME_SECONDS
 	emitter.explosiveness = 1.0
 	emitter.local_coords = false
 	emitter.direction = Vector3.UP
 	emitter.spread = 61.0
-	emitter.initial_velocity_min = 1.25
-	emitter.initial_velocity_max = 4.6
+	emitter.initial_velocity_min = 1.5 if hit_a_target else 0.9
+	emitter.initial_velocity_max = 4.6 if hit_a_target else 3.75
 	emitter.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)
 	emitter.gravity = Vector3(0.0, -7.0, 0.0)
 	emitter.scale_amount_min = 0.6

@@ -85,3 +85,19 @@ func _visible_tracer(effects: ShotEffects) -> MeshInstance3D:
 		if child is MeshInstance3D and child.visible and child.mesh is BoxMesh:
 			return child
 	return null
+
+
+func test_nova_particle_capacity_stays_constant_during_mixed_bursts() -> void:
+	var effects := ShotEffects.new()
+	add_node(effects)
+	var emitters := effects.get_spark_emitters()
+	var capacities: Array[int] = []
+	for emitter in emitters:
+		capacities.append(emitter.amount)
+	check_eq(capacities.size(), ShotEffects.SPARK_POOL_SIZE, "pool total é fixo")
+	check_eq(capacities[0], ShotEffects.SPARK_COUNT_WORLD, "primeira faixa é cenário")
+	check_eq(capacities[1], ShotEffects.SPARK_COUNT_TARGET, "segunda faixa é alvo")
+	for index in 20:
+		effects.show_impact(Vector3(0.2 * index, 0.0, -4.0), Vector3.BACK, index % 3 == 0, Color.CYAN)
+	for index in capacities.size():
+		check_eq(emitters[index].amount, capacities[index], "sem redimensionar o buffer %d" % index)
