@@ -75,6 +75,11 @@ func _spawn_player() -> Player:
 func test_default_gamepad_button_mapping() -> void:
 	_begin()
 	_connect_pad()
+	# Esta bancada mede associações, não a reação da tela ao B. A suíte
+	# completa pode estar no menu inicial, onde o mesmo B fecha o jogo.
+	var flow := GameManager as Node
+	var had_menu_dispatch := flow.is_processing_unhandled_input()
+	flow.set_process_unhandled_input(false)
 	var bindings := {
 		JOY_BUTTON_A: InputActions.JUMP,
 		JOY_BUTTON_X: InputActions.RELOAD,
@@ -93,6 +98,7 @@ func test_default_gamepad_button_mapping() -> void:
 		Input.parse_input_event(_button(button, false))
 		await wait_frames(2)
 		check(not Input.is_action_pressed(action), "soltar o botão %d solta '%s'" % [button, action])
+	flow.set_process_unhandled_input(had_menu_dispatch)
 	_end()
 
 
