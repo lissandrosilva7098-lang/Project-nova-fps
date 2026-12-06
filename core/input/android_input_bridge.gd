@@ -45,6 +45,14 @@ const AXIS_RELATIVE_X := 27
 const AXIS_RELATIVE_Y := 28
 const MOTION_ACTION_MOVE := 2
 const MOTION_ACTION_HOVER_MOVE := 7
+const MOTION_ACTION_HOVER_ENTER := 9
+const MOTION_ACTION_HOVER_EXIT := 10
+const SOURCE_MOUSE_RELATIVE := 0x00020004
+const SOURCE_TOUCHPAD := 0x00100008
+const TOOL_TYPE_FINGER := 1
+const TOOL_TYPE_MOUSE := 3
+const MAX_ABSOLUTE_POINTER_STEP := 600.0
+const POINTER_DEDUP_MSEC := 110
 ## `android.view.KeyEvent`.
 const KEY_ACTION_DOWN := 0
 const KEY_ACTION_UP := 1
@@ -86,6 +94,7 @@ var _ui_runs: int = 0
 # --- Escuta bruta (ouvintes chamados na thread de interface do Android) ---
 var _listeners_enabled: bool = false
 var _motion_listener: Object = null
+var _hover_listener: Object
 var _captured_motion_listener: Object
 var _key_listener: Object = null
 var _mutex: Mutex = Mutex.new()
@@ -94,6 +103,12 @@ var _raw_relative_captured := false
 var _raw_relative_events: int = 0
 var _raw_relative_last_msec: int = -100000
 var _raw_motion_calls: int = 0
+var _hover_calls := 0
+var _absolute_pointer_events := 0
+var _absolute_pointer_device := -1
+var _absolute_pointer_valid := false
+var _absolute_pointer_position := Vector2.ZERO
+var _last_pointer_route := "-"
 var _raw_keys: Array = []
 var _raw_key_total: int = 0
 var _raw_log: Array[String] = []
@@ -127,6 +142,7 @@ func refresh() -> void:
 	_window_focus = _native_window_focus()
 	_view_focused = _native_view_focused()
 	if had_capture != _has_capture:
+		_reset_absolute_pointer()
 		_capture_changes += 1
 		_last_change_msec = Time.get_ticks_msec()
 		if had_capture and not _has_capture:
@@ -193,6 +209,7 @@ func set_raw_listeners_enabled(enabled: bool) -> bool:
 		_mutex.lock()
 		_raw_relative = Vector2.ZERO
 		_raw_relative_last_msec = -100000
+		_absolute_pointer_valid = false
 		_raw_keys.clear()
 		_mutex.unlock()
 	return true
@@ -212,14 +229,14 @@ func consume_raw_relative(captured: bool = false) -> Vector2:
 
 
 ## Verdadeiro se o Android está entregando o relativo bruto do mouse agora.
-func is_raw_relative_active(captured: bool = false) -> bool:
+func is_raw_relative_active(captured: bool = false, maximum_age_msec: int = RAW_RELATIVE_ACTIVE_MSEC) -> bool:
 	if not _listeners_enabled:
 		return false
 	_mutex.lock()
 	var last := _raw_relative_last_msec
 	var matches_mode := _raw_relative_captured == captured
 	_mutex.unlock()
-	return matches_mode and Time.get_ticks_msec() - last <= RAW_RELATIVE_ACTIVE_MSEC
+	return matches_mode and Time.get_ticks_msec() - last <= maximum_age_msec
 
 
 ## Teclas recebidas pela view desde a última leitura: `[código, fonte, dispositivo, ação, repetição]`.
@@ -240,13 +257,14 @@ func get_raw_log() -> Array[String]:
 
 
 ## Entrada dos ouvintes (também usada pelos testes). Thread-safe.
-func push_raw_relative(delta: Vector2, captured: bool = false) -> void:
+func push_raw_relative(delta: Vector2, captured: bool = false, route: String = "relativo") -> void:
 	_mutex.lock()
 	if _raw_relative_captured != captured:
 		_raw_relative = Vector2.ZERO
 		_raw_relative_captured = captured
 	_raw_relative += delta
 	_raw_relative_events += 1
+	_last_pointer_route = route
 	_raw_relative_last_msec = Time.get_ticks_msec()
 	_mutex.unlock()
 
@@ -281,6 +299,9 @@ func get_info() -> Dictionary:
 	var raw_events := _raw_relative_events
 	var raw_keys := _raw_key_total
 	var motion_calls := _raw_motion_calls
+	var hover_calls := _hover_calls
+	var absolute_events := _absolute_pointer_events
+	var pointer_route := _last_pointer_route
 	_mutex.unlock()
 	return {
 		"available": is_available(),
@@ -302,6 +323,9 @@ func get_info() -> Dictionary:
 		"raw_relative_active": is_raw_relative_active(_has_capture),
 		"raw_keys": raw_keys,
 		"raw_motion_calls": motion_calls,
+		"hover_calls": hover_calls,
+		"absolute_pointer_events": absolute_events,
+		"pointer_route": pointer_route,
 	}
 
 
@@ -377,6 +401,7 @@ func _native_set_listeners(enabled: bool) -> bool:
 		JavaClassWrapper.wrap("android.view.KeyEvent")
 		JavaClassWrapper.wrap("android.view.InputDevice")
 		_motion_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnGenericMotionListener", _on_generic_motion)
+		_hover_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnHoverListener", _on_hover_motion)
 		_captured_motion_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnCapturedPointerListener", _on_captured_motion)
 		_key_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnKeyListener", _on_key)
 		if _motion_listener == null or _key_listener == null:
@@ -441,7 +466,12 @@ func _ui_request_capture() -> void:
 	_ui_runs += 1
 	if _view == null:
 		return
-	_view.call("requestFocus")
+	if not _call_bool(_view, "hasWindowFocus"):
+		return
+	if not _call_bool(_view, "isFocused"):
+		_view.call("requestFocus")
+		if not _call_bool(_view, "isFocused"):
+			_view.call("requestFocusFromTouch")
 	_view.call("requestPointerCapture")
 
 
@@ -452,6 +482,8 @@ func _ui_set_pointer_icon() -> void:
 	if _view == null:
 		return
 	_view.call("setPointerIcon", _pending_pointer_type)
+	if _pending_pointer_type == POINTER_TYPE_ARROW and _call_bool(_view, "hasPointerCapture"):
+		_view.call("releasePointerCapture")
 
 
 func _ui_set_listeners() -> void:
@@ -460,11 +492,15 @@ func _ui_set_listeners() -> void:
 		return
 	if _pending_listeners:
 		_view.call("setOnGenericMotionListener", _motion_listener)
+		if _hover_listener != null:
+			_view.call("setOnHoverListener", _hover_listener)
 		if _captured_motion_listener != null:
 			_view.call("setOnCapturedPointerListener", _captured_motion_listener)
 		_view.call("setOnKeyListener", _key_listener)
 	else:
 		_view.call("setOnGenericMotionListener", null)
+		if _hover_listener != null:
+			_view.call("setOnHoverListener", null)
 		if _captured_motion_listener != null:
 			_view.call("setOnCapturedPointerListener", null)
 		_view.call("setOnKeyListener", null)
@@ -486,12 +522,10 @@ func _on_generic_motion(_target: Variant, event: Variant) -> bool:
 	_mutex.lock()
 	_raw_motion_calls += 1
 	_mutex.unlock()
-	if AndroidInputDevices.supports(source, AndroidInputDevices.SOURCE_MOUSE) \
-			and (action == MOTION_ACTION_HOVER_MOVE or action == MOTION_ACTION_MOVE):
-		var dx: Variant = motion.call("getAxisValue", AXIS_RELATIVE_X)
-		var dy: Variant = motion.call("getAxisValue", AXIS_RELATIVE_Y)
-		if (dx is float or dx is int) and (dy is float or dy is int):
-			push_raw_relative(Vector2(float(dx), float(dy)))
+	if is_mouse_pointer_source(source, _pointer_tool(motion)):
+		# HOVER já foi observado pelo OnHoverListener; não entregar duas vezes.
+		if action == MOTION_ACTION_MOVE or (_hover_listener == null and _is_hover_action(action)):
+			_record_uncaptured_motion(motion, action)
 	elif AndroidInputDevices.supports(source, AndroidInputDevices.SOURCE_JOYSTICK):
 		var now := Time.get_ticks_msec()
 		if now - _joystick_log_msec >= JOYSTICK_LOG_MSEC:
@@ -505,6 +539,94 @@ func _on_generic_motion(_target: Variant, event: Variant) -> bool:
 			push_raw_log("Android eixos disp=%s %s" % [str(device_value), " ".join(parts) if not parts.is_empty() else "(centro)"])
 	return false
 
+## Fonte de ponteiro físico, incluindo o touchpad no modo desktop.
+## O dedo num touchscreen não é reinterpretado como mouse.
+static func is_mouse_pointer_source(source: int, tool_type: int = 0) -> bool:
+	return tool_type == TOOL_TYPE_MOUSE \
+		or AndroidInputDevices.supports(source, AndroidInputDevices.SOURCE_MOUSE) \
+		or AndroidInputDevices.supports(source, SOURCE_MOUSE_RELATIVE) \
+		or AndroidInputDevices.supports(source, SOURCE_TOUCHPAD)
+
+
+static func _is_hover_action(action: int) -> bool:
+	return action == MOTION_ACTION_HOVER_ENTER or action == MOTION_ACTION_HOVER_MOVE or action == MOTION_ACTION_HOVER_EXIT
+
+
+func _pointer_tool(motion: Object) -> int:
+	var value: Variant = motion.call("getToolType", 0)
+	return int(value) if value is int else 0
+
+
+## O Android encaminha hover ao listener dedicado antes de onHoverEvent.
+func _on_hover_motion(_target: Variant, event: Variant) -> bool:
+	if not event is Object:
+		return false
+	var motion := event as Object
+	var source: Variant = motion.call("getSource")
+	var action: Variant = motion.call("getActionMasked")
+	var tool := _pointer_tool(motion)
+	if source is int and action is int and _is_hover_action(int(action)) \
+			and is_mouse_pointer_source(int(source), tool):
+		_mutex.lock()
+		_hover_calls += 1
+		_mutex.unlock()
+		_record_uncaptured_motion(motion, int(action))
+		# Godot só pede captura se o último tipo visto não for dedo. Alguns
+		# desktops entregam hover ao View antes de onGenericMotionEvent;
+		# passar esse evento autêntico ao motor habilita a captura novamente.
+		if action == MOTION_ACTION_HOVER_MOVE and tool != TOOL_TYPE_FINGER and _view != null:
+			_view.call("onGenericMotionEvent", motion)
+			return true
+	return false
+
+
+func _record_uncaptured_motion(motion: Object, action: int) -> void:
+	if action == MOTION_ACTION_HOVER_EXIT:
+		_reset_absolute_pointer()
+		return
+	var device: Variant = motion.call("getDeviceId")
+	var x: Variant = motion.call("getX")
+	var y: Variant = motion.call("getY")
+	var dx: Variant = motion.call("getAxisValue", AXIS_RELATIVE_X)
+	var dy: Variant = motion.call("getAxisValue", AXIS_RELATIVE_Y)
+	if not (x is float or x is int) or not (y is float or y is int):
+		return
+	var relative := Vector2(float(dx) if dx is float or dx is int else 0.0,
+		float(dy) if dy is float or dy is int else 0.0)
+	var source: Variant = motion.call("getSource")
+	if relative.is_zero_approx() and source is int and AndroidInputDevices.supports(int(source), SOURCE_MOUSE_RELATIVE):
+		relative = Vector2(float(x), float(y))
+	push_uncaptured_pointer(int(device) if device is int else -1, action, Vector2(float(x), float(y)), relative)
+
+
+func _reset_absolute_pointer() -> void:
+	_mutex.lock()
+	_absolute_pointer_valid = false
+	_mutex.unlock()
+
+
+## HOVER_MOVE pode trazer só X/Y absolutos. Deduz um passo a partir do
+## movimento anterior do mesmo mouse; prefere os eixos relativos quando existem.
+func push_uncaptured_pointer(device: int, action: int, position: Vector2, relative: Vector2) -> void:
+	if action == MOTION_ACTION_HOVER_EXIT:
+		_reset_absolute_pointer()
+		return
+	if not position.is_finite() or not relative.is_finite():
+		return
+	_mutex.lock()
+	var use_absolute := relative.is_zero_approx() and action != MOTION_ACTION_HOVER_ENTER \
+		and _absolute_pointer_valid and _absolute_pointer_device == device
+	var step := position - _absolute_pointer_position if use_absolute else relative
+	_absolute_pointer_valid = true
+	_absolute_pointer_device = device
+	_absolute_pointer_position = position
+	if use_absolute and not step.is_zero_approx() and step.length() <= MAX_ABSOLUTE_POINTER_STEP:
+		_absolute_pointer_events += 1
+	_mutex.unlock()
+	if action != MOTION_ACTION_HOVER_ENTER and (not use_absolute or step.length() <= MAX_ABSOLUTE_POINTER_STEP):
+		push_raw_relative(step, false, "hover absoluto" if use_absolute else "hover relativo")
+
+
 ## No evento capturado, o Android fornece X/Y relativos, não posição de tela.
 ## Retornar false deixa teclas, cliques e roda continuarem no caminho do Godot.
 func _on_captured_motion(_target: Variant, event: Variant) -> bool:
@@ -517,7 +639,7 @@ func _on_captured_motion(_target: Variant, event: Variant) -> bool:
 	var dx: Variant = motion.call("getX")
 	var dy: Variant = motion.call("getY")
 	if (dx is float or dx is int) and (dy is float or dy is int):
-		push_raw_relative(Vector2(float(dx), float(dy)), true)
+		push_raw_relative(Vector2(float(dx), float(dy)), true, "capturado")
 	return false
 
 

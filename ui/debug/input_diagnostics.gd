@@ -334,6 +334,9 @@ func build_text(include_all_events: bool = false) -> String:
 		Input.get_axis(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT), Input.get_axis(InputActions.MOVE_FORWARD, InputActions.MOVE_BACK),
 		Input.get_axis(InputActions.LOOK_LEFT, InputActions.LOOK_RIGHT), Input.get_axis(InputActions.LOOK_UP, InputActions.LOOK_DOWN)])
 	var raw_log := InputService.get_android_bridge().get_raw_log()
+	lines.append("Mouse Android: rota=%s  hover=%d  passos absolutos=%d" % [
+		str(bridge.get("pointer_route", "-")), int(bridge.get("hover_calls", 0)),
+		int(bridge.get("absolute_pointer_events", 0))])
 	if bool(bridge["listeners"]) or not raw_log.is_empty():
 		lines.append("Android bruto (antes do motor; escuta %s, teclas %d, eventos de controle criados pela ponte %d):" % [
 			"LIGADA" if bool(bridge["listeners"]) else "desligada", int(bridge["raw_keys"]), int(capture["bridge_joypad_events"])])

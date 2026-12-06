@@ -62,6 +62,36 @@ class FakeBridge extends AndroidInputBridge:
 		return listeners_ok
 
 
+class FakePointerMotion extends RefCounted:
+	var source := AndroidInputDevices.SOURCE_MOUSE
+	var tool := AndroidInputBridge.TOOL_TYPE_MOUSE
+	var device := 4
+	var action := AndroidInputBridge.MOTION_ACTION_HOVER_MOVE
+	var point := Vector2.ZERO
+	var relative := Vector2.ZERO
+
+	func getSource() -> int:
+		return source
+
+	func getActionMasked() -> int:
+		return action
+
+	func getToolType(_index: int) -> int:
+		return tool
+
+	func getDeviceId() -> int:
+		return device
+
+	func getX() -> float:
+		return point.x
+
+	func getY() -> float:
+		return point.y
+
+	func getAxisValue(axis: int) -> float:
+		return relative.x if axis == AndroidInputBridge.AXIS_RELATIVE_X else relative.y
+
+
 var _backend: LinkedBackend = null
 var _bridge: FakeBridge = null
 
@@ -374,6 +404,66 @@ func test_captured_native_mouse_motion_is_not_counted_twice() -> void:
 	check_near(look.x, 7.0 * _degrees_per_pixel(), 0.01, "delta X capturado processado exatamente uma vez")
 	check_near(look.y, -4.0 * _degrees_per_pixel(), 0.01, "delta Y capturado processado exatamente uma vez")
 	_end()
+
+
+func test_android_absolute_hover_turns_without_drag_or_pointer_capture() -> void:
+	_begin(false)
+	_set_state(GameState.Id.GAMEPLAY)
+	await _seconds(0.25)
+	check(not _bridge.has_pointer_capture(), "Android de teste nega captura real")
+	InputService.clear_look_delta()
+	var hover := FakePointerMotion.new()
+	hover.action = AndroidInputBridge.MOTION_ACTION_HOVER_ENTER
+	hover.point = Vector2(230.0, 180.0)
+	_bridge._on_hover_motion(null, hover)
+	hover.action = AndroidInputBridge.MOTION_ACTION_HOVER_MOVE
+	hover.point += Vector2(18.0, -11.0)
+	_bridge._on_hover_motion(null, hover)
+	# Alguns hosts também entregam o mesmo pacote pelo motor.
+	Input.parse_input_event(_motion(Vector2(18.0, -11.0), hover.point))
+	await wait_frames(3)
+	var look := InputService.consume_look_delta()
+	check_near(look.x, 18.0 * _degrees_per_pixel(), 0.01, "hover sem botão gira uma vez em X")
+	check_near(look.y, -11.0 * _degrees_per_pixel(), 0.01, "hover sem botão gira uma vez em Y")
+	check_eq(str(_bridge.get_info()["pointer_route"]), "hover absoluto", "rota fica visível no diagnóstico")
+	_end()
+
+
+func test_android_hover_prefers_relative_axes_and_resets_when_pointer_reenters() -> void:
+	_begin(false)
+	_set_state(GameState.Id.GAMEPLAY)
+	await _seconds(0.25)
+	InputService.clear_look_delta()
+	var hover := FakePointerMotion.new()
+	hover.point = Vector2(800.0, 600.0)
+	hover.relative = Vector2(-7.0, 9.0)
+	_bridge._on_hover_motion(null, hover)
+	await wait_frames(2)
+	var native := InputService.consume_look_delta()
+	check_near(native.x, -7.0 * _degrees_per_pixel(), 0.01, "eixo relativo vale com ponteiro parado na borda")
+	check_near(native.y, 9.0 * _degrees_per_pixel(), 0.01, "eixo relativo Y preservado")
+	hover.action = AndroidInputBridge.MOTION_ACTION_HOVER_EXIT
+	_bridge._on_hover_motion(null, hover)
+	hover.action = AndroidInputBridge.MOTION_ACTION_HOVER_MOVE
+	hover.point = Vector2(515.0, 480.0)
+	hover.relative = Vector2.ZERO
+	_bridge._on_hover_motion(null, hover)
+	await wait_frames(2)
+	check_eq(InputService.consume_look_delta(), Vector2.ZERO, "reentrada não salta nem roda a visão")
+	hover.source = 0x00001002 # SOURCE_TOUCHSCREEN
+	hover.tool = AndroidInputBridge.TOOL_TYPE_FINGER
+	hover.relative = Vector2(17.0, 9.0)
+	_bridge._on_hover_motion(null, hover)
+	await wait_frames(2)
+	check_eq(InputService.consume_look_delta(), Vector2.ZERO, "dedo real não vira mouse")
+	_end()
+
+
+func test_android_desktop_mouse_and_touchpad_sources_are_distinguished() -> void:
+	check(AndroidInputBridge.is_mouse_pointer_source(AndroidInputBridge.SOURCE_TOUCHPAD), "touchpad desktop aceita hover")
+	check(AndroidInputBridge.is_mouse_pointer_source(AndroidInputBridge.SOURCE_MOUSE_RELATIVE), "mouse capturado aceita posição relativa")
+	check(not AndroidInputBridge.is_mouse_pointer_source(0x00001002, AndroidInputBridge.TOOL_TYPE_FINGER),
+		"touchscreen não vira mouse sem fonte física")
 
 
 func test_desktop_keeps_the_engine_capture_without_bridge() -> void:
