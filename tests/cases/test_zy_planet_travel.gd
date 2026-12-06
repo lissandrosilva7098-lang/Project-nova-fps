@@ -1,7 +1,21 @@
 extends TestCase
 ## Rota real, pelo console e pelo SceneManager. Não substitui o teste físico.
 
+class FlightPresenterProbe extends TransitionPresenter:
+	var cover_count := 0
+	var reveal_count := 0
+	func cover(_scene: SceneDefinition) -> void:
+		cover_count += 1
+		await get_tree().process_frame
+	func reveal() -> void:
+		reveal_count += 1
+		await get_tree().process_frame
+
 func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> void:
+	var previous_presenter := SceneManager.get("_presenter") as TransitionPresenter
+	var presenter := FlightPresenterProbe.new()
+	add_node(presenter)
+	SceneManager.set_transition_presenter(presenter)
 	var saved := LobbyTestSupport.backup()
 	SceneManager.change_scene(SceneIds.LOBBY, {&"skip_arrival": true, &"spawn_id": &"orion_hangar"})
 	if await _await_landing(SceneIds.LOBBY):
@@ -29,6 +43,9 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 						anchor = _spawn(hub, &"orion_hangar")
 						check(anchor != null and hub.player.global_position.distance_to(anchor.global_position) < 4.0,
 							"a volta realmente desembarca no hangar oeste do Bastião")
+	check_eq(presenter.cover_count, 1, "somente entrada normal exibe a tela genérica")
+	check_eq(presenter.reveal_count, 1, "os dois voos revelam o destino sem a tela genérica")
+	SceneManager.set_transition_presenter(previous_presenter)
 	LobbyTestSupport.leave_current_scene(tree)
 	LobbyTestSupport.restore(saved)
 

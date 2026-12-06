@@ -7,6 +7,7 @@ var active: TravelPortDefinition
 var origin: TravelPortDefinition
 var flight := -1.0
 var cinematic := false
+var use_mesh := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,6 +64,8 @@ func _draw_flight() -> void:
 	var scale_factor := clampf(smoothstep(0.16, 0.9, flight), 0.0, 1.0)
 	var planet_radius := minf(size.x, size.y) * lerpf(0.024, 0.32, scale_factor)
 	_draw_body(end, planet_radius, active.tint, active.surface_tint, active.id == &"earth_frontier")
+	if use_mesh:
+		return
 	var ship := size * Vector2(0.2 + 0.47 * flight, 0.63 - 0.18 * flight)
 	var w := clampf(size.y * (0.052 - 0.023 * flight), 15.0, 48.0)
 	draw_colored_polygon(PackedVector2Array([

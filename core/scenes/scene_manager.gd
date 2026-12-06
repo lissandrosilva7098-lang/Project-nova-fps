@@ -18,6 +18,8 @@ extends Node
 signal load_progress_changed(progress: float)
 ## A troca falhou; `reason` descreve o motivo.
 signal scene_change_failed(scene_id: StringName, reason: String)
+## Flight-only preactivation failure; the departure world is still alive.
+signal flight_change_aborted
 
 ## Parâmetro da cena de recuperação com o texto da falha (lido pela tela de entrada).
 const LOAD_ERROR_PARAM := &"load_error"
@@ -27,6 +29,7 @@ var _presenter: TransitionPresenter = null
 var _current_scene_id: StringName = &""
 var _current_params: Dictionary = {}
 var _is_changing: bool = false
+var _flight_warm_epoch := 0
 
 
 func _ready() -> void:
@@ -132,7 +135,9 @@ func _load_packed_scene(path: String) -> PackedScene:
 	# (Vulkan Mobile) as sub-threads continuam ligadas.
 	# (O nome do driver continua "vulkan" no headless; o servidor de tela é que indica o dummy.)
 	var use_sub_threads := DisplayServer.get_name() != "headless"
-	var request_error := ResourceLoader.load_threaded_request(path, "PackedScene", use_sub_threads)
+	var request_error := OK
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		request_error = ResourceLoader.load_threaded_request(path, "PackedScene", use_sub_threads)
 	if request_error != OK:
 		Log.error(_TAG, "load_threaded_request falhou (%s): %s" % [error_string(request_error), path])
 		return null
@@ -196,3 +201,64 @@ func _report_progress(progress: float) -> void:
 func _fail(scene_id: StringName, reason: String) -> void:
 	Log.error(_TAG, "Troca para '%s' falhou: %s." % [scene_id, reason])
 	scene_change_failed.emit(scene_id, reason)
+
+
+## Flight prewarm. Scenes still instantiate after the previous world is released.
+func warm_flight_scene(scene_id: StringName) -> void:
+	_flight_warm_epoch += 1
+	var definition := DataRegistry.get_definition(SceneDefinition.CATEGORY, scene_id) as SceneDefinition
+	if definition == null:
+		return
+	var path := definition.scene_path
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(path, "PackedScene", DisplayServer.get_name() != "headless")
+
+
+func discard_flight_warmup(scene_id: StringName) -> void:
+	var epoch := _flight_warm_epoch
+	var definition := DataRegistry.get_definition(SceneDefinition.CATEGORY, scene_id) as SceneDefinition
+	if definition == null:
+		return
+	var path := definition.scene_path
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	if not _is_changing and epoch == _flight_warm_epoch and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+		ResourceLoader.load_threaded_get(path)
+
+
+## A portal owns the last rendered frame via `curtain`. No generic presenter
+## interrupts it. If the world is not ready, keep the current cinematic running.
+func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: CanvasLayer) -> void:
+	if _is_changing or not is_instance_valid(curtain):
+		flight_change_aborted.emit()
+		return
+	var definition := DataRegistry.get_definition(SceneDefinition.CATEGORY, scene_id) as SceneDefinition
+	if definition == null:
+		flight_change_aborted.emit()
+		return
+	_is_changing = true
+	warm_flight_scene(scene_id)
+	var path := definition.scene_path
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_LOADED:
+		Log.warn(_TAG, "Destino de voo não disponível: %s." % scene_id)
+		_is_changing = false
+		flight_change_aborted.emit()
+		return
+	var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+	if packed == null:
+		_is_changing = false
+		flight_change_aborted.emit()
+		return
+	curtain.reparent(get_tree().root)
+	EventBus.scene_change_started.emit(scene_id)
+	await _unload_current_scene()
+	_activate_scene(packed, scene_id, params)
+	await get_tree().process_frame
+	EventBus.scene_change_finished.emit(scene_id)
+	# Arrival gets its camera on the deferred call before the space curtain is removed.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	curtain.queue_free()
+	_is_changing = false
