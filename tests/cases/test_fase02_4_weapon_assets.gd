@@ -156,6 +156,11 @@ func test_materials_are_pbr_and_emission_is_never_white() -> void:
 		check(material != null, "'%s' usa StandardMaterial3D" % part.name)
 		if material == null:
 			continue
+		if part.name == &"MarcaAtelie":
+			check(material.albedo_texture != null and material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,
+				"a impressão de oficina é uma camada de tinta recortada, não uma chapa PBR")
+			check(not material.emission_enabled, "a marca não emite luz")
+			continue
 		check(material.resource_path.begins_with(MATERIAL_DIR + MATERIAL_PREFIX), "'%s' usa material próprio da Nêmesis" % part.name)
 		if material.emission_enabled:
 			emissive += 1

@@ -72,6 +72,17 @@ func test_actual_weapon_item_uses_its_own_model_and_not_a_fake_ammo_box() -> voi
 	check(label.text.contains("ARMA") and label.text.contains("Lúmen P4"), "rótulo deriva do item real")
 	check(visual != null and visual.get_child_count() == 1, "modelo real da Lúmen, sem substituir por caixa")
 	check(marker.get_node_or_null("WeaponCase") == null, "modelo válido não cai no visual de reserva")
+	if visual != null:
+		var mark := visual.find_child("MarcaAtelie", true, false) as MeshInstance3D
+		check(mark != null, "marcação da arma permanece no loot")
+		if mark != null:
+			var readable := mark.material_override as StandardMaterial3D
+			var source := preload("res://assets/models/weapons/atelier_marks/maker_ink.tres") as StandardMaterial3D
+			check(readable != null and readable != source and readable.albedo_texture == source.albedo_texture,
+				"marca do loot usa cópia com atlas, sem mutar o material compartilhado")
+			check(readable != null and readable.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and
+				source.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED,
+				"apenas a cópia do loot usa material autoiluminado")
 	check_eq(service.inventory.get_amount(&"lumen"), 1, "marcador visual não entrega cópia")
 
 

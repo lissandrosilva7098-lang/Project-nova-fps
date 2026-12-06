@@ -116,13 +116,17 @@ func _add_weapon() -> bool:
 		part.layers = 1
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.visibility_range_end = 24.0
-		for surface in part.mesh.get_surface_count():
-			var original := part.get_active_material(surface) as BaseMaterial3D
-			if original != null:
-				var readable := original.duplicate() as BaseMaterial3D
-				readable.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				readable.albedo_color = original.albedo_color.lightened(0.12)
-				part.set_surface_override_material(surface, readable)
+		# Uma marca usa override do nó inteiro, sem material base no OBJ.
+		# Preserve esse nível: um override por superfície causaria material nulo.
+		if part.material_override != null:
+			var whole := part.material_override as BaseMaterial3D
+			if whole != null:
+				part.material_override = _readable_weapon_material(whole)
+		else:
+			for surface in part.mesh.get_surface_count():
+				var original := part.get_active_material(surface) as BaseMaterial3D
+				if original != null:
+					part.set_surface_override_material(surface, _readable_weapon_material(original))
 		var box := (local * part.global_transform) * part.get_aabb()
 		bounds = bounds.merge(box) if found else box
 		found = true
@@ -132,6 +136,13 @@ func _add_weapon() -> bool:
 	model.position -= bounds.get_center()
 	fit.scale = Vector3.ONE * (0.84 / maxf(0.001, maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))))
 	return true
+
+
+static func _readable_weapon_material(original: BaseMaterial3D) -> BaseMaterial3D:
+	var readable := original.duplicate() as BaseMaterial3D
+	readable.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	readable.albedo_color = original.albedo_color.lightened(0.12)
+	return readable
 
 
 func _add_category_marker() -> void:
