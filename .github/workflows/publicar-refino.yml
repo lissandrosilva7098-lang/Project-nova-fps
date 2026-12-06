@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {release: '0.3.30', ref: nova/refino-orion-jogabilidade, sha: 86beaaa93668cbda92354de3190da424435e0080}
+          - {release: '0.3.30', ref: nova/refino-orion-jogabilidade, sha: 9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -83,14 +83,14 @@ jobs:
           for _ in $(seq 1 100); do
             current=$(gh api "$ref" --jq .object.sha)
             case "$current" in
-              86beaaa93668cbda92354de3190da424435e0080|a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd) break ;;
+              9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb|a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd) break ;;
               6183507ae5d93a324914c69c707e573cb3e5f067|0a832e51576f40e8261a32857bf8c760eefe1bda) sleep 8 ;;
               *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
             esac
           done
           case "$current" in
-            86beaaa93668cbda92354de3190da424435e0080) exit 0 ;;
+            9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb) exit 0 ;;
             a3c9d45f6c8d271541f566cbaed50c37fd9b3cfd) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=86beaaa93668cbda92354de3190da424435e0080 -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=9cbd1f5a0789f0dcf955d1dc313355ff1b53d1bb -F force=false --jq .object.sha
