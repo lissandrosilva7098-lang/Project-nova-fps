@@ -235,6 +235,9 @@ static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> voi
 			# Esta missão começa no terminal físico, não ao carregar a Terra.
 			panel.add_text("Inicie na Estação Cobalto, na Terra. Use a nave para chegar à Trilha da Neblina.", LobbyStyle.MUTED, 16)
 			continue
+		if mission.id == &"collector_calibration":
+			panel.add_text("Complete Eco da Várzea e use o elevador do Coletor na Terra.", LobbyStyle.MUTED, 16)
+			continue
 		var scene_id := mission.scene_id
 		var start := panel.add_content_button("Iniciar: %s" % mission.display_name, func() -> void: start_activity(scene_id))
 		start.name = "Start_%s" % mission.id

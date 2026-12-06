@@ -5,6 +5,7 @@ extends Node3D
 const DEVICE := preload("res://world/earth/varzea/collector/collector_device.gd")
 const RECORD := preload("res://world/earth/varzea/collector/collector_progress.gd")
 const MISSION_ID := &"collector_calibration"
+const SESSION_STATE := &"collector_calibration_unsaved"
 const INTAKE_ID := &"collector_intake"
 const MACHINERY_ID := &"collector_machinery"
 const CHEST_ID := &"collector_reward"
@@ -59,6 +60,7 @@ func _install() -> void:
 		SaveManager.register_section(record)
 		_registered = true
 		SaveManager.slot_loaded.connect(_on_slot_loaded)
+		_restore_unsaved_progress()
 	var intake := _install_device(INTAKE_ID, &"RelayIntake", DEVICE.Role.INTAKE)
 	intake.interaction_performed.connect(_start_from_intake)
 	_install_device(MACHINERY_ID, &"RelayMachinery", DEVICE.Role.MACHINERY)
@@ -173,6 +175,8 @@ func _on_objective_completed(_index: int, objective: ObjectiveDefinition) -> voi
 		# Se o jogador precisar liberar espaço na superfície, não perde a luta.
 		if use_save_manager and SaveManager.get_active_slot() > 0:
 			SaveManager.save_active_slot()
+		else:
+			_remember_unsaved_progress()
 	elif objective.target_id == INTAKE_ID or objective.target_id == MACHINERY_ID:
 		var device := get_device(objective.target_id) as DEVICE
 		device.enabled = false
@@ -185,6 +189,7 @@ func _on_mission_state_changed(state: MissionRunner.State) -> void:
 		# salva este marco no mesmo arquivo em que credita saque e XP.
 		record.claimed = true
 		record.cleared = true
+		_remember_unsaved_progress()
 		_reset_devices_to_saved_state()
 	elif state == MissionRunner.State.FAILED:
 		_reset_devices_to_saved_state()
@@ -220,6 +225,30 @@ func _refresh_chest() -> void:
 	var chest := get_device(CHEST_ID) as DEVICE
 	if chest != null:
 		chest.refresh()
+
+
+## Sessão sem slot: manter o aporte nesta execução sem escrever um save
+## ilegível. PlayerData e a data de criação identificam o perfil; qualquer
+## restauração/reset invalida o cache, mesmo se o componente já saiu da cena.
+func _remember_unsaved_progress() -> void:
+	if not use_save_manager or SaveManager.get_active_slot() > 0:
+		return
+	var discard := Callable(PlayerData, &"remove_meta").bind(SESSION_STATE)
+	if not PlayerData.data_restored.is_connected(discard):
+		PlayerData.data_restored.connect(discard, CONNECT_ONE_SHOT)
+	PlayerData.set_meta(SESSION_STATE, {"profile_created": GameManager.profile.created_at_unix,
+		"progress": record.capture_state()})
+
+
+func _restore_unsaved_progress() -> void:
+	if SaveManager.get_active_slot() > 0:
+		return
+	var snapshot: Variant = PlayerData.get_meta(SESSION_STATE, {})
+	if snapshot is not Dictionary or snapshot.get("profile_created", -1) != GameManager.profile.created_at_unix:
+		return
+	var progress: Variant = snapshot.get("progress", {})
+	if progress is Dictionary:
+		record.restore_state(progress, record.get_section_version())
 
 
 func _on_slot_loaded(_slot: int, success: bool) -> void:
