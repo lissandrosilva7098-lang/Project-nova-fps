@@ -97,3 +97,40 @@ func test_touch_drag_uses_hud_preview_without_firing() -> void:
 	check(not Input.is_action_pressed(InputActions.FIRE), "o mesmo gesto não emite disparo")
 	(editor.find_child("CancelHudLayoutButton", true, false) as Button).pressed.emit()
 	InputService.call(&"_set_scheme", old_scheme)
+
+
+
+func test_editor_hide_stick_is_preview_only_until_saved_and_persists() -> void:
+	var previous := GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, true)
+	var screen := CONFIG.instantiate() as Control
+	add_node(screen)
+	screen.call(&"select_category", &"controls")
+	var open_button := screen.find_child("EditHudButton", true, false) as Button
+	open_button.pressed.emit()
+	await wait_frames(3)
+	var editor := screen.find_child("HudLayoutEditor", true, false) as Control
+	var hide_button := editor.find_child("HideHudStick", true, false) as CheckButton
+	var preview := editor.get("_preview") as TouchControls
+	var stick := preview.get_elements()[TouchControls.ELEMENT_MOVE_STICK] as VirtualStick
+	check(not hide_button.button_pressed and stick.is_graphic_visible(), "rascunho parte da preferência salva")
+	hide_button.button_pressed = true
+	check(not stick.is_graphic_visible(), "a prévia mostra a mudança imediatamente")
+	check(GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK), "rascunho não altera a preferência")
+	(editor.find_child("CancelHudLayoutButton", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK), "cancelar mantém preferência")
+	open_button.pressed.emit()
+	await wait_frames(3)
+	editor = screen.find_child("HudLayoutEditor", true, false) as Control
+	hide_button = editor.find_child("HideHudStick", true, false) as CheckButton
+	hide_button.button_pressed = true
+	(editor.find_child("SaveHudLayoutButton", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(not GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK), "Salvar confirma que só a arte fica oculta")
+	var reader := preload("res://core/settings/game_settings.gd").new() as Node
+	reader._load_from_disk()
+	check(not bool(reader.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)), "reabrir mantém o analógico invisível")
+	reader.free()
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, previous)
+	GameSettings.save_now()

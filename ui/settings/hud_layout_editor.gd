@@ -19,6 +19,8 @@ const ICE := Color("#74d8ef")
 const GOLD := Color("#e6b77e")
 
 var _draft: Dictionary = {}
+var _draft_stick_visible := true
+var _hide_stick: CheckButton
 var _selection: StringName
 var _ids: Array[StringName] = []
 var _preview: TouchControls
@@ -43,6 +45,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_draft = GameSettings.get_touch_layout().duplicate(true)
+	_draft_stick_visible = GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
 	_build()
 	GameManager.push_back_handler(cancel)
 	InputService.scheme_changed.connect(_on_scheme_changed)
@@ -113,6 +116,7 @@ func _build_preview() -> void:
 	_visual_plane.add_child(grid)
 	_preview = TOUCH_SCENE.instantiate() as TouchControls
 	_preview.set_layout_preview(true)
+	_preview.set_preview_stick_visible(_draft_stick_visible)
 	_visual_plane.add_child(_preview)
 	_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_preview.apply_layout(_draft)
@@ -162,6 +166,14 @@ func _build_tools() -> void:
 	_scale.focus_mode = Control.FOCUS_ALL
 	_scale.value_changed.connect(_resize_selected)
 	_tools.add_child(_scale)
+	_hide_stick = CheckButton.new()
+	_hide_stick.name = "HideHudStick"
+	_hide_stick.text = "Esconder analógico"
+	_hide_stick.tooltip_text = "O polegar ainda controla o movimento na área esquerda."
+	_hide_stick.custom_minimum_size.y = 42
+	_hide_stick.set_pressed_no_signal(not _draft_stick_visible)
+	_hide_stick.toggled.connect(_set_stick_hidden)
+	_tools.add_child(_hide_stick)
 	_tools.add_child(LobbyStyle.label("AJUSTE FINO", 14, ICE, LobbyStyle.FONT_MEDIUM))
 	var pad := HBoxContainer.new()
 	pad.add_theme_constant_override(&"separation", 4)
@@ -251,9 +263,16 @@ func _apply_draft() -> void:
 	_update_outline.call_deferred()
 
 
+func _set_stick_hidden(hidden: bool) -> void:
+	_draft_stick_visible = not hidden
+	_preview.set_preview_stick_visible(_draft_stick_visible)
+	_apply_draft()
+
+
 func _reset_draft() -> void:
 	_draft.clear()
-	_apply_draft()
+	_hide_stick.set_pressed_no_signal(false)
+	_set_stick_hidden(false)
 	_select_index(_ids.find(_selection))
 
 
@@ -261,9 +280,12 @@ func _save() -> void:
 	if _closing:
 		return
 	var previous := GameSettings.get_touch_layout()
+	var previous_stick := GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
 	GameSettings.set_touch_layout(_draft)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, _draft_stick_visible)
 	if not GameSettings.save_now():
 		GameSettings.set_touch_layout(previous)
+		GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, previous_stick)
 		_state.text = "Não foi possível salvar. Tente novamente."
 		return
 	_close()
