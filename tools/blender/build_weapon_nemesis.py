@@ -50,41 +50,66 @@ def _nb():
     return nova_bpy
 
 
+def _silhouette_plate(nb, name, outline, x_in, x_out, edge=.0024):
+    """Closed hard-surface panel from a real longitudinal Y/Z profile.
+
+    Uses a closed, bevelled prism rather than a box (supports both sides and
+    actual cutouts). No firearm mechanism is modelled; these are fantasy shells.
+    """
+    import bmesh
+    mesh = bmesh.new()
+    rows = [[mesh.verts.new((x, y, z)) for y, z in outline] for x in (x_in, x_out)]
+    mesh.faces.new(rows[0][::-1])
+    mesh.faces.new(rows[1])
+    count = len(outline)
+    for i in range(count):
+        j = (i + 1) % count
+        mesh.faces.new((rows[0][i], rows[0][j], rows[1][j], rows[1][i]))
+    bmesh.ops.recalc_face_normals(mesh, faces=list(mesh.faces))
+    obj = nb.mesh_object(name, mesh)
+    mesh.free()
+    if edge > 0.0:
+        nb.add_bevel(obj, edge, segments=2, angle=24.0)
+    return obj
+
+
 def body(nb):
-    """Placas claras: laterais do receptor, espinha superior e capas do guarda-mão."""
+    """Pair of split ceramic skins around an exposed fantasy pulse assembly."""
     parts = []
+    rear = [(-.153, .013), (-.132, .050), (-.087, .055), (-.043, .047),
+            (-.012, .033), (-.052, -.013), (-.111, -.020), (-.149, -.004)]
+    forward = [(-.030, -.020), (.005, .017), (.068, .048), (.121, .044),
+               (.164, .021), (.140, -.006), (.079, -.037), (.026, -.030)]
+    # Distinct shells, with a raised seam leaving the graphite receiver visible.
     for side in (-1, 1):
-        plate = nb.box(f"side_plate{side}", (0.010, 0.27, 0.074), (side * 0.030, -0.005, 0.012), bevel=0.003, segments=2)
-        # Recorte em degrau na traseira e três ventilações oblíquas.
-        notch = nb.box(f"plate_notch{side}", (0.03, 0.06, 0.04), (side * 0.030, -0.135, -0.03), (28, 0, 0))
-        nb.cut(plate, notch)
-        vents = nb.box(f"plate_vents{side}", (0.03, 0.011, 0.034), (side * 0.036, 0.05, 0.018), (0, 0, 0))
-        nb.array(vents, 3, (0, 0.022, 0))
+        parts.append(_silhouette_plate(nb, f"rear_ceramic{side}", rear, side * .023, side * .038))
+        plate = _silhouette_plate(nb, f"forward_ceramic{side}", forward, side * .023, side * .042)
+        vents = nb.box(f"receiver_rake{side}", (.053, .010, .040),
+                       (side * .041, .049, .005), (-28, 0, 0), bevel=.002, segments=2)
+        nb.array(vents, 3, (0, .019, .007))
         nb.cut(plate, vents)
         parts.append(plate)
-    spine = nb.wedge("spine", (0.046, 0.46, 0.026), (0, 0.105, 0.066), taper=0.35, bevel=0.004)
-    window = nb.box("spine_window", (0.02, 0.09, 0.04), (0, 0.205, 0.07))
-    nb.cut(spine, window)
-    parts.append(spine)
-    # Capas do guarda-mão, em ângulo (formam um "V" visto de frente).
-    for side in (-1, 1):
-        cover = nb.wedge(f"guard_cover{side}", (0.012, 0.15, 0.05), (side * 0.034, 0.335, 0.026), (0, side * -14, 0),
-                         taper=0.45, bevel=0.003)
-        slots = nb.box(f"cover_slots{side}", (0.04, 0.018, 0.012), (side * 0.034, 0.29, 0.03))
-        nb.array(slots, 3, (0, 0.035, 0))
+        # Wing-like cover tapers toward the emitter; keeps a real open channel at the bore.
+        fairing = [( .245, .044), (.280, .064), (.354, .053), (.401, .027),
+                   (.469, .025), (.504, .009), (.448, -.002), (.343, .005),
+                   (.307, -.008), (.269, .004)]
+        cover = _silhouette_plate(nb, f"pulse_fairing{side}", fairing, side * .029, side * .044)
+        slots = nb.box(f"pulse_vents{side}", (.042, .010, .028),
+                       (side * .040, .318, .027), (-25, 0, 0), bevel=.002, segments=1)
+        nb.array(slots, 3, (0, .032, -.003))
         nb.cut(cover, slots)
         parts.append(cover)
-    parts.append(nb.box("rear_cap", (0.05, 0.03, 0.07), (0, -0.155, 0.02), bevel=0.006, segments=2))
-    # Lâmina dorsal sobre o acelerador (desce para a frente) e dois estabilizadores
-    # ventrais abertos em "V": a assinatura da silhueta da Nêmesis.
-    blade = nb.wedge("dorsal_blade", (0.008, 0.17, 0.05), (0, 0.415, BORE_Z + 0.033), taper=0.75, bevel=0.002)
-    parts.append(blade)
-    for side in (-1, 1):
-        parts.append(nb.wedge(f"stabilizer{side}", (0.006, 0.10, 0.034), (side * 0.020, 0.43, BORE_Z - 0.026),
-                              (0, side * 35, 0), taper=0.7, bevel=0.002))
+        # Forward fork: extends visually without changing the ignition/reticle marker.
+        tine = [( .445, .037), (.466, .055), (.510, .042), (.565, .020),
+                (.551, .013), (.515, .022), (.457, .022)]
+        parts.append(_silhouette_plate(nb, f"tine{side}", tine, side * .018, side * .030, .0016))
+    # Short broken spine leaves a gap above the core and an unobstructed sight line.
+    parts.append(nb.wedge("receiver_spine", (.047, .242, .023), (0, -.009, .058), taper=.45, bevel=.0035))
+    parts.append(nb.wedge("forward_ramp", (.019, .123, .031), (0, .375, .046), taper=.57, bevel=.0030))
+    parts.append(nb.box("rear_cap", (.05, .025, .065), (0, -.154, .018), bevel=.006, segments=2))
     obj = nb.join("nemesis_body", parts)
     nb.delete_cutters()
-    return nb.finish(obj)
+    return nb.finish(obj, smooth_angle=38.0)
 
 
 def frame(nb):
@@ -107,6 +132,21 @@ def frame(nb):
     nb.array(teeth, 9, (0, 0.016, 0))
     nb.cut(rail, teeth)
     parts.append(rail)
+    # Raised fastener rails, diagonally braced graphite socket and secondary gills.
+    for side in (-1, 1):
+        brace = [(.073, -.045), (.093, -.026), (.188, -.013), (.245, .007),
+                 (.279, .011), (.249, -.013), (.173, -.049), (.109, -.057)]
+        parts.append(_silhouette_plate(nb, f"core_brace{side}", brace, side * .017, side * .027, .0017))
+        for i, y in enumerate((-.118, -.074, .008, .110, .269, .423)):
+            z = .017 if i < 4 else .012
+            screw = nb.cylinder(f"fastener{side}_{i}", .0042, .006,
+                                (side * (.039 if i < 4 else .045), y, z), (0, 90, 0),
+                                sides=8, bevel=.0006, segments=1)
+            parts.append(screw)
+        for i in range(4):
+            parts.append(nb.box(f"recessed_contact{side}_{i}", (.008, .008, .027),
+                                (side * .029, .311 + i * .023, .020 - i * .002),
+                                (-20, 0, 0), bevel=.001, segments=1))
     obj = nb.join("nemesis_frame", parts)
     nb.delete_cutters()
     return nb.finish(obj)
@@ -155,6 +195,13 @@ def stock(nb):
         nb.box("pad", (0.042, 0.010, 0.115), (0, -0.358 + back, 0.0), bevel=0.003),
         nb.wedge("cheek", (0.038, 0.085, 0.020), (0, -0.255 + back / 2, 0.060), (0, 0, 180), taper=0.45, bevel=0.005),
     ]
+    # Profiled heel braces and a sculpted cheek pad around the existing dimensions.
+    for side in (-1, 1):
+        shoulder = [(-.323, .050), (-.299, .050), (-.232, .035), (-.199, .039),
+                    (-.196, .019), (-.258, .005), (-.296, -.036), (-.318, -.041),
+                    (-.312, -.022), (-.274, .015)]
+        parts.append(_silhouette_plate(nb, f"heel_brace{side}", shoulder,
+                                       side * .006, side * .014, .0016))
     obj = nb.join("nemesis_stock", parts)
     return nb.finish(obj)
 
@@ -199,7 +246,12 @@ def sight(nb):
     hole = nb.box("sight_hole", (0.024, 0.04, 0.026), (0, -0.012, 0.109))
     nb.cut(hood, hole)
     rear = nb.box("sight_rear", (0.026, 0.020, 0.020), (0, -0.068, 0.097), bevel=0.003)
-    obj = nb.join("nemesis_sight", [base, hood, rear])
+    pods = [
+        nb.wedge(f"sight_pod{side}", (.009, .057, .027), (side * .019, -.029, .100),
+                 taper=.62, bevel=.0025)
+        for side in (-1, 1)
+    ]
+    obj = nb.join("nemesis_sight", [base, hood, rear, *pods])
     nb.delete_cutters()
     return nb.finish(obj)
 
@@ -232,11 +284,16 @@ def core(nb):
 BUILDERS = (body, frame, barrel, stock, grip, magazine, magazine_glow, sight, accent, core)
 
 
-def build() -> dict:
+def build(parts: set[str] | None = None) -> dict:
     nb = _nb()
     nb.reset()
     report = {}
+    available = {builder.__name__ for builder in BUILDERS}
+    if parts is not None and not parts.issubset(available):
+        raise ValueError(f"Peças desconhecidas: {sorted(parts - available)}")
     for builder in BUILDERS:
+        if parts is not None and builder.__name__ not in parts:
+            continue
         obj = builder(nb)
         report[obj.name] = nb.export_obj(obj, OUT / f"{obj.name}.obj")
     return report
@@ -408,10 +465,13 @@ def write_scene() -> None:
 
 
 if __name__ == "__main__":
-    write_materials()
-    write_scene()
+    if "--geometry-only" not in sys.argv:
+        write_materials()
+        write_scene()
     if "--materials-only" not in sys.argv:
-        report = build()
+        parts_arg = next((v for v in sys.argv if v.startswith("--parts=")), "")
+        parts = set(parts_arg.split("=", 1)[1].split(",")) if parts_arg else None
+        report = build(parts)
         for name, tris in report.items():
             print(f"  {name:24s} {tris:6d} triângulos")
         print(f"TOTAL {sum(report.values())} triângulos em {len(report)} malhas")
