@@ -42,9 +42,17 @@ func _ready() -> void:
 	_camera.far = 20.0
 	_viewport.add_child(_camera)
 	_camera.make_current()
-	_add_light(Vector3(-40, -35, 6), Color(1.0, 0.86, 0.72), 2.75)
-	_add_light(Vector3(-16, 145, 0), Color(0.42, 0.73, 1.0), 2.45)
-	_add_light(Vector3(55, 40, 0), Color(0.72, 0.85, 1.0), 0.50)
+	# Luz de catálogo equilibrada: a própria tinta identifica a arma.
+	var studio := WorldEnvironment.new()
+	var ambient := Environment.new()
+	ambient.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambient.ambient_light_color = Color(0.73, 0.78, 0.83)
+	ambient.ambient_light_energy = 0.43
+	studio.environment = ambient
+	_viewport.add_child(studio)
+	_add_light(Vector3(-40, -35, 6), Color(1.0, 0.94, 0.88), 1.16)
+	_add_light(Vector3(-16, 145, 0), Color(0.79, 0.88, 1.0), 0.92)
+	_add_light(Vector3(55, 40, 0), Color(0.86, 0.92, 1.0), 0.33)
 	_status = LobbyStyle.label("01 / MODELO DE INSPEÇÃO", 12, LobbyStyle.MUTED, LobbyStyle.FONT_MEDIUM)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.position = Vector2(7, 6)
@@ -172,3 +180,4 @@ class InspectionGrid extends Control:
 					inset if flip_y > 0.0 else size.y - inset)
 				draw_line(point, point + Vector2(13.0 * flip_x, 0.0), corner_tint, 1.0)
 				draw_line(point, point + Vector2(0.0, 8.0 * flip_y), corner_tint, 1.0)
+
