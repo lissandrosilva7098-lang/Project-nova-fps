@@ -1,0 +1,7 @@
+# Óculo Explorador: arte animada para Terra
+- Autor da malha, UV, pesos, rig e animações: **Quaternius**, [Sci-Fi Essentials Kit Standard](https://quaternius.com/packs/scifiessentialskit), `Enemy_EyeDrone`. Licença [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) verificada no `License_Standard.txt` do ZIP baixado, preservada junto ao GLB.
+- [ZIP de modelos](https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip): `f5cb9382a029730f9fa8f93e7fdb103c1aaaec094a22b1397833ce0e48bd1016`. [ZIP de texturas](https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip): `d80b61c7be7200c68e584f25292df6d0620516d5eb4d2043aec2cc54decb1e55` (SHA256). Os ZIPs não fazem parte da entrega.
+- NOVA: corrigiu a referência quebrada de albedo; incorporou quatro mapas de até 384 px (albedo, normal, ORM e emissivo), com emissivo azulado mais discreto. Não modificou rig, UVs ou pesos. Os seis clipes embutidos são originais: idle, scan, evade, charge, pulse, hurt. A esquiva é movimento aéreo, não caminhada humana; não exige retarget da Universal Animation Library.
+- A cena de teste alterna repouso e esquiva e permite ver o drone importado. Não instala IA nem muda o spawn de nenhum mapa vivo.
+- Reconstruir: `python3 tools/enemies/pack_terra_oculo.py models.zip textures.zip`.
+- Cyberpunk Game Kit e Universal Animation Library foram avaliados nas páginas oficiais; nenhum material deles foi incorporado. O QAL atual não foi presumido equivalente a CC0; prevalece a licença CC0 explícita do arquivo Standard verificado.
