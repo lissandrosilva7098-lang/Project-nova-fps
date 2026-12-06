@@ -45,9 +45,15 @@ static func _body_material(source: StandardMaterial3D, variant: StringName, name
 	material.normal_enabled = true
 	material.normal_texture = PLATE_NORMAL if variant == &"knighty" else CARAPACE_NORMAL
 	if variant == &"knighty":
-		# Keep the recovered steel albedo and bronze/cloth classes. The original
-		# has no maps for the lining: it remains matte, not dyed shiny metal.
-		material.normal_scale = 0.12 if material.metallic > 0.5 else 0.065
+		# Imported UVs change projection per face. A stable local triplanar
+		# sample avoids tangent seams without replacing the original skin.
+		material.uv1_triplanar = true
+		material.uv1_scale = Vector3(2.1, 2.1, 2.1)
+		material.uv1_triplanar_sharpness = 3.0
+		material.normal_enabled = material.metallic > 0.5
+		material.normal_scale = 0.13
+		material.metallic = minf(material.metallic, 0.60)
+		material.roughness = maxf(material.roughness, 0.58)
 		return material
 	material.normal_scale = 0.39
 	material.uv1_scale = Vector3(3.1, 3.1, 1.0)
