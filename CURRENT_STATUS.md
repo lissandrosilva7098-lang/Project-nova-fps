@@ -1,4 +1,14 @@
-## NOVA 0.3.24 · 06/12/2026
+## NOVA 0.3.35 · 06/12/2026
+
+[Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-d6cc34c7d357) · [APK assinado](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-d6cc34c7d357/projeto-nova-debug.apk) · código publicado `d6cc34c7d35756818067e5c07528eae4ebfad853`. [Godot 4.7](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684823001) e [Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684851134) aprovados: 549 testes e 7.082 verificações, zero falhas na exportação. APK cumulativo.
+
+- 0.3.30–0.3.31: menus funcionais de builds, Síntese e Brann-7; editor da HUD com layout persistente.
+- 0.3.32–0.3.33: Várzea Cobalto, Eco da Várzea, Refúgio 04 e setor subterrâneo do Coletor com retorno à superfície e saque persistente.
+- 0.3.34–0.3.35: ajustes de entrada e Ultra no Android, ícone 512 × 512, novos controles e grupos de armas, braços e traje revisados, ícones dos modelos, travessia inimiga e reparos na Várzea.
+
+**Pendente:** confirmar início com DeskPad/monitor e FPS reais com Ultra no RedMagic 11 Pro+. CI não substitui esse teste. Ver [HANDOFF.md](HANDOFF.md) para os dados que distinguem carga de renderização.
+
+## Histórico · NOVA 0.3.24 · 06/12/2026
 
 APK cumulativo e código `b2e5e00ba9aab813c4670cf30ad7bb8818acb964`. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-b2e5e00ba9aa) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-b2e5e00ba9aa/projeto-nova-debug.apk)
 

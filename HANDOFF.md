@@ -1,4 +1,14 @@
-## Handoff vigente · NOVA 0.3.24
+## Handoff vigente · NOVA 0.3.35
+
+Versão cumulativa publicada em 06/12/2026. Fonte do APK: `d6cc34c7d35756818067e5c07528eae4ebfad853`. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-d6cc34c7d357) · [APK assinado](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-d6cc34c7d357/projeto-nova-debug.apk) · [Validação Godot 4.7](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684823001) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684851134). Na exportação: 549 testes e 7.082 verificações, zero falhas. Use este APK, não os links históricos abaixo.
+
+- **Órion e Android:** progresso e recuperação de carga travada, entrada com recursos Ultra opcionais postergados, panorama 4K e superfícies 2K sem a camada volumétrica adicional no Android. Janelas Android maiores que Full HD usam um orçamento de pixels só para o 3D. Ícone e camadas do launcher em 512 × 512.
+- **HUD e combate:** Configurações → Controles → Editar HUD → Esconder analógico oculta o desenho, não o movimento. Pular e Agachar nas novas posições; segundo toque de pulo no ar dá impulso. Soco e Granada são distintos. Toque em Trocar alterna leves; segurar seleciona pesada ou lâmina equipada. Meridiano usa munição especial; Glaive não gasta munição.
+- **Terra e arte:** Várzea Cobalto, missão Eco da Várzea e Coletor da Várzea já estão no APK. A missão concluída abre o elevador; dois relés, Guardião e Óculo liberam baú persistente. Pórtico, abrigo e escotilha corrigidos; inimigos transpõem plataformas válidas. Braços e traje ajustados, nove ícones renderizados dos modelos e efeitos/recarga CC0 integrados.
+
+**Próxima verificação:** teste físico no RedMagic 11 Pro+ com DeskPad/monitor (ainda não confirmado). Se o início continuar travando, anote a última indicação de progresso e se apareceu uma opção de tentar novamente depois de cerca de 45 s. O prazo cobre a espera pelo carregador em segundo plano, não a instanciação da cena ou a apresentação inicial. Se abrir e continuar em 30 FPS, compare no mesmo local com Ultra desligado/ligado: F10 ou Configurações → Depuração → Painel de desempenho. Registre FPS, Hz, limite, VSync, janela e tempos de renderização, mantendo as demais opções. O número “3D” do painel é a escala solicitada, não a escala efetiva com o orçamento Android.
+
+## Histórico · NOVA 0.3.24
 
 [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-b2e5e00ba9aa) · [APK](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-b2e5e00ba9aa/projeto-nova-debug.apk) · `b2e5e00ba9aab813c4670cf30ad7bb8818acb964`. A versão é cumulativa. O APK de teste usa o mesmo certificado das últimas versões; não é produto da Play Store.
 

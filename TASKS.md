@@ -1,4 +1,14 @@
-## Fidelidade Android · NOVA 0.3.24
+## Próximos testes no RedMagic · NOVA 0.3.35
+
+- [x] Publicar o [APK cumulativo assinado](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-d6cc34c7d357/projeto-nova-debug.apk) com editor de HUD, Coletor, ajustes de monitor/Ultra e correções de controle, arte e terreno.
+- [x] Validar importação, comportamento e geração Android no Godot 4.7 ([validação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684823001), [exportação](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684851134)).
+- [ ] Com o DeskPad e monitor conectados, confirmar se entra em Órion. Se travar, registrar última porcentagem e aviso de nova tentativa.
+- [ ] Em Órion, comparar FPS, VSync e render com Ultra desligado/ligado no mesmo local. Conferir desempenho sustentado e aquecimento.
+- [ ] Conferir no aparelho toque/pressão longa de Trocar com lâmina e pesada equipadas, impulso aéreo, Soco, Granada, analógico sem desenho e o Machenike G5 Pro.
+
+Consulte [HANDOFF.md](HANDOFF.md) e a [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-d6cc34c7d357).
+
+## Histórico · Fidelidade Android 0.3.24
 
 - [x] Mouse com HUD de toque, braços e HUD.
 - [x] Estruturas do Órion, vendedores, viagem e casco metálico.
@@ -17,7 +27,7 @@
 
 [Auditoria do refinamento](docs/auditoria/REFINAMENTO_NOVA_ANDROID.md) · [Perfil e roteiro móvel](docs/auditoria/REFINAMENTO_PERFIL.md).
 
-## Expansão NOVA · estado vigente
+## Histórico · Expansão NOVA 0.3.13 a 0.3.15
 
 - [x] Auditar os ZIPs, FBXs, branch e sistemas.
 - [x] Publicar Farol, Síntese, vista e locomoção.
