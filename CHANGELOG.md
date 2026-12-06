@@ -1,3 +1,11 @@
+## 0.3.35 · 06/12/2026
+
+- **Controles:** Pular assume o lugar do antigo Pulsar; Agachar vai para o lugar do antigo Pular. No ar, o segundo toque dá um impulso vertical. Granada e Soco estão identificados nos controles de combate. Ocultar o analógico deixa a área de movimento ativa, só não desenha o controle.
+- **Armas:** toque em Trocar alterna armas leves; segurar seleciona lâmina ou arma pesada equipada. Lâminas não gastam munição. Meridiano usa cartuchos especiais de guardiões. O HUD sinaliza a arma sacada e explica como equipar se o grupo estiver vazio.
+- **Primeira pessoa e personagem:** braços presos aos ombros durante a corrida, mãos mais visíveis e equipadas. Nove ícones renderizados dos modelos reais. Armadura ajustada sem trocar rosto, esqueleto ou animações.
+- **Terra:** pórtico desobstruído, abrigo aterrado e escotilha com batente próprio na Várzea. Inimigos alcançam plataformas válidas sem atravessar teto ou apoiar-se em trilhos estreitos.
+- **Disparo e recarga:** efeitos CC0 da Kenney e recarga adaptada de um clipe Quaternius; fontes e licenças em [ASSET_CREDITS.md](ASSET_CREDITS.md).
+
 ## 0.3.34 · 06/12/2026
 
 - **Entrada do Bastião no Android**: o carregamento continua em segundo plano, sem disparar vários carregadores filhos ao abrir Órion. A entrada mostra progresso e oferece nova tentativa se a carga não avançar. Texturas opcionais Ultra passam a entrar depois do primeiro quadro 3D.
