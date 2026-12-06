@@ -47,6 +47,7 @@ const CAPTURE_RETRY_SECONDS := 0.4
 ## Depois de um clique direito (que o Android transforma também em "voltar"), um
 ## pedido de voltar nesse intervalo é ignorado durante o jogo com mouse.
 const BACK_AFTER_MOUSE_BUTTON_MSEC := 700
+const BACK_AFTER_GAMEPAD_CROUCH_MSEC := 220
 ## Teclas de sistema do Android (voltar, volume...) que não indicam que o
 ## jogador passou a usar o teclado.
 const _SYSTEM_KEYS: Array[Key] = [
@@ -602,7 +603,19 @@ func _track_mouse_buttons(event: InputEvent) -> void:
 ## Verdadeiro se o pedido de "voltar" do Android deve ser ignorado agora. No Android,
 ## o clique direito do mouse também gera a tecla "voltar"; jogando com teclado e
 ## mouse isso não pode pausar o jogo (a pausa é Esc ou P).
+var _last_gamepad_crouch_msec := -100000
+
+
+func note_gamepad_crouch() -> void:
+	_last_gamepad_crouch_msec = Time.get_ticks_msec()
+
+
 func should_ignore_back_request() -> bool:
+	# Alguns controles Android entregam B e notificam "voltar" também.
+	# O clique físico já foi usado para agachar, não para abrir a pausa.
+	if _is_gameplay_active and Time.get_ticks_msec() - _last_gamepad_crouch_msec <= BACK_AFTER_GAMEPAD_CROUCH_MSEC:
+		_ignored_back_requests += 1
+		return true
 	if current_scheme != Scheme.KEYBOARD_MOUSE or not _is_gameplay_active:
 		return false
 	var recent := Time.get_ticks_msec() - _last_mouse_button_msec <= BACK_AFTER_MOUSE_BUTTON_MSEC

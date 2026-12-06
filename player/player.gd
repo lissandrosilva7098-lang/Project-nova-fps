@@ -245,6 +245,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(InputActions.CROUCH) and not event.is_echo():
 		_stance.toggle()
+		if event is InputEventJoypadButton:
+			# B é Voltar nos menus. Durante o jogo já escolheu Agachar:
+			# não deixe o mesmo evento chegar ao _unhandled_input global.
+			InputService.note_gamepad_crouch()
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(InputActions.SPRINT_TOGGLE) and not event.is_echo():
 		_controller_sprint_toggled = not _controller_sprint_toggled
 		if _controller_sprint_toggled and _stance.crouched:

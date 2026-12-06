@@ -78,6 +78,29 @@ func test_player_y_draws_katana_and_fire_leaves_gun_ammo_intact() -> void:
 	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, original)
 
 
+func test_b_crouches_without_backing_out_of_the_game() -> void:
+	var before := GameManager.state
+	GameManager._set_state(GameState.Id.GAMEPLAY)
+	add_node(make_floor())
+	var player := PLAYER.instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)))
+	await wait_physics_frames(6)
+	var b := _event(JOY_BUTTON_B, true)
+	b.device = 17
+	Input.parse_input_event(b)
+	await wait_physics_frames(5)
+	var release := _event(JOY_BUTTON_B, false)
+	release.device = 17
+	Input.parse_input_event(release)
+	await wait_physics_frames(5)
+	check(player.is_crouched(), "B muda a postura pelo caminho real da entrada")
+	check_eq(GameManager.state, GameState.Id.GAMEPLAY, "B de jogo não abre a pausa")
+	GameManager._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check_eq(GameManager.state, GameState.Id.GAMEPLAY, "notificação Android duplicada não abre a pausa")
+	GameManager._set_state(before)
+
+
 func _event(button: JoyButton, down: bool) -> InputEventJoypadButton:
 	var result := InputEventJoypadButton.new()
 	result.button_index = button
