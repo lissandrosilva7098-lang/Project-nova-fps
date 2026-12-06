@@ -8,6 +8,9 @@ const EARTH_RANGE := {"low": 560.0, "medium": 680.0, "high": 850.0, "ultra": 100
 const FOREST_GROUND := preload("res://assets/earth/terrain/forest_ground_04_diff_1k.webp")
 const FOREST_NORMAL := preload("res://assets/earth/terrain/forest_ground_04_nor_gl_1k.webp")
 const ROCK_SURFACE := preload("res://assets/earth/terrain/aerial_grass_rock_diff_1k.webp")
+const CLIFF_SURFACE := preload("res://assets/earth/terrain/rock_face_03_diff_1k.webp")
+const CLIFF_NORMAL := preload("res://assets/earth/terrain/rock_face_03_nor_gl_1k.webp")
+const FOREST_RANGE := {"low": 212.0, "medium": 270.0, "high": 342.0, "ultra": 425.0}
 const SPAWN_ID := &"earth_landfall"
 const TREE := "res://assets/earth/tree_small_02.glb"
 const CONIFER := "res://assets/earth/conifer.glb"
@@ -78,6 +81,8 @@ var _foliage: StandardMaterial3D
 var _mesh_cache: Dictionary = {}
 var _forest_shelter := PackedVector2Array()
 var _masked_meshes: Dictionary = {}
+var _tree_batches: Array[MultiMeshInstance3D] = []
+var _leaves: Array[StandardMaterial3D] = []
 var _terrain_height_cache: Dictionary[Vector2i, float] = {}
 
 
@@ -117,7 +122,7 @@ func _ready() -> void:
 	# O adaptador compartilhado continua cuidando da qualidade das sombras e
 	# glow. O alcance maior só vale para a câmera da Terra.
 	GameSettings.setting_changed.connect(_on_earth_quality_changed)
-	_apply_earth_range()
+	_apply_earth_quality()
 	_spawn_patrols()
 	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL])
 	var ship_marker := get_anchor(&"return_ship")
@@ -135,18 +140,31 @@ static func camera_far_for(preset: String, configured_distance: float) -> float:
 	return maxf(configured_distance, float(EARTH_RANGE.get(preset, EARTH_RANGE["high"])))
 
 
-func _apply_earth_range() -> void:
-	if not is_instance_valid(player):
-		return
-	var camera := player.get_camera_rig().get_camera()
-	if camera != null:
-		camera.far = camera_far_for(GameSettings.get_string(SettingKeys.GRAPHICS_PRESET),
-			GameSettings.get_float(SettingKeys.GRAPHICS_DRAW_DISTANCE))
+func _apply_earth_quality() -> void:
+	var preset := GameSettings.get_string(SettingKeys.GRAPHICS_PRESET)
+	if is_instance_valid(player):
+		var camera := player.get_camera_rig().get_camera()
+		if camera != null:
+			camera.far = camera_far_for(preset, GameSettings.get_float(SettingKeys.GRAPHICS_DRAW_DISTANCE))
+	var profile := preset if preset != "custom" else (
+		"ultra" if GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES) else "medium")
+	for batch: MultiMeshInstance3D in _tree_batches:
+		batch.visibility_range_end = float(FOREST_RANGE.get(profile, FOREST_RANGE["high"]))
+		# A cena usa os LODs importados das árvores: longe aparecem sem gambiarras
+		# de transparência ou distância; Ultra preserva mais ramos.
+		var scenic := String(batch.name).begins_with("ArvoresSopé")
+		batch.lod_bias = 0.54 if scenic else (1.48 if profile == "ultra" else (1.20 if profile == "high" else 0.91))
+	var msaa_active := get_viewport().msaa_3d != Viewport.MSAA_DISABLED
+	for leaf: StandardMaterial3D in _leaves:
+		leaf.alpha_antialiasing_mode = (
+			BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE_AND_TO_ONE if msaa_active
+			else BaseMaterial3D.ALPHA_ANTIALIASING_OFF)
 
 
 func _on_earth_quality_changed(key: StringName, _value: Variant) -> void:
-	if key == SettingKeys.GRAPHICS_PRESET or key == SettingKeys.GRAPHICS_DRAW_DISTANCE:
-		_apply_earth_range.call_deferred()
+	if key in [SettingKeys.GRAPHICS_PRESET, SettingKeys.GRAPHICS_DRAW_DISTANCE,
+			SettingKeys.GRAPHICS_MSAA, SettingKeys.GRAPHICS_ULTRA_TEXTURES]:
+		_apply_earth_quality.call_deferred()
 
 
 func _container(node_name: String) -> Node3D:
@@ -209,6 +227,8 @@ func _make_materials() -> void:
 	_ground.set_shader_parameter(&"rock_surface", ROCK_SURFACE)
 	_mountains = _ground.duplicate() as ShaderMaterial
 	_mountains.set_shader_parameter(&"mountain", true)
+	_mountains.set_shader_parameter(&"cliff_diffuse", CLIFF_SURFACE)
+	_mountains.set_shader_parameter(&"cliff_normal", CLIFF_NORMAL)
 	_road_mat = ShaderMaterial.new()
 	_road_mat.shader = preload("res://world/earth/earth_road_finish.gdshader")
 	_dirt = _material(DIRT, 0.0, 0.98)
@@ -291,38 +311,76 @@ func _build_terrain() -> void:
 
 
 func _build_mountain_ring() -> void:
-	# Duas cadeias visualmente contínuas, sem colisão. A primeira esconde a
-	# borda quadrada do vale; a segunda dá profundidade atrás das cristas.
-	_mountain_layer("CordilheiraDistante", 0.0, 235.0, 92.0, 26)
-	_mountain_layer("CordilheiraExterior", 235.0, 265.0, 152.0, 21)
+	# Duas cadeias visualmente contínuas. A segunda é mais alpina e mais
+	# alta; nenhuma altera o terreno pisável ou interfere nas patrulhas.
+	_mountain_layer("CordilheiraDistante", 0.0, 235.0, 104.0, 42)
+	_mountain_layer("CordilheiraExterior", 235.0, 265.0, 184.0, 36)
 
 
 func _mountain_layer(label: String, start: float, span: float, height: float, rows: int) -> void:
-	const SEGMENTS := 240
+	const SEGMENTS := 360
 	var horizon := SurfaceTool.new()
 	horizon.begin(Mesh.PRIMITIVE_TRIANGLES)
 	horizon.set_material(_mountains)
+	var continental := FastNoiseLite.new()
+	continental.seed = 1417 if start == 0.0 else 8496
+	continental.frequency = 0.008
+	continental.fractal_octaves = 4
+	var ridges := FastNoiseLite.new()
+	ridges.seed = 3627 if start == 0.0 else 9091
+	ridges.frequency = 0.024
+	ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	ridges.fractal_octaves = 4
+	var border_heights := PackedFloat32Array()
+	border_heights.resize(SEGMENTS)
+	var foothills: Dictionary[int, Array] = {}
+	var trees := RandomNumberGenerator.new()
+	trees.seed = 86139
+	for col: int in SEGMENTS:
+		var heading := float(col) * TAU / SEGMENTS
+		var ray := Vector2.from_angle(heading)
+		var edge := ray * (EXTENT / maxf(absf(ray.x), absf(ray.y)))
+		border_heights[col] = _terrain_point(edge).y
 	for row: int in range(rows + 1):
-		for col: int in range(SEGMENTS + 1):
-			var a := float(col % SEGMENTS) * TAU / float(SEGMENTS)
-			var ray := Vector2(cos(a), sin(a))
+		for col: int in SEGMENTS:
+			var a := float(col) * TAU / SEGMENTS
+			var ray := Vector2.from_angle(a)
 			var edge := ray * (EXTENT / maxf(absf(ray.x), absf(ray.y)))
-			var t := float(row) / float(rows)
+			var t := float(row) / rows
 			var distance := start + span * t
+			# Mais abrupta junto da bacia, com contrafortes diferentes em cada direção.
+			var ridge_mid := 0.48 + 0.15 * continental.get_noise_2dv(ray * 366.0)
+			var profile: float
+			if t <= ridge_mid:
+				profile = smoothstep(0.0, ridge_mid, t)
+			else:
+				profile = 1.0 - smoothstep(ridge_mid, 1.0, t)
 			var p := edge + ray * distance
-			var seed := 1.9 if start > 0.0 else 0.0
-			var buttress := sin(a * 5.0 + seed) * 0.26 + cos(a * 11.0 - seed) * 0.17
-			var gullies := absf(_detail.get_noise_2dv(ray * 327.0 + Vector2.ONE * seed)) * 0.22
-			var profile := pow(maxf(0.0, sin(PI * t)), 1.22)
-			var folds := 0.20 * sin(12.0 * t + a * 7.0) * _noise.get_noise_2dv(p)
-			var scree := _detail.get_noise_2dv(p * 0.47) * 0.19
-			var crest := height * profile * maxf(0.18, 0.63 + buttress - gullies + folds + scree)
-			var foot := ground_height(edge) + minf(distance, 235.0) * 0.035
-			horizon.add_vertex(Vector3(p.x, foot + crest, p.y))
+			var spur := 0.60 + continental.get_noise_2dv(ray * 286.0 + p * 0.48) * 0.49
+			var high_ridge := pow(profile, 0.65 + spur * 0.87)
+			var erosion := (
+				ridges.get_noise_2dv(Vector2(p.x * 1.28, p.y * 0.87)) * 0.22
+				+ continental.get_noise_2dv(p * 2.05) * 0.23)
+			var passes := smoothstep(-0.37, 0.56, continental.get_noise_2dv(ray * 505.0)) * 0.29
+			var crest := height * high_ridge * maxf(0.14, spur + erosion + passes)
+			var foot := border_heights[col] + minf(distance, 235.0) * 0.040
+			var position := Vector3(p.x, foot + crest, p.y)
+			horizon.add_vertex(position)
+			# Coníferas do próprio pacote carregam a floresta para além do limite
+			# jogável. Só no sopé próximo, sem sombras nem colisões extras.
+			if start == 0.0 and row >= 2 and row <= 9 and (col + row * 5) % 16 == 0:
+				if continental.get_noise_2dv(p * 0.67) > -0.05 and trees.randf() > 0.16:
+					var cluster := floori(float(col) * 12.0 / SEGMENTS)
+					var scale_xyz := Vector3.ONE * trees.randf_range(5.8, 11.8)
+					var basis := Basis(Vector3.UP, trees.randf_range(0.0, TAU)).scaled(scale_xyz)
+					if not foothills.has(cluster):
+						foothills[cluster] = []
+					foothills[cluster].append(Transform3D(basis, position - Vector3.UP * 0.27))
 	for row: int in rows:
 		for col: int in SEGMENTS:
-			var i := row * (SEGMENTS + 1) + col
-			for index: int in [i, i + SEGMENTS + 1, i + 1, i + 1, i + SEGMENTS + 1, i + SEGMENTS + 2]:
+			var i := row * SEGMENTS + col
+			var j := row * SEGMENTS + (col + 1) % SEGMENTS
+			for index: int in [i, i + SEGMENTS, j, j, i + SEGMENTS, j + SEGMENTS]:
 				horizon.add_index(index)
 	horizon.generate_normals()
 	var view := MeshInstance3D.new()
@@ -330,6 +388,12 @@ func _mountain_layer(label: String, start: float, span: float, height: float, ro
 	view.mesh = horizon.commit()
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_terrain.add_sibling(view)
+	if not foothills.is_empty():
+		var parts := _load_parts(CONIFER, true)
+		for key: int in foothills:
+			var placements: Array[Transform3D] = []
+			placements.assign(foothills[key])
+			_batch_parts(_decor, parts, placements, "ArvoresSopé%02d_" % key)
 
 
 func _build_roads() -> void:
@@ -736,7 +800,11 @@ func _masked_tree_mesh(view: MeshInstance3D) -> Mesh:
 		if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			var leaf := mat.duplicate() as StandardMaterial3D
 			leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			leaf.alpha_scissor_threshold = 0.39
+			leaf.alpha_scissor_threshold = 0.35
+			leaf.alpha_antialiasing_edge = 0.24
+			leaf.roughness = maxf(0.86, leaf.roughness)
+			leaf.metallic_specular = minf(0.33, leaf.metallic_specular)
+			_leaves.append(leaf)
 			leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 			leaf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			mesh.surface_set_material(surface, leaf)
@@ -779,10 +847,14 @@ func _batch(parent: Node3D, mesh: Mesh, instances: Array[Transform3D], label: St
 	view.name = label
 	view.multimesh = multi
 	var is_tree := label.begins_with("Arvores") or label.begins_with("Folhas")
-	view.visibility_range_end = 118.0 if label == "SubBosque" else (264.0 if is_tree else 228.0)
-	view.lod_bias = 1.30 if is_tree else 0.96
+	if is_tree:
+		_tree_batches.append(view)
+	view.visibility_range_end = 118.0 if label == "SubBosque" else (342.0 if is_tree else 228.0)
+	view.lod_bias = 1.20 if is_tree else 0.96
 	view.visibility_range_end_margin = 13.0
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if label == "SubBosque" 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	view.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if label == "SubBosque" or label.begins_with("ArvoresSopé")
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	parent.add_child(view)
 
 
@@ -831,19 +903,5 @@ func _scrub_mesh() -> Mesh:
 
 
 func _spawn_patrols() -> void:
-	var patrols: Array[Vector4] = [
-		Vector4(-38, 63, 1, 0), Vector4(-35, 69, 1, 0), Vector4(-44, 67, 2, 0),
-		Vector4(-75, -36, 0, 0), Vector4(-73, -42, 1, 0), Vector4(-79, -40, 2, 0),
-		Vector4(32, -104, 0, 0), Vector4(36, -103, 1, 0), Vector4(39, -106, 2, 0),
-	]
-	var roster: Array[StringName] = [&"knighty", &"cyclop", &"wolf"]
-	var enemy_scene := load("res://enemies/enemy.tscn") as PackedScene
-	if enemy_scene == null:
-		return
-	var container := _container("PatrulhasLocais")
-	for entry: Vector4 in patrols:
-		var enemy := enemy_scene.instantiate() as Enemy
-		enemy.enemy_id = roster[int(entry.z)]
-		enemy.position = _terrain_point(Vector2(entry.x, entry.y), 0.16)
-		container.add_child(enemy)
-
+	var roster := preload("res://enemies/earth_patrol_roster.gd")
+	roster.install(_container("PatrulhasLocais"), _terrain_point)

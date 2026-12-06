@@ -78,7 +78,9 @@ func test_default_gamepad_button_mapping() -> void:
 	var bindings := {
 		JOY_BUTTON_A: InputActions.JUMP,
 		JOY_BUTTON_X: InputActions.RELOAD,
-		JOY_BUTTON_Y: InputActions.INTERACT,
+		JOY_BUTTON_Y: InputActions.WEAPON_GESTURE,
+		JOY_BUTTON_DPAD_UP: InputActions.INTERACT,
+		JOY_BUTTON_B: InputActions.CROUCH,
 		JOY_BUTTON_RIGHT_STICK: InputActions.SPRINT_TOGGLE,
 		JOY_BUTTON_START: InputActions.PAUSE,
 		JOY_BUTTON_BACK: InputActions.OPTIONS,
@@ -294,13 +296,13 @@ func test_left_trigger_aims_and_x_reloads() -> void:
 	_end()
 
 
-func test_y_button_triggers_interact() -> void:
+func test_dpad_up_triggers_interact() -> void:
 	_begin()
 	_connect_pad()
-	Input.parse_input_event(_button(JOY_BUTTON_Y))
+	Input.parse_input_event(_button(JOY_BUTTON_DPAD_UP))
 	await wait_frames(2)
-	check(Input.is_action_pressed(InputActions.INTERACT), "Y aciona 'interact'")
-	Input.parse_input_event(_button(JOY_BUTTON_Y, false))
+	check(Input.is_action_pressed(InputActions.INTERACT), "D-pad cima aciona 'interact'")
+	Input.parse_input_event(_button(JOY_BUTTON_DPAD_UP, false))
 	_end()
 
 

@@ -451,6 +451,12 @@ func build_report() -> String:
 	header.append("Projeto NOVA — relatório de entrada")
 	header.append("Aparelho: %s  Sistema: %s %s" % [OS.get_model_name(), OS.get_name(), OS.get_version()])
 	header.append("Godot: %s  Renderizador: %s" % [Engine.get_version_info().get("string", "?"), RenderCapabilities.get_rendering_method()])
+	var viewport := get_tree().root
+	var frame_size := Vector2i(viewport.get_texture().get_size())
+	var render_scale := viewport.scaling_3d_scale
+	header.append("Quadro %d×%d | escala 3D %.0f%% | perfil %s" % [
+		frame_size.x, frame_size.y, render_scale * 100.0,
+		GameSettings.get_string(SettingKeys.GRAPHICS_PRESET)])
 	header.append("Janela: %s  Taxa da tela: %.0f Hz" % [str(DisplayServer.window_get_size()), FramePacing.get_display_refresh_rate()])
 	header.append("Layout do controle: %s   Modo de mira: %s" % [
 		GameSettings.get_string(SettingKeys.CONTROLS_GAMEPAD_LAYOUT), GameSettings.get_string(SettingKeys.CONTROLS_AIM_MODE)])

@@ -35,19 +35,19 @@ const LAYOUTS: Array[String] = [
 ## Botões do controle de cada ação de jogo.
 const ACTION_BUTTONS := {
 	&"jump": [JOY_BUTTON_A],
-	&"crouch": [JOY_BUTTON_LEFT_STICK],
-	# Em jogo: golpe. Nos menus, B continua em `ui_cancel`.
-	&"melee": [JOY_BUTTON_B],
+	&"crouch": [JOY_BUTTON_B],
+	&"melee": [JOY_BUTTON_DPAD_RIGHT],
 	&"reload": [JOY_BUTTON_X],
-	&"interact": [JOY_BUTTON_Y],
-	&"sprint_toggle": [JOY_BUTTON_RIGHT_STICK],
+	&"interact": [JOY_BUTTON_DPAD_UP],
+	# R3 é o principal; L3 cobre layouts Android que invertem os cliques.
+	&"sprint_toggle": [JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK],
 	# A câmera continua acessível sem competir com R3; os eixos de mira não mudam.
 	&"pause": [JOY_BUTTON_START],
 	&"options": [JOY_BUTTON_BACK],
 	&"ability_1": [JOY_BUTTON_LEFT_SHOULDER],
 	&"ability_2": [JOY_BUTTON_RIGHT_SHOULDER],
-	# Fase 3: D-pad ↑ troca de arma em jogo (nos menus ele continua sendo `ui_up`).
-	&"weapon_swap": [JOY_BUTTON_DPAD_UP],
+	# Y curto alterna armas; Y longo saca a katana, sem disparar o gesto curto.
+	&"weapon_gesture": [JOY_BUTTON_Y],
 }
 ## Enquanto não há habilidades, LB/RB também servem de reserva para mirar/atirar
 ## (Fase 02.2), caso o gatilho analógico não chegue. Desligar quando houver poderes.

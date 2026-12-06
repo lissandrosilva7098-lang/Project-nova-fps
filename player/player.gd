@@ -62,6 +62,8 @@ var _combat_enabled: bool = true
 var _body_animator: PlayerBodyAnimator = null
 var _interaction: PlayerInteraction = null
 var _katana: PlayerKatana = null
+const WeaponButtonGesture := preload("res://core/input/weapon_button_gesture.gd")
+var _gamepad_weapon := WeaponButtonGesture.new()
 
 
 const VEIL = preload("res://resources/definitions/abilities/veil.tres")
@@ -173,6 +175,9 @@ func _on_player_hit(_info: DamageInfo, _amount: float) -> void:
 
 
 func _ready() -> void:
+	EventBus.game_state_changed.connect(_on_weapon_gesture_state_changed)
+	Input.joy_connection_changed.connect(_on_weapon_gesture_connection_changed)
+	_body_mesh.set_combat_helmet_visible(_combat_enabled)
 	collision_layer = PhysicsLayers.PLAYER
 	collision_mask = PhysicsLayers.WORLD
 	_stance.bind(self, $CollisionShape as CollisionShape3D)
@@ -227,6 +232,14 @@ func _process(_delta: float) -> void:
 
 ## O gatilho é lido por evento (e não só a cada tick de física), então um
 ## toque mais curto que um tick ainda registra o disparo.
+func _on_weapon_gesture_state_changed(_previous: int, _current: int) -> void:
+	_gamepad_weapon.reset()
+
+
+func _on_weapon_gesture_connection_changed(_device: int, _connected: bool) -> void:
+	_gamepad_weapon.reset()
+
+
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
@@ -234,19 +247,35 @@ func _input(event: InputEvent) -> void:
 		_stance.toggle()
 	if event.is_action_pressed(InputActions.SPRINT_TOGGLE) and not event.is_echo():
 		_controller_sprint_toggled = not _controller_sprint_toggled
+		if _controller_sprint_toggled and _stance.crouched:
+			_stance.toggle() # A própria postura verifica se existe espaço acima.
 	if not _combat_enabled:
 		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
 			_interaction.interact()
 		return
+	if event.is_action_pressed(InputActions.WEAPON_GESTURE) and not event.is_echo():
+		_gamepad_weapon.press()
+		return
+	if event.is_action_released(InputActions.WEAPON_GESTURE):
+		if _gamepad_weapon.release() == WeaponButtonGesture.Result.TAP and not _katana.is_swinging():
+			if _katana.is_drawn():
+				_katana.toggle_drawn()
+			else:
+				_weapon.cycle_weapon()
+		return
 	if event.is_action_pressed(InputActions.FIRE) and not _katana.is_swinging():
-		_weapon.set_trigger(true)
+		if _katana.is_drawn():
+			_weapon.set_trigger(false)
+			_punch_pending = true
+		else:
+			_weapon.set_trigger(true)
 	elif event.is_action_released(InputActions.FIRE):
 		_weapon.set_trigger(false)
 	if event.is_action_pressed(InputActions.AIM) and not event.is_echo() and _is_aim_toggle_mode():
 		_aim_toggled = not _aim_toggled
 	if event.is_echo():
 		return
-	# Troca de arma: a roda, o D-pad e o botão de toque alternam; 1/2 escolhem o espaço.
+	# A roda e o botão de toque alternam; 1/2 escolhem o espaço diretamente.
 	if not _katana.is_swinging():
 		if event.is_action_pressed(InputActions.WEAPON_SWAP):
 			_weapon.cycle_weapon(_swap_step(event))
@@ -257,7 +286,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputActions.ABILITY_1):
 		activate_veil()
 	if event.is_action_pressed(InputActions.MELEE):
-		# B também é Cancelar: consuma em combate, mas não em menus/lobby.
+		# D-pad direito também navega em menus; aqui só quando o combate está ativo.
 		get_viewport().set_input_as_handled()
 		melee_requested.emit()
 		_punch_pending = true
@@ -280,7 +309,7 @@ func _resolve_loadout() -> Array[StringName]:
 	return ids if ids.size() >= 2 else loadout_weapon_ids
 
 
-## Roda para baixo volta uma arma; o resto (roda para cima, D-pad, toque) avança.
+## Roda para baixo volta uma arma; o resto (roda para cima, toque) avança.
 ## Com duas armas os dois sentidos dão no mesmo.
 static func _swap_step(event: InputEvent) -> int:
 	var wheel := event as InputEventMouseButton
@@ -291,8 +320,12 @@ func _physics_process(delta: float) -> void:
 	_advance_veil(delta)
 	_punch_delay = maxf(_punch_delay - delta, 0.0)
 	if _is_dead:
+		_gamepad_weapon.reset()
 		_process_death(delta)
 		return
+	if _combat_enabled and _gamepad_weapon.advance(delta) == WeaponButtonGesture.Result.HOLD:
+		_weapon.set_trigger(false)
+		_katana.toggle_drawn()
 	_regen_delay = maxf(0.0, _regen_delay - delta)
 	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
 		_health.heal(4.0 * _recovery * delta)
@@ -357,6 +390,9 @@ func respawn() -> void:
 ## a mira e a recarga; movimento, câmera e interação continuam.
 func set_combat_enabled(enabled: bool) -> void:
 	_combat_enabled = enabled
+	_gamepad_weapon.reset()
+	if is_instance_valid(_body_mesh):
+		_body_mesh.set_combat_helmet_visible(enabled)
 	_weapon.set_models_visible(enabled)
 	if not enabled:
 		_punch_pending = false
@@ -471,6 +507,7 @@ func _on_sprint_gamepad_disconnected(_device: int) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_controller_sprint_toggled = false
+		_gamepad_weapon.reset()
 
 
 func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:

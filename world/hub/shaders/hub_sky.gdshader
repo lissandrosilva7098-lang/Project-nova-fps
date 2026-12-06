@@ -12,7 +12,7 @@ shader_type sky;
 //  - duas camadas de cidade distante no horizonte (perfil em city_profile.png, janelas
 //    procedurais) envoltas na névoa: profundidade sem nenhuma geometria.
 
-uniform sampler2D natural_horizon : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D natural_horizon : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 uniform sampler2D nebula : source_color, filter_linear, repeat_enable;
 uniform sampler2D planet_disc : source_color, filter_linear_mipmap, repeat_disable;
@@ -160,11 +160,25 @@ void sky() {
 	// O horizonte fica abaixo do planeta, com as ruínas voltadas para o Farol.
 	vec2 landscape_uv = equirect(d);
 	landscape_uv.y = clamp(landscape_uv.y - 0.015, 0.001, 0.999);
-	vec3 landscape = texture(natural_horizon, landscape_uv).rgb;
-	float distance_haze = 0.10 * (1.0 - smoothstep(0.0, 0.28, abs(d.y)));
-	landscape = mix(landscape, col, distance_haze);
 	float terrain_visibility = 1.0 - smoothstep(0.16, 0.34, d.y);
-	col = mix(col, landscape, terrain_visibility);
+	if (terrain_visibility > 0.001) {
+		// Realça bordas da foto existente sem mudar enquadramento, cores ou névoa.
+		// As amostras continuam com mipmaps: nitidez sem cintilar em movimento.
+		vec2 px = 1.35 / vec2(textureSize(natural_horizon, 0));
+		vec3 landscape = texture(natural_horizon, landscape_uv).rgb;
+		vec3 surrounding = (
+			texture(natural_horizon, landscape_uv + vec2(px.x, 0.0)).rgb +
+			texture(natural_horizon, landscape_uv - vec2(px.x, 0.0)).rgb +
+			texture(natural_horizon, landscape_uv + vec2(0.0, px.y)).rgb +
+			texture(natural_horizon, landscape_uv - vec2(0.0, px.y)).rgb
+		) * 0.25;
+		vec3 edge = clamp(landscape - surrounding, vec3(-0.07), vec3(0.07));
+		float elevation_mask = 1.0 - smoothstep(0.02, 0.16, d.y);
+		landscape = clamp(landscape + edge * (0.72 * elevation_mask), vec3(0.0), vec3(1.0));
+		float distance_haze = 0.10 * (1.0 - smoothstep(0.0, 0.28, abs(d.y)));
+		landscape = mix(landscape, col, distance_haze);
+		col = mix(col, landscape, terrain_visibility);
+	}
 	COLOR = col;
 }
 

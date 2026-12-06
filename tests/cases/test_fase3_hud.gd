@@ -438,7 +438,7 @@ func test_hud_shows_secondary_weapon_and_melee_is_registered() -> void:
 	await _tap_key(KEY_V)
 	check_eq(melee_count[0], 1, "V pede o corpo a corpo (sem efeito até a glaive)")
 	check(InputMap.has_action(InputActions.MELEE) and InputActions.GAMEPLAY_ACTIONS.has(InputActions.MELEE), "ação 'melee' registrada e solta com as outras")
-	check(InputMap.event_is_action(_dpad_up(), InputActions.WEAPON_SWAP), "D-pad ↑ = troca de arma")
+	check(InputMap.event_is_action(_dpad_up(), InputActions.INTERACT), "D-pad ↑ = interagir")
 	check(InputMap.event_is_action(_dpad_up(), &"ui_up"), "D-pad ↑ continua navegando menus")
 
 

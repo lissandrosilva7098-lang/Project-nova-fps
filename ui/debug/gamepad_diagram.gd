@@ -24,13 +24,13 @@ const COLOR_DIM := Color(0.6, 0.66, 0.76)
 ## Mapeamento esperado do Projeto NOVA (tabela única em `GamepadMapping`).
 const BUTTON_LABELS := {
 	JOY_BUTTON_A: ["A", "pular / confirmar"],
-	JOY_BUTTON_B: ["B", "golpe / voltar (menu)"],
+	JOY_BUTTON_B: ["B", "agachar / voltar (menu)"],
 	JOY_BUTTON_X: ["X", "recarregar"],
-	JOY_BUTTON_Y: ["Y", "interagir"],
+	JOY_BUTTON_Y: ["Y", "trocar / segure: katana"],
 	JOY_BUTTON_BACK: ["Select", "opções"],
 	JOY_BUTTON_GUIDE: ["Guide", "—"],
 	JOY_BUTTON_START: ["Start", "pausa"],
-	JOY_BUTTON_LEFT_STICK: ["L3", "FPS/TPS"],
+	JOY_BUTTON_LEFT_STICK: ["L3", "corrida (alternativo)"],
 	JOY_BUTTON_RIGHT_STICK: ["R3", "alternar corrida"],
 	JOY_BUTTON_LEFT_SHOULDER: ["LB", "hab. 1 (+mirar)"],
 	JOY_BUTTON_RIGHT_SHOULDER: ["RB", "hab. 2 (+atirar)"],
@@ -127,7 +127,7 @@ func _draw() -> void:
 	_pill(Rect2(20, 58, 120, 22), JOY_BUTTON_LEFT_SHOULDER)
 	_pill(Rect2(420, 58, 120, 22), JOY_BUTTON_RIGHT_SHOULDER)
 	# Analógicos.
-	_stick(Vector2(95, 140), JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "LS mover · L3 FPS/TPS")
+	_stick(Vector2(95, 140), JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "LS mover · L3 corrida (alt.)")
 	_stick(Vector2(370, 240), JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_BUTTON_RIGHT_STICK, "RS mira · R3 corrida")
 	# D-pad.
 	var dpad := Vector2(210, 255)

@@ -409,9 +409,9 @@ jobs:
           - Toque: analogico a esquerda, arraste a direita para olhar, botoes na tela.
           - Teclado e mouse (modo desktop do celular ou monitor externo): WASD, Shift correr,
             Espaco pular, botao esquerdo atirar, direito mirar, R recarregar, E interagir,
-            C alterna 1a/3a pessoa, V corpo a corpo, Esc ou P pausa, F1 opcoes.
+            C agacha, V corpo a corpo, M mapa e F12 captura, Esc ou P pausa, F1 opcoes.
           - Controle (Bluetooth/USB): analogicos mover/olhar, RT atirar, LT mirar, A pular,
-            X recarregar, Y interagir, B corpo a corpo, R3 alterna corrida para frente, L3 alterna camera, Start pausa, Select opcoes.
+            X recarregar, B agachar, R3 alterna corrida (L3 alternativo), Y toque curto troca arma, segure Y para sacar katana, D-pad cima interage, direita golpeia, Start pausa, Select opcoes.
           - Painel de desempenho: DESLIGADO por padrao. Opcoes -> Depuracao -> Painel de desempenho,
             ou a tecla F10 com teclado.
 

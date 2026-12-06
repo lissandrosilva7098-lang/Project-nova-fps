@@ -18,14 +18,14 @@ func _spawn_player() -> Player:
 
 func _click_crouch_from_gamepad() -> void:
 	var button := InputEventJoypadButton.new()
-	button.button_index = JOY_BUTTON_LEFT_STICK
+	button.button_index = JOY_BUTTON_B
 	button.device = 17
 	button.pressure = 1.0
 	button.pressed = true
 	Input.parse_input_event(button)
 	await wait_physics_frames(2)
 	var release := InputEventJoypadButton.new()
-	release.button_index = JOY_BUTTON_LEFT_STICK
+	release.button_index = JOY_BUTTON_B
 	release.device = 17
 	Input.parse_input_event(release)
 	await wait_physics_frames(2)
@@ -44,7 +44,7 @@ func test_crouch_blocks_stand_until_headroom_is_clear() -> void:
 	var standing_knee := skeleton.get_bone_pose_rotation(knee)
 	await _click_crouch_from_gamepad()
 	await wait_physics_frames(25)
-	check(player.is_crouched(), "L3 agacha sem manter pressionado")
+	check(player.is_crouched(), "B agacha sem manter pressionado")
 	check((capsule.shape as CapsuleShape3D).height < height, "cápsula realmente encolhe")
 	check_near(player.global_position.y, floor_y, 0.03, "pés continuam no chão")
 	check(player.get_camera_rig().get_camera().global_position.y < standing_y - 0.3, "olhos acompanham a cápsula")
