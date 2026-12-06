@@ -105,6 +105,7 @@ var _thumb_base_before_pose := Vector3.ZERO
 var _has_thumb_pose := false
 var _mag_contact_weight := 0.0
 var _lumen_wrap_weight := 0.0
+var _lumen_thumb_pad := Vector3.ZERO
 var _lumen_wrap_chains: Array[Vector3i] = []
 var _fine_bones_left := PackedInt32Array()
 var _fine_bends_left := PackedFloat32Array()
@@ -266,6 +267,7 @@ func _on_equip(definition: WeaponDefinition) -> void:
 ## move with the actual magazine transform instead of a generic rifle offset.
 func _find_magazine_contact() -> Vector3:
 	_magazine_bounds = AABB()
+	_lumen_thumb_pad = Vector3.ZERO
 	if _magazine == null:
 		return Vector3.ZERO
 	var parts := _magazine.find_children("*", "MeshInstance3D", true, false)
@@ -285,11 +287,36 @@ func _find_magazine_contact() -> Vector3:
 		return Vector3.ZERO
 	_magazine_bounds = bounds
 	if _weapon.definition != null and _weapon.definition.id == &"lumen":
+		var seed := Vector3(bounds.position.x - 0.033, bounds.position.y + bounds.size.y * 0.73,
+			bounds.end.z - bounds.size.z * 0.29)
+		_lumen_thumb_pad = _lumen_contact_from_mesh(parts, seed, bounds.position.x)
 		return Vector3(bounds.position.x - 0.014, bounds.position.y + bounds.size.y * 0.71, bounds.end.z + 0.016)
 	var grip_height := minf(0.017, bounds.size.y * 0.18) if _is_sidearm else -0.008
 	var x_clearance := 0.026 if _is_sidearm else 0.008
 	return Vector3(bounds.position.x - x_clearance, bounds.position.y + grip_height,
 		bounds.get_center().z - (0.004 if _is_sidearm else 0.0))
+
+
+## Probe the actual art on equip, not a marker or a per-frame physics cast.
+func _lumen_contact_from_mesh(parts: Array[Node], from: Vector3, fallback_x: float) -> Vector3:
+	var hit := Vector3(fallback_x, from.y, from.z)
+	var distance := INF
+	for part: Node in parts:
+		var mesh_node := part as MeshInstance3D
+		if mesh_node == null or mesh_node.mesh == null:
+			continue
+		var local := _magazine.global_transform.affine_inverse() * mesh_node.global_transform
+		var faces := mesh_node.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var intersection: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.RIGHT,
+				local * faces[i], local * faces[i + 1], local * faces[i + 2])
+			if intersection is Vector3:
+				var d := from.distance_to(intersection)
+				if d < distance:
+					distance = d
+					hit = intersection
+	# Centro do osso fica para fora da face, a almofada de couro encosta nela.
+	return hit - Vector3(0.0034, 0.0, 0.0)
 
 
 func _on_shot(_origin: Vector3, _end: Vector3, _did_hit: bool) -> void:
@@ -836,8 +863,8 @@ func _finish_lumen_wrap() -> void:
 
 	if _support_thumb.size() != 2:
 		return
-	var thumb_contact := Vector3(left - 0.005, mag.position.y + mag.size.y * 0.73, mag.end.z - mag.size.z * 0.22)
-	_fit_lumen_thumb(xf * thumb_contact, xf.basis.x.normalized(), weight)
+	var hinge_hint := (-xf.basis.x * 0.42 + xf.basis.z * 0.91).normalized()
+	_fit_lumen_thumb(xf * _lumen_thumb_pad, hinge_hint, weight)
 
 
 func _point_lumen_joint(bone: int, target: Vector3, weight: float, max_bend: float) -> void:
@@ -851,7 +878,7 @@ func _point_lumen_joint(bone: int, target: Vector3, weight: float, max_bend: flo
 	_set_support_rotation(bone, Basis(Quaternion.IDENTITY.slerp(bend, blend)) * joint.basis)
 
 
-func _fit_lumen_thumb(contact: Vector3, outward: Vector3, weight: float) -> void:
+func _fit_lumen_thumb(contact: Vector3, hinge_hint: Vector3, weight: float) -> void:
 	var root := _support_thumb[0]
 	var middle := _support_thumb[1]
 	var a := _skeleton.get_bone_global_pose(root).origin
@@ -863,7 +890,7 @@ func _fit_lumen_thumb(contact: Vector3, outward: Vector3, weight: float) -> void
 		return
 	var reach := clampf(a.distance_to(contact), absf(near - far) + 0.002, near + far - 0.003)
 	var along := (near * near - far * far + reach * reach) / (2.0 * reach)
-	var side := (-outward + axis * outward.dot(axis)).normalized()
+	var side := (hinge_hint - axis * hinge_hint.dot(axis)).normalized()
 	var hinge := a + axis * along + side * sqrt(maxf(near * near - along * along, 0.0))
 	_point_lumen_joint(root, hinge, weight, deg_to_rad(110.0))
 	_point_lumen_joint(middle, contact, weight, deg_to_rad(85.0))

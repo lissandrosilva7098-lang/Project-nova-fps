@@ -172,7 +172,7 @@ func test_lumen_sidearm_grips_use_a_compact_two_handed_pose() -> void:
 	check(back.normalized().dot(-magazine.global_basis.x.normalized()) > 0.62, "palma de suporte fica de lado")
 	var thumb := skeleton.get_bone_global_pose(skeleton.find_bone(&"thumb.02.L"))
 	var thumb_pad := magazine.to_local(skeleton.to_global(thumb * Vector3(0.0, 0.030, 0.0)))
-	check(absf(thumb_pad.x - bounds.position.x) < 0.012 and thumb_pad.y > bounds.position.y
+	check(thumb_pad.distance_to(arms._lumen_thumb_pad) < 0.010 and thumb_pad.y > bounds.position.y
 		and thumb_pad.y < bounds.end.y and thumb_pad.z > bounds.position.z and thumb_pad.z < bounds.end.z,
 		"polegar encosta na face do pente sem ficar suspenso ao lado")
 	for digit in ["index", "middle", "ring", "pinky"]:
