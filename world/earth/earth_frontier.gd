@@ -127,6 +127,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_sites()
 	_build_cobalto()
+	preload("res://world/earth/cobalto_ambience.gd").new().install(_built, surface_point)
 	_install_collector_route()
 	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
 	_build_forest()
