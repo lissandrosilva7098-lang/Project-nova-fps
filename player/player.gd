@@ -375,19 +375,24 @@ func _resolve_loadout() -> Array[StringName]:
 	return ids
 
 
-func _switch_light_weapon(step: int = 1) -> void:
+func request_light_weapon_swap() -> bool:
+	return _switch_light_weapon()
+
+
+func _switch_light_weapon(step: int = 1) -> bool:
+	if not is_inside_tree() or not can_process() or get_tree().paused or not _combat_enabled or _is_dead:
+		return false
 	if _katana.is_swinging() or _weapon.is_swapping():
-		return
+		return false
 	var drawn := _katana.is_drawn()
 	if drawn:
 		_katana.cancel()
 	if drawn or (_weapon.definition != null and _weapon.definition.is_heavy()):
 		var held_slot := _weapon.get_active_slot()
 		if held_slot == _last_light_slot:
-			return
-		_weapon.cycle_light_weapon(step, _last_light_slot)
-	else:
-		_weapon.cycle_light_weapon(step)
+			return drawn
+		return _weapon.cycle_light_weapon(step, _last_light_slot) or drawn
+	return _weapon.cycle_light_weapon(step)
 
 
 ## Ao segurar, a lâmina equipada tem prioridade partindo de uma arma leve.
