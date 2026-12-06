@@ -48,6 +48,7 @@ const PAUSE := &"pause"
 ## Habilidades/ações configuráveis (LB/RB; Q/F no teclado). Ainda sem poderes ligados.
 const ABILITY_1 := &"ability_1"
 const ABILITY_2 := &"ability_2"
+const PULSE_GRENADE := &"pulse_grenade"
 ## Alterna armas pelo teclado/mouse e toque; Y usa um gesto separado.
 const WEAPON_SWAP := &"weapon_swap"
 const WEAPON_GESTURE := &"weapon_gesture"
@@ -63,7 +64,7 @@ const ANALOG_DEADZONE := 0.2
 ## perde o foco, para nenhuma ficar "presa".
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT,
-	JUMP, CROUCH, SPRINT, SPRINT_TOGGLE, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2,
+	JUMP, CROUCH, SPRINT, SPRINT_TOGGLE, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2, PULSE_GRENADE,
 	WEAPON_SWAP, WEAPON_GESTURE, WEAPON_SLOT_1, WEAPON_SLOT_2, MELEE,
 ]
 ## Ações analógicas que respeitam a zona morta configurável do controle.
@@ -101,6 +102,7 @@ static func register_defaults() -> void:
 	_bind(PAUSE, [_key(KEY_P)])
 	_bind(ABILITY_1, [_key(KEY_Q)])
 	_bind(ABILITY_2, [_key(KEY_F)])
+	_bind(PULSE_GRENADE, [_key(KEY_G)])
 	# A roda também está em `camera_zoom_*` (ações reservadas, sem uso no jogo hoje).
 	_bind(WEAPON_SWAP, [_mouse_button(MOUSE_BUTTON_WHEEL_UP), _mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
 	_bind(WEAPON_GESTURE, [])

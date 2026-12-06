@@ -19,6 +19,11 @@ signal melee_requested
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.0
 const JUMP_VELOCITY := 5.5
+const AIR_JUMP_VELOCITY := 4.35
+const AIR_JUMP_DIRECTIONAL_ASSIST := 2.7
+const PULSE_COOLDOWN_SECONDS := 8.0
+const AirJump := preload("res://player/components/air_jump.gd")
+const PulseGrenade := preload("res://combat/pulse_grenade.gd")
 const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
 ## Altura abaixo da qual o personagem é devolvido ao ponto de surgimento.
@@ -64,6 +69,13 @@ var _interaction: PlayerInteraction = null
 var _katana: PlayerKatana = null
 const WeaponButtonGesture := preload("res://core/input/weapon_button_gesture.gd")
 var _gamepad_weapon := WeaponButtonGesture.new()
+var _air_jump := AirJump.new()
+var _jump_requested := false
+var _jump_event_held := false
+var _jump_polled_held := false
+var _pulse_requested := false
+var _pulse_cooldown := 0.0
+var _active_pulse: PulseGrenade
 
 
 const VEIL = preload("res://resources/definitions/abilities/veil.tres")
@@ -243,6 +255,11 @@ func _on_weapon_gesture_connection_changed(_device: int, _connected: bool) -> vo
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
+	if event.is_action_released(InputActions.JUMP):
+		_jump_event_held = false
+	elif event.is_action_pressed(InputActions.JUMP) and not event.is_echo() and not _jump_event_held:
+		_jump_event_held = true
+		_jump_requested = true
 	if event.is_action_pressed(InputActions.CROUCH) and not event.is_echo():
 		_stance.toggle()
 		if event is InputEventJoypadButton:
@@ -289,6 +306,10 @@ func _input(event: InputEvent) -> void:
 			_weapon.switch_to_slot(0)
 		elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
 			_weapon.switch_to_slot(1)
+	if event.is_action_pressed(InputActions.PULSE_GRENADE):
+		_pulse_requested = true
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(InputActions.ABILITY_1):
 		activate_veil()
 	if event.is_action_pressed(InputActions.MELEE):
@@ -324,6 +345,7 @@ static func _swap_step(event: InputEvent) -> int:
 
 func _physics_process(delta: float) -> void:
 	_advance_veil(delta)
+	_pulse_cooldown = maxf(_pulse_cooldown - delta, 0.0)
 	_punch_delay = maxf(_punch_delay - delta, 0.0)
 	if _is_dead:
 		_gamepad_weapon.reset()
@@ -339,6 +361,7 @@ func _physics_process(delta: float) -> void:
 	_stance.update()
 	_rig.set_stance_offset(_stance.eye_offset())
 	_apply_movement(delta)
+	_update_pulse_request()
 	_update_melee(delta)
 	_apply_weapon_input()
 	_locomotion.update(self, delta, _sprint_requested)
@@ -382,6 +405,11 @@ func place_at_spawn(spawn_transform: Transform3D) -> void:
 
 ## Devolve o personagem ao ponto de surgimento.
 func respawn() -> void:
+	_air_jump.reset()
+	_jump_requested = false
+	_jump_polled_held = Input.is_action_pressed(InputActions.JUMP)
+	_jump_event_held = _jump_polled_held
+	_cancel_pulse()
 	_punch_pending = false
 	_katana.cancel()
 	_end_veil()
@@ -401,6 +429,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		_body_mesh.set_combat_helmet_visible(enabled)
 	_weapon.set_models_visible(enabled)
 	if not enabled:
+		_cancel_pulse()
 		_punch_pending = false
 		_katana.cancel()
 		_end_veil()
@@ -478,10 +507,23 @@ func get_body_animator() -> PlayerBodyAnimator:
 
 
 func _apply_movement(delta: float) -> void:
-	if not is_on_floor():
+	var grounded := is_on_floor()
+	var button_held := Input.is_action_pressed(InputActions.JUMP)
+	# Notificação captura um toque curtíssimo. A transição de estado cobre a
+	# entrada simulada, sem contar a mesma pressão via polling no tick seguinte.
+	var requested := _jump_requested or (button_held and not _jump_polled_held)
+	_jump_polled_held = button_held
+	_jump_requested = false
+	var lift := _air_jump.sample(grounded, requested, not _stance.crouched)
+	if not grounded:
 		velocity.y -= _gravity * delta
-	elif not _stance.crouched and Input.is_action_just_pressed(InputActions.JUMP):
-		velocity.y = JUMP_VELOCITY
+	match lift:
+		AirJump.Impulse.TAKEOFF:
+			velocity.y = JUMP_VELOCITY
+		AirJump.Impulse.REBOOST:
+			# O reforço vence a queda, mas aproveita só parte da subida
+			# anterior. Não acumula empuxo nem mantém voo se segurar o botão.
+			velocity.y = AIR_JUMP_VELOCITY + clampf(velocity.y, 0.0, JUMP_VELOCITY) * 0.20
 
 	var input_vector := Input.get_vector(
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
@@ -494,11 +536,61 @@ func _apply_movement(delta: float) -> void:
 	var speed := SPRINT_SPEED if _sprint_requested else WALK_SPEED
 	if _stance.crouched:
 		speed *= PlayerStance.CROUCH_SPEED_FACTOR
-	var acceleration := GROUND_ACCELERATION if is_on_floor() else AIR_ACCELERATION
+	var acceleration := GROUND_ACCELERATION if grounded else AIR_ACCELERATION
 	var target := direction * speed * _mobility * minf(input_vector.length(), 1.0)
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
+	if lift == AirJump.Impulse.REBOOST and not direction.is_zero_approx():
+		var planar := Vector2(velocity.x, velocity.z)
+		var limit := maxf(planar.length(), WALK_SPEED * _mobility * 1.12)
+		planar = (planar + Vector2(direction.x, direction.z) * AIR_JUMP_DIRECTIONAL_ASSIST
+			* minf(input_vector.length(), 1.0)).limit_length(limit)
+		velocity.x = planar.x
+		velocity.z = planar.y
 	move_and_slide()
+	if is_on_floor():
+		_air_jump.reset()
+
+
+func has_air_jump_charge() -> bool:
+	return _air_jump.has_charge
+
+
+func get_pulse_cooldown_remaining() -> float:
+	return _pulse_cooldown
+
+
+func get_pulse_cooldown_duration() -> float:
+	return PULSE_COOLDOWN_SECONDS
+
+
+func is_pulse_ready() -> bool:
+	return _combat_enabled and not _is_dead and is_zero_approx(_pulse_cooldown)
+
+
+func _update_pulse_request() -> void:
+	if not _pulse_requested:
+		return
+	_pulse_requested = false
+	if not is_pulse_ready() or not is_instance_valid(get_parent()):
+		return
+	var camera := _rig.get_camera()
+	var pulse := PulseGrenade.new()
+	pulse.name = "GranadaIonica"
+	pulse.configure(self, -camera.global_basis.z)
+	# Origem dentro da posição já validada da câmera: não aparece através da
+	# parede quando o jogador arremessa junto a uma cobertura.
+	get_parent().add_child(pulse)
+	pulse.global_position = camera.global_position
+	_active_pulse = pulse
+	_pulse_cooldown = PULSE_COOLDOWN_SECONDS
+
+
+func _cancel_pulse() -> void:
+	_pulse_requested = false
+	if is_instance_valid(_active_pulse):
+		_active_pulse.queue_free()
+	_active_pulse = null
 
 
 func _on_sprint_scheme_changed(scheme: InputService.Scheme) -> void:
@@ -514,6 +606,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_controller_sprint_toggled = false
 		_gamepad_weapon.reset()
+		_jump_requested = false
+		_jump_event_held = false
+		_jump_polled_held = false
+		_pulse_requested = false
 
 
 func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
@@ -554,6 +650,9 @@ func _apply_weapon_input() -> void:
 
 
 func _on_health_died(_info: DamageInfo) -> void:
+	_air_jump.reset()
+	_jump_requested = false
+	_cancel_pulse()
 	_punch_pending = false
 	_katana.cancel()
 	_end_veil()
