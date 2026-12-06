@@ -38,6 +38,9 @@ var _touch_index: int = -1
 var _cooldown: AbilityCooldown = null
 var _crouch_player: Player = null
 var _crouch_selected: bool = false
+var _pulse_player: Player = null
+var _pulse_steps := 0
+var _pulse_seconds := 0
 
 
 func _ready() -> void:
@@ -115,6 +118,13 @@ func bind_player(player: Player) -> void:
 		_crouch_selected = is_instance_valid(player) and player.is_crouched()
 		queue_redraw()
 
+	if action == InputActions.PULSE_GRENADE:
+		_pulse_player = player
+		_pulse_steps = 0
+		_pulse_seconds = 0
+		set_process(is_instance_valid(player))
+		queue_redraw()
+
 
 func _on_ability_used(ability_id: StringName, slot: int) -> void:
 	if slot != ability_slot:
@@ -137,6 +147,17 @@ func _process(delta: float) -> void:
 		if new_selection != _crouch_selected:
 			_crouch_selected = new_selection
 			queue_redraw()
+		return
+	if action == InputActions.PULSE_GRENADE and is_instance_valid(_pulse_player):
+		if is_visible_in_tree():
+			var remaining := _pulse_player.get_pulse_cooldown_remaining()
+			var total := _pulse_player.get_pulse_cooldown_duration()
+			var steps := ceili(100.0 * clampf(remaining / maxf(total, 0.001), 0.0, 1.0))
+			var seconds := ceili(remaining)
+			if steps != _pulse_steps or seconds != _pulse_seconds:
+				_pulse_steps = steps
+				_pulse_seconds = seconds
+				queue_redraw()
 		return
 	if _cooldown == null or not _cooldown.is_timing():
 		set_process(false)
@@ -174,6 +195,20 @@ func _draw() -> void:
 		_draw_caption(center + Vector2(0.0, button_radius * 0.56), content_alpha)
 	if _cooldown != null:
 		_draw_cooldown(center)
+	if _pulse_steps > 0:
+		_draw_pulse_cooldown(center)
+
+
+func _draw_pulse_cooldown(center: Vector2) -> void:
+	var start := -PI * 0.5
+	var end := start + TAU * float(_pulse_steps) / 100.0
+	draw_colored_polygon(HudStyle.sector(center, button_radius - 3.0, start, end), Color(0.02, 0.04, 0.08, 0.78))
+	draw_arc(center, button_radius - 2.0, start, end, 32, accent, 2.0, true)
+	var font := get_theme_default_font()
+	var countdown := str(_pulse_seconds)
+	var text_size := font.get_string_size(countdown, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_MAX_FONT_SIZE)
+	draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.18), countdown,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_MAX_FONT_SIZE, Color.WHITE)
 
 
 func _draw_caption(position: Vector2, alpha: float, custom: String = "") -> void:

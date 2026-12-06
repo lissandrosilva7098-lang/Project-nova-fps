@@ -13,12 +13,13 @@ const RELOAD := &"reload"
 const SWAP := &"swap"
 const MELEE := &"melee"
 const ABILITY := &"ability"
+const PULSE := &"pulse_grenade"
 const INTERACT := &"interact"
 const CAMERA := &"camera"
 const PAUSE := &"pause"
 const SPRINT := &"sprint"
 
-const ALL: Array[StringName] = [FIRE, AIM, JUMP, RELOAD, SWAP, MELEE, ABILITY, INTERACT, CAMERA, PAUSE, SPRINT]
+const ALL: Array[StringName] = [FIRE, AIM, JUMP, RELOAD, SWAP, MELEE, ABILITY, PULSE, INTERACT, CAMERA, PAUSE, SPRINT]
 
 
 static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, size: float, color: Color) -> void:
@@ -75,6 +76,11 @@ static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, siz
 				center + Vector2(0.0, 0.8) * size, center + Vector2(-0.65, 0.0) * size])
 			item.draw_polyline(HudStyle.closed(diamond), color, w, true)
 			item.draw_circle(center, size * 0.2, color)
+		PULSE:
+			item.draw_arc(center, size * 0.40, 0, TAU, 20, color, w, true)
+			item.draw_arc(center, size * 0.83, -0.82, 0.82, 14, color, w * 0.75, true)
+			item.draw_arc(center, size * 0.83, PI - 0.82, PI + 0.82, 14, color, w * 0.75, true)
+			item.draw_circle(center, size * 0.15, color)
 		INTERACT:
 			# Hexágono com ponto: "ativar".
 			var hexagon := PackedVector2Array()

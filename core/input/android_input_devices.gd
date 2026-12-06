@@ -84,6 +84,28 @@ static func looks_like_gamepad(info: Dictionary) -> bool:
 	return supports(sources, SOURCE_DPAD) and bool(info.get("external", false))
 
 
+## Busca barata para o HUD: não consulta nomes de eixos nem dados de diagnóstico.
+static func has_keyboard_or_gamepad() -> bool:
+	if not is_available():
+		return false
+	var input_device: Object = JavaClassWrapper.wrap("android.view.InputDevice")
+	if input_device == null:
+		return false
+	var ids: Variant = input_device.call("getDeviceIds")
+	if ids == null:
+		return false
+	for id: int in ids:
+		var device: Object = input_device.call("getDevice", id)
+		if device == null or bool(_safe_call(device, "isVirtual", true)):
+			continue
+		var sources := int(_safe_call(device, "getSources", 0))
+		if supports(sources, SOURCE_KEYBOARD) and int(_safe_call(device, "getKeyboardType", 0)) == KEYBOARD_TYPE_ALPHABETIC:
+			return true
+		if godot_would_register({"sources": sources, "name": str(_safe_call(device, "getName", ""))}):
+			return true
+	return false
+
+
 ## Lista `[{id, name, sources, sources_text, vendor, product, external, virtual,
 ## keyboard_type, axes, godot_registers}]`. Vazia fora do Android ou se a API
 ## não responder (o diagnóstico mostra o motivo).
