@@ -183,3 +183,45 @@ func test_earth_camera_shows_both_textured_mountain_layers() -> void:
 	var ground := terrain.mesh.surface_get_material(0) as ShaderMaterial
 	var normal_map := ground.get_shader_parameter(&"forest_normal") as Texture2D
 	check(normal_map != null and normal_map.get_width() == 1024, "detalhe físico 1K do chão")
+
+
+func test_earth_foothills_have_far_stable_canopies_and_ridged_cliffs() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(3)
+	var count := 0
+	var checked: Dictionary = {}
+	for candidate: Node in world.get_node("Vegetacao").find_children("*", "MultiMeshInstance3D", true, false):
+		if not String(candidate.name).begins_with("ArvoresSopé"):
+			continue
+		var batch := candidate as MultiMeshInstance3D
+		count += batch.multimesh.instance_count
+		check(batch.visibility_range_end >= 212.0, "a extensão da floresta continua ao longe")
+		check_eq(batch.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "lote cenográfico econômico")
+		if checked.has(batch.multimesh.mesh):
+			continue
+		checked[batch.multimesh.mesh] = true
+		for index: int in batch.multimesh.mesh.get_surface_count():
+			var mat := batch.multimesh.mesh.surface_get_material(index) as StandardMaterial3D
+			if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+				continue
+			check(mat.roughness >= 0.86 and mat.alpha_antialiasing_edge < mat.alpha_scissor_threshold,
+				"recorte de folha sem reflexos especulares que piscam")
+			if world.get_viewport().msaa_3d != Viewport.MSAA_DISABLED:
+				check_eq(mat.alpha_antialiasing_mode,
+					BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE_AND_TO_ONE,
+					"as bordas de folha acompanham a cobertura do MSAA")
+	check(count >= 64, "floresta cenográfica além do limite de caminhada")
+	var inner := world.get_node("CordilheiraDistante") as MeshInstance3D
+	var outer := world.get_node("CordilheiraExterior") as MeshInstance3D
+	check(inner.mesh.surface_get_array_len(0) >= 15000, "novo relevo de cristas próximo")
+	check(outer.mesh.surface_get_array_len(0) >= 13000, "novo relevo de cristas distante")
+	var material := outer.mesh.surface_get_material(0) as ShaderMaterial
+	var cliff_color := material.get_shader_parameter(&"cliff_diffuse") as Texture2D
+	var cliff_bump := material.get_shader_parameter(&"cliff_normal") as Texture2D
+	check(cliff_color != null and cliff_color.get_width() == 1024, "difuso 1K das escarpas")
+	check(cliff_bump != null and cliff_bump.get_width() == 1024, "normal de escarpas 1K")
+	var ultra := load("res://resources/definitions/graphics_presets/ultra.tres") as GraphicsPreset
+	check(ultra.msaa == 4 and is_equal_approx(ultra.render_scale, 1.0)
+		and ultra.ultra_textures and ultra.draw_distance >= 1000.0,
+		"Ultra mantém MSAA 4×, resolução nativa, texturas completas e distância máxima")

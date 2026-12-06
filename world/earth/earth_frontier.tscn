@@ -40,7 +40,7 @@ fog_light_energy = 0.86
 fog_sun_scatter = 0.19
 fog_height = 2.0
 fog_height_density = 0.013
-fog_density = 0.0017
+fog_density = 0.00137
 fog_sky_affect = 0.08
 
 [node name="EarthFrontier" type="Node3D"]
