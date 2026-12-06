@@ -41,8 +41,9 @@ mão para acompanharem a recarga e só ficam visíveis no piloto.
 
 A manga externa tem mais folga no antebraço, dobras diagonais assimétricas e
 uma abertura ajustada atrás da tira. O volume é da própria malha, com tecido
-preto PBR próprio, não só um vinco desenhado. A proteção do antebraço e a
-manga interna seguem no lugar. O punho e os ossos mantêm o comprimento, a
+preto PBR próprio, não só um vinco desenhado. A proteção do antebraço segue no lugar. No Vórtex, uma manga preta contínua
+do ombro ao pulso substitui a camada interna, sem ampliar a silhueta com
+dois tubos sobrepostos. O punho e os ossos mantêm o comprimento, a
 pegada e a câmera não mudam, e o modelo não usa imagens de referência como
 textura.
 

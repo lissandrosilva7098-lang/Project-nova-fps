@@ -481,19 +481,25 @@ def pilot_leather_glove(side, source, faces):
 
 
 def tailored_field_cuff(center, handedness):
-    """Loose fabric, eased into a smaller wrist opening; not a skin-tight tube."""
-    # x/z radii, shifting the bulge onto different sides of the seam.
-    # The gathered hem clears the wrap at the wrist instead of covering it.
+    """Continuous single-layer jacket sleeve, shaped shoulder to wrist."""
+    # Join the original shoulder silhouette to a slim fabric forearm.
+    # A crease displaces the actual surface; no second sleeve sits beneath it.
     rings = [
-        (-.111, .0420, .0388, .0004),
-        (-.091, .0482, .0435, .0038),
-        (-.073, .0446, .0398, .0020),
-        (-.058, .0478, .0441, .0046),
-        (-.042, .0437, .0394, .0029),
-        (-.024, .0396, .0357, .0020),
-        (-.012, .0364, .0331, .0012),
-        (-.007, .0346, .0315, .0005),
-        (-.005, .0327, .0300, .0002),
+        (-(UPPER_LEN+FORE_LEN), .0550, .0560, .0),
+        (-.499, .0522, .0518, .0),
+        (-.381, .0470, .0475, .0006),
+        (-.327, .0454, .0450, .0013),
+        (-.263, .0429, .0428, .0013),
+        (-.190, .0407, .0405, .0009),
+        (-.122, .0396, .0380, .0013),
+        (-.093, .0388, .0361, .0019),
+        (-.071, .0372, .0350, .0013),
+        (-.053, .0375, .0346, .0018),
+        (-.039, .0349, .0323, .0011),
+        (-.025, .0337, .0319, .0010),
+        (-.012, .0328, .0302, .0005),
+        (-.007, .0320, .0297, .0003),
+        (-.005, .0309, .0288, .0),
     ]
     sides = 12
     verts, faces = [], []
@@ -504,10 +510,10 @@ def tailored_field_cuff(center, handedness):
             # creases. Do not put evenly spaced corrugations around the wrist.
             wrinkle = drape * (0.75 * math.cos(3*a + handedness * (1.1 + i*.38))
                                + 0.32 * math.sin(2*a - i*.43))
-            ease = min(1.0, i*.50, (len(rings)-1-i)*.42)
-            t = y + ease * (.0041 * math.sin(2*a + handedness*.42 + i*.53)
-                            + .0025 * math.cos(a - handedness*.65))
-            sag = -.002 * ease
+            ease = min(1.0, i*.44, (len(rings)-1-i)*.46) * bp._smooth(-.24, -.12, y)
+            t = y + ease * (.0028 * math.sin(2*a + handedness*.42 + i*.53)
+                            + .0012 * math.cos(a - handedness*.65))
+            sag = -.0007 * ease
             verts.append(center + Vector(((rx+wrinkle)*math.cos(a),
                                           t, (rz+wrinkle)*math.sin(a)+sag)))
         if i:
@@ -535,8 +541,8 @@ def tailored_field_cuff(center, handedness):
         high = verts[(row+1)*sides+j].lerp(verts[(row+1)*sides+k], width)
         radial = (low-center).lerp(high-center, t)
         return low.lerp(high, t) + Vector((radial.x, 0, radial.z)).normalized() * .00037
-    for row in range(1, 7):
-        base_angle = (2.85 if handedness < 0 else 3.35) + .13*row
+    for row in range(len(rings)-9, len(rings)-2):
+        base_angle = (2.85 if handedness < 0 else 3.35) + .10*(row-(len(rings)-9))
         for t0 in (.16, .61):
             t1 = t0 + .17
             i = len(seam_p)
@@ -548,11 +554,22 @@ def tailored_field_cuff(center, handedness):
     return cuff, seam
 
 
+def skin_single_sleeve(obj, up, fore, hand, center):
+    groups = {name: obj.vertex_groups.new(name=name) for name in (up, fore, hand)}
+    for v in obj.data.vertices:
+        d = v.co.y - center.y
+        upper = 1.0-bp._smooth(-.366, -.280, d)
+        wrist = bp._smooth(-.041, .019, d)
+        for name, w in ((up, upper), (fore, (1.0-upper)*(1.0-wrist)), (hand,(1.0-upper)*wrist)):
+            if w > .000001:
+                groups[name].add([v.index],w,"REPLACE")
+
+
 def build_pilot_wrist_details(side, handedness, fore, hand, center):
     """Optional Vortex pieces. Follow the original wrist and never lengthen a bone."""
     cuff, seam = tailored_field_cuff(center, handedness)
-    skin_wrist_cuff(cuff, fore, hand, center)
-    skin_wrist_cuff(seam, fore, hand, center)
+    skin_single_sleeve(cuff, f"upperarm.{side}", fore, hand, center)
+    skin_single_sleeve(seam, f"upperarm.{side}", fore, hand, center)
     band = nb.loft("wrist_wrap_leather",
                    [center + Vector((0.0, y, 0.0)) for y in (-.014, -.011, .003, .006)],
                    [(.0330, .0294), (.0347, .0315), (.0341, .0313), (.0320, .0294)],

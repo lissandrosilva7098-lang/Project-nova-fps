@@ -107,7 +107,7 @@ func test_combat_glove_uses_skins_separate_from_the_black_sleeve() -> void:
 	if rig == null:
 		return
 	var seen := 0
-	for name_key: String in ["PilotAnatomicalGlove", "PilotLeatherPanels", "Suit"]:
+	for name_key: String in ["PilotAnatomicalGlove", "PilotLeatherPanels", "PilotSleeveCuff"]:
 		var mesh := rig.find_child(name_key, true, false) as MeshInstance3D
 		check(mesh != null, "peça presente: " + name_key)
 		if mesh == null:
@@ -119,9 +119,9 @@ func test_combat_glove_uses_skins_separate_from_the_black_sleeve() -> void:
 		var maps: Array[Texture2D] = [mat.albedo_texture, mat.normal_texture, mat.roughness_texture]
 		for texture: Texture2D in maps:
 			check(texture != null and texture.get_size() == Vector2(1024, 1024)
-				and ("_combat_" in texture.resource_path) == (name_key != "Suit"),
+				and ("_combat_" in texture.resource_path) == (name_key != "PilotSleeveCuff"),
 				"mapa Combat exclusivo da mão e do punho: " + name_key)
-		if name_key != "Suit":
+		if name_key != "PilotSleeveCuff":
 			seen += 1
 			check(mat.roughness_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_RED and mat.ao_enabled
 				and mat.ao_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN,
@@ -246,7 +246,9 @@ func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> 
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
 	var layers: Array[MeshInstance3D] = []
 	var stored_geometry: Array[Mesh] = []
-	for slot: StringName in [&"Suit", &"Armor", &"Lights"]:
+	var inner := arms.find_child("Suit", true, false) as MeshInstance3D
+	check(inner != null and not inner.visible, "o Vórtex não usa duas mangas sobrepostas")
+	for slot: StringName in [&"PilotSleeveCuff", &"Armor", &"Lights"]:
 		var part := arms.find_child(String(slot), true, false) as MeshInstance3D
 		var surface := part.get_active_material(0) as StandardMaterial3D
 		layers.append(part)
@@ -255,16 +257,18 @@ func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> 
 			"material do braço do piloto: " + String(slot))
 		if surface == null:
 			continue
-		check(not surface.emission_enabled and not surface.vertex_color_use_as_albedo,
+		check(not surface.emission_enabled and (slot == &"PilotSleeveCuff" or not surface.vertex_color_use_as_albedo),
 			"sem emissão nem cinza pintado de fábrica: " + String(slot))
+		check(part.is_visible_in_tree(), "a camada correta fica visível: " + String(slot))
 		check(surface.albedo_texture != null and surface.normal_enabled
 			and surface.normal_texture.get_width() == 1024 and surface.roughness_texture != null,
 			"cor e relevo real 1K com rugosidade: " + String(slot))
-		if slot != &"Suit":
+		if slot != &"PilotSleeveCuff":
 			check(surface.albedo_texture.resource_path.contains("leather_ambient032_"),
 				"proteção e detalhes usam couro preto Leather032")
 	check(weapon.equip_by_id(&"lumen"), "equipamento fora do piloto")
 	await wait_physics_frames(12)
+	check(inner.visible and not layers[0].visible, "apenas a manga original é visível nas outras armas")
 	for i in layers.size():
 		check(layers[i].mesh == stored_geometry[i], "a geometria do braço não mudou")
 		check(layers[i].get_surface_override_material(0) == null,
@@ -298,13 +302,19 @@ func test_vortex_tailored_cuff_and_fastener_follow_wrist_and_stay_pilot_only() -
 	var sleeve := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
 	if sleeve != null:
 		var verts: PackedVector3Array = sleeve.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		var left_min := INF
-		var left_max := -INF
+		var sk := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var wrist := sk.get_bone_global_rest(sk.find_bone(&"hand.L"))
+		var radius := 0.0
+		var distal_vertices := 0
 		for v: Vector3 in verts:
-			if v.x < 0.09:
-				left_min = minf(left_min, v.x)
-				left_max = maxf(left_max, v.x)
-		check(left_max - left_min > 0.085, "o corte externo tem folga de roupa no antebraço, não segue a pele")
+			var d := v - wrist.origin
+			var lengthwise := d.dot(wrist.basis.y.normalized())
+			if absf(d.x) <= 0.065 and lengthwise <= -0.030 and lengthwise >= -0.105:
+				var projected := d - lengthwise * wrist.basis.y.normalized()
+				radius = maxf(radius, projected.length())
+				distal_vertices += 1
+		check(distal_vertices > 20 and radius < 0.044,
+			"manga distal não incha: %d vértices, raio %.3f m" % [distal_vertices, radius])
 		var material := sleeve.get_active_material(0) as StandardMaterial3D
 		check(material.resource_path.ends_with("protagonist_fp_vortex_draped_sleeve.tres"),
 			"corte da jaqueta usa seu próprio acabamento de tecido")
