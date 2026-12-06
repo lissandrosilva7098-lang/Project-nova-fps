@@ -21,9 +21,10 @@ const MIN_VIEW_DISTANCE := 0.14
 ## X/Y: flexão proximal/distal, Z: ajuste lateral da base, em graus.
 const WEAPON_FINGER_FIT := {
 	&"lumen": {
-		&"middle.L": Vector3(-28.0, 0.0, 0.0), &"middle.R": Vector3(0.0, 9.0, 18.0),
+		&"middle.R": Vector3(0.0, 9.0, 18.0),
 		&"pinky.R": Vector3(9.0, 9.0, 0.0), &"ring.L": Vector3(-9.0, -4.0, 0.0),
-		&"ring.R": Vector3(0.0, 20.0, 0.0), &"thumb.R": Vector3(-18.0, -12.0, 0.0),
+		&"ring.R": Vector3(0.0, 20.0, 0.0), &"pinky.L": Vector3(6.0, 12.0, 3.0),
+		&"thumb.R": Vector3(-18.0, -12.0, 0.0),
 	},
 	&"nemesis_vortex": {
 		&"index.L": Vector3(0.0, -28.0, 0.0), &"index.R": Vector3(0.0, -9.0, 0.0),
@@ -66,10 +67,10 @@ const WEAPON_FINGER_FIT := {
 # Ajustes pequenos medidos no volume real destas duas empunhaduras.
 # São dobras por articulação, separadas da compensação do pulso.
 const SUPPORT_FINE_FOLD := {
-	&"lumen": {&"middle.02.L": -16.0, &"ring.01.L": -13.0, &"ring.02.L": -19.0},
+	&"lumen": {&"index.01.L": -28.0, &"index.02.L": -13.0, &"middle.01.L": -10.0, &"middle.02.L": -6.0, &"ring.01.L": -14.0, &"ring.02.L": -9.0},
 	&"nemesis_vortex": {&"index.01.L": -11.0, &"index.02.L": -5.0},
 }
-const LUMEN_CELL_FOLD := {&"middle.01.L": -15.0, &"middle.02.L": -11.0, &"ring.01.L": -17.0, &"ring.02.L": -16.0}
+const LUMEN_CELL_FOLD := {&"middle.01.L": -10.0, &"middle.02.L": -9.0, &"ring.01.L": -11.0, &"ring.02.L": -10.0}
 
 const GRIP_FINGER_OPEN := {
 	&"index.01.L": 6.0, &"index.02.L": 15.0, &"middle.02.L": 14.0, &"ring.02.L": 10.0,
@@ -276,7 +277,7 @@ func _find_magazine_contact() -> Vector3:
 		return Vector3.ZERO
 	_magazine_bounds = bounds
 	var grip_height := minf(0.017, bounds.size.y * 0.18) if _is_sidearm else -0.008
-	var x_clearance := 0.020 if _is_sidearm else 0.008
+	var x_clearance := 0.026 if _is_sidearm else 0.008
 	return Vector3(bounds.position.x - x_clearance, bounds.position.y + grip_height,
 		bounds.get_center().z - (0.004 if _is_sidearm else 0.0))
 
@@ -538,7 +539,7 @@ func _pass_punch_back_to_grip(phase: float) -> void:
 static func _dominant_contact_clearance(weapon_id: StringName) -> Vector3:
 	match weapon_id:
 		&"lumen":
-			return Vector3(0.024, -0.012, -0.013)
+			return Vector3(0.032, -0.012, -0.013)
 		&"vesper":
 			return Vector3(0.016, -0.012, -0.012)
 		&"nemesis_vortex":
@@ -574,7 +575,7 @@ static func _dominant_grip_rotation(weapon_id: StringName) -> Basis:
 static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 	match weapon_id:
 		&"lumen":
-			return Vector3(-0.034, 0.010, 0.024)
+			return Vector3(-0.030, 0.003, 0.009)
 		&"vesper":
 			return Vector3(-0.025, -0.045, 0.048)
 		&"caldera":
@@ -646,7 +647,7 @@ func _set_dominant_thumb_clearance(reload_weight: float) -> void:
 	var offset := Vector3.ZERO
 	match _weapon.definition.id:
 		&"lumen":
-			offset = Vector3(-0.003, -0.004, -0.010).lerp(Vector3(0.0, 0.005, -0.007), reload_weight)
+			offset = Vector3(0.007, -0.008, -0.018).lerp(Vector3(0.007, -0.005, -0.019), reload_weight)
 		&"nemesis_vortex":
 			offset = Vector3(0.008, 0.0, 0.003)
 	if offset.is_zero_approx():
@@ -657,6 +658,14 @@ func _set_dominant_thumb_clearance(reload_weight: float) -> void:
 	var in_skeleton := _skeleton.global_basis.orthonormalized().inverse() * (_model.global_basis.orthonormalized() * offset)
 	var in_hand := _skeleton.get_bone_global_pose(parent).basis.orthonormalized().transposed() * in_skeleton
 	_skeleton.set_bone_pose_position(_dominant_thumb, _thumb_base_before_pose + in_hand)
+	if _weapon.definition.id == &"lumen":
+		# Orient the saddle of the glove along the side of the frame;
+		# the generic rifle animation turned it across the housing.
+		var yaw_axis := _skeleton.global_basis.inverse() * _model.global_basis.y
+		var pose := _skeleton.get_bone_global_pose(_dominant_thumb)
+		var roll := Basis(yaw_axis.normalized(), deg_to_rad(-40.0))
+		_set_support_rotation(_dominant_thumb, roll * pose.basis)
+
 
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
@@ -699,10 +708,14 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var elbow := _skeleton.get_bone_global_pose(_lower_l).origin
 		var fingers := (brace_target - elbow).normalized().lerp(gun_basis * Vector3.FORWARD, 0.38).normalized()
 		var back := gun_basis * Vector3(-1.0, -0.12, 0.0)
+		if _weapon.definition.id == &"lumen":
+			fingers = (gun_basis * Vector3(0.18, 0.01, -0.98)).normalized()
+			back = gun_basis * Vector3(-0.85, -0.45, 0)
 		back = (back - fingers * back.dot(fingers)).normalized()
 		if not back.is_zero_approx() and not fingers.is_zero_approx():
 			var support := Basis(fingers.cross(back), fingers, back).orthonormalized()
-			wrist_basis = wrist_basis.slerp(support, 0.86 * compact_weight * influence)
+			var support_alignment := 0.97 if _weapon.definition.id == &"lumen" else 0.86
+			wrist_basis = wrist_basis.slerp(support, support_alignment * compact_weight * influence)
 		# Dobra adicional nos eixos locais da luva, para o polegar não
 		# apontar para cima pela pose original de suporte do fuzil.
 		for bone: int in _support_thumb:
@@ -713,20 +726,25 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var cell_basis := _skeleton.global_basis.orthonormalized().inverse() * _magazine.global_basis.orthonormalized()
 		var fingers := (cell_basis.y * 0.62 - cell_basis.z * 0.79).normalized()
 		var back := -cell_basis.x * 0.88 - cell_basis.y * 0.24
+		if _weapon.definition.id == &"lumen":
+			# Dedos contornam a borda, em vez de pinçar o cartucho pela ponta.
+			fingers = (cell_basis.y * 0.63 - cell_basis.z * 0.73 + cell_basis.x * 0.26).normalized()
+			back = -cell_basis.x * 0.90 - cell_basis.y * 0.30 + cell_basis.z * 0.12
 		back = (back - fingers * back.dot(fingers)).normalized()
 		var grasp := Basis(fingers.cross(back), fingers, back).orthonormalized()
-		wrist_basis = wrist_basis.slerp(grasp, magazine_weight * 0.78)
+		var magazine_alignment := 0.88 if _weapon.definition.id == &"lumen" else 0.78
+		wrist_basis = wrist_basis.slerp(grasp, magazine_weight * magazine_alignment)
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
 		influence, Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0)
 		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(49.0))
 	if _is_sidearm and _support_thumb.size() == 2:
 		if magazine_weight > 0.08 and _magazine != null and _magazine_bounds.has_volume():
 			var face := Vector3(_magazine_bounds.position.x - 0.006,
-				_magazine_bounds.position.y + _magazine_bounds.size.y * 0.53, _magazine_bounds.end.z + 0.004)
+				_magazine_bounds.position.y + _magazine_bounds.size.y * 0.44, _magazine_bounds.end.z - 0.004)
 			_conform_support_thumb(_magazine.to_global(face), magazine_weight * 0.88)
 		elif compact_weight > 0.0:
-			var face := _left_grip.position + Vector3(-0.004, 0.022, -0.045)
-			_conform_support_thumb(_model.to_global(face), 0.44 * compact_weight * influence)
+			var face := _left_grip.position + Vector3(0.005, -0.018, -0.046)
+			_conform_support_thumb(_model.to_global(face), 0.59 * compact_weight * influence)
 
 
 ## Polegar aproxima-se da borda visível de apoio, sem arrastar o resto

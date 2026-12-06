@@ -12,6 +12,7 @@ radius = 0.04
 height = 0.08
 [node name="Arma" type="Node3D"]
 script = ExtResource("finish")
+compact_magazine_finish = true
 [node name="Core" parent="." instance=ExtResource("model")]
 [node name="Slide" parent="Core" instance=ExtResource("slide")]
 [node name="Magazine" parent="." instance=ExtResource("magazine")]

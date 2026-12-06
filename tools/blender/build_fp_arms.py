@@ -41,7 +41,7 @@ ROOT = bp.ROOT
 GLB = ROOT / "assets/models/characters/nova_fp_arms.glb"
 FPS = 30
 MESH_MATERIALS = {
-    "Armor": "protagonist_arms", "Suit": "protagonist_undersuit",
+    "Armor": "protagonist_arms", "Suit": "protagonist_fp_sleeve",
     "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
 }
 # Original NOVA equipment: matte graphite, warmer grippy fingers and a woven
@@ -221,9 +221,13 @@ def color_leather_panels(obj, side):
         window = bp._smooth(.022, .037, y) * (1.0 - bp._smooth(.079, .100, y))
         seam = inner * x - (.021 + 5.8 * (y - .061) ** 2)
         panel = bp._smooth(-.007, .008, seam) * window
-        leather = leather.lerp(Vector((.65, .52, .46)), panel * .83)
+        leather = leather.lerp(Vector((.58, .51, .46)), panel * .71)
         trench = (1.0 - bp._smooth(.0015, .006, abs(seam))) * window
         wrist_band = 1.0 - bp._smooth(.009, .027, y)
+        # Dark grip leather wraps over the tips instead of separate bright
+        # pads that read like bare nails from the FPS camera.
+        tip_finish = bp._smooth(.101, .157, y)
+        leather = leather.lerp(Vector((.39, .42, .45)), tip_finish * .68)
         leather *= 1.0 - .33 * trench - .19 * wrist_band
         attr.data[loop.index].color = (*leather, 1.0)
 
@@ -244,7 +248,20 @@ def stitch_thumb_web(obj, side):
             continue
         thread = nb.ellipsoid("thumb_binding_thread", (.00053, .0020, .00050), p + normal * .0003,
                               rotation=(0, 0, -12 * inner), u_segments=5, v_segments=3)
-        bp.add("GloveTextile", thread, (.80, .70, .57, 1.0), {})
+        bp.add("GloveTextile", thread, (.78, .76, .70, 1.0), {})
+        skin_glove(thread, side)
+
+    # Short, recessed cross-stitches at the worn edge of the palm patch.
+    # Project from both sides of the real mesh so the threads cannot float.
+    for i in range(4):
+        y = .040 + .0143 * i
+        x = inner * (.026 + 5.8 * (y - .057) ** 2)
+        p, normal, _, _ = tree.ray_cast(origin + Vector((x, y, -.062)), Vector((0, 0, 1)), .100)
+        if p is None or normal.z > -.20:
+            continue
+        thread = nb.ellipsoid("palm_seam_thread", (.00155, .00046, .00041), p + normal * .00016,
+                              rotation=(0, 0, 18 * inner), u_segments=5, v_segments=3)
+        bp.add("GloveTextile", thread, (.70, .65, .57, 1.0), {})
         skin_glove(thread, side)
 
 
@@ -258,7 +275,7 @@ def build_meshes():
         radii = [0.056, 0.052, 0.047, 0.046, 0.042, 0.039, 0.033, 0.030]
         bp.add("Suit", nb.loft("sleeve", pts, radii, sides=12, up=(0, 0, 1)), bp.SUIT, [up, fore, hand])
         # Mantém o antebraço unido à manga; a peça do bíceps fica fora da câmera.
-        elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=10, v_segments=6)
+        elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=8, v_segments=4)
         bp.add("Armor", elbow, bp.DARK, {fore: 0.6, up: 0.4})
         # Manopla NOVA: metal fosco, acabamento grafite e uma pequena marca carmim.
         gaunt = lambda t: (0.046 - 0.011 * t, 0.044 - 0.012 * t)  # noqa: E731
@@ -310,8 +327,8 @@ def build_meshes():
         # Staggered double-thread follows the side of the flexible dorsal insert.
         # Embedded into the textile surface (not bright floating beads).
         for side in (-1, 1):
-            for dash in range(5):
-                t = (dash - 2.0) / 2.5
+            for dash in range(4):
+                t = (dash - 1.5) / 2.0
                 x = hd[0].x + 0.002 * k + side * (0.022 - 0.006 * t * t)
                 y = hd[0].y + 0.048 + 0.024 * t
                 z = top + 0.00075 - 0.0023 * t * t
@@ -320,9 +337,10 @@ def build_meshes():
                                       (x, y, z), rotation=(0, 0, ang), u_segments=5, v_segments=3)
                 bp.add("GloveTextile", thread, (0.68, 0.65, 0.60, 1.0), {hand: 1.0})
         for name in ("thumb", "index", "middle", "ring", "pinky"):
-            pad_specs = [(1, 0.45, GLOVE_SLATE), (2, 0.38, GLOVE_GRIP)]
-            if name != "thumb":
-                pad_specs.append((3, 0.52, (0.71, 0.74, 0.76, 1.0)))
+            # Low textile ribs follow each phalanx. The toe is continuous
+            # leather, not a rigid cap which separates during a tight grip.
+            pad_specs = [(1, 0.45, (0.58, 0.63, 0.67, 1.0)),
+                         (2, 0.38, (0.54, 0.56, 0.57, 1.0))]
             for segment, f, color in pad_specs:
                 bone = f"{name}.0{segment}.{s}"
                 a, b = bp.BONE_SEGMENTS[bone]
@@ -330,15 +348,15 @@ def build_meshes():
                 near = [v for v in verts if (Vector(v) - mid).length < 0.010]
                 ztop = max(v[2] for v in near) if near else mid.z + 0.006
                 # Taper with finger circumference so folds stay human-sized.
-                width = (0.0069 if name in ("thumb", "index", "middle") else 0.0059) * (0.82 if segment == 3 else 1.0)
+                width = (0.0066 if name in ("thumb", "index", "middle") else 0.0059) * (0.83 if segment == 2 else 1.0)
                 d = b - a
                 rotation = (0, 0, math.degrees(math.atan2(-d.x, d.y)))
-                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.35, 0.010), 0.0022 if segment == 3 else 0.0027),
+                knuckle = nb.ellipsoid("finger_wrap", (width, min(d.length * 0.35, 0.010), 0.0018 if segment == 2 else 0.0022),
                                        (mid.x, mid.y, ztop - 0.0009), rotation=rotation, u_segments=7, v_segments=3)
-                bp.add("Gloves", knuckle, color, {bone: 1.0})
+                bp.add("GloveTextile", knuckle, color, {bone: 1.0})
 
 
-GLOVE_RATIO = 0.29
+GLOVE_RATIO = 0.31
 GLOVE_PAD = 1.10
 
 

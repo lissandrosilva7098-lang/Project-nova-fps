@@ -5,15 +5,31 @@ extends Node3D
 const DIR := "res://assets/materials/refinamento_aurora/"
 const NORMAL := preload("res://assets/materials/refinamento_aurora/metal012_normal.webp")
 const ROUGH := preload("res://assets/materials/refinamento_aurora/metal012_rough.webp")
+@export var compact_magazine_finish := false
+
 static var _finishes: Dictionary = {}
 var _surfaces: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	var authored_core := get_node_or_null("Core") as Node3D
+	var authored_core := get_node_or_null(^"Core") as Node3D
 	if authored_core == null:
 		return
-	for node: Node in authored_core.find_children("*", "MeshInstance3D", true, false):
+	_collect(authored_core)
+	if compact_magazine_finish:
+		var magazine := get_node_or_null(^"Magazine") as Node3D
+		if magazine != null:
+			_collect(magazine, true)
+	if not _surfaces.is_empty():
+		GameSettings.setting_changed.connect(_on_setting_changed)
+		_apply()
+
+
+func _collect(root: Node3D, is_magazine: bool = false) -> void:
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		meshes.push_front(root)
+	for node: Node in meshes:
 		var part := node as MeshInstance3D
 		if part.mesh == null:
 			continue
@@ -22,11 +38,12 @@ func _ready() -> void:
 			if original == null or original.emission_enabled:
 				continue
 			var paint := str(original.resource_name).get_slice(".", 0).to_lower()
+			if is_magazine and paint.begins_with("graf"):
+				paint = "grafite carregador lúmen"
+			elif compact_magazine_finish and part.name == &"Receiver" and paint.begins_with("cer"):
+				paint = "cerâmica ranhura lúmen"
 			if paint.begins_with("tit") or paint.begins_with("graf") or paint.begins_with("cer") or _has_field_palette(paint):
 				_surfaces.append({"part": part, "slot": slot, "source": original, "paint": paint})
-	if not _surfaces.is_empty():
-		GameSettings.setting_changed.connect(_on_setting_changed)
-		_apply()
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
@@ -54,7 +71,7 @@ static func _has_field_palette(paint: String) -> bool:
 
 
 static func _finish(source: StandardMaterial3D, paint: String, detailed: bool) -> StandardMaterial3D:
-	var key := "%s/%s" % [source.get_instance_id(), detailed]
+	var key := "%s/%s/%s" % [source.get_instance_id(), paint, detailed]
 	if _finishes.has(key):
 		return _finishes[key] as StandardMaterial3D
 	var material := source.duplicate() as StandardMaterial3D
@@ -87,6 +104,14 @@ static func _finish(source: StandardMaterial3D, paint: String, detailed: bool) -
 	# Keep the original NOVA pieces but improve separation of their materials
 	# in the actual first-person view. Indicators remain painted, not emissive.
 	match paint:
+		"grafite carregador lúmen":
+			# Aço escurecido com ranhuras visíveis, não brilho plástico.
+			material.albedo_color = Color(0.31, 0.35, 0.40)
+			material.metallic = 0.28
+			material.metallic_specular = 0.35
+		"cerâmica ranhura lúmen":
+			material.albedo_color = Color(0.28, 0.34, 0.41)
+			material.metallic = 0.0
 		"grafite polido a seco", "grafite óxido":
 			material.albedo_color = Color(0.24, 0.29, 0.35)
 			material.metallic = 0.16

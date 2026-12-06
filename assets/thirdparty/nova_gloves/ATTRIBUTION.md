@@ -8,3 +8,17 @@ Mapas derivados de [Leather 001](https://ambientcg.com/view?id=Leather001) e [Fa
 | Fabric038 | [1K-JPG](https://ambientcg.com/get?file=Fabric038_1K-JPG.zip) | `916013d2fb513b37f905d51e76c62bad19a8a6a127b40b2ba30d357d11937e8c` |
 
 Para este jogo foram usados Color, NormalGL e Roughness (não há deslocamento de vértices). Albedo tingido para carvão e ardósia sem remover os detalhes da fonte; normais OpenGL reforçadas e normalizadas; rugosidade remapeada para couro acetinado e tecido mais fosco. Reduzidos para 512 × 512 e exportados em WebP. Os dois materiais são dielétricos, sem emissão e sem brilho metálico. Nenhuma imagem de referência do usuário é distribuída.
+
+
+## Passe fotométrico em 1K
+
+| Material | Arquivo oficial | SHA-256 |
+| --- | --- | --- |
+| [Leather038](https://ambientcg.com/view?id=Leather038), couro escaneado | [2K-JPG](https://ambientcg.com/get?file=Leather038_2K-JPG.zip) | `839601ca19c499d1b0745cbfe1cd678b6747ec44217cbebffe6cf404980513be` |
+| [Fabric038](https://ambientcg.com/view?id=Fabric038), trama da manga e dos reforços | [2K-JPG](https://ambientcg.com/get?file=Fabric038_2K-JPG.zip) | `23b5652b20ef530e139f80fb808650e158330f5c2d94f4021a43a59a7898d2cc` |
+
+Fontes [CC0 1.0](https://docs.ambientcg.com/license/). `tools/build_fp_glove_maps.py`
+gera WebP de 1024×1024 com albedo recolorido, normais OpenGL normalizadas e
+rugosidade em R. O tecido usa AO em G. Nenhuma imagem de referência foi usada
+como textura. A manga em primeira pessoa usa a trama; o material do corpo
+e dos NPCs não muda.

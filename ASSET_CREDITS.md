@@ -140,3 +140,8 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
   e [Particle Pack](https://kenney.nl/assets/particle-pack), Kenney, CC0. As
   licenças e as origens acompanham as pastas
   `assets/vfx/kenney_smoke_particles/` e `assets/vfx/kenney_shot_profiles/`.
+
+**Segunda revisão das luvas FPS:** [Leather038](https://ambientcg.com/view?id=Leather038)
+escaneado e [Fabric038](https://ambientcg.com/view?id=Fabric038) da ambientCG
+([CC0](https://docs.ambientcg.com/license/)), extraídos dos pacotes 2K oficiais
+para mapas 1K. [SHA-256 e processo](assets/thirdparty/nova_gloves/ATTRIBUTION.md).

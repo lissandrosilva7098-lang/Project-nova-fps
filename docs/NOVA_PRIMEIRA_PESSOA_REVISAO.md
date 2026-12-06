@@ -50,3 +50,23 @@ pode executar `godot --path . --fixed-fps 24 --resolution 1152x518 --script
 res://tools/qa_capture_low_ready.gd -- /tmp/nova-review` (este comando é uma
 linha única). O ensaio gera JPEGs da Arena Zênite em repouso, corrida e recarga
 com o jogador real, sem ser teste de FPS ou gravação externa.
+
+## Segunda revisão: Lúmen, materiais e impactos
+
+- A Lúmen tem uma pegada de suporte própria, definida no referencial da arma,
+  sem reaproveitar o punho sob o guarda-mão do fuzil. O polegar direito fica
+  ao lado da carenagem e a mão de apoio muda de pose só quando o carregador
+  é segurado. O contato continua preso aos tempos reais de recarga.
+- O conjunto é de 5.854 triângulos, 36 ossos e seis clipes. Os dedos perderam
+  cápsulas claras que pareciam unhas; reforços de tecido, costuras baixas
+  e couro têm acabamentos separados. A manga da vista local não altera
+  corpo, armadura ou NPCs. Albedo, normal e rugosidade têm mapas 1K; o tecido
+  tem AO no canal G da textura de superfície.
+- Na Lúmen, a pose conserva a folga no centro para mirar. Mais perto da
+  câmera e à direita, o punho sai da borda durante o repouso. A recarga
+  traz mão e carregador para o quadro. O material fosco do carregador
+  não usa o acabamento da cobertura de cerâmica.
+- Os impactos mostram o ponto de contato primeiro; a poeira entra depois
+  e é omitida muito perto da câmera para não encobrir as mãos ou a mira.
+  Não há alteração na trajetória, dano ou som.
+- Nenhum resultado de computador equivale a FPS medido no RedMagic.

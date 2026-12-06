@@ -31,7 +31,7 @@ const AIR_THRUST_DURATION := 0.32
 # A lateral fica próxima aos olhos, mas a câmera e o eixo da mira do jogo
 # não se movem junto com essa pose.
 const LOW_READY := {
-	&"lumen": [Vector3(-14.0, 24.0, 8.0), Vector3(0.113, -0.007, 0.038)],
+	&"lumen": [Vector3(-14.0, 24.0, 8.0), Vector3(0.144, 0.014, 0.052)],
 	&"nemesis_vortex": [Vector3(-12.0, 17.0, 7.0), Vector3(0.153, -0.026, 0.018)],
 	&"vesper": [Vector3(-13.0, 16.0, 5.0), Vector3(0.112, -0.053, 0.0)],
 	&"caldera": [Vector3(-13.0, 11.0, 5.0), Vector3(0.138, -0.049, 0.008)],

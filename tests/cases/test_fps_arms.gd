@@ -170,6 +170,35 @@ func test_lumen_sidearm_grips_use_a_compact_two_handed_pose() -> void:
 	check(back.normalized().dot(-model.global_basis.x.normalized()) > 0.45, "palma de suporte fica de lado, não sob um guarda-mão inexistente")
 
 
+func test_first_person_sleeve_and_gloves_use_separate_close_detail_maps() -> void:
+	var player := await _spawn()
+	var rig := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
+	check(rig != null, "rig local")
+	if rig == null:
+		return
+	var cloth_channels: Array[String] = ["Suit", "GloveTextile", "Gloves"]
+	var applied: Dictionary = {}
+	for part in cloth_channels:
+		var mesh := rig.find_child(part, true, false) as MeshInstance3D
+		check(mesh != null, "malha de tecido ou couro importada: %s" % part)
+		if mesh == null:
+			continue
+		var material := mesh.get_active_material(0) as StandardMaterial3D
+		check(material != null and material.normal_enabled, "material PBR real: %s" % part)
+		if material == null:
+			continue
+		applied[part] = material.resource_path
+		check(material.albedo_texture != null and material.albedo_texture.get_width() == 1024, "albedo 1K do volume próximo")
+		check(material.normal_texture != null and material.normal_texture.get_width() == 1024, "poros e trama no normal 1K")
+		check(material.roughness_texture != null and material.metallic < 0.01 and not material.emission_enabled,
+			"couro e tecido foscos, não metal nem luz")
+		if part != "Gloves":
+			check(material.ao_enabled and material.ao_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN,
+				"relevo da trama separado da rugosidade")
+	check(str(applied.get("Suit", "")).ends_with("protagonist_fp_sleeve.tres"), "corpo fora da câmera mantém seu próprio material")
+	check(str(applied.get("Gloves", "")) != str(applied.get("GloveTextile", "")), "couro e lona não compartilham o mesmo acabamento")
+
+
 func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> void:
 	var player := await _spawn()
 	var rig := player.get_camera_rig()
