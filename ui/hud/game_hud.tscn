@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://ui/pause/pause_menu.tscn" id="2_pause"]
 [ext_resource type="PackedScene" path="res://ui/hud/gameplay_hud.tscn" id="3_gameplay"]
 
-[node name="GameHud" type="CanvasLayer"]
+[node name="GameHud" type="CanvasLayer" groups=["capture_ui"]]
 layer = 10
 
 [node name="GameplayHud" parent="." instance=ExtResource("3_gameplay")]
