@@ -71,7 +71,7 @@ func test_guardiao_ring_attack_full_recovery_and_real_kill() -> void:
 	check(not warning.visible and enemy.state == Enemy.State.ATTACK, "janela de recuperação sem reutilizar o anel")
 	check_eq(health.current_health, 77.0, "não causa dano repetido durante a recuperação")
 	var defeated: Array[StringName] = []
-	Signal(Engine.get_main_loop().root.get_node(^"EventBus"), &"enemy_defeated").connect(func(id: StringName, _point: Vector3, _boss: bool) -> void: defeated.append(id), CONNECT_ONE_SHOT)
+	Signal(tree.root.get_node(^"EventBus"), &"enemy_defeated").connect(func(id: StringName, _point: Vector3, _boss: bool) -> void: defeated.append(id), CONNECT_ONE_SHOT)
 	var hp := enemy.get_health()
 	hp.apply_damage(DamageInfo.create(200.0, target, enemy.global_position))
 	check(enemy.is_dead() and not warning.visible, "derrota real e anel retirado")
