@@ -12,6 +12,7 @@ const RELOAD := &"fp_reload"
 const EQUIP := &"fp_equip"
 const SPRINT := &"fp_sprint"
 const MELEE := &"fp_melee"
+const RIGHT_PALM := Vector3(0.0, 0.05, -0.030)
 const LEFT_PALM := Vector3(0.0, 0.05, -0.026)
 const MIN_VIEW_DISTANCE := 0.14
 
@@ -24,6 +25,11 @@ var _weapon_bone := -1
 var _upper_l := -1
 var _lower_l := -1
 var _hand_l := -1
+var _upper_r := -1
+var _lower_r := -1
+var _hand_r := -1
+var _is_sidearm := false
+var _support_thumb: Array[int] = []
 var _phase := 0.0
 var _fire_age := INF
 var _model: Node3D
@@ -57,8 +63,18 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_upper_l = _skeleton.find_bone(&"upperarm.L")
 	_lower_l = _skeleton.find_bone(&"forearm.L")
 	_hand_l = _skeleton.find_bone(&"hand.L")
+	_upper_r = _skeleton.find_bone(&"upperarm.R")
+	_lower_r = _skeleton.find_bone(&"forearm.R")
+	_hand_r = _skeleton.find_bone(&"hand.R")
 	if mini(_upper_l, mini(_lower_l, _hand_l)) >= 0:
 		_support_bones = [_upper_l, _lower_l, _hand_l]
+	if mini(_upper_r, mini(_lower_r, _hand_r)) >= 0:
+		_support_bones.append_array([_upper_r, _lower_r, _hand_r])
+	for bone_name in [&"thumb.01.L", &"thumb.02.L"]:
+		var thumb_bone := _skeleton.find_bone(bone_name)
+		if thumb_bone >= 0:
+			_support_thumb.append(thumb_bone)
+			_support_bones.append(thumb_bone)
 	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -80,7 +96,8 @@ func get_clip_position() -> float:
 	return _animation.current_animation_position if _animation != null else 0.0
 
 
-func _on_equip(_definition: WeaponDefinition) -> void:
+func _on_equip(definition: WeaponDefinition) -> void:
+	_is_sidearm = definition != null and definition.weapon_category == WeaponDefinition.Category.SIDEARM
 	_model = _weapon.get_view_model()
 	_right_grip = _model.get_node_or_null(^"GripRight") as Node3D if _model != null else null
 	_left_grip = _model.get_node_or_null(^"GripLeft") as Node3D if _model != null else null
@@ -107,7 +124,7 @@ func _process(delta: float) -> void:
 	var time := _phase
 	if blade != null and blade.is_visible_in_tree():
 		clip = MELEE
-		time = _katana.get_swing_progress()
+		time = _katana.get_swing_progress() if _katana.is_swinging() else 0.20
 	elif _weapon.is_swapping():
 		clip = EQUIP
 		time = _weapon.get_swap_progress()
@@ -125,7 +142,7 @@ func _process(delta: float) -> void:
 	# Alinhar este osso (e não arrastar a arma para a mão) mantém miras,
 	# posição do cano, partículas e traços compatíveis com o sistema existente.
 	if blade != null and blade.is_visible_in_tree():
-		_fit_to(blade, Vector3(0.0, -0.04, 0.0))
+		_pose_katana(blade, time)
 	else:
 		_fit_to(_model, _right_grip.position if _right_grip != null else Vector3(0.0, -0.09, 0.04))
 		_place_support_hand(clip, time)
@@ -168,9 +185,13 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	# original faz a mão nova voltar no final. Isso evita pinçar no ar.
 	var influence := smoothstep(0.48, 0.97, phase) if clip == EQUIP else 1.0
 	var target := _left_grip.global_position
+	var compact_weight := 1.0 if _is_sidearm else 0.0
 	if clip == RELOAD:
 		var take := smoothstep(0.02, 0.12, phase) * (1.0 - smoothstep(0.74, 0.97, phase))
 		var mag_local := Vector3(-0.025, -0.18, -0.11)
+		if _is_sidearm:
+			mag_local = _model.to_local(_left_grip.global_position) + Vector3(0.012, -0.055, 0.025)
+			compact_weight *= 1.0 - take
 		if _magazine != null:
 			# Alguns modelos OBJ têm origem no corpo da arma e só deslocam
 			# o carregador ao animar; o offset vem do animador, não da origem.
@@ -180,19 +201,58 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		target = target.lerp(_model.to_global(mag_local), take)
 	if influence <= 0.0:
 		return
-	_left_arm_ik(_skeleton.to_local(target), influence)
+	var wrist_basis := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
+	if compact_weight > 0.0:
+		var gun_basis := _skeleton.global_basis.orthonormalized().inverse() * _model.global_basis.orthonormalized()
+		# Palma contra a lateral da mão principal em vez da pose sob o fuzil.
+		var fingers := Vector3(0.0, -0.35, -0.94).normalized()
+		var back := Vector3.LEFT
+		var support := gun_basis * Basis(fingers.cross(back), fingers, back)
+		wrist_basis = wrist_basis.slerp(support, 0.80 * compact_weight * influence)
+		# Dobra adicional nos eixos locais da luva, para o polegar não
+		# apontar para cima pela pose original de suporte do fuzil.
+		for bone: int in _support_thumb:
+			var pose := _skeleton.get_bone_pose_rotation(bone)
+			var curl := Quaternion(Vector3.RIGHT, deg_to_rad(-21.0 * compact_weight * influence))
+			_skeleton.set_bone_pose_rotation(bone, (pose * curl).normalized())
+	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis, influence)
+
+
+func _pose_katana(blade: Node3D, phase: float) -> void:
+	# Raiz no referencial da câmera, não na rotação da lâmina. Ombros e
+	# antebraços mantêm a trajetória do clipe mesmo quando o corte gira.
+	transform = Transform3D.IDENTITY
+	if _hand_r < 0 or _upper_r < 0 or _lower_r < 0:
+		return
+	var hand := _skeleton.get_bone_global_pose(_hand_r)
+	var handle := (_skeleton.global_basis.orthonormalized().inverse() * blade.global_basis.orthonormalized()) * Vector3.FORWARD
+	var across := handle.normalized()
+	var fingers := hand.basis.y - across * hand.basis.y.dot(across)
+	if fingers.length_squared() < 0.01:
+		fingers = hand.basis.z.cross(across)
+	fingers = fingers.normalized()
+	var grip_basis := Basis(across, fingers, across.cross(fingers)).orthonormalized()
+	var wrist_basis := hand.basis.orthonormalized().slerp(grip_basis, 0.82)
+	_solve_arm(_upper_r, _lower_r, _hand_r, _skeleton.to_local(blade.global_position), RIGHT_PALM, wrist_basis, 1.0)
+	hand = _skeleton.get_bone_global_pose(_hand_r)
+	blade.global_position = _skeleton.to_global(hand * RIGHT_PALM)
+	if _hand_l >= 0 and _upper_l >= 0 and _lower_l >= 0:
+		var guard := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
+		var lift := sin(PI * phase)
+		var ready := Vector3(-0.29, -0.52 + 0.14 * lift, -0.38)
+		_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(to_global(ready)), LEFT_PALM, guard, 0.9)
 
 
 ## IK de 2 ossos, preservando comprimentos e o plano do cotovelo do clipe.
-func _left_arm_ik(palm_target: Vector3, weight: float) -> void:
-	var shoulder := _skeleton.get_bone_global_pose(_upper_l)
-	var elbow := _skeleton.get_bone_global_pose(_lower_l)
-	var wrist := _skeleton.get_bone_global_pose(_hand_l)
+func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_offset: Vector3, wrist_basis: Basis, weight: float) -> void:
+	var shoulder := _skeleton.get_bone_global_pose(upper)
+	var elbow := _skeleton.get_bone_global_pose(lower)
+	var wrist := _skeleton.get_bone_global_pose(hand)
 	var upper_len := shoulder.origin.distance_to(elbow.origin)
 	var lower_len := elbow.origin.distance_to(wrist.origin)
 	if minf(upper_len, lower_len) < 0.01:
 		return
-	var wrist_target := wrist.origin.lerp(palm_target - wrist.basis * LEFT_PALM, weight)
+	var wrist_target := wrist.origin.lerp(palm_target - wrist_basis * palm_offset, weight)
 	var along := wrist_target - shoulder.origin
 	var axis := along.normalized()
 	if axis.is_zero_approx():
@@ -208,14 +268,13 @@ func _left_arm_ik(palm_target: Vector3, weight: float) -> void:
 	var height := sqrt(maxf(upper_len * upper_len - projected * projected, 0.0))
 	var desired_elbow := shoulder.origin + axis * projected + outward * height
 	var desired_wrist := shoulder.origin + axis * distance
-	var held_wrist_basis := wrist.basis
 	var upper_turn := _shortest_rotation(elbow.origin - shoulder.origin, desired_elbow - shoulder.origin)
-	_set_support_rotation(_upper_l, Basis(upper_turn) * shoulder.basis)
-	elbow = _skeleton.get_bone_global_pose(_lower_l)
-	wrist = _skeleton.get_bone_global_pose(_hand_l)
+	_set_support_rotation(upper, Basis(upper_turn) * shoulder.basis)
+	elbow = _skeleton.get_bone_global_pose(lower)
+	wrist = _skeleton.get_bone_global_pose(hand)
 	var lower_turn := _shortest_rotation(wrist.origin - elbow.origin, desired_wrist - elbow.origin)
-	_set_support_rotation(_lower_l, Basis(lower_turn) * elbow.basis)
-	_set_support_rotation(_hand_l, held_wrist_basis)
+	_set_support_rotation(lower, Basis(lower_turn) * elbow.basis)
+	_set_support_rotation(hand, wrist_basis)
 
 
 ## Só altera rotação local: escala e comprimentos da malha vêm do clipe.

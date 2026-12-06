@@ -49,8 +49,6 @@ var _is_aiming: bool = false
 var _aim_toggled: bool = false
 var _controller_sprint_toggled: bool = false
 var _sprint_requested: bool = false
-## Pente vazio esconde a mira até o próximo disparo real, inclusive após recarregar.
-var _sight_suppressed: bool = false
 var _respawn_timer: float = 0.0
 ## Combate ligado (disparo, mira, recarga, troca de arma, golpe). O lobby
 ## (Bastião Órion) desliga: o protagonista anda com a arma baixada, sem atirar.
@@ -188,7 +186,6 @@ func _ready() -> void:
 	PlayerData.loadout.equipped_changed.connect(_read_armor)
 	PlayerData.data_restored.connect(_read_armor)
 	_weapon.ammo_changed.connect(_on_sight_ammo_changed)
-	_weapon.fired.connect(_on_sight_fired)
 	_weapon.weapon_equipped.connect(_on_sight_weapon_equipped)
 	_weapon.setup(self, _rig.get_camera(), _rig.get_view_socket())
 	# Corpo em 3ª pessoa: camadas de animação e a arma presa ao osso `weapon.R`.
@@ -488,11 +485,11 @@ func _update_body_visibility() -> void:
 	_weapon.set_third_person(third_person)
 	if _katana != null:
 		_katana.set_third_person(third_person)
-		_weapon.set_models_visible(_combat_enabled and not _katana.is_swinging())
+		_weapon.set_models_visible(_combat_enabled and not _katana.is_blade_active())
 
 
 func _apply_weapon_input() -> void:
-	if _katana.is_swinging():
+	if _katana.is_blade_active():
 		_weapon.clear_trigger_intent()
 		_is_aiming = false
 		_rig.set_aiming(false)
@@ -545,24 +542,19 @@ func _process_death(delta: float) -> void:
 	EventBus.player_respawned.emit()
 
 
-func _on_sight_ammo_changed(magazine: int, _reserve: int) -> void:
-	if magazine <= 0:
-		_sight_suppressed = true
-
-
-func _on_sight_fired(_definition: WeaponDefinition) -> void:
-	if _weapon.magazine > 0:
-		_sight_suppressed = false
+func _on_sight_ammo_changed(_magazine: int, _reserve: int) -> void:
+	# O WeaponController devolve READY antes de emitir ammo_changed.
+	# Restaura a mira que já estava pressionada sem esperar outro tiro.
+	_rig.set_aiming(_is_aiming and should_show_crosshair())
 
 
 func _on_sight_weapon_equipped(_definition: WeaponDefinition) -> void:
 	if is_cloaked():
 		_apply_veil.call_deferred()
-	_sight_suppressed = false
 
 
 func should_show_crosshair() -> bool:
-	return _combat_enabled and not _is_dead and not _sight_suppressed \
+	return _combat_enabled and not _is_dead and not (_katana != null and _katana.is_blade_active()) \
 		and _weapon.magazine > 0 and not _weapon.is_reloading() and not _weapon.is_swapping()
 
 

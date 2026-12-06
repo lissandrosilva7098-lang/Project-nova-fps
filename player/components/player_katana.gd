@@ -28,6 +28,7 @@ var _view_blade: Node3D
 var _hand_blade: Node3D
 var _blade_definition: WeaponDefinition
 var _elapsed := -1.0
+var _drawn := false
 var _strike_applied := false
 var _third_person := false
 var _rng := RandomNumberGenerator.new()
@@ -51,6 +52,9 @@ func bind(player: CharacterBody3D, gun: WeaponController, rig: CameraRig, body: 
 	var tree := body.get_animation_tree()
 	if tree != null:
 		tree.mixer_applied.connect(_pose_hand)
+	_gun.swap_started.connect(_on_firearm_swap)
+	_gun.weapon_equipped.connect(_on_firearm_equipped)
+	PlayerData.loadout.equipped_changed.connect(_on_slot_equipped)
 	_rng.randomize()
 
 
@@ -58,9 +62,43 @@ func is_swinging() -> bool:
 	return _elapsed >= 0.0
 
 
+func is_drawn() -> bool:
+	return _drawn
+
+
+func is_blade_active() -> bool:
+	return _drawn or is_swinging()
+
+
+## Só saca se a katana estiver equipada no loadout. O mesmo comando guarda.
+func toggle_drawn() -> bool:
+	if _drawn:
+		cancel()
+		return false
+	if is_swinging() or _gun.is_swapping() or PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID or not _make_views():
+		return false
+	_drawn = true
+	_prepare_blade_view()
+	_update_blades()
+	return true
+
+
+func _on_firearm_swap(_from: StringName, _to: StringName, _duration: float) -> void:
+	cancel()
+
+
+func _on_firearm_equipped(_definition: WeaponDefinition) -> void:
+	cancel()
+
+
+func _on_slot_equipped(slot: StringName, _item: StringName) -> void:
+	if slot == LoadoutSlots.GLAIVE and PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID:
+		cancel()
+
+
 ## Duração mínima até o próximo comando aceito. Zero: usa o golpe desarmado.
 func try_swing() -> float:
-	if is_swinging() or PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID:
+	if is_swinging() or _gun.is_swapping() or PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE) != ID:
 		return 0.0
 	var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, ID) as WeaponDefinition
 	if definition == null or not definition.is_melee() or not _make_views():
@@ -68,12 +106,16 @@ func try_swing() -> float:
 	_blade_definition = definition
 	_elapsed = 0.0
 	_strike_applied = false
+	_prepare_blade_view()
+	_update_blades()
+	return maxf(FINISH_FRAME, definition.get_fire_interval())
+
+
+func _prepare_blade_view() -> void:
 	_gun.clear_trigger_intent()
 	_gun.cancel_reload()
 	_gun.set_models_visible(false)
 	_rig.set_aiming(false)
-	_update_blades()
-	return maxf(FINISH_FRAME, definition.get_fire_interval())
 
 
 func advance(delta: float) -> void:
@@ -87,12 +129,17 @@ func advance(delta: float) -> void:
 		_strike_applied = true
 		_sweep()
 	if _elapsed >= FINISH_FRAME:
-		cancel()
+		_finish_swing()
 		return
 	_update_blades()
 
 
 func cancel() -> void:
+	_drawn = false
+	_finish_swing()
+
+
+func _finish_swing() -> void:
 	_elapsed = -1.0
 	_strike_applied = false
 	_blade_definition = null
@@ -104,7 +151,7 @@ func get_swing_progress() -> float:
 
 
 func get_fps_blade() -> Node3D:
-	return _view_blade if is_swinging() else null
+	return _view_blade if is_blade_active() else null
 
 
 func set_third_person(third_person: bool) -> void:
@@ -142,18 +189,21 @@ func _make_blade(scene: PackedScene, parent: Node3D, label: StringName, no_shado
 func _update_blades() -> void:
 	if _view_blade == null:
 		return
-	var active := is_swinging()
+	var active := is_blade_active()
 	var use_hand := _third_person and _hand_blade != null
 	_view_blade.visible = active and not use_hand
 	if _hand_blade != null:
 		_hand_blade.visible = active and use_hand
 	if not active:
 		return
-	var draw := smoothstep(0.0, 0.15, _elapsed)
+	var draw := smoothstep(0.0, 0.15, _elapsed) if is_swinging() else 1.0
 	var cut := smoothstep(0.14, 0.36, _elapsed)
 	var recover := smoothstep(0.36, FINISH_FRAME, _elapsed)
-	_view_blade.position = Vector3(0.13, -0.68, 0.11).lerp(Vector3(0.23, -0.09, -0.09), draw)
-	_view_blade.position += Vector3(-0.55, -0.05, -0.11) * cut + Vector3(0.22, -0.62, 0.11) * recover
+	_view_blade.position = Vector3(0.20, -0.55, -0.21).lerp(Vector3(0.30, -0.23, -0.44), draw)
+	_view_blade.position += Vector3(-0.39, -0.035, -0.04) * cut + Vector3(0.29, -0.34, 0.21) * recover
+	# O braço anima em espaço de câmera; esta é só a trajetória-alvo do punho.
+	# FpsArmRig fixa a origem visível na palma alcançável, sem copiar a
+	# orientação da lâmina para todo o esqueleto.
 	_view_blade.rotation_degrees = Vector3(-32.0, -61.0, -31.0).lerp(Vector3(9.0, -47.0, -15.0), draw)
 	_view_blade.rotation_degrees += Vector3(20.0, 105.0, 31.0) * cut + Vector3(-57.0, -18.0, 29.0) * recover
 	_view_blade.scale = Vector3.ONE * 0.83
@@ -166,9 +216,9 @@ func _update_blades() -> void:
 ## Faz a mão direita acompanhar o corte no corpo em terceira pessoa. Os dois
 ## segmentos mantêm seus comprimentos; as pernas continuam na locomoção.
 func _pose_hand() -> void:
-	if not is_swinging() or not _third_person or _upper_arm < 0 or _forearm < 0 or _hand < 0:
+	if not is_blade_active() or not _third_person or _upper_arm < 0 or _forearm < 0 or _hand < 0:
 		return
-	var draw := smoothstep(0.0, 0.15, _elapsed)
+	var draw := smoothstep(0.0, 0.15, _elapsed) if is_swinging() else 1.0
 	var cut := smoothstep(0.14, 0.36, _elapsed)
 	var recovery := smoothstep(0.36, FINISH_FRAME, _elapsed)
 	var desired := Vector3(0.32, 0.88, -0.08).lerp(Vector3(0.54, 1.40, -0.08), draw)

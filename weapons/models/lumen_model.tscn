@@ -18,4 +18,4 @@ visible = false
 mesh = SubResource("flash")
 
 [node name="GripLeft" type="Marker3D" parent="."]
-position = Vector3(-0.044, -0.09, 0.008)
+position = Vector3(-0.059, -0.087, 0.001)
