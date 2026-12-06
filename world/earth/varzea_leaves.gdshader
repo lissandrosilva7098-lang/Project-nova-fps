@@ -12,8 +12,8 @@ void vertex() {
 
 void fragment() {
 	float edge = 0.93 + sin(UV.x * 98.0) * 0.07;
-	vec3 low = COLOR.rgb * vec3(0.63, 0.82, 0.61);
-	vec3 new_leaf = COLOR.rgb * vec3(0.98, 0.99, 0.89);
+	vec3 low = COLOR.rgb * vec3(0.33, 0.41, 0.35);
+	vec3 new_leaf = COLOR.rgb * vec3(0.68, 0.59, 0.52);
 	ALBEDO = mix(low, new_leaf, UV.y) * mix(0.84, 1.12, damp) * edge;
 	ROUGHNESS = mix(0.91, 0.65, damp * UV.y);
 	SPECULAR = 0.24;
