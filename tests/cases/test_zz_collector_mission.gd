@@ -118,3 +118,16 @@ func _walk_and_interact(world: WorldRoot, target: Interactable, start: Vector3) 
 	var pressed := interaction.interact()
 	check(pressed, "aceita o botão normal de interação: %s" % target.interaction_id)
 	return pressed
+
+func test_orion_activities_cannot_bypass_the_surface_elevator() -> void:
+	var panel := LobbyPanels.build(LobbyPanels.ACTIVITIES, tree)
+	add_node(panel)
+	await wait_frames(2)
+	check(panel.find_child("Start_collector_calibration", true, false) == null,
+		"o Arquivo não abre direto pelo menu de Órion")
+	var explained := false
+	for label: Label in panel.find_children("*", "Label", true, false):
+		explained = explained or label.text.contains("use o elevador do Coletor")
+	check(explained, "o menu aponta ao acesso físico e à missão da superfície")
+	check(panel.find_child("Start_training", true, false) is Button,
+		"atalho anterior do treino permanece")
