@@ -15,6 +15,23 @@ const MELEE := &"fp_melee"
 const RIGHT_PALM := Vector3(0.0, 0.05, -0.030)
 const LEFT_PALM := Vector3(0.0, 0.05, -0.026)
 const MIN_VIEW_DISTANCE := 0.14
+# Pequenas correções locais, medidas contra as superfícies das armas equipadas.
+# Não são os pontos do cano/mira; atuam só na figura da mão.
+## Após calibrar as falanges contra as malhas reais (não só o marcador da palma).
+## X/Y: flexão proximal/distal, Z: ajuste lateral da base, em graus.
+const WEAPON_FINGER_FIT := {
+	&"lumen": {&"middle.L": Vector3(-28.0, 0.0, 0.0), &"middle.R": Vector3(0.0, 0.0, 18.0), &"pinky.R": Vector3(9.0, 0.0, 0.0), &"ring.L": Vector3(-9.0, 0.0, 0.0), &"thumb.R": Vector3(-18.0, -12.0, 0.0)},
+	&"nemesis_vortex": {&"thumb.R": Vector3(-18.0, 0.0, -18.0)},
+	&"vesper": {&"index.L": Vector3(0.0, 0.0, 18.0), &"middle.L": Vector3(0.0, 0.0, -18.0), &"middle.R": Vector3(0.0, 0.0, 18.0), &"pinky.R": Vector3(9.0, 0.0, 0.0), &"thumb.R": Vector3(0.0, 0.0, -18.0)},
+	&"caldera": {&"index.L": Vector3(-28.0, 0.0, 0.0), &"index.R": Vector3(0.0, 0.0, 25.0), &"middle.L": Vector3(9.0, 0.0, 0.0), &"middle.R": Vector3(28.0, 0.0, 0.0), &"pinky.L": Vector3(28.0, 0.0, 0.0), &"pinky.R": Vector3(-28.0, 0.0, 0.0), &"ring.L": Vector3(18.0, 0.0, 0.0), &"ring.R": Vector3(18.0, 0.0, 0.0), &"thumb.L": Vector3(0.0, 0.0, 9.0), &"thumb.R": Vector3(-28.0, -23.0, 25.0)},
+	&"zephyr_pulse": {&"middle.R": Vector3(9.0, 0.0, 0.0), &"pinky.R": Vector3(-9.0, 0.0, 0.0), &"ring.R": Vector3(18.0, 0.0, 0.0), &"thumb.R": Vector3(-28.0, 0.0, 18.0)},
+	&"relay": {&"index.L": Vector3(0.0, 0.0, 25.0), &"middle.L": Vector3(9.0, 0.0, -9.0), &"middle.R": Vector3(0.0, 0.0, 18.0), &"pinky.R": Vector3(9.0, 0.0, 0.0), &"thumb.R": Vector3(0.0, 0.0, -25.0)},
+	&"meridian": {&"index.L": Vector3(9.0, 12.0, 0.0), &"index.R": Vector3(0.0, 0.0, 9.0), &"middle.L": Vector3(9.0, 0.0, 0.0), &"middle.R": Vector3(28.0, 0.0, 0.0), &"pinky.R": Vector3(-9.0, 0.0, 0.0), &"ring.R": Vector3(18.0, 0.0, 0.0), &"thumb.R": Vector3(-28.0, 0.0, 9.0)},
+}
+const GRIP_FINGER_OPEN := {
+	&"index.01.L": 6.0, &"index.02.L": 15.0, &"middle.02.L": 14.0, &"ring.02.L": 10.0,
+	&"thumb.02.R": 13.0, &"index.02.R": 13.0, &"middle.02.R": 19.0, &"ring.02.R": 7.0,
+}
 
 # Da passada para a parada, a manga não deve aparecer de repente no meio da tela.
 const RUN_ANCHOR_RESPONSE := 18.0
@@ -43,7 +60,14 @@ var _left_grip: Node3D
 var _magazine: Node3D
 var _support_bones: Array[int] = []
 var _uncorrected_support: Array[Quaternion] = []
+var _left_shoulder_before_pose := Vector3.ZERO
+var _has_authored_left_shoulder := false
 var _mantle_digits: Array[int] = []
+var _grip_clearance_bones: Array[int] = []
+var _grip_clearance_radians := PackedFloat32Array()
+var _weapon_finger_bones: Array[Vector2i] = []
+var _weapon_finger_angles: Array[Vector3] = []
+var _weapon_finger_is_left: Array[bool] = []
 var _mantle_hidden: Dictionary = {}
 var _mantle_weapon: Node3D
 var _mantle_blade: Node3D
@@ -93,6 +117,11 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 					_mantle_digits.append(index)
 					if index not in _support_bones:
 						_support_bones.append(index)
+	for name_key: StringName in GRIP_FINGER_OPEN:
+		var bone_id := _skeleton.find_bone(name_key)
+		if bone_id >= 0:
+			_grip_clearance_bones.append(bone_id)
+			_grip_clearance_radians.append(deg_to_rad(float(GRIP_FINGER_OPEN[name_key])))
 	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -121,6 +150,20 @@ func _on_equip(definition: WeaponDefinition) -> void:
 	_left_grip = _model.get_node_or_null(^"GripLeft") as Node3D if _model != null else null
 	_magazine = _model.get_node_or_null(^"Magazine") as Node3D if _model != null else null
 	_fire_age = INF
+	_weapon_finger_bones.clear()
+	_weapon_finger_angles.clear()
+	_weapon_finger_is_left.clear()
+	if definition == null or _skeleton == null:
+		return
+	var fit: Dictionary = WEAPON_FINGER_FIT.get(definition.id, {})
+	for key: StringName in fit:
+		var parts := key.split(".")
+		var b1 := _skeleton.find_bone("%s.01.%s" % [parts[0], parts[1]])
+		var b2 := _skeleton.find_bone("%s.02.%s" % [parts[0], parts[1]])
+		if mini(b1, b2) >= 0:
+			_weapon_finger_bones.append(Vector2i(b1, b2))
+			_weapon_finger_angles.append(fit[key] * (PI / 180.0))
+			_weapon_finger_is_left.append(parts[1] == "L")
 
 
 func _on_shot(_origin: Vector3, _end: Vector3, _did_hit: bool) -> void:
@@ -181,9 +224,12 @@ func _process(delta: float) -> void:
 	if blade != null and blade.is_visible_in_tree():
 		_pose_katana(blade, time)
 	else:
-		_fit_to(_model, _right_grip.position if _right_grip != null else Vector3(0.0, -0.09, 0.04))
+		var main_grip := _right_grip.position if _right_grip != null else Vector3(0.0, -0.09, 0.04)
+		main_grip += _dominant_contact_clearance(_weapon.definition.id)
+		_fit_to(_model, main_grip)
 		if punch < 0.0:
 			_place_support_hand(clip, time)
+			_fit_fingers_on_grip(clip, time)
 		else:
 			# O encaixe da mão direita fica com a arma; não prender o punho
 			# esquerdo ao guarda-mão durante o golpe do clipe fp_melee.
@@ -270,12 +316,17 @@ func _sample(clip: StringName, phase: float) -> void:
 	for i in _uncorrected_support.size():
 		_skeleton.set_bone_pose_rotation(_support_bones[i], _uncorrected_support[i])
 	_uncorrected_support.clear()
+	if _has_authored_left_shoulder and _upper_l >= 0:
+		_skeleton.set_bone_pose_position(_upper_l, _left_shoulder_before_pose)
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
 	if _animation.current_animation != name_to_play:
 		_animation.play(name_to_play)
 		_animation.advance(0.0)
 	var length := _animation.get_animation(name_to_play).length
 	_animation.seek(clampf(phase, 0.0, 0.999) * length, true)
+	if _upper_l >= 0:
+		_left_shoulder_before_pose = _skeleton.get_bone_pose_position(_upper_l)
+		_has_authored_left_shoulder = true
 	for bone: int in _support_bones:
 		_uncorrected_support.append(_skeleton.get_bone_pose_rotation(bone))
 
@@ -316,13 +367,46 @@ func _pass_punch_back_to_grip(phase: float) -> void:
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(_left_grip.global_position), LEFT_PALM, wrist_basis, handoff)
 
 
+static func _dominant_contact_clearance(weapon_id: StringName) -> Vector3:
+	match weapon_id:
+		&"nemesis_vortex":
+			return Vector3(0.021, -0.008, 0.004)
+		&"caldera", &"zephyr_pulse", &"meridian":
+			return Vector3(0.019, -0.012, 0.006)
+		_:
+			return Vector3(0.013, -0.004, 0.002)
+
+
+func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
+	var support_release := smoothstep(0.02, 0.14, phase) * (1.0 - smoothstep(0.72, 0.96, phase)) if clip == RELOAD else 0.0
+	for i in _grip_clearance_bones.size():
+		var bone := _grip_clearance_bones[i]
+		var weight := 1.0 - support_release if _skeleton.get_bone_name(bone).ends_with(".L") else 1.0
+		var local := _skeleton.get_bone_pose_rotation(bone)
+		_skeleton.set_bone_pose_rotation(bone, (local * Quaternion(Vector3.RIGHT, _grip_clearance_radians[i] * weight)).normalized())
+	for i in _weapon_finger_bones.size():
+		var b := _weapon_finger_bones[i]
+		var amount := 1.0 - support_release if _weapon_finger_is_left[i] else 1.0
+		var degrees := _weapon_finger_angles[i] * amount
+		var splay := Quaternion(Vector3.RIGHT, degrees.x) * Quaternion(Vector3.FORWARD, degrees.z)
+		var finger := _skeleton.get_bone_pose_rotation(b.x)
+		_skeleton.set_bone_pose_rotation(b.x, (finger * splay).normalized())
+		var tip := _skeleton.get_bone_pose_rotation(b.y)
+		_skeleton.set_bone_pose_rotation(b.y, (tip * Quaternion(Vector3.RIGHT, degrees.y)).normalized())
+
+
 func _place_support_hand(clip: StringName, phase: float) -> void:
 	if _upper_l < 0 or _lower_l < 0 or _hand_l < 0 or _left_grip == null:
 		return
 	# No meio da troca, a mão deliberadamente sai do guarda-mão; o clipe
 	# original faz a mão nova voltar no final. Isso evita pinçar no ar.
 	var influence := smoothstep(0.48, 0.97, phase) if clip == EQUIP else 1.0
-	var target := _left_grip.global_position
+	var guard_clearance := Vector3(-0.010, -0.017, 0.004)
+	if _is_sidearm:
+		guard_clearance = Vector3(-0.010, -0.015, 0.005)
+	elif _weapon.definition.id == &"vesper":
+		guard_clearance = Vector3(-0.016, -0.030, 0.004)
+	var target := _left_grip.global_position + _model.global_basis * guard_clearance
 	var compact_weight := 1.0 if _is_sidearm else 0.0
 	if clip == RELOAD:
 		var take := smoothstep(0.02, 0.12, phase) * (1.0 - smoothstep(0.74, 0.97, phase))
@@ -339,6 +423,8 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		target = target.lerp(_model.to_global(mag_local), take)
 	if influence <= 0.0:
 		return
+	if not _rig.is_aiming() and _has_authored_left_shoulder:
+		_tuck_support_elbow(clip, phase, target)
 	var wrist_basis := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
 	if compact_weight > 0.0:
 		var gun_basis := _skeleton.global_basis.orthonormalized().inverse() * _model.global_basis.orthonormalized()
@@ -358,7 +444,35 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 			var curl := Quaternion(Vector3.RIGHT, deg_to_rad(-21.0 * compact_weight * influence))
 			_skeleton.set_bone_pose_rotation(bone, (pose * curl).normalized())
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
-		influence, Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(49.0))
+		influence, Vector3(-0.35, -0.75, 0.08) * (0.32 if clip == RELOAD else 1.0)
+		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(49.0))
+
+
+## Hip pose: keep the hand at the weapon, lower the shoulder and hide the root
+## of the sleeve below the view. The cuff remains in reach and recarga reveals it.
+func _tuck_support_elbow(clip: StringName, phase: float, target_world: Vector3) -> void:
+	var tuck := 1.0
+	if clip == RELOAD:
+		tuck = 1.0 - smoothstep(0.0, 0.19, phase) * (1.0 - smoothstep(0.74, 1.0, phase))
+	elif clip == EQUIP:
+		tuck = smoothstep(0.45, 0.91, phase)
+	if tuck < 0.01:
+		return
+	var parent_index := _skeleton.get_bone_parent(_upper_l)
+	var parent_basis := _skeleton.get_bone_global_pose(parent_index).basis.orthonormalized() if parent_index >= 0 else Basis.IDENTITY
+	var camera_basis := (get_parent() as Node3D).global_basis.orthonormalized()
+	var slot := Vector3(-0.024, -0.15 if _is_sidearm else -0.24, 0.115) * tuck
+	var skeleton_delta := _skeleton.global_basis.inverse() * (camera_basis * slot)
+	var shoulder := _skeleton.get_bone_global_pose(_upper_l).origin
+	var elbow := _skeleton.get_bone_global_pose(_lower_l).origin
+	var wrist := _skeleton.get_bone_global_pose(_hand_l).origin
+	var reach := shoulder.distance_to(elbow) + elbow.distance_to(wrist)
+	var target := _skeleton.to_local(target_world)
+	for _i in 4:
+		if (shoulder + skeleton_delta).distance_to(target) <= reach - 0.028:
+			break
+		skeleton_delta *= 0.60
+	_skeleton.set_bone_pose_position(_upper_l, _left_shoulder_before_pose + parent_basis.transposed() * skeleton_delta)
 
 
 func _pose_katana(blade: Node3D, phase: float) -> void:

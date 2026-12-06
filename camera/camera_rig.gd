@@ -76,8 +76,8 @@ func _process(delta: float) -> void:
 		_base_pivot.x = target_pivot.x
 	_apply_ground_gait(delta)
 	var socket_target := profile.view_socket_offset
+	var player := get_parent() as Player
 	if _is_aiming:
-		var player := get_parent() as Player
 		var weapon_model := player.get_weapon().get_view_model() if player != null else null
 		var anchor := weapon_model.get_node_or_null("SightAnchor") as Node3D if weapon_model != null else null
 		if anchor != null:
@@ -85,12 +85,43 @@ func _process(delta: float) -> void:
 			socket_target = Vector3(0, 0, -0.31) - rest * anchor.position
 		else:
 			socket_target = Vector3(0.0, -0.1, -0.3)
+	elif perspective == Perspective.FIRST_PERSON and player != null and player.get_active_blade_definition() == null:
+		var firearm := player.get_weapon()
+		if is_instance_valid(firearm) and firearm.definition != null:
+			var compact := firearm.definition.weapon_category == WeaponDefinition.Category.SIDEARM
+			var reload := firearm.get_reload_progress()
+			var lift := smoothstep(0.02, 0.21, reload) * (1.0 - smoothstep(0.72, 0.99, reload))
+			var framing := tan(deg_to_rad(GameSettings.get_float(SettingKeys.CAMERA_FOV) * 0.5)) / tan(deg_to_rad(32.5))
+			socket_target += hip_viewmodel_trim(compact, lift, _hip_long_offset(firearm.definition.id)) * framing
 	_view_socket.position = _view_socket.position.lerp(socket_target, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, _get_target_arm_length(profile), weight)
 	var fov_factor := AIM_FOV_FACTOR if _is_aiming else 1.0
 	_air_thrust_left = maxf(0.0, _air_thrust_left - delta)
 	var boost := AIR_THRUST_FOV * smoothstep(0.0, AIR_THRUST_DURATION, _air_thrust_left)
 	_camera.fov = lerpf(_camera.fov, GameSettings.get_float(SettingKeys.CAMERA_FOV) * fov_factor + boost * fov_factor, weight)
+
+
+## No repouso, a luva ocupa o canto inferior e a manga sai do quadro.
+## Só a recarga traz o punho para cima; mira, disparo e cinemática de parkour
+## não usam esse deslocamento da câmera da arma.
+static func hip_viewmodel_trim(compact: bool, reload_lift: float, long_drop: float = 0.127) -> Vector3:
+	var tuck := 1.0 - clampf(reload_lift, 0.0, 1.0)
+	var drop := 0.037 if compact else long_drop
+	return Vector3(0.016 * tuck, lerpf(0.162, -drop, tuck), 0.0)
+
+
+static func _hip_long_offset(weapon_id: StringName) -> float:
+	match weapon_id:
+		&"caldera":
+			return 0.166
+		&"nemesis_vortex", &"meridian":
+			return 0.148
+		&"zephyr_pulse":
+			return 0.137
+		&"vesper":
+			return 0.112
+		_:
+			return 0.127
 
 
 func pulse_air_thrust() -> void:
