@@ -1,8 +1,10 @@
 extends SceneTree
 func _initialize() -> void:
 	var ok := true
-	for tag in ["a","b"]:
-		var src := load("res://assets/thirdparty/terra_library/moss_rock_"+tag+".glb") as PackedScene
+	for path: String in ["res://assets/thirdparty/terra_library/moss_rock_a.glb",
+			"res://assets/thirdparty/terra_library/moss_rock_b.glb"]:
+		var tag := path.get_file().get_basename()
+		var src := load(path) as PackedScene
 		if not src:
 			quit(1)
 			return
