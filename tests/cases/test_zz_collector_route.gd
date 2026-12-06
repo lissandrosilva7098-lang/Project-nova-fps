@@ -17,15 +17,14 @@ func test_collector_stays_locked_until_echo_and_returns_to_surface() -> void:
 		if entry != null and director != null:
 			check(not entry.has_access() and entry.prompt_text.contains("Eco da Várzea"), "o selo indica o requisito real")
 			_reach_console(surface, entry)
-			await wait_frames(2)
-			check_eq(surface.player.get_interaction().get_focused(), entry, "o jogador foca o console físico, não o mapa")
+			await _await_console_focus(surface, entry, "o jogador foca o console selado da superfície")
 			surface.player.get_interaction().interact()
 			await wait_frames(3)
 			check_eq(SceneManager.get_current_scene_id(), CollectorGate.SURFACE, "interagir com painel selado não troca a cena")
 			if await _complete_echo(surface, director):
 				check(entry.has_access(), "o registro real da missão libera o elevador")
 				_reach_console(surface, entry)
-				await wait_frames(2)
+				await _await_console_focus(surface, entry, "o jogador foca o mesmo console após concluir Eco")
 				check(surface.player.get_interaction().interact(), "Interagir despacha a descida")
 				if await _wait_for_world(CollectorGate.CHAMBER):
 					var below := tree.current_scene as WorldRoot
@@ -34,7 +33,7 @@ func test_collector_stays_locked_until_echo_and_returns_to_surface() -> void:
 					check(exit_gate != null and exit_gate.has_access(), "a saída não depende de condição de missão")
 					if exit_gate != null:
 						_reach_console(below, exit_gate)
-						await wait_frames(2)
+						await _await_console_focus(below, exit_gate, "o jogador foca o console real da câmara")
 						check(below.player.get_interaction().interact(), "Interagir no painel inferior despacha a subida")
 						if await _wait_for_world(CollectorGate.SURFACE):
 							surface = tree.current_scene as WorldRoot
@@ -71,6 +70,14 @@ func _complete_echo(surface: WorldRoot, director: EarthActivityDirector) -> bool
 func _reach_console(world: WorldRoot, gate: CollectorGate) -> void:
 	var position := gate.global_position + Vector3(0.0, -0.88, 1.42)
 	world.player.place_at_spawn(Transform3D(Basis.IDENTITY, position))
+
+
+func _await_console_focus(world: WorldRoot, gate: CollectorGate, message: String) -> void:
+	var interaction := world.player.get_interaction()
+	# Runtime scanning is periodic (physics), not one scan per rendered frame.
+	# Do not force refresh: this also verifies the ordinary HUD prompt path.
+	var found := await wait_until(func() -> bool: return interaction.get_focused() == gate, 30)
+	check(found, message + " (distância ao painel: %.2f m)" % world.player.global_position.distance_to(gate.global_position))
 
 
 func _check_spawn(world: WorldRoot, id: StringName) -> void:
