@@ -42,6 +42,32 @@ static func panel(border: Color = CYAN, background: Color = PANEL_BG, chamfer: i
 	return box
 
 
+## Mantém espaço ao redor dos elementos sem desenhar o cartão do HUD.
+static func clear_panel(margin_h: float = 12.0, margin_v: float = 8.0) -> StyleBoxEmpty:
+	var box := StyleBoxEmpty.new()
+	box.content_margin_left = margin_h + 2.0
+	box.content_margin_right = margin_h
+	box.content_margin_top = margin_v
+	box.content_margin_bottom = margin_v
+	return box
+
+
+## Contraste no próprio texto, não em um retângulo atrás dele.
+static func outline_label(label: Label) -> void:
+	label.add_theme_color_override(&"font_outline_color", Color(0.01, 0.02, 0.04, 0.94))
+	label.add_theme_constant_override(&"outline_size", 3)
+
+
+## Trilha vazia: apenas o contorno fino indica a capacidade que falta.
+static func style_open_bar(bar: ProgressBar, fill: Color = Color.WHITE) -> void:
+	style_bar(bar, fill)
+	var track := StyleBoxFlat.new()
+	track.draw_center = false
+	track.set_border_width_all(1)
+	track.border_color = Color(0.08, 0.12, 0.17, 0.9)
+	bar.add_theme_stylebox_override(&"background", track)
+
+
 ## Fundo das barras (vida, chefe, recarga).
 static func bar_background() -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()

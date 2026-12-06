@@ -267,7 +267,10 @@ func test_panels_show_real_player_data() -> void:
 		await _end()
 		return
 	for id: StringName in LobbyPanels.BAR_ORDER:
-		check(hud.get_bar_button(id) != null, "a barra inferior tem %s" % LobbyPanels.title_of(id))
+		if id == LobbyPanels.MAP:
+			check(hud.get_bar_button(id) == null, "Mapa não fica na barra de gameplay")
+		else:
+			check(hud.get_bar_button(id) != null, "a barra de gameplay tem %s" % LobbyPanels.title_of(id))
 	check(hud.get_bar_button(LobbyPanels.ACTIVITIES) != null, "o botão ATIVIDADES existe")
 	var kinetic := PlayerData.loadout.get_equipped(LoadoutSlots.KINETIC)
 	var kinetic_name := PlayerData.catalog.get_item(kinetic).display_name
@@ -369,6 +372,14 @@ func test_menu_settings_open_and_close_and_android_back() -> void:
 	await wait_frames(2)
 	check_eq(hud.get_open_panel_id(), LobbyPanels.MAP, "a tecla M abre o mapa")
 	hud.close_panel()
+	await wait_frames(2)
+	hud.open_menu()
+	await wait_frames(2)
+	hud.get_menu().get_button(&"MapButton").pressed.emit()
+	await wait_frames(2)
+	check_eq(hud.get_open_panel_id(), LobbyPanels.MAP, "o menu de Órion mantém o botão Mapa")
+	hud.close_panel()
+	GameManager.set_paused(false)
 	await wait_frames(2)
 	await _end()
 
