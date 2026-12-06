@@ -34,11 +34,14 @@ func test_air_jump_needs_a_second_press_and_recharges_only_on_landing() -> void:
 	await _tap(InputActions.JUMP)
 	check(not player.is_on_floor() and player.has_air_jump_charge(), "primeiro pulo abre uma carga aérea")
 	check(await wait_until(func() -> bool: return player.velocity.y < -0.4, 75), "começa a cair antes do segundo toque")
+	var camera := player.get_camera_rig().get_camera()
+	var normal_fov := camera.fov
 	Input.action_press(InputActions.MOVE_RIGHT)
 	await _tap(InputActions.JUMP)
 	check(not player.has_air_jump_charge(), "segundo toque consome a carga")
 	check(player.velocity.y > 4.8, "segundo toque aplica empuxo mesmo na descida")
 	check(player.velocity.x > 2.0, "analógico/tecla orienta impulso lateral")
+	check(await wait_until(func() -> bool: return camera.fov > normal_fov + 0.35, 8), "propulsão também aparece na câmera")
 	Input.action_release(InputActions.MOVE_RIGHT)
 	var before := player.velocity.y
 	await _tap(InputActions.JUMP)
