@@ -1,0 +1,364 @@
+{
+  "note": "Triangle-intersection pair count at selected poses; does not claim all authored seams are contact-free.",
+  "samples": 12,
+  "before": {
+    "ankle.L": 2057,
+    "ankle.R": 2157,
+    "elbow.L": 40,
+    "elbow.R": 562,
+    "knee.L": 0,
+    "knee.R": 0,
+    "pauldron.L": 34,
+    "pauldron.R": 61
+  },
+  "after": {
+    "ankle.L": 1827,
+    "ankle.R": 2103,
+    "elbow.L": 0,
+    "elbow.R": 291,
+    "knee.L": 0,
+    "knee.R": 0,
+    "pauldron.L": 18,
+    "pauldron.R": 42
+  },
+  "poses_before": [
+    {
+      "clip": "idle_lobby",
+      "fraction": 0.4,
+      "tri_pairs": {
+        "elbow.L": 15,
+        "knee.L": 0,
+        "ankle.L": 191,
+        "pauldron.L": 18,
+        "elbow.R": 7,
+        "knee.R": 0,
+        "ankle.R": 158,
+        "pauldron.R": 18
+      }
+    },
+    {
+      "clip": "walk",
+      "fraction": 0.21,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 177,
+        "pauldron.L": 0,
+        "elbow.R": 63,
+        "knee.R": 0,
+        "ankle.R": 181,
+        "pauldron.R": 7
+      }
+    },
+    {
+      "clip": "walk",
+      "fraction": 0.46,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 151,
+        "pauldron.L": 0,
+        "elbow.R": 54,
+        "knee.R": 0,
+        "ankle.R": 192,
+        "pauldron.R": 5
+      }
+    },
+    {
+      "clip": "walk",
+      "fraction": 0.71,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 182,
+        "pauldron.L": 0,
+        "elbow.R": 51,
+        "knee.R": 0,
+        "ankle.R": 175,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "run",
+      "fraction": 0.13,
+      "tri_pairs": {
+        "elbow.L": 2,
+        "knee.L": 0,
+        "ankle.L": 176,
+        "pauldron.L": 0,
+        "elbow.R": 61,
+        "knee.R": 0,
+        "ankle.R": 178,
+        "pauldron.R": 0
+      }
+    },
+    {
+      "clip": "run",
+      "fraction": 0.39,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 161,
+        "pauldron.L": 0,
+        "elbow.R": 59,
+        "knee.R": 0,
+        "ankle.R": 205,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "run",
+      "fraction": 0.67,
+      "tri_pairs": {
+        "elbow.L": 4,
+        "knee.L": 0,
+        "ankle.L": 170,
+        "pauldron.L": 0,
+        "elbow.R": 66,
+        "knee.R": 0,
+        "ankle.R": 172,
+        "pauldron.R": 0
+      }
+    },
+    {
+      "clip": "aim",
+      "fraction": 0.53,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 167,
+        "pauldron.L": 0,
+        "elbow.R": 57,
+        "knee.R": 0,
+        "ankle.R": 173,
+        "pauldron.R": 0
+      }
+    },
+    {
+      "clip": "reload",
+      "fraction": 0.3,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 167,
+        "pauldron.L": 0,
+        "elbow.R": 44,
+        "knee.R": 0,
+        "ankle.R": 173,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "reload",
+      "fraction": 0.52,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 167,
+        "pauldron.L": 0,
+        "elbow.R": 46,
+        "knee.R": 0,
+        "ankle.R": 173,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "reload",
+      "fraction": 0.79,
+      "tri_pairs": {
+        "elbow.L": 3,
+        "knee.L": 0,
+        "ankle.L": 167,
+        "pauldron.L": 0,
+        "elbow.R": 41,
+        "knee.R": 0,
+        "ankle.R": 173,
+        "pauldron.R": 5
+      }
+    },
+    {
+      "clip": "crouch",
+      "fraction": 0.5,
+      "tri_pairs": {
+        "elbow.L": 16,
+        "knee.L": 0,
+        "ankle.L": 181,
+        "pauldron.L": 16,
+        "elbow.R": 13,
+        "knee.R": 0,
+        "ankle.R": 204,
+        "pauldron.R": 18
+      }
+    }
+  ],
+  "poses_after": [
+    {
+      "clip": "idle_lobby",
+      "fraction": 0.4,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 158,
+        "pauldron.L": 12,
+        "elbow.R": 0,
+        "knee.R": 0,
+        "ankle.R": 181,
+        "pauldron.R": 14
+      }
+    },
+    {
+      "clip": "walk",
+      "fraction": 0.21,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 163,
+        "pauldron.L": 0,
+        "elbow.R": 40,
+        "knee.R": 0,
+        "ankle.R": 185,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "walk",
+      "fraction": 0.46,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 151,
+        "pauldron.L": 0,
+        "elbow.R": 38,
+        "knee.R": 0,
+        "ankle.R": 191,
+        "pauldron.R": 3
+      }
+    },
+    {
+      "clip": "walk",
+      "fraction": 0.71,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 164,
+        "pauldron.L": 0,
+        "elbow.R": 29,
+        "knee.R": 0,
+        "ankle.R": 187,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "run",
+      "fraction": 0.13,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 168,
+        "pauldron.L": 0,
+        "elbow.R": 32,
+        "knee.R": 0,
+        "ankle.R": 159,
+        "pauldron.R": 0
+      }
+    },
+    {
+      "clip": "run",
+      "fraction": 0.39,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 117,
+        "pauldron.L": 0,
+        "elbow.R": 41,
+        "knee.R": 0,
+        "ankle.R": 200,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "run",
+      "fraction": 0.67,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 180,
+        "pauldron.L": 0,
+        "elbow.R": 30,
+        "knee.R": 0,
+        "ankle.R": 189,
+        "pauldron.R": 0
+      }
+    },
+    {
+      "clip": "aim",
+      "fraction": 0.53,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 150,
+        "pauldron.L": 0,
+        "elbow.R": 26,
+        "knee.R": 0,
+        "ankle.R": 168,
+        "pauldron.R": 0
+      }
+    },
+    {
+      "clip": "reload",
+      "fraction": 0.3,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 150,
+        "pauldron.L": 0,
+        "elbow.R": 22,
+        "knee.R": 0,
+        "ankle.R": 168,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "reload",
+      "fraction": 0.52,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 150,
+        "pauldron.L": 0,
+        "elbow.R": 23,
+        "knee.R": 0,
+        "ankle.R": 168,
+        "pauldron.R": 2
+      }
+    },
+    {
+      "clip": "reload",
+      "fraction": 0.79,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 150,
+        "pauldron.L": 0,
+        "elbow.R": 10,
+        "knee.R": 0,
+        "ankle.R": 168,
+        "pauldron.R": 3
+      }
+    },
+    {
+      "clip": "crouch",
+      "fraction": 0.5,
+      "tri_pairs": {
+        "elbow.L": 0,
+        "knee.L": 0,
+        "ankle.L": 126,
+        "pauldron.L": 6,
+        "elbow.R": 0,
+        "knee.R": 0,
+        "ankle.R": 139,
+        "pauldron.R": 12
+      }
+    }
+  ]
+}

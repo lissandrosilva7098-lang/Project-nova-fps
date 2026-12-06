@@ -217,11 +217,74 @@ if step==4:
         for x,y,z in [(.082,1.018,-.180),(.127,1.012,-.159),(.164,1.008,-.142)]:
             seal("Belt","Recessed closure press-stud",x,y,z,.003,.004,"hips",BRASS,s)
 
+def mend_rigid_weights(part, vals):
+    """Remove unrelated limb ownership seen in evaluated production poses.
+
+    A forearm weight on thigh plate made a 5 mm edge over 50 cm in aim. Cap the
+    animation authority to anatomically related joints. No bones or clips move.
+    """
+    js=vals["JOINTS_0"]; ws=vals["WEIGHTS_0"]; pts=vals["POSITION"]
+    fixed=0
+    for k,(x,y,z) in enumerate(pts):
+        side="L" if x<0 else "R"
+        if part=="Belt":
+            allowed={"hips"}
+            fallback="hips"
+        elif part=="Legs":
+            allowed={"hips",f"thigh.{side}",f"shin.{side}",f"foot.{side}"}
+            fallback=f"thigh.{side}" if y>.59 else f"shin.{side}" if y>.155 else f"foot.{side}"
+        elif part=="Torso":
+            allowed={"hips","spine","chest"}
+            fallback="chest" if y>=1.29 else "spine"
+        elif part=="Arms":
+            allowed={f"{name}.{side}" for name in ("shoulder","upper_arm","forearm","hand")}
+            fallback=f"upper_arm.{side}" if y>=1.235 else f"forearm.{side}"
+        else:
+            continue
+        # Old carrier mesh around knees/elbows needs a continuous blend, not
+        # a hard skin boundary. New armor plates are already rigid per bone.
+        if k<PARTS[part] and part=="Legs" and .46<y<.64:
+            blend=float(smooth(.46,.64,y))
+            js[k,:]=[joints[f"thigh.{side}"],joints[f"shin.{side}"],0,0]
+            ws[k,:]=[blend,1-blend,0,0]
+            fixed+=1
+            continue
+        if k<PARTS[part] and part=="Arms" and 1.14<y<1.25:
+            blend=float(smooth(1.14,1.25,y))
+            js[k,:]=[joints[f"upper_arm.{side}"],joints[f"forearm.{side}"],0,0]
+            ws[k,:]=[blend,1-blend,0,0]
+            fixed+=1
+            continue
+        if k<PARTS[part] and part=="Torso" and y>1.22:
+            blend=float(smooth(1.22,1.37,y))
+            js[k,:]=[joints["chest"],joints["spine"],0,0]
+            ws[k,:]=[blend,1-blend,0,0]
+            fixed+=1
+            continue
+        ok={joints[name] for name in allowed}
+        bind={}; replaced=False
+        for joint,weight in zip(js[k],ws[k]):
+            if weight<=1e-8:continue
+            j=int(joint)
+            if j not in ok:
+                j=joints[fallback];replaced=True
+            bind[j]=bind.get(j,0)+float(weight)
+        if not replaced:continue
+        avg=sum(bind.values())
+        if avg<1e-7:continue
+        js[k,:]=0;ws[k,:]=0
+        for i,(j,weight) in enumerate(sorted(bind.items(),key=lambda q:-q[1])):
+            js[k,i]=j;ws[k,i]=weight/avg
+        fixed+=1
+    if fixed: print(part,"corrected invalid cross-limb skin influences:",fixed)
+    return fixed>0
+
 for n,prim in prims.items():
     vals=old_geo[n]
     before=vals["POSITION"]; d=shift(n,before,vals["WEIGHTS_0"],vals["JOINTS_0"])
     added, ix=BANK.get(n,([],[])); original_len=len(before)
     vals["POSITION"]=before+d
+    reweighted=step==5 and mend_rigid_weights(n,vals)
     if step==4:
         recolor=vals["COLOR_0"].astype(np.float64)/65535
         if n!="Cape":
@@ -251,7 +314,7 @@ for n,prim in prims.items():
                 np.add.at(avg,tris[n][:,corner],np.minimum(old_n,new_n))
             vals[nm][:original_len]+=delta/np.maximum(1e-9,avg)
             vals[nm][:original_len]/=np.maximum(1e-9,np.linalg.norm(vals[nm][:original_len],axis=1)[:,None])
-        if added or nm in ("POSITION","NORMAL") and np.any(d) or (step==4 and nm=="COLOR_0"):
+        if added or nm in ("POSITION","NORMAL") and np.any(d) or (step==4 and nm=="COLOR_0") or (reweighted and nm in ("JOINTS_0","WEIGHTS_0")):
             prim["attributes"][nm]=put(vals[nm],prim["attributes"][nm],position=nm=="POSITION")
     if added:
         new=np.concatenate((tris[n].reshape((-1,1)),np.asarray(ix,dtype="<u2").reshape((-1,1))+original_len))
