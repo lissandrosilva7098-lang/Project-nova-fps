@@ -1,10 +1,12 @@
 extends Node3D
-## Superfícies compartilhadas entre as armas Aurora, usadas também na inspeção.
-## A projeção é local em metros; não depende da UV automática das peças originais.
+## Superfícies compartilhadas entre as armas Aurora e a inspeção.
+## A projeção é local em metros e preserva as tintas e emissivos do modelo.
 
+const DIR := "res://assets/materials/refinamento_aurora/"
 const NORMAL := preload("res://assets/materials/refinamento_aurora/metal012_normal.webp")
 const ROUGH := preload("res://assets/materials/refinamento_aurora/metal012_rough.webp")
 static var _finishes: Dictionary = {}
+var _surfaces: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -20,28 +22,56 @@ func _ready() -> void:
 			if original == null or original.emission_enabled:
 				continue
 			var paint := str(original.resource_name).get_slice(".", 0).to_lower()
-			if not (paint.begins_with("tit") or paint.begins_with("graf") or paint.begins_with("cer")):
-				continue
-			part.set_surface_override_material(slot, _finish(original, paint))
+			if paint.begins_with("tit") or paint.begins_with("graf") or paint.begins_with("cer"):
+				_surfaces.append({"part": part, "slot": slot, "source": original, "paint": paint})
+	if not _surfaces.is_empty():
+		GameSettings.setting_changed.connect(_on_setting_changed)
+		_apply()
 
 
-static func _finish(source: StandardMaterial3D, paint: String) -> StandardMaterial3D:
-	var key := "%s/%s/%s/%s" % [paint, source.albedo_color, source.metallic, source.roughness]
+func _on_setting_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.GRAPHICS_ULTRA_TEXTURES:
+		_apply()
+
+
+func _apply() -> void:
+	var detailed := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	# Não mantenha os mapas 2K na VRAM quando os jogadores voltam ao preset baixo.
+	if not detailed:
+		for key: String in _finishes.keys():
+			if key.ends_with("/true"):
+				_finishes.erase(key)
+	for entry: Dictionary in _surfaces:
+		var part: MeshInstance3D = entry["part"]
+		if is_instance_valid(part):
+			part.set_surface_override_material(entry["slot"], _finish(entry["source"], entry["paint"], detailed))
+
+
+static func _finish(source: StandardMaterial3D, paint: String, detailed: bool) -> StandardMaterial3D:
+	var key := "%s/%s" % [source.get_instance_id(), detailed]
 	if _finishes.has(key):
 		return _finishes[key] as StandardMaterial3D
 	var material := source.duplicate() as StandardMaterial3D
+	var alloy := paint.begins_with("tit")
 	material.uv1_triplanar = true
-	material.uv1_scale = Vector3.ONE * (7.5 if paint.begins_with("tit") else 5.0)
+	material.uv1_scale = Vector3.ONE * (5.8 if alloy else 4.2)
 	material.uv1_triplanar_sharpness = 5.0
 	material.normal_enabled = true
 	material.normal_texture = NORMAL
-	material.normal_scale = 0.29 if paint.begins_with("tit") else 0.16
+	material.normal_scale = 0.29 if alloy else 0.16
 	material.roughness_texture = ROUGH
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	material.roughness = maxf(source.roughness, 0.37) if paint.begins_with("tit") else 0.56
+	material.roughness = maxf(source.roughness, 0.37) if alloy else 0.56
 	if paint.begins_with("cer"):
-		# Cerâmica revestida é dielétrica; brilho especular vem da camada de acabamento.
 		material.metallic = 0.0
 		material.roughness = 0.60
+	if detailed:
+		var prefix := DIR + ("alloy" if alloy else "paint") + "_2k_"
+		material.albedo_texture = load(prefix + "color.webp") as Texture2D
+		material.normal_texture = load(prefix + "normal.webp") as Texture2D
+		material.roughness_texture = load(prefix + "rough.webp") as Texture2D
+		material.roughness = 1.0
+		material.normal_scale = 0.34 if alloy else 0.19
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_finishes[key] = material
 	return material
