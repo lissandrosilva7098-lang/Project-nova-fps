@@ -2,15 +2,13 @@ class_name AbilityCooldown
 extends RefCounted
 ## Estado de exibição de um espaço de habilidade (HUD e botões de toque).
 ##
-## Só reflete os sinais do contrato (`EventBus.ability_used(ability_id, slot)` e
-## `ability_ready(ability_id, slot)`); quem decide a recarga é o `AbilityController`
-## (onda B). A duração e o ícone vêm da definição no `DataRegistry` (categoria
-## `ability`), lidos por nome de propriedade (`cooldown_seconds`, `slot`,
-## `icon_path`) para não depender da classe que ainda não existe.
+## Para o Véu, as propriedades projetam diretamente o relógio do jogador.
+## Para outros espaços, mantém o contrato genérico de sinais e definições.
 ##
 ## Espaço sem habilidade (nenhuma definição com aquele `slot` e nenhum sinal
 ## recebido) = "vazio": desenhado desabilitado.
 
+const VeilTimeline = preload("res://player/components/veil_timeline.gd")
 const CATEGORY := &"ability"
 ## Nomes das propriedades lidas na definição.
 const PROP_COOLDOWN := &"cooldown_seconds"
@@ -21,9 +19,39 @@ var slot: int = 1
 var ability_id: StringName = &""
 var icon: Texture2D = null
 ## Duração total da recarga atual (0 = desconhecida até o `ability_ready`).
-var total_seconds: float = 0.0
-var remaining_seconds: float = 0.0
-var cooling_down: bool = false
+var total_seconds: float = 0.0:
+	get:
+		return _veil.phase_total if _reads_veil() else total_seconds
+var remaining_seconds: float = 0.0:
+	get:
+		return _veil.seconds_left if _reads_veil() else remaining_seconds
+var cooling_down: bool = false:
+	get:
+		return _veil.phase == VeilTimeline.Phase.RECHARGING if _reads_veil() else cooling_down
+var _veil: VeilTimeline = null
+
+
+func bind_veil(timeline: VeilTimeline) -> void:
+	if slot != 1:
+		return
+	_veil = timeline
+	if _veil != null:
+		_adopt(DataRegistry.get_definition(CATEGORY, &"veil"))
+		ability_id = &"veil"
+	else:
+		on_ready(&"veil")
+
+
+func _reads_veil() -> bool:
+	return _veil != null and ability_id == &"veil"
+
+
+func is_active() -> bool:
+	return _reads_veil() and _veil.phase == VeilTimeline.Phase.ACTIVE
+
+
+func is_timing() -> bool:
+	return is_active() or cooling_down
 
 
 func _init(p_slot: int = 1) -> void:
@@ -36,16 +64,18 @@ func is_empty() -> bool:
 	return ability_id == &""
 
 
-## Recebe `ability_used`: começa a contar a recarga.
+## Recebe `ability_used`: atualiza somente o estado genérico sem fonte própria.
 func on_used(used_id: StringName) -> void:
+	if _veil != null and used_id == &"veil":
+		_adopt(DataRegistry.get_definition(CATEGORY, used_id))
+		ability_id = used_id
+		return
 	if used_id != ability_id:
 		_adopt(DataRegistry.get_definition(CATEGORY, used_id))
 		ability_id = used_id
 	var definition := DataRegistry.get_definition(CATEGORY, used_id)
 	var duration: Variant = definition.get(PROP_COOLDOWN) if definition != null else null
 	total_seconds = float(duration) if duration is float or duration is int else 0.0
-	if used_id == &"veil":
-		total_seconds *= PlayerData.get_stat_modifier(EquipmentStats.FOCUS)
 	remaining_seconds = total_seconds
 	cooling_down = true
 
@@ -64,17 +94,20 @@ func on_ready(ready_id: StringName) -> void:
 		_adopt(DataRegistry.get_definition(CATEGORY, ready_id))
 	cooling_down = false
 	remaining_seconds = 0.0
+	if _veil != null and ready_id != &"veil" and ready_id == ability_id:
+		_adopt(DataRegistry.get_definition(CATEGORY, &"veil"))
+		ability_id = &"veil"
 
 
 func advance(delta: float) -> void:
-	if cooling_down and total_seconds > 0.0:
+	if not _reads_veil() and cooling_down and total_seconds > 0.0:
 		remaining_seconds = maxf(remaining_seconds - delta, 0.0)
 
 
 ## Fração que ainda falta da recarga (1 = acabou de usar, 0 = pronta). Com duração
 ## desconhecida fica em 1 até o `ability_ready`.
 func get_remaining_fraction() -> float:
-	if not cooling_down:
+	if not is_timing():
 		return 0.0
 	if total_seconds <= 0.0:
 		return 1.0
@@ -83,7 +116,7 @@ func get_remaining_fraction() -> float:
 
 ## Texto da contagem (segundos inteiros que faltam) ou vazio.
 func get_countdown_text() -> String:
-	if not cooling_down or total_seconds <= 0.0 or remaining_seconds <= 0.0:
+	if not is_timing() or total_seconds <= 0.0 or remaining_seconds <= 0.0:
 		return ""
 	return "%d" % ceili(remaining_seconds)
 

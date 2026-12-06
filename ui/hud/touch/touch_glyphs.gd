@@ -44,6 +44,11 @@ static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, siz
 			item.draw_polyline(PackedVector2Array([center + Vector2(-0.5, -0.2) * size, center + Vector2(0.0, -0.75) * size,
 				center + Vector2(0.5, -0.2) * size]), color, w, true)
 			item.draw_line(center + Vector2(-0.7, 0.75) * size, center + Vector2(0.7, 0.75) * size, color, w, true)
+		&"crouch":
+			item.draw_polyline(PackedVector2Array([center + Vector2(-0.55, -0.42) * size,
+				center + Vector2(0.0, 0.12) * size, center + Vector2(0.55, -0.42) * size]), color, w, true)
+			item.draw_line(center + Vector2(-0.68, 0.56) * size,
+				center + Vector2(0.68, 0.56) * size, color, w, true)
 		RELOAD:
 			# Seta circular.
 			item.draw_arc(center, size * 0.6, deg_to_rad(-60.0), deg_to_rad(220.0), 26, color, w, true)

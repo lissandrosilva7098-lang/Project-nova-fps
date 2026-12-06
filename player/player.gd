@@ -69,28 +69,45 @@ var _katana: PlayerKatana = null
 const VEIL = preload("res://resources/definitions/abilities/veil.tres")
 const VEIL_PATH := "res://Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh.tres"
 var _veil_material: Material
-var _recharge_duration := 30.0
+const VeilTimeline = preload("res://player/components/veil_timeline.gd")
+const PlayerStance = preload("res://player/components/player_stance.gd")
+var _veil := VeilTimeline.new()
+var _stance := PlayerStance.new()
 var _mobility := 1.0
 var _recovery := 1.0
 var _regen_delay := 0.0
 
 var _punch_pending := false
 var _punch_delay := 0.0
-var _veil_remaining := 0.0
-var _veil_recharge := 0.0
 var _original_materials: Dictionary = {}
 
 
 func is_cloaked() -> bool:
-	return _veil_remaining > 0.0
+	return _veil.phase == VeilTimeline.Phase.ACTIVE
 
 
 func super_energy() -> float:
-	return 1.0 - _veil_recharge / _recharge_duration
+	match _veil.phase:
+		VeilTimeline.Phase.ACTIVE:
+			return 0.0
+		VeilTimeline.Phase.RECHARGING:
+			return 1.0 - _veil.seconds_left / _veil.phase_total
+	return 1.0
+
+
+func get_veil_timeline() -> VeilTimeline:
+	return _veil
+
+
+func is_crouched() -> bool:
+	return _stance.crouched
 
 
 func activate_veil() -> bool:
-	if _is_dead or not _combat_enabled or _veil_recharge > 0.0:
+	if _is_dead or not _combat_enabled:
+		return false
+	if not _veil.activate(VEIL.duration_seconds,
+			VEIL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
 		return false
 	if _veil_material == null:
 		if ResourceLoader.exists(VEIL_PATH):
@@ -100,9 +117,6 @@ func activate_veil() -> bool:
 			fallback.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			fallback.albedo_color = Color(0.45, 0.75, 1.0, 0.08)
 			_veil_material = fallback
-	_veil_remaining = VEIL.duration_seconds
-	_recharge_duration = VEIL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)
-	_veil_recharge = _recharge_duration
 	_apply_veil()
 	EventBus.ability_used.emit(VEIL.id, VEIL.slot)
 	return true
@@ -111,7 +125,11 @@ func activate_veil() -> bool:
 func _apply_veil() -> void:
 	if not is_cloaked():
 		return
-	for root: Node3D in [_body_mesh, _rig.get_view_socket()]:
+	var view_socket := _rig.get_view_socket()
+	var hands := view_socket.get_parent().get_node_or_null(^"FpsArmRig") as Node3D
+	for root: Node3D in [_body_mesh, view_socket, hands]:
+		if root == null:
+			continue
 		for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 			var key := mesh.get_instance_id()
 			if not _original_materials.has(key):
@@ -120,7 +138,14 @@ func _apply_veil() -> void:
 
 
 func _end_veil() -> void:
-	_veil_remaining = 0.0
+	var was_active := is_cloaked()
+	_veil.end_effect()
+	_restore_veil_materials()
+	if was_active and _veil.phase == VeilTimeline.Phase.READY:
+		EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
+
+
+func _restore_veil_materials() -> void:
 	for key: int in _original_materials:
 		if is_instance_id_valid(key):
 			var mesh := instance_from_id(key) as MeshInstance3D
@@ -130,14 +155,12 @@ func _end_veil() -> void:
 
 
 func _advance_veil(delta: float) -> void:
-	if is_cloaked():
-		_veil_remaining -= delta
-		if _veil_remaining <= 0.0:
-			_end_veil()
-	if _veil_recharge > 0.0:
-		_veil_recharge = maxf(0.0, _veil_recharge - delta)
-		if is_zero_approx(_veil_recharge):
-			EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
+	var previous := _veil.phase
+	_veil.advance(delta)
+	if previous == VeilTimeline.Phase.ACTIVE and not is_cloaked():
+		_restore_veil_materials()
+	if previous != VeilTimeline.Phase.READY and _veil.phase == VeilTimeline.Phase.READY:
+		EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
 
 
 func _read_armor(_slot: StringName = &"", _item: StringName = &"") -> void:
@@ -154,6 +177,7 @@ func _on_player_hit(_info: DamageInfo, _amount: float) -> void:
 func _ready() -> void:
 	collision_layer = PhysicsLayers.PLAYER
 	collision_mask = PhysicsLayers.WORLD
+	_stance.bind(self, $CollisionShape as CollisionShape3D)
 	add_to_group(&"player")
 	_health.setup(MAX_HEALTH)
 	_health.died.connect(_on_health_died)
@@ -209,6 +233,8 @@ func _process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
+	if event.is_action_pressed(InputActions.CROUCH) and not event.is_echo():
+		_stance.toggle()
 	if event.is_action_pressed(InputActions.SPRINT_TOGGLE) and not event.is_echo():
 		_controller_sprint_toggled = not _controller_sprint_toggled
 	if not _combat_enabled:
@@ -274,6 +300,8 @@ func _physics_process(delta: float) -> void:
 	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
 		_health.heal(4.0 * _recovery * delta)
 	_apply_look(delta)
+	_stance.update()
+	_rig.set_stance_offset(_stance.eye_offset())
 	_apply_movement(delta)
 	_update_melee(delta)
 	_apply_weapon_input()
@@ -321,6 +349,7 @@ func respawn() -> void:
 	_punch_pending = false
 	_katana.cancel()
 	_end_veil()
+	_stance.reset_request()
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
 	_rig.reset_ground_gait()
@@ -399,6 +428,7 @@ func _apply_look(delta: float) -> void:
 ## ver `PlayerBodyAnimator`. Roda também em 1ª pessoa (corpo escondido), para a
 ## pose já estar certa quando a câmera volta para trás.
 func _update_body_animation(delta: float) -> void:
+	_body_animator.set_crouch(_stance.crouched, delta)
 	_body_animator.update(_locomotion, _is_aiming, not _combat_enabled, delta)
 	_rig.set_ground_gait(_body_animator.gait_phase, _body_animator.gait_weight,
 		_locomotion.state == PlayerLocomotion.State.SPRINT)
@@ -411,7 +441,7 @@ func get_body_animator() -> PlayerBodyAnimator:
 func _apply_movement(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed(InputActions.JUMP):
+	elif not _stance.crouched and Input.is_action_just_pressed(InputActions.JUMP):
 		velocity.y = JUMP_VELOCITY
 
 	var input_vector := Input.get_vector(
@@ -420,8 +450,11 @@ func _apply_movement(delta: float) -> void:
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
 	var pad_forward := InputService.current_scheme == InputService.Scheme.GAMEPAD \
 		and not input_vector.is_zero_approx() and -input_vector.normalized().y >= GAMEPAD_SPRINT_FORWARD_DOT
-	_sprint_requested = Input.is_action_pressed(InputActions.SPRINT) or (_controller_sprint_toggled and pad_forward)
+	_sprint_requested = not _stance.crouched and (Input.is_action_pressed(InputActions.SPRINT) \
+		or (_controller_sprint_toggled and pad_forward))
 	var speed := SPRINT_SPEED if _sprint_requested else WALK_SPEED
+	if _stance.crouched:
+		speed *= PlayerStance.CROUCH_SPEED_FACTOR
 	var acceleration := GROUND_ACCELERATION if is_on_floor() else AIR_ACCELERATION
 	var target := direction * speed * _mobility * minf(input_vector.length(), 1.0)
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)

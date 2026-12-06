@@ -122,8 +122,10 @@ func test_veil_interrupts_detection_for_ten_seconds() -> void:
 	player._advance_veil(0.02)
 	check(not player.is_cloaked() and enemy._is_target_alive(), "visibilidade restaurada em dez segundos")
 	check(not player.activate_veil(), "recarga impede reativação imediata")
-	player._advance_veil(20.0)
-	check(player.activate_veil(), "habilidade pronta depois da recarga")
+	var cooldown: float = preload("res://resources/definitions/abilities/veil.tres").cooldown_seconds \
+		* PlayerData.get_stat_modifier(EquipmentStats.FOCUS)
+	player._advance_veil(cooldown)
+	check(player.activate_veil(), "habilidade pronta depois da recarga completa iniciada no fim do Véu")
 
 func test_physical_ads_returns_to_shoulder() -> void:
 	var setup := await _spawn()

@@ -47,6 +47,7 @@ const CONTROLS_TOUCH_SCALE := &"controls/touch_controls_scale"
 ## multiplicada pela escala geral, e o botão de tiro secundário à esquerda.
 const CONTROLS_TOUCH_SCALE_MOVE := &"controls/touch_scale_move"
 const CONTROLS_TOUCH_SCALE_COMBAT := &"controls/touch_scale_combat"
+const CONTROLS_TOUCH_SHOW_STICK := &"controls/show_virtual_stick"
 const CONTROLS_TOUCH_LEFT_FIRE := &"controls/touch_left_fire"
 
 # --- Câmera ---

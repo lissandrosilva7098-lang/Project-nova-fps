@@ -24,6 +24,7 @@ extends Control
 const ELEMENT_MOVE_STICK := &"move_stick"
 const ELEMENT_FIRE := &"fire"
 const ELEMENT_JUMP := &"jump"
+const ELEMENT_CROUCH := &"crouch"
 const ELEMENT_RELOAD := &"reload"
 const ELEMENT_SPRINT := &"sprint"
 const ELEMENT_PAUSE := &"pause"
@@ -68,7 +69,7 @@ var _suppressed: Array[StringName] = []
 @onready var _move_zone: TouchMoveZone = %MoveZone
 @onready var _buttons_root: Control = %Layout
 @onready var _buttons: Array[TouchButton] = [
-	%JumpButton, %SprintButton, %PauseButton, %FireButton, %ReloadButton,
+	%CrouchButton, %JumpButton, %SprintButton, %PauseButton, %FireButton, %ReloadButton,
 	%LeftFireButton, %AimButton, %SwapButton, %MeleeButton, %Ability1Button, %Ability2Button, %InteractButton]
 
 
@@ -164,6 +165,7 @@ func _register_elements() -> void:
 		ELEMENT_MOVE_STICK: _stick,
 		ELEMENT_FIRE: %FireButton,
 		ELEMENT_JUMP: %JumpButton,
+		ELEMENT_CROUCH: %CrouchButton,
 		ELEMENT_RELOAD: %ReloadButton,
 		ELEMENT_SPRINT: %SprintButton,
 		ELEMENT_PAUSE: %PauseButton,
@@ -212,7 +214,7 @@ func _apply_appearance() -> void:
 func set_suppressed_elements(ids: Array[StringName]) -> void:
 	_suppressed = ids.duplicate()
 	for id: StringName in _elements:
-		if id != ELEMENT_FIRE_LEFT and id != ELEMENT_INTERACT:
+		if id not in [ELEMENT_FIRE_LEFT, ELEMENT_INTERACT, ELEMENT_MOVE_STICK]:
 			_set_element_shown(id, true)
 	_refresh_optional_elements()
 
@@ -223,6 +225,12 @@ func get_suppressed_elements() -> Array[StringName]:
 
 ## Tiro à esquerda (opção) e "Usar" (só com um interativo em foco).
 func _refresh_optional_elements() -> void:
+	var show_stick := GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK) \
+		and not _suppressed.has(ELEMENT_MOVE_STICK)
+	if not show_stick:
+		_stick.release()
+	_set_element_shown(ELEMENT_MOVE_STICK, show_stick)
+	_move_zone.visible = show_stick
 	_set_element_shown(ELEMENT_FIRE_LEFT, GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE))
 	_set_element_shown(ELEMENT_INTERACT, _interaction != null and _interaction.has_focus())
 
@@ -243,6 +251,8 @@ func _refresh() -> void:
 
 
 func _bind_player(player: Player) -> void:
+	for button: TouchButton in _buttons:
+		button.bind_player(player)
 	if _interaction != null and _interaction.focus_changed.is_connected(_on_focus_changed):
 		_interaction.focus_changed.disconnect(_on_focus_changed)
 	_interaction = player.get_interaction()
@@ -257,6 +267,8 @@ func _on_player_spawned(player: Node3D) -> void:
 
 
 func _on_player_despawned() -> void:
+	for button: TouchButton in _buttons:
+		button.bind_player(null)
 	_interaction = null
 	_refresh_optional_elements()
 
@@ -278,5 +290,5 @@ func _on_setting_changed(key: StringName, _value: Variant) -> void:
 	if key in [SettingKeys.CONTROLS_TOUCH_OPACITY, SettingKeys.CONTROLS_TOUCH_SCALE,
 			SettingKeys.CONTROLS_TOUCH_SCALE_MOVE, SettingKeys.CONTROLS_TOUCH_SCALE_COMBAT]:
 		_apply_appearance()
-	elif key == SettingKeys.CONTROLS_TOUCH_LEFT_FIRE:
+	elif key in [SettingKeys.CONTROLS_TOUCH_LEFT_FIRE, SettingKeys.CONTROLS_TOUCH_SHOW_STICK]:
 		_refresh_optional_elements()

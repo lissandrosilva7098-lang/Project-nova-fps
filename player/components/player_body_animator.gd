@@ -35,6 +35,7 @@ const UPPER_POSE_ANIMATION := &"aim"
 const GAIT_BONES: PackedStringArray = [
 	"spine", "chest", "neck", "shoulder.L", "shoulder.R",
 	"upper_arm.L", "upper_arm.R", "forearm.L", "forearm.R",
+	"hips", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R",
 ]
 
 ## Fase (rad) e peso da passada usados pelo esqueleto e pela câmera.
@@ -48,6 +49,7 @@ var _gait_sprinting: bool = false
 var _gait_phase_key: StringName
 var _gait_length_key: StringName
 var _gait_free_arms: bool = false
+var _crouch_weight: float = 0.0
 
 var _visual: CharacterVisual = null
 var _weapon: WeaponController = null
@@ -190,9 +192,34 @@ func _play_locomotion(state: PlayerLocomotion.State, speed: float, raised: bool,
 				_visual.play(_rest_animation, 0.4)
 
 
+## Transição procedural do rig já animado. O clipe de passo continua
+## aplicado por baixo da flexão dos joelhos, quadril e tornozelos.
+func set_crouch(active: bool, delta: float) -> void:
+	_crouch_weight = move_toward(_crouch_weight, 1.0 if active else 0.0, delta * 6.5)
+
+
+func _apply_crouch_pose() -> void:
+	if _gait_skeleton == null or _crouch_weight <= 0.0:
+		return
+	var hips: int = _gait_bones.get(&"hips", -1)
+	if hips >= 0:
+		var parent := _gait_skeleton.get_bone_parent(hips)
+		var axes := Basis.IDENTITY
+		if parent >= 0:
+			axes = _gait_skeleton.get_bone_global_pose(parent).basis.orthonormalized().inverse()
+		var offset := axes * Vector3(0.0, -0.38, 0.07) * _crouch_weight
+		_gait_skeleton.set_bone_pose_position(hips, _gait_skeleton.get_bone_pose_position(hips) + offset)
+	for side: String in ["L", "R"]:
+		_offset_gait_bone(StringName("thigh." + side), _crouch_weight, Vector3(50.0, 0.0, 0.0))
+		_offset_gait_bone(StringName("shin." + side), _crouch_weight, Vector3(-95.0, 0.0, 0.0))
+		_offset_gait_bone(StringName("foot." + side), _crouch_weight, Vector3(45.0, 0.0, 0.0))
+	_offset_gait_bone(&"spine", _crouch_weight, Vector3(-12.0, 0.0, 0.0))
+
+
 ## A arma continua presa à mão pelo rig. Quando ela está visível, não
 ## desalinhamos o apoio das duas mãos; o peito conduz a oscilação dos braços.
 func _apply_gait_pose() -> void:
+	_apply_crouch_pose()
 	if gait_weight <= 0.0 or _gait_skeleton == null:
 		return
 	if _gait_clip != &"":

@@ -15,6 +15,7 @@ var _tab_sections: Array[StringName] = []
 ## chave da configuração (StringName) -> SettingRow
 var _rows: Dictionary = {}
 var _is_closing: bool = false
+var _analog_warning: Label
 
 @onready var _tabs: TabContainer = %Tabs
 @onready var _close_button: Button = %CloseButton
@@ -26,6 +27,9 @@ func _ready() -> void:
 	_close_button.pressed.connect(close)
 	_reset_button.pressed.connect(_on_reset_pressed)
 	GameSettings.setting_changed.connect(_on_setting_changed)
+	InputService.gamepad_connected.connect(_on_gamepad_connected)
+	InputService.gamepad_disconnected.connect(_on_gamepad_disconnected)
+	_refresh_analog_warning()
 	GameManager.push_back_handler(close)
 	if InputService.current_scheme != InputService.Scheme.TOUCH:
 		_close_button.grab_focus()
@@ -66,6 +70,12 @@ func _build_tabs() -> void:
 			list.add_child(row)
 			row.setup(spec)
 			_rows[spec.key] = row
+			if spec.key == SettingKeys.CONTROLS_TOUCH_SHOW_STICK:
+				_analog_warning = Label.new()
+				_analog_warning.text = "Sem controle conectado, desativar o analógico impede a movimentação por toque."
+				_analog_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_analog_warning.add_theme_color_override(&"font_color", Color(1.0, 0.76, 0.36))
+				list.add_child(_analog_warning)
 
 
 func _get_section_specs(section: StringName) -> Array[SettingSpec]:
@@ -87,3 +97,22 @@ func _on_setting_changed(key: StringName, _value: Variant) -> void:
 	var row := _rows.get(key) as SettingRow
 	if row != null:
 		row.refresh()
+	if key == SettingKeys.CONTROLS_TOUCH_SHOW_STICK:
+		_refresh_analog_warning()
+
+
+func _on_gamepad_connected(_device: int, _device_name: String) -> void:
+	_refresh_analog_warning()
+
+
+func _on_gamepad_disconnected(_device: int) -> void:
+	_refresh_analog_warning()
+
+
+func _refresh_analog_warning() -> void:
+	if _analog_warning == null:
+		return
+	_analog_warning.visible = not InputService.has_gamepad()
+	_analog_warning.text = ("Movimentação por toque desativada. Conecte um controle ou reative o analógico."
+		if not GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
+		else "Sem controle conectado, desativar o analógico impede a movimentação por toque.")

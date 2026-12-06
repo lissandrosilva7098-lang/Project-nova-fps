@@ -137,7 +137,7 @@ func _check_layout(hud: GameplayHud, touch: TouchControls, screen: Vector2, labe
 	var panels := _hud_panels(hud)
 	var buttons := _touch_rects(touch)
 	check(panels.size() == 7, "%s: os 7 painéis estão visíveis no pior caso (%d)" % [label, panels.size()])
-	check(buttons.size() == 13, "%s: os 13 elementos de toque estão visíveis (%d)" % [label, buttons.size()])
+	check(buttons.size() == 14, "%s: os 14 elementos de toque estão visíveis (%d)" % [label, buttons.size()])
 	var all := {}
 	for key: String in panels:
 		all["hud:" + key] = panels[key]

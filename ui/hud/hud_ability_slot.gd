@@ -43,14 +43,14 @@ func _process(delta: float) -> void:
 	if _ready_flash > 0.0:
 		_ready_flash = maxf(_ready_flash - delta * 2.5, 0.0)
 		queue_redraw()
-	elif cooldown != null and cooldown.cooling_down:
+	elif cooldown != null and cooldown.is_timing():
 		queue_redraw()
 
 
 func _draw() -> void:
 	var center := Vector2(size.x * 0.5, RADIUS + 4.0)
 	var empty := cooldown == null or cooldown.is_empty()
-	var accent := HudStyle.VIOLET
+	var accent := HudStyle.CYAN if cooldown != null and cooldown.is_active() else HudStyle.VIOLET
 	var shape := HudStyle.octagon(center, RADIUS)
 	draw_colored_polygon(shape, Color(0.02, 0.03, 0.07, 0.72))
 	if empty:

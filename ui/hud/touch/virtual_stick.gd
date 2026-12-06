@@ -61,6 +61,8 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Solta o analógico e zera as ações de movimento.
 func release() -> void:
+	if _touch_index < 0 and _value.is_zero_approx() and not _is_auto_sprinting:
+		return
 	_touch_index = -1
 	_sprint_locked = false
 	_value = Vector2.ZERO

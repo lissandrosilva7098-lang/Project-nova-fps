@@ -36,6 +36,8 @@ static var _held_by_action: Dictionary = {}
 
 var _touch_index: int = -1
 var _cooldown: AbilityCooldown = null
+var _crouch_player: Player = null
+var _crouch_selected: bool = false
 
 
 func _ready() -> void:
@@ -102,6 +104,18 @@ func get_cooldown() -> AbilityCooldown:
 	return _cooldown
 
 
+func bind_player(player: Player) -> void:
+	if ability_slot == 1 and _cooldown != null:
+		_cooldown.bind_veil(player.get_veil_timeline() if is_instance_valid(player) else null)
+		set_process(_cooldown.is_timing())
+		queue_redraw()
+	if action == InputActions.CROUCH:
+		_crouch_player = player
+		set_process(is_instance_valid(player))
+		_crouch_selected = is_instance_valid(player) and player.is_crouched()
+		queue_redraw()
+
+
 func _on_ability_used(ability_id: StringName, slot: int) -> void:
 	if slot != ability_slot:
 		return
@@ -118,7 +132,13 @@ func _on_ability_ready(ability_id: StringName, slot: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _cooldown == null or not _cooldown.cooling_down:
+	if action == InputActions.CROUCH and is_instance_valid(_crouch_player):
+		var new_selection := _crouch_player.is_crouched()
+		if new_selection != _crouch_selected:
+			_crouch_selected = new_selection
+			queue_redraw()
+		return
+	if _cooldown == null or not _cooldown.is_timing():
 		set_process(false)
 		return
 	_cooldown.advance(delta)
@@ -127,7 +147,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var center := size * 0.5
-	var is_down := _touch_index != -1
+	var is_down := _touch_index != -1 or _crouch_selected
 	var empty_ability := _cooldown != null and _cooldown.is_empty()
 	var ring := Color(1, 1, 1, 0.23 if empty_ability else 0.65)
 	var fill := Color(0.12, 0.12, 0.14, 0.34)
@@ -156,9 +176,9 @@ func _draw() -> void:
 		_draw_cooldown(center)
 
 
-func _draw_caption(position: Vector2, alpha: float) -> void:
+func _draw_caption(position: Vector2, alpha: float, custom: String = "") -> void:
 	var font := get_theme_default_font()
-	var caption := label_text.to_upper()
+	var caption := (label_text if custom.is_empty() else custom).to_upper()
 	var text_size := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_FONT_SIZE)
 	if text_size.x > button_radius * 1.5:
 		return
@@ -170,16 +190,19 @@ func _draw_cooldown(center: Vector2) -> void:
 	var fraction := _cooldown.get_remaining_fraction()
 	if fraction <= 0.0:
 		return
+	var timer_color := HudStyle.CYAN if _cooldown.is_active() else accent
 	var start := -PI * 0.5
 	draw_colored_polygon(HudStyle.sector(center, button_radius - 3.0, start, start + TAU * fraction), Color(0, 0, 0, 0.6))
-	draw_arc(center, button_radius + 3.0, start + TAU * fraction, start + TAU, 32, Color(accent, 0.95), 3.0, true)
+	draw_arc(center, button_radius + 3.0, start + TAU * fraction, start + TAU, 32, Color(timer_color, 0.95), 3.0, true)
 	var countdown := _cooldown.get_countdown_text()
 	if countdown.is_empty():
 		return
 	var font := get_theme_default_font()
 	var text_size := font.get_string_size(countdown, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_MAX_FONT_SIZE)
-	draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.3), countdown,
+	draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.18), countdown,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_MAX_FONT_SIZE, Color.WHITE)
+	if _cooldown.is_active():
+		_draw_caption(center + Vector2(0.0, button_radius * 0.66), 1.0, "VÉU")
 
 
 ## Maior tamanho de fonte (entre o mínimo e o máximo) em que o rótulo cabe no círculo.

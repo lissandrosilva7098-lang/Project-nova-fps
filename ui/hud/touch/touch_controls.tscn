@@ -85,6 +85,23 @@ label_text = "Fogo"
 button_radius = 56.0
 glyph = &"fire"
 
+[node name="CrouchButton" type="Control" parent="Safe/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 126.0
+offset_top = -80.0
+offset_right = 202.0
+offset_bottom = -4.0
+grow_vertical = 0
+script = ExtResource("4_button")
+action = &"crouch"
+label_text = "Agachar"
+button_radius = 38.0
+glyph = &"crouch"
+
 [node name="JumpButton" type="Control" parent="Safe/Layout"]
 unique_name_in_owner = true
 layout_mode = 1

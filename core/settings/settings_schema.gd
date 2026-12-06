@@ -124,6 +124,8 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 			{"value": "always", "label": "Sempre visíveis"},
 			{"value": "never", "label": "Ocultos"},
 		]))
+	specs.append(SettingSpec.create_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK,
+		"Exibir analógico virtual", true))
 	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_TOUCH_OPACITY,
 		"Opacidade dos botões de toque", 0.85, 0.2, 1.0, 0.05, true))
 	specs.append(SettingSpec.create_float(SettingKeys.CONTROLS_TOUCH_SCALE,

@@ -208,6 +208,8 @@ func _apply_styles() -> void:
 
 func _bind_player(player: Player) -> void:
 	_player = player
+	_abilities[0].bind_veil(player.get_veil_timeline())
+	_ability_slots[0].queue_redraw()
 	_health = player.get_health()
 	_weapon = player.get_weapon()
 	_interaction = player.get_interaction()
@@ -238,6 +240,8 @@ func _on_player_spawned(player: Node3D) -> void:
 
 
 func _on_player_despawned() -> void:
+	_abilities[0].bind_veil(null)
+	_ability_slots[0].queue_redraw()
 	_player = null
 	_health = null
 	_weapon = null
