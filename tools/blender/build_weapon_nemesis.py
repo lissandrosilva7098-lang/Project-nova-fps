@@ -409,6 +409,9 @@ def write_materials() -> None:
     # TPS Demo (~0,52) × 0,7 dá rugosidade efetiva ~0,36.
     _pbr("weapon_nemesis_shell", "tile_painted_gun_metal", (0.50, 0.59, 0.68), metallic=0.0, roughness=0.76,
          normal_scale=0.31, albedo=f"res://{PEARL_TEXTURE.relative_to(ROOT).as_posix()}")
+    # O esmalte de marcação usa a mesma base validada, sem brilho emissivo.
+    _pbr("weapon_nemesis_field_tabs", "tile_painted_gun_metal", (0.93, 0.36, 0.12), metallic=0.10, roughness=0.66,
+         normal_scale=0.14, albedo=f"res://{PEARL_TEXTURE.relative_to(ROOT).as_posix()}")
     # Estrutura grafite (receptor, berço, coronha, empunhadura, mira, cartucho):
     # tinta escura dielétrica e fria (albedo efetivo ~0,16 sRGB), rugosidade ~0,47.
     # Antes era metal 1,0 com albedo ~0,02 linear: mais escuro que qualquer metal
@@ -443,7 +446,7 @@ def write_scene() -> None:
         lines.append(f'[ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_{m}.obj" id="{i}_{m}"]')
     for i, m in enumerate(mats, len(meshes) + 1):
         lines.append(f'[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_{m}.tres" id="{i}_m{m}"]')
-    lines += ['[ext_resource type="Material" path="res://assets/materials/nova_ceramic_ember.tres" id="field_ember"]',
+    lines += ['[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_field_tabs.tres" id="field_ember"]',
               '[ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/nemesis_mark.obj" id="atelier_mesh"]',
               '[ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]']
     mid = {m: f"{i}_m{m}" for i, m in enumerate(mats, len(meshes) + 1)}

@@ -21,7 +21,7 @@
 [ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/nemesis_field_tabs.obj" id="field_tabs"]
-[ext_resource type="Material" path="res://assets/materials/nova_ceramic_ember.tres" id="field_ember"]
+[ext_resource type="Material" path="res://assets/materials/weapon_nemesis_field_tabs.tres" id="field_ember"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
 shading_mode = 0
