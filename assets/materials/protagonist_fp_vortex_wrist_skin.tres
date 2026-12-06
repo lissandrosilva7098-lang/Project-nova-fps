@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "NOVA — pele do punho do Vórtex"
+albedo_color = Color(0.56, 0.40, 0.31, 1)
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.0
+metallic_specular = 0.24
+roughness = 0.68

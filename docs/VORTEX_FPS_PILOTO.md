@@ -33,14 +33,14 @@ A correção do punho é local ao modelo de primeira pessoa. Não altera eixo de
 mira, dano, munição, câmera do mundo nem os modelos das armas.
 
 A manga preta chega ao pulso sem aumentar o comprimento do braço. A luva
-continua de couro preto/azul; a tira preta sobreposta, a costura e o fecho
-baixo são malhas separadas. Elas compartilham pesos entre o antebraço e a
-mão para acompanharem a recarga e só ficam visíveis no piloto.
+continua de couro escuro. A tira e o fecho foram removidos a pedido;
+uma pequena faixa de pele entre a barra e a luva compartilha pesos entre
+o antebraço e a mão para acompanhar a recarga. O detalhe só aparece no piloto.
 
 ### Caimento da manga
 
 A manga externa tem mais folga no antebraço, dobras diagonais assimétricas e
-uma abertura ajustada atrás da tira. O volume é da própria malha, com tecido
+uma abertura ajustada antes da pele do punho. O volume é da própria malha, com tecido
 preto PBR próprio, não só um vinco desenhado. A proteção do antebraço segue no lugar. No Vórtex, uma manga preta contínua
 do ombro ao pulso substitui a camada interna, sem ampliar a silhueta com
 dois tubos sobrepostos. O punho e os ossos mantêm o comprimento, a

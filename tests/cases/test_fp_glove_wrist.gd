@@ -275,21 +275,27 @@ func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> 
 			"o acabamento preto não é copiado automaticamente para outras armas")
 
 
-func test_vortex_tailored_cuff_and_fastener_follow_wrist_and_stay_pilot_only() -> void:
+func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -> void:
 	var player := await _player()
 	var weapon := player.get_weapon()
 	weapon.set_loadout([&"nemesis_vortex", &"lumen"])
 	check(weapon.equip_by_id(&"nemesis_vortex"), "piloto equipado para quadrar o ajuste da manga")
 	await wait_physics_frames(18)
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
-	for label: String in ["PilotSleeveCuff", "PilotWristStrap"]:
+	check(arms.find_child("PilotWristStrap", true, false) == null, "fecho antigo removido")
+	for label: String in ["PilotSleeveCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and part.is_visible_in_tree() and part.skin != null, "peça real no punho: " + label)
 		if part == null or part.skin == null:
 			continue
 		var surface := part.get_active_material(0) as StandardMaterial3D
-		check(surface != null and surface.normal_enabled and not surface.emission_enabled,
-			"acabamento preto com relevo, sem emissão: " + label)
+		check(surface != null and not surface.emission_enabled, "superfície sem emissão: " + label)
+		if surface != null and label == "PilotWristSkin":
+			check(surface.resource_path.ends_with("protagonist_fp_vortex_wrist_skin.tres")
+				and surface.metallic < .01 and surface.albedo_color.r > surface.albedo_color.g,
+				"a faixa entre manga e luva é pele, não fecho")
+		elif surface != null:
+			check(surface.normal_enabled, "a manga continua preta com relevo")
 		var data := part.mesh.surface_get_arrays(0)
 		var joints: PackedInt32Array = data[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
@@ -324,15 +330,15 @@ func test_vortex_tailored_cuff_and_fastener_follow_wrist_and_stay_pilot_only() -
 			pilot_faces += part.mesh.get_faces().size() / 3
 	check(pilot_faces <= 6400, "volume e dobras não estouram o orçamento da jaqueta FPS")
 	weapon.magazine = 3
-	check(weapon.request_reload(), "recarga exercita o tecido e a tira em movimento")
+	check(weapon.request_reload(), "recarga exercita o tecido e o pulso em movimento")
 	await wait_physics_frames(53)
-	for label: String in ["PilotSleeveCuff", "PilotWristStrap"]:
+	for label: String in ["PilotSleeveCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and part.is_visible_in_tree(), "detalhe não some durante a animação: " + label)
 	weapon.cancel_reload()
 	check(weapon.equip_by_id(&"lumen"), "outras armas conservam a luva original")
 	await wait_physics_frames(15)
-	for label: String in ["PilotSleeveCuff", "PilotWristStrap"]:
+	for label: String in ["PilotSleeveCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and not part.visible, "a adaptação ainda é exclusiva do piloto: " + label)
 

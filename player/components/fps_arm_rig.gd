@@ -15,11 +15,11 @@ const VORTEX_ARM_MATERIALS := {
 	# Old indicator meshes remain in place under the new opaque black coating.
 	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
 	&"PilotSleeveCuff": preload("res://assets/materials/protagonist_fp_vortex_draped_sleeve.tres"),
-	&"PilotWristStrap": preload("res://assets/materials/protagonist_fp_vortex_wrist_strap.tres"),
+	&"PilotWristSkin": preload("res://assets/materials/protagonist_fp_vortex_wrist_skin.tres"),
 	&"PilotAnatomicalGlove": preload("res://assets/materials/protagonist_fp_vortex_anatomical_leather.tres"),
 	&"PilotLeatherPanels": preload("res://assets/materials/protagonist_fp_vortex_anatomical_panels.tres"),
 }
-const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotWristStrap", &"PilotAnatomicalGlove", &"PilotLeatherPanels"]
+const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotWristSkin", &"PilotAnatomicalGlove", &"PilotLeatherPanels"]
 const VORTEX_REPLACED_ARM_PARTS := [&"Gloves", &"GloveTextile", &"Suit"]
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.

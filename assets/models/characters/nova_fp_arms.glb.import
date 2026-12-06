@@ -81,10 +81,10 @@ _subresources={
 "use_external/fallback_path": "res://assets/materials/protagonist_fp_vortex_draped_sleeve.tres",
 "use_external/path": "res://assets/materials/protagonist_fp_vortex_draped_sleeve.tres"
 },
-"protagonist_fp_vortex_wrist_strap": {
+"protagonist_fp_vortex_wrist_skin": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/materials/protagonist_fp_vortex_wrist_strap.tres",
-"use_external/path": "res://assets/materials/protagonist_fp_vortex_wrist_strap.tres"
+"use_external/fallback_path": "res://assets/materials/protagonist_fp_vortex_wrist_skin.tres",
+"use_external/path": "res://assets/materials/protagonist_fp_vortex_wrist_skin.tres"
 }
 }
 }

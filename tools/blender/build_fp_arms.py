@@ -43,7 +43,7 @@ FPS = 30
 MESH_MATERIALS = {
     "Armor": "protagonist_arms", "Suit": "protagonist_fp_sleeve",
     "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
-    "PilotSleeveCuff": "protagonist_fp_vortex_draped_sleeve", "PilotWristStrap": "protagonist_fp_vortex_wrist_strap",
+    "PilotSleeveCuff": "protagonist_fp_vortex_draped_sleeve", "PilotWristSkin": "protagonist_fp_vortex_wrist_skin",
     "PilotAnatomicalGlove": "protagonist_fp_vortex_anatomical_leather",
     "PilotLeatherPanels": "protagonist_fp_vortex_anatomical_panels",
 }
@@ -496,10 +496,10 @@ def tailored_field_cuff(center, handedness):
         (-.071, .0372, .0350, .0013),
         (-.053, .0375, .0346, .0018),
         (-.039, .0349, .0323, .0011),
-        (-.025, .0337, .0319, .0010),
-        (-.012, .0328, .0302, .0005),
-        (-.007, .0320, .0297, .0003),
-        (-.005, .0309, .0288, .0),
+        (-.031, .0339, .0319, .0010),
+        (-.026, .0332, .0309, .0005),
+        (-.020, .0324, .0300, .0003),
+        (-.017, .0316, .0293, .0),
     ]
     sides = 12
     verts, faces = [], []
@@ -570,49 +570,37 @@ def build_pilot_wrist_details(side, handedness, fore, hand, center):
     cuff, seam = tailored_field_cuff(center, handedness)
     skin_single_sleeve(cuff, f"upperarm.{side}", fore, hand, center)
     skin_single_sleeve(seam, f"upperarm.{side}", fore, hand, center)
-    band = nb.loft("wrist_wrap_leather",
-                   [center + Vector((0.0, y, 0.0)) for y in (-.014, -.011, .003, .006)],
-                   [(.0330, .0294), (.0347, .0315), (.0341, .0313), (.0320, .0294)],
-                   sides=12, caps=False, up=(0, 0, 1))
-    bp.add("PilotWristStrap", band, (.75, .75, .77, 1.0), {})
-    skin_wrist_cuff(band, fore, hand, center)
-    # A short tab through a flat keeper: unlike an isolated ring, the user
-    # can see how the strap overlaps. The keeper is pressed into the leather.
-    dorsal_x = .009 * handedness
-    fixed = {fore: .45, hand: .55}
-    tab = nb.box("overlapping_strap_tail", (.019, .013, .0032),
-                 center + Vector((dorsal_x, -.005, .0305)), rotation=(0, 18 * handedness, 0))
-    bp.add("PilotWristStrap", tab, (.53, .53, .56, 1.0), fixed)
-    for lateral in (-1, 1):
-        x = dorsal_x + lateral * .009
-        z = .0329 - (x - dorsal_x) * .30 * handedness
-        keeper = nb.box("strap_keeper_side", (.0022, .0145, .0020),
-                        center + Vector((x, -.005, z)), rotation=(0, 18 * handedness, 0))
-        bp.add("PilotWristStrap", keeper, (.37, .37, .40, 1.0), fixed)
-    keeper = nb.box("strap_keeper_bridge", (.016, .0020, .0020),
-                    center + Vector((dorsal_x, -.0109, .0330)), rotation=(0, 18 * handedness, 0))
-    bp.add("PilotWristStrap", keeper, (.44, .44, .47, 1.0), fixed)
-    # Flattened seams are laid on the leather, not shown as floating beads.
-    stitch_verts, stitch_faces = [], []
-    for y in (-.0102, .0010):
-        for sample in range(7):
-            t = .28 + sample * .38
-            def point(a, d):
-                interval = math.tau / 12
-                mid = math.floor(a / interval) * interval + interval * .5
-                chord = math.cos(interval*.5) / math.cos(a-mid)
-                mix = (y + .011) / .014
-                rx = .0347 * (1.0-mix) + .0341 * mix
-                rz = .0315 * (1.0-mix) + .0313 * mix
-                return center + Vector((math.sin(a) * (rx*chord+.00026), y+d,
-                                        math.cos(a) * (rz*chord+.00026)))
-            n = len(stitch_verts)
-            stitch_verts.extend([point(t-.053,-.0004), point(t+.053,-.0004),
-                                 point(t+.053,.0004), point(t-.053,.0004)])
-            stitch_faces.append((n,n+1,n+2,n+3))
-    stitches = _mesh_from("wrist_flat_saddle_stitches", stitch_verts, stitch_faces)
-    bp.add("PilotWristStrap", stitches, (.92, .92, .94, 1.0), {})
-    skin_wrist_cuff(stitches, fore, hand, center)
+    # The ends tuck under the sleeve and the existing glove boundary. The
+    # exposed area is the small anatomical gap, not a ring painted as skin.
+    rings = [(-.038,.0305,.0269),(-.027,.0300,.0258),(-.021,.0292,.0248),
+             (-.015,.0280,.0233),(-.009,.0268,.0214),(-.003,.0249,.0195),
+             (.005,.0227,.0165),(.012,.0214,.0150)]
+    sides = 16
+    verts, faces = [], []
+    for k, (y,rx,rz) in enumerate(rings):
+        for j in range(sides):
+            a = math.tau*j/sides
+            x, z = rx*math.cos(a), rz*math.sin(a)
+            # Tendons appear as fractions of a millimeter to keep the bare
+            # skin flush with the cuff and the unchanged glove mesh.
+            t = math.exp(-((y+.016)/.018)**2)*max(0, math.sin(a))
+            z += t * (.00080*math.exp(-((x+.006)/.0043)**2)
+                      + .00052*math.exp(-((x-.008)/.0055)**2))
+            verts.append(center + Vector((x + .0006*handedness, y, z-.0013)))
+        if k:
+            i0 = k*sides
+            for j in range(sides):
+                j1 = (j+1)%sides
+                faces.append((i0-sides+j,i0+j,i0+j1,i0-sides+j1))
+    skin = _mesh_from(f"pilot_exposed_wrist.{side}", verts, faces)
+    bp.add("PilotWristSkin", skin, (.90,.90,.91,1.0), {})
+    color = skin.data.color_attributes.active_color
+    for item in skin.data.loops:
+        i, j = divmod(item.vertex_index, sides)
+        a = math.tau*j/sides
+        warm = .91 + .044*math.cos(a+.4*handedness) + .018*math.sin(i*.96 + 2*a)
+        color.data[item.index].color = (warm, warm*.98, warm*.973,1)
+    skin_wrist_cuff(skin, fore, hand, center)
 
 
 def build_meshes():
@@ -994,6 +982,7 @@ def build():
     bp.SMOOTH_ANGLE["GloveTextile"] = 82.0
     bp.SMOOTH_ANGLE["PilotAnatomicalGlove"] = 90.0
     bp.SMOOTH_ANGLE["PilotLeatherPanels"] = 86.0
+    bp.SMOOTH_ANGLE["PilotWristSkin"] = 93.0
     report = bp.assemble(armature, bp.PARTS, MESH_MATERIALS)
     build_animations(armature)
     bpy.context.scene.frame_set(0)
