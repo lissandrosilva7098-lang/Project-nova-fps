@@ -21,6 +21,8 @@ var _camera: Camera3D
 var _overlay: CanvasLayer
 var _label: Label
 var _in_flight := false
+var _warm_id: StringName
+var _space_ship: Node3D
 
 static func install(world: WorldRoot, pad: Transform3D, port_id: StringName,
 		parked: MeshInstance3D = null, glow: MeshInstance3D = null) -> PlanetTravel:
@@ -43,6 +45,7 @@ func _ready() -> void:
 	EventBus.scene_change_finished.connect(_on_scene_ready)
 
 func _exit_tree() -> void:
+	_discard_warmup()
 	GameManager.remove_back_handler(_cancel_panel)
 	GameManager.remove_back_handler(_ignore_back)
 
@@ -122,7 +125,11 @@ func _open_navigation(by: Node) -> void:
 	if by != _world.player or GameManager.state != GameState.Id.GAMEPLAY or _in_flight or _panel != null:
 		return
 	_panel = NovaNavigationPanel.new()
-	_panel.configure(_origin, available_ports(_origin))
+	var destinations := available_ports(_origin)
+	_panel.configure(_origin, destinations)
+	if destinations.size() == 1:
+		_warm_id = destinations[0].scene_id
+		SceneManager.warm_flight_scene(_warm_id)
 	_panel.canceled.connect(_cancel_panel)
 	_panel.confirmed.connect(_confirm_departure)
 	GameManager.set_paused(true)
@@ -131,6 +138,7 @@ func _open_navigation(by: Node) -> void:
 
 func _cancel_panel() -> void:
 	_close_panel()
+	_discard_warmup()
 	if not _in_flight and GameManager.state == GameState.Id.PAUSED:
 		GameManager.set_paused(false)
 	InputService.clear_look_delta()
@@ -147,6 +155,10 @@ func _confirm_departure(port: TravelPortDefinition) -> void:
 		return
 	_in_flight = true
 	_close_panel()
+	if _warm_id != &"" and _warm_id != port.scene_id:
+		_discard_warmup()
+	_warm_id = &""
+	SceneManager.warm_flight_scene(port.scene_id)
 	GameManager.push_back_handler(_ignore_back)
 	GameManager.save_progress()
 	_set_player_hidden(true)
@@ -160,22 +172,34 @@ func _confirm_departure(port: TravelPortDefinition) -> void:
 	board.tween_property(_camera, ^"global_transform", _shot(boarding_point, hatch), 0.95)
 	await board.finished
 	_set_caption("02   /   DECOLAGEM", "Rota orbital confirmada")
-	var launch := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var fly := _ship_home
-	fly.origin += _ship_home.basis * Vector3(0.0, 14.0, -18.0)
-	launch.tween_property(_ship, ^"global_transform", fly, 1.16)
-	launch.tween_property(_camera, ^"global_transform", _shot(_ship_home * Vector3(8, 7, 13), fly.origin), 1.16)
+	var launch := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	launch.tween_method(_launch_shot, 0.0, 0.38, 0.88)
+	launch.tween_method(_launch_shot, 0.38, 1.0, 1.32)
 	await launch.finished
 	await _cross_space(port)
 	if not is_inside_tree():
 		return
-	GameManager.remove_back_handler(_ignore_back)
-	EventBus.scene_change_started.connect(_handoff_scene, CONNECT_ONE_SHOT)
-	SceneManager.change_scene(port.scene_id, {
+	var arrived := await SceneManager.change_scene_in_flight(port.scene_id, {
 		&"spawn_id": port.spawn_id,
 		&"skip_arrival": true,
 		PARAM_FLIGHT: port.id,
-	})
+	}, _overlay)
+	if not arrived and is_inside_tree():
+		_restore_controls()
+		_console.prompt_text = "Rota indisponível • tentar novamente"
+
+func _launch_shot(t: float) -> void:
+	var lift := smoothstep(0.0, 0.4, t)
+	var surge := smoothstep(0.24, 1.0, t)
+	var bank := sin(PI * surge) * 0.3
+	var pose := _ship_home
+	pose.origin = _ship_home * Vector3(7.0 * surge * surge, 4.0 * lift + 15.0 * surge, -32.0 * surge)
+	pose.basis = _ship_home.basis * Basis.from_euler(Vector3(0.22 * surge, -0.28 * surge, -bank))
+	_ship.global_transform = pose
+	var angle := lerpf(0.72, 1.83, t)
+	var from := _ship_home * Vector3(cos(angle) * 9.0, 3.6 + 4.5 * t, sin(angle) * 9.0)
+	_camera.global_transform = _shot(from, pose.origin + Vector3.UP * 0.7)
+	_camera.fov = lerpf(64.0, 78.0, surge)
 
 func _cross_space(port: TravelPortDefinition) -> void:
 	var space := NovaStarmapView.new()
@@ -183,21 +207,72 @@ func _cross_space(port: TravelPortDefinition) -> void:
 	space.active = port
 	space.origin = _origin
 	space.flight = 0.0
+	space.use_mesh = DisplayServer.get_name() != "headless"
 	_overlay.add_child(space)
 	_overlay.move_child(space, 0)
 	space.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var hull_window: SubViewportContainer
+	if space.use_mesh:
+		hull_window = _make_space_ship()
+		_overlay.move_child(hull_window, 1)
 	_set_caption("03   /   TRÂNSITO ORBITAL", "Trajetória para " + port.display_name)
 	var tween := create_tween()
 	tween.tween_method(func(value: float) -> void:
 		space.flight = value
-		space.queue_redraw(), 0.0, 1.0, 1.75)
+		space.queue_redraw()
+		if is_instance_valid(hull_window):
+			hull_window.position = space.size * Vector2(0.18 + value * 0.46, 0.62 - value * 0.18) - hull_window.size * 0.5
+			_space_ship.rotation = Vector3(-0.1 - value * 0.16, -0.86 + sin(value * PI) * 0.33, 0.31 * sin(TAU * value))
+			_space_ship.scale = Vector3.ONE * lerpf(1.0, 0.42, value)
+		if value > 0.72:
+			_set_caption("04   /   APROXIMAÇÃO", port.region),
+		0.0, 1.0, 3.35)
 	await tween.finished
-	_set_caption("04   /   APROXIMAÇÃO", port.region)
 
-func _handoff_scene(_scene_id: StringName) -> void:
-	# The normal transition presenter now covers the screen.
-	if is_instance_valid(_overlay):
-		_overlay.layer = 2
+func _make_space_ship() -> SubViewportContainer:
+	var container := SubViewportContainer.new()
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.custom_minimum_size = Vector2(384, 224)
+	container.size = container.custom_minimum_size
+	container.stretch = true
+	container.stretch_shrink = 2
+	_overlay.add_child(container)
+	var view := SubViewport.new()
+	view.transparent_bg = true
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(view)
+	_space_ship = Node3D.new()
+	view.add_child(_space_ship)
+	var hull := MeshInstance3D.new()
+	hull.mesh = SHIP_MESH
+	hull.material_override = SHIP_HULL
+	_space_ship.add_child(hull)
+	var glow := MeshInstance3D.new()
+	glow.mesh = SHIP_GLOW
+	glow.material_override = _metal(Color("#8bebff"), true)
+	_space_ship.add_child(glow)
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	camera.position = Vector3(0.0, 6.8, 22.0)
+	camera.fov = 37.0
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	var key := DirectionalLight3D.new()
+	view.add_child(key)
+	key.rotation_degrees = Vector3(-32.0, -37.0, 0.0)
+	key.light_energy = 2.05
+	var rim := DirectionalLight3D.new()
+	view.add_child(rim)
+	rim.rotation_degrees = Vector3(20.0, 132.0, 0.0)
+	rim.light_color = Color("#85c8f4")
+	rim.light_energy = 1.30
+	return container
+
+func _discard_warmup() -> void:
+	if _warm_id != &"":
+		SceneManager.discard_flight_warmup(_warm_id)
+		_warm_id = &""
 
 func _on_scene_ready(scene_id: StringName) -> void:
 	if scene_id != _origin.scene_id or SceneManager.get_scene_param(PARAM_FLIGHT, &"") != _origin.id:
@@ -213,23 +288,37 @@ func _play_arrival() -> void:
 	_set_player_hidden(true)
 	_show_ship_copy()
 	var high := _ship_home
-	high.origin += _ship_home.basis * Vector3(0.0, 14.0, -22.0)
+	high.origin = _ship_home * Vector3(-16.0, 16.0, -32.0)
 	_ship.global_transform = high
 	_setup_caption("05   /   POUSO", _origin.display_name + " • " + _origin.region)
 	var view_from := _ship_home * Vector3(9.0, 5.0, 12.0)
 	_set_camera(_shot(view_from, high.origin))
 	var landing := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	landing.tween_property(_ship, ^"global_transform", _ship_home, 1.42)
-	landing.tween_property(_camera, ^"global_transform", _shot(view_from, _ship_home.origin + Vector3.UP), 1.42)
+	landing.tween_method(_landing_shot, 0.0, 1.0, 2.35)
 	await landing.finished
 	_set_caption("06   /   DESEMBARQUE", "Controles liberados")
 	var player_camera := _world.player.get_camera_rig().get_camera()
 	var handoff := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	handoff.tween_property(_camera, ^"global_transform", player_camera.global_transform, 0.48)
 	await handoff.finished
-	player_camera.make_current()
-	_camera.queue_free()
-	_overlay.queue_free()
+	_restore_controls()
+
+func _landing_shot(t: float) -> void:
+	var turn := (1.0 - t) * (1.0 - t)
+	var pose := _ship_home
+	pose.origin = _ship_home * Vector3(-16.0 * turn, 16.0 * turn, -32.0 * (1.0 - t))
+	pose.basis = _ship_home.basis * Basis.from_euler(Vector3(-0.12 * turn, -0.38 * turn, 0.23 * sin(PI * t)))
+	_ship.global_transform = pose
+	var from := _ship_home * Vector3(9.0 + 4.0 * t, 5.0 + 1.6 * turn, 12.0 - 5.0 * t)
+	_camera.global_transform = _shot(from, pose.origin + Vector3.UP)
+
+func _restore_controls() -> void:
+	_world.player.get_camera_rig().get_camera().make_current()
+	if is_instance_valid(_camera):
+		_camera.queue_free()
+	if is_instance_valid(_overlay):
+		_overlay.queue_free()
+	_ship.global_transform = _ship_home
 	_set_player_hidden(false)
 	_show_parked_ship()
 	_in_flight = false
