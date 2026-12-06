@@ -6,18 +6,18 @@
 
 [resource]
 resource_name = "weapon_nemesis_frame"
-albedo_color = Color(0.32, 0.39, 0.49, 1)
+albedo_color = Color(0.49, 0.55, 0.63, 1)
 albedo_texture = ExtResource("1_albedo")
 metallic = 0.36
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
 roughness = 0.73
-metallic_specular = 0.35
+metallic_specular = 0.38
 roughness_texture = ExtResource("3_orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("2_normal")
-normal_scale = 0.52
+normal_scale = 0.38
 ao_enabled = true
 ao_texture = ExtResource("3_orm")
 ao_texture_channel = 0

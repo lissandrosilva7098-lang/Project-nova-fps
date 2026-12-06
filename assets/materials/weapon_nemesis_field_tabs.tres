@@ -6,9 +6,9 @@
 
 [resource]
 resource_name = "weapon_nemesis_field_tabs"
-albedo_color = Color(0.93, 0.36, 0.12, 1)
+albedo_color = Color(0.82, 0.41, 0.18, 1)
 albedo_texture = ExtResource("1_albedo")
-metallic = 0.10
+metallic = 0.16
 metallic_texture = ExtResource("3_orm")
 metallic_texture_channel = 2
 roughness = 0.66
