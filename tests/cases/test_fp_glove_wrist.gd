@@ -294,6 +294,24 @@ func test_vortex_tailored_cuff_and_fastener_follow_wrist_and_stay_pilot_only() -
 				sides[part.skin.get_bind_name(joints[i])] = true
 		for bone: StringName in [&"forearm.L", &"hand.L", &"forearm.R", &"hand.R"]:
 			check(sides.has(bone), "a peça acompanha o antebraço e o punho dos dois lados: " + String(bone))
+	var sleeve := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
+	if sleeve != null:
+		var verts: PackedVector3Array = sleeve.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var left_min := INF
+		var left_max := -INF
+		for v: Vector3 in verts:
+			if v.x < 0.09:
+				left_min = minf(left_min, v.x)
+				left_max = maxf(left_max, v.x)
+		check(left_max - left_min > 0.085, "o corte externo tem folga de roupa no antebraço, não segue a pele")
+		var material := sleeve.get_active_material(0) as StandardMaterial3D
+		check(material.resource_path.ends_with("protagonist_fp_vortex_draped_sleeve.tres"),
+			"corte da jaqueta usa seu próprio acabamento de tecido")
+	var pilot_faces := 0
+	for part: MeshInstance3D in arms.find_children("*", "MeshInstance3D", true, false):
+		if part.is_visible_in_tree():
+			pilot_faces += part.mesh.get_faces().size() / 3
+	check(pilot_faces <= 6400, "volume e dobras não estouram o orçamento da jaqueta FPS")
 	weapon.magazine = 3
 	check(weapon.request_reload(), "recarga exercita o tecido e a tira em movimento")
 	await wait_physics_frames(53)

@@ -36,3 +36,12 @@ A manga preta chega ao pulso sem aumentar o comprimento do braço. A luva
 continua de couro preto/azul; a tira preta sobreposta, a costura e o fecho
 baixo são malhas separadas. Elas compartilham pesos entre o antebraço e a
 mão para acompanharem a recarga e só ficam visíveis no piloto.
+
+### Caimento da manga
+
+A manga externa tem mais folga no antebraço, dobras diagonais assimétricas e
+uma abertura ajustada atrás da tira. O volume é da própria malha, com tecido
+preto PBR próprio, não só um vinco desenhado. A proteção do antebraço e a
+manga interna seguem no lugar. O punho e os ossos mantêm o comprimento, a
+pegada e a câmera não mudam, e o modelo não usa imagens de referência como
+textura.

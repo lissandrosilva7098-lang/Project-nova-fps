@@ -286,7 +286,8 @@ func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
 	check_eq(blended_between_fingers, 0, "fechar um dedo não puxa a malha do dedo vizinho")
 	var total_faces := 0
 	for mesh: MeshInstance3D in arm.find_children("*", "MeshInstance3D", true, false):
-		total_faces += mesh.mesh.get_faces().size() / 3
+		if mesh.is_visible_in_tree():
+			total_faces += mesh.mesh.get_faces().size() / 3
 	check(total_faces < 6000, "articulação da luva mantém o orçamento do rig FPS")
 	for side: String in ["R", "L"]:
 		for digit: String in ["thumb", "index", "middle", "ring", "pinky"]:

@@ -43,7 +43,7 @@ FPS = 30
 MESH_MATERIALS = {
     "Armor": "protagonist_arms", "Suit": "protagonist_fp_sleeve",
     "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
-    "PilotSleeveCuff": "protagonist_fp_vortex_sleeve", "PilotWristStrap": "protagonist_fp_vortex_wrist_strap",
+    "PilotSleeveCuff": "protagonist_fp_vortex_draped_sleeve", "PilotWristStrap": "protagonist_fp_vortex_wrist_strap",
 }
 # Original NOVA equipment: matte graphite, warmer grippy fingers and a woven
 # slate dorsal insert. No meshes or textures taken from screenshot references.
@@ -333,14 +333,79 @@ def stitch_thumb_web(obj, side):
 
 
 
+def tailored_field_cuff(center, handedness):
+    """Loose fabric, eased into a smaller wrist opening; not a skin-tight tube."""
+    # x/z radii, shifting the bulge onto different sides of the seam.
+    # The gathered hem clears the wrap at the wrist instead of covering it.
+    rings = [
+        (-.111, .0420, .0388, .0004),
+        (-.091, .0482, .0435, .0038),
+        (-.073, .0446, .0398, .0020),
+        (-.058, .0478, .0441, .0046),
+        (-.042, .0437, .0394, .0029),
+        (-.024, .0396, .0357, .0020),
+        (-.012, .0364, .0331, .0012),
+        (-.007, .0346, .0315, .0005),
+        (-.005, .0327, .0300, .0002),
+    ]
+    sides = 12
+    verts, faces = [], []
+    for i, (y, rx, rz, drape) in enumerate(rings):
+        for j in range(sides):
+            a = math.tau * j / sides
+            # Long bends in alternating directions, overlaid with small
+            # creases. Do not put evenly spaced corrugations around the wrist.
+            wrinkle = drape * (0.75 * math.cos(3*a + handedness * (1.1 + i*.38))
+                               + 0.32 * math.sin(2*a - i*.43))
+            ease = min(1.0, i*.50, (len(rings)-1-i)*.42)
+            t = y + ease * (.0041 * math.sin(2*a + handedness*.42 + i*.53)
+                            + .0025 * math.cos(a - handedness*.65))
+            sag = -.002 * ease
+            verts.append(center + Vector(((rx+wrinkle)*math.cos(a),
+                                          t, (rz+wrinkle)*math.sin(a)+sag)))
+        if i:
+            v = i*sides
+            for j in range(sides):
+                k = (j+1) % sides
+                faces.append((v-sides+j, v-sides+k, v+k, v+j))
+    cuff = _mesh_from("field_jacket_draped_cuff", verts, faces)
+    bp.add("PilotSleeveCuff", cuff, (.77, .77, .78, 1.0), {})
+    color = cuff.data.color_attributes.active_color
+    for loop in cuff.data.loops:
+        i, j = divmod(loop.vertex_index, sides)
+        a = math.tau*j/sides
+        # Fabric panel and a subtle gathered hem. Pigment stays black.
+        shade = .84 + .10*math.cos(a + handedness*.45) - (.10 if i == len(rings)-1 else 0)
+        color.data[loop.index].color = (shade, shade, shade, 1)
+    # A single tailored seam with saddle stitches crosses the outer panel.
+    # Sample the actual cloth quads so the stitch line follows the folds.
+    seam_p, seam_f = [], []
+    def on_panel(row, t, angle):
+        j = math.floor(angle) % sides
+        k = (j+1) % sides
+        width = angle-math.floor(angle)
+        low = verts[row*sides+j].lerp(verts[row*sides+k], width)
+        high = verts[(row+1)*sides+j].lerp(verts[(row+1)*sides+k], width)
+        radial = (low-center).lerp(high-center, t)
+        return low.lerp(high, t) + Vector((radial.x, 0, radial.z)).normalized() * .00037
+    for row in range(1, 7):
+        base_angle = (2.85 if handedness < 0 else 3.35) + .13*row
+        for t0 in (.16, .61):
+            t1 = t0 + .17
+            i = len(seam_p)
+            seam_p.extend([on_panel(row, t0, base_angle-.027), on_panel(row, t0, base_angle+.027),
+                           on_panel(row, t1, base_angle+.043), on_panel(row, t1, base_angle-.011)])
+            seam_f.append((i,i+1,i+2,i+3))
+    seam = _mesh_from("field_jacket_flat_stitches", seam_p, seam_f)
+    bp.add("PilotSleeveCuff", seam, (.94, .94, .94, 1.0), {})
+    return cuff, seam
+
+
 def build_pilot_wrist_details(side, handedness, fore, hand, center):
     """Optional Vortex pieces. Follow the original wrist and never lengthen a bone."""
-    cuff = nb.loft("suit_cuff_extension",
-                   [center + Vector((0.0, y, 0.0)) for y in (-.075, -.050, -.024, -.002)],
-                   [(.0360, .0340), (.0352, .0310), (.0334, .0300), (.0326, .0291)],
-                   sides=10, caps=False, up=(0, 0, 1))
-    bp.add("PilotSleeveCuff", cuff, (.78, .78, .78, 1.0), {})
+    cuff, seam = tailored_field_cuff(center, handedness)
     skin_wrist_cuff(cuff, fore, hand, center)
+    skin_wrist_cuff(seam, fore, hand, center)
     band = nb.loft("wrist_wrap_leather",
                    [center + Vector((0.0, y, 0.0)) for y in (-.014, -.011, .003, .006)],
                    [(.0330, .0294), (.0347, .0315), (.0341, .0313), (.0320, .0294)],

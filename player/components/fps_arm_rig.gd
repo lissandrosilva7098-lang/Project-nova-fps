@@ -14,7 +14,7 @@ const VORTEX_ARM_MATERIALS := {
 	&"Armor": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
 	# Old indicator meshes remain in place under the new opaque black coating.
 	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
-	&"PilotSleeveCuff": preload("res://assets/materials/protagonist_fp_vortex_sleeve.tres"),
+	&"PilotSleeveCuff": preload("res://assets/materials/protagonist_fp_vortex_draped_sleeve.tres"),
 	&"PilotWristStrap": preload("res://assets/materials/protagonist_fp_vortex_wrist_strap.tres"),
 }
 const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotWristStrap"]
