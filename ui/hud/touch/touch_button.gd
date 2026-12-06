@@ -179,7 +179,8 @@ func _draw() -> void:
 	draw_circle(center, button_radius, Color(accent, 0.50) if is_down else fill)
 	draw_arc(center, button_radius - 1.0, 0, TAU, 56, ring, 1.5, true)
 	var content_alpha := 0.35 if empty_ability else 1.0
-	var has_caption := button_radius >= CAPTION_MIN_RADIUS and not label_text.is_empty() and not glyph.is_empty()
+	var show_caption := button_radius >= CAPTION_MIN_RADIUS or action == InputActions.WEAPON_GESTURE
+	var has_caption := show_caption and not label_text.is_empty() and not glyph.is_empty()
 	var glyph_center := center - Vector2(0.0, button_radius * 0.14) if has_caption else center
 	var glyph_size := button_radius * (0.42 if has_caption else 0.5)
 	if _cooldown != null and _cooldown.icon != null:
@@ -216,11 +217,15 @@ func _draw_pulse_cooldown(center: Vector2) -> void:
 func _draw_caption(position: Vector2, alpha: float, custom: String = "") -> void:
 	var font := get_theme_default_font()
 	var caption := (label_text if custom.is_empty() else custom).to_upper()
-	var text_size := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_FONT_SIZE)
+	var font_size := CAPTION_FONT_SIZE
+	var text_size := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	while text_size.x > button_radius * 1.5 and font_size > 9:
+		font_size -= 1
+		text_size = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	if text_size.x > button_radius * 1.5:
 		return
 	draw_string(font, position + Vector2(-text_size.x * 0.5, text_size.y * 0.3), caption,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_FONT_SIZE, Color(Color.WHITE, 0.8 * alpha))
+		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(Color.WHITE, 0.8 * alpha))
 
 
 func _draw_cooldown(center: Vector2) -> void:
