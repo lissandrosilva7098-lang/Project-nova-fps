@@ -5,15 +5,15 @@
 
 [resource]
 resource_name = "nova_helmet_titanium"
-albedo_color = Color(0.32, 0.4, 0.52, 1)
-vertex_color_use_as_albedo = true
-metallic = 0.8
-roughness = 0.34
+albedo_color = Color(0.2800, 0.3000, 0.3300, 1.0000)
+vertex_color_use_as_albedo = false
+metallic = 0.6200
+roughness = 0.3800
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("normal")
-normal_scale = 0.33
+normal_scale = 0.18
 ao_enabled = true
 ao_texture = ExtResource("orm")
 ao_texture_channel = 0

@@ -5,15 +5,15 @@
 
 [resource]
 resource_name = "nova_helmet_crimson"
-albedo_color = Color(0.52, 0.01, 0.026, 1)
-vertex_color_use_as_albedo = true
-metallic = 0.3
-roughness = 0.39
+albedo_color = Color(0.5200, 0.0100, 0.0260, 1.0000)
+vertex_color_use_as_albedo = false
+metallic = 0.3000
+roughness = 0.3200
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("normal")
-normal_scale = 0.3
+normal_scale = 0.18
 ao_enabled = true
 ao_texture = ExtResource("orm")
 ao_texture_channel = 0

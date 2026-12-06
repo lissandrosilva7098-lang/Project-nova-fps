@@ -5,15 +5,15 @@
 
 [resource]
 resource_name = "nova_helmet_silver_ceramic"
-albedo_color = Color(0.61, 0.67, 0.75, 1)
-vertex_color_use_as_albedo = true
-metallic = 0.36
-roughness = 0.38
+albedo_color = Color(0.6000, 0.6200, 0.6400, 1.0000)
+vertex_color_use_as_albedo = false
+metallic = 0.3000
+roughness = 0.3900
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("normal")
-normal_scale = 0.33
+normal_scale = 0.18
 ao_enabled = true
 ao_texture = ExtResource("orm")
 ao_texture_channel = 0

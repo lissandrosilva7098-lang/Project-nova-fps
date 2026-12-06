@@ -5,15 +5,15 @@
 
 [resource]
 resource_name = "nova_helmet_charcoal"
-albedo_color = Color(0.035, 0.047, 0.067, 1)
-vertex_color_use_as_albedo = true
-metallic = 0.48
-roughness = 0.33
+albedo_color = Color(0.0240, 0.0260, 0.0300, 1.0000)
+vertex_color_use_as_albedo = false
+metallic = 0.3100
+roughness = 0.4400
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("normal")
-normal_scale = 0.37
+normal_scale = 0.16
 ao_enabled = true
 ao_texture = ExtResource("orm")
 ao_texture_channel = 0
