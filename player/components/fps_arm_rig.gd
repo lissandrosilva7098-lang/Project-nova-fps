@@ -7,8 +7,14 @@ extends Node3D
 
 const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
 const VORTEX_ID := &"nemesis_vortex"
-const VORTEX_BLACK_LEATHER := preload("res://assets/materials/protagonist_fp_vortex_black_leather.tres")
-const VORTEX_BLUE_LEATHER := preload("res://assets/materials/protagonist_fp_vortex_blue_leather.tres")
+const VORTEX_ARM_MATERIALS := {
+	&"Gloves": preload("res://assets/materials/protagonist_fp_vortex_black_leather.tres"),
+	&"GloveTextile": preload("res://assets/materials/protagonist_fp_vortex_blue_leather.tres"),
+	&"Suit": preload("res://assets/materials/protagonist_fp_vortex_sleeve.tres"),
+	&"Armor": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
+	# Old indicator meshes remain in place under the new opaque black coating.
+	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
+}
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.
 const VORTEX_READY_SEAT := -0.076
@@ -145,8 +151,7 @@ var _mantle_hidden: Dictionary = {}
 var _mantle_weapon: Node3D
 var _mantle_blade: Node3D
 var _blade_ribbon: BladeMotionRibbon
-var _glove_shell: MeshInstance3D
-var _glove_panels: MeshInstance3D
+var _vortex_arm_meshes: Dictionary[StringName, MeshInstance3D] = {}
 var _vortex_finish_active := false
 var _vortex_draw_nodes: Array[Node3D] = []
 var _vortex_draw_offsets: Array[Transform3D] = []
@@ -218,10 +223,8 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		mesh.layers = 1 << 2
 		# A topologia dos dedos e da manga não deve trocar a centímetros da câmera.
 		mesh.lod_bias = 64.0
-		if mesh.name == &"Gloves":
-			_glove_shell = mesh
-		elif mesh.name == &"GloveTextile":
-			_glove_panels = mesh
+		if VORTEX_ARM_MATERIALS.has(mesh.name):
+			_vortex_arm_meshes[mesh.name] = mesh
 	_weapon.shot_fired.connect(_on_shot)
 	_weapon.weapon_equipped.connect(_on_equip)
 	_on_equip(_weapon.definition)
@@ -241,10 +244,10 @@ func _set_vortex_finish(active: bool) -> void:
 	if active == _vortex_finish_active:
 		return
 	_vortex_finish_active = active
-	if is_instance_valid(_glove_shell):
-		_glove_shell.set_surface_override_material(0, VORTEX_BLACK_LEATHER if active else null)
-	if is_instance_valid(_glove_panels):
-		_glove_panels.set_surface_override_material(0, VORTEX_BLUE_LEATHER if active else null)
+	for slot: StringName in _vortex_arm_meshes:
+		var mesh := _vortex_arm_meshes[slot]
+		if is_instance_valid(mesh):
+			mesh.set_surface_override_material(0, VORTEX_ARM_MATERIALS[slot] if active else null)
 
 
 func _on_equip(definition: WeaponDefinition) -> void:

@@ -100,7 +100,7 @@ func test_vortex_glove_has_adult_span_and_violet_magazine_indicator() -> void:
 	check(_angle(skeleton, "L") < 40.0, "pulso de apoio alinhado no repouso: %.1f°" % _angle(skeleton, "L"))
 
 
-func test_combat_finish_covers_the_whole_glove_without_retexturing_the_sleeve() -> void:
+func test_combat_glove_uses_skins_separate_from_the_black_sleeve() -> void:
 	var player := await _player()
 	var rig := player.get_camera_rig().find_child("FpsArmRig", true, false)
 	check(rig != null, "malha real de primeira pessoa")
@@ -142,7 +142,7 @@ func test_vortex_uses_two_leathers_with_bounded_wrist_twist() -> void:
 	var blue := panels.get_active_material(0) as StandardMaterial3D
 	check(black.resource_path.ends_with("protagonist_fp_vortex_black_leather.tres"), "couro preto no corpo da mão")
 	check(blue.resource_path.ends_with("protagonist_fp_vortex_blue_leather.tres"), "couro azul no dorso e punho")
-	check(blue.albedo_color.b > blue.albedo_color.r * 1.7 and black.albedo_color.r < 0.7,
+	check(blue.albedo_color.b > blue.albedo_color.r * 1.7 and is_equal_approx(black.albedo_color.r, black.albedo_color.b),
 		"paleta preta/azul, não cinza uniforme")
 	for m: StandardMaterial3D in [black, blue]:
 		check(m.albedo_texture.resource_path.contains("/leather_") and m.normal_texture.resource_path.contains("/leather_"),
@@ -234,3 +234,37 @@ func _foregrip_distance(model: Node3D, ray_origin: Vector3) -> float:
 			if hit is Vector3:
 				closest = minf(closest, ray_origin.distance_to(hit as Vector3))
 	return closest
+
+
+func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> void:
+	var player := await _player()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"nemesis_vortex", &"lumen"])
+	check(weapon.equip_by_id(&"nemesis_vortex"), "piloto Vórtex")
+	await wait_physics_frames(20)
+	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
+	var layers: Array[MeshInstance3D] = []
+	var stored_geometry: Array[Mesh] = []
+	for slot: StringName in [&"Suit", &"Armor", &"Lights"]:
+		var part := arms.find_child(String(slot), true, false) as MeshInstance3D
+		var surface := part.get_active_material(0) as StandardMaterial3D
+		layers.append(part)
+		stored_geometry.append(part.mesh)
+		check(surface != null and surface.resource_path.contains("_vortex_"),
+			"material do braço do piloto: " + String(slot))
+		if surface == null:
+			continue
+		check(not surface.emission_enabled and not surface.vertex_color_use_as_albedo,
+			"sem emissão nem cinza pintado de fábrica: " + String(slot))
+		check(surface.albedo_texture != null and surface.normal_enabled
+			and surface.normal_texture.get_width() == 1024 and surface.roughness_texture != null,
+			"cor e relevo real 1K com rugosidade: " + String(slot))
+		if slot != &"Suit":
+			check(surface.albedo_texture.resource_path.contains("leather_ambient032_"),
+				"proteção e detalhes usam couro preto Leather032")
+	check(weapon.equip_by_id(&"lumen"), "equipamento fora do piloto")
+	await wait_physics_frames(12)
+	for i in layers.size():
+		check(layers[i].mesh == stored_geometry[i], "a geometria do braço não mudou")
+		check(layers[i].get_surface_override_material(0) == null,
+			"o acabamento preto não é copiado automaticamente para outras armas")

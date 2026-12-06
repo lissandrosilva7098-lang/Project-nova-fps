@@ -35,3 +35,15 @@ inclusive a textura do uniforme usada na manga.
 O albedo guarda cor e grão; o normal usa o espaço tangente; a textura
 `surface` armazena rugosidade em R e oclusão em G. São usados mapas 1K com
 mipmaps e compressão de textura da GPU para conservar o detalhe em movimento.
+
+### Luva e proteção pretas do piloto Vórtex
+
+- [Leather032](https://ambientcg.com/view?id=Leather032), por ambientCG,
+  [CC0 1.0](https://docs.ambientcg.com/license/). Arquivo oficial
+  [1K-JPG](https://ambientcg.com/get?file=Leather032_1K-JPG.zip), SHA-256
+  `ead949244cdd20e4634b9ab5ca5bcb54c496ee316c673d5cdc37ca896e27aad3`.
+- `tools/textures/build_vortex_black_leather.py` converte Color, NormalGL e
+  Roughness para WebP 1K. Mantém os riscos no relevo/rugosidade sem áreas
+  cinza pintadas; nenhum deslocamento de vértice.
+- A manga preta reutiliza Fabric038, já creditado acima, com novo material
+  dedicado. Os ajustes são aplicados só à apresentação FPS do piloto Vórtex.

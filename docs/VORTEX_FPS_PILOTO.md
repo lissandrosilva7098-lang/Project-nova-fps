@@ -3,7 +3,11 @@
 O Vórtex é o primeiro equipamento a validar a apresentação da luva: couro
 preto no corpo da mão e couro azul nos painéis e no punho. Esses dois materiais
 só são ativados ao equipar o Vórtex. Outras armas e lâminas mantêm o visual
-anterior enquanto a comparação do piloto estiver em revisão.
+anterior enquanto a comparação do piloto estiver em revisão. A manga
+técnica, a proteção e os detalhes antes cinza também ficam pretos no Vórtex.
+Na proteção e no preto da luva, os mapas ambientCG Leather032 dão grão e
+rugosidade de couro. Na manga, a trama 1K Fabric038 recebe um material preto
+dedicado, sem reaproveitar o cinza dos vértices do modelo.
 
 ## Fluxo para adaptar outra arma
 

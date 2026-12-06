@@ -186,6 +186,10 @@ func test_lumen_sidearm_grips_use_a_compact_two_handed_pose() -> void:
 
 func test_first_person_sleeve_and_gloves_use_separate_close_detail_maps() -> void:
 	var player := await _spawn()
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"lumen"])
+	check(weapon.equip_by_id(&"lumen"), "valida os materiais gráficos fora do piloto")
+	await wait_physics_frames(12)
 	var rig := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
 	check(rig != null, "rig local")
 	if rig == null:
