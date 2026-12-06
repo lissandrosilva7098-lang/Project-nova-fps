@@ -1,0 +1,54 @@
+name: Validar revisão visual privada
+
+# Only this private branch. No APK, uploaded artifact, tag, PR or release.
+on:
+  push:
+    branches: ["atelier/nova-fps-revisao-20261206"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nova-private-art-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7-stable"
+  GODOT_RELEASE_BASE: "https://github.com/godotengine/godot-builds/releases/download"
+
+jobs:
+  review:
+    if: github.repository == 'lissandrosilva7098-lang/Project-nova-fps' && github.ref == 'refs/heads/atelier/nova-fps-revisao-20261206'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar recursos e scripts
+        run: python3 -I tools/validate_project.py
+      - name: Instalar Godot oficial e validar checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          out="$RUNNER_TEMP/godot"
+          mkdir -p "$out"
+          cd "$out"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$zip"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          exe="$out/Godot_v${GODOT_VERSION}_linux.x86_64"
+          chmod +x "$exe"
+          echo "NOVA_GODOT=$exe" >> "$GITHUB_ENV"
+          "$exe" --headless --version
+      - name: Importar cenas e texturas
+        run: '"$NOVA_GODOT" --headless --path . --import'
+      - name: Testar mãos, materiais, mira, recarga e efeitos
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in fp_glove_wrist fps_arms fps_ready_framing weapon_rests_down_left               atelier_field_trim weapon_field_readout aurora_finish nova_shot_fx fase3_hud; do
+            "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="test_${test}"
+          done
