@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {release: '0.3.33', ref: nova/refino-coletor-varzea, sha: b82f72d2f2bb54e8d80ffbd777b45bdc0164927f}
+          - {release: '0.3.33', ref: nova/refino-coletor-varzea, sha: d88d517252b06cd5b5d68db11e51fdea8579fdc5}
     env:
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_REF: ${{ matrix.ref }}
@@ -83,14 +83,14 @@ jobs:
           for _ in $(seq 1 100); do
             current=$(gh api "$ref" --jq .object.sha)
             case "$current" in
-              b82f72d2f2bb54e8d80ffbd777b45bdc0164927f|00b1c136f9baf24d925a8fc902308ac167b8ebab) break ;;
+              d88d517252b06cd5b5d68db11e51fdea8579fdc5|00b1c136f9baf24d925a8fc902308ac167b8ebab) break ;;
               f528227fb0639c21d04d5127623cb2151e8b6f21) sleep 8 ;;
               *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
             esac
           done
           case "$current" in
-            b82f72d2f2bb54e8d80ffbd777b45bdc0164927f) exit 0 ;;
+            d88d517252b06cd5b5d68db11e51fdea8579fdc5) exit 0 ;;
             00b1c136f9baf24d925a8fc902308ac167b8ebab) ;;
             *) echo "Branch principal recebeu alterações concorrentes; preservada."; exit 1 ;;
           esac
-          gh api --method PATCH "$ref" -f sha=b82f72d2f2bb54e8d80ffbd777b45bdc0164927f -F force=false --jq .object.sha
+          gh api --method PATCH "$ref" -f sha=d88d517252b06cd5b5d68db11e51fdea8579fdc5 -F force=false --jq .object.sha
