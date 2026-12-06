@@ -44,8 +44,8 @@ MESH_MATERIALS = {"Armor": "protagonist_arms", "Suit": "protagonist_undersuit", 
 # --- Posição da arma em repouso (coordenadas da câmera no Blender: x direita, y frente,
 # z cima). Origem do osso fp_weapon = GripRight da Vórtice Nêmesis.
 GRIP_IDLE = Vector((0.205, 0.44, -0.255))
-SHOULDER = {"R": Vector((0.25, -0.03, -0.36)), "L": Vector((-0.06, 0.31, -0.38))}
-UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.09
+SHOULDER = {"R": Vector((0.25, -0.03, -0.36)), "L": Vector((-0.20, 0.11, -0.43))}
+UPPER_LEN, FORE_LEN, HAND_LEN = 0.33, 0.32, 0.104
 # Mão direita na empunhadura: eixos da mão no espaço da arma (direita, cima, trás).
 # y = punho → nós dos dedos (para a frente e para baixo, ao longo da empunhadura);
 # z = costas da mão (para a direita da arma); a palma fica 3 cm para o lado da arma.
@@ -177,25 +177,25 @@ def build_meshes():
         # Macacão (manga) contínuo do ombro ao punho.
         pts = [ua[0], ua[0].lerp(ua[1], 0.5), ua[0].lerp(ua[1], 0.9), ua[1], fa[0].lerp(fa[1], 0.12),
                fa[0].lerp(fa[1], 0.5), fa[0].lerp(fa[1], 0.86), fa[1] + Vector((0, 0.012, 0))]
-        radii = [0.056, 0.052, 0.047, 0.046, 0.045, 0.043, 0.039, 0.034]
+        radii = [0.056, 0.052, 0.047, 0.046, 0.042, 0.039, 0.033, 0.030]
         bp.add("Suit", nb.loft("sleeve", pts, radii, sides=12, up=(0, 0, 1)), bp.SUIT, [up, fore, hand])
         # Braço: placa branca do bíceps e cotoveleira preta.
         bp.add("Armor", bp.bevel(plate("bicep", up, (-60, 150), (0.35, 0.86), (0.06, 0.058), k, 0.016, 0.0, 6, 3), 0.004), bp.WHITE, {up: 1.0})
         elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=10, v_segments=6)
         bp.add("Armor", elbow, bp.DARK, {fore: 0.6, up: 0.4})
         # Manopla: placa superior branca, inferior cinza, faixa vermelha e LED azul.
-        gaunt = lambda t: (0.047 + 0.011 * t, 0.045 + 0.009 * t)  # noqa: E731
-        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.84), gaunt, k, 0.018, 0.004, 9, 5), 0.005), bp.WHITE, {fore: 1.0})
+        gaunt = lambda t: (0.046 - 0.011 * t, 0.044 - 0.012 * t)  # noqa: E731
+        bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.76), gaunt, k, 0.014, 0.004, 9, 5), 0.005), bp.WHITE, {fore: 1.0})
         bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.74), gaunt, k, 0.008, 0.022, 3, 3), 0.003), bp.WHITE_2, {fore: 1.0})
         bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.8), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})
         # v3.1: placa vermelha no antebraço, perto do cotovelo (como o corpo)
         bp.add("Armor", bp.bevel(plate("gauntlet_red", fore, (-30, 100), (0.03, 0.13), gaunt, k, 0.012, 0.016, 5, 1), 0.003), bp.RED, {fore: 1.0})
-        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.85, 0.95), (0.06, 0.056), k, 0.012, 0.004, 10, 1), 0.003), bp.RED, {fore: 1.0})
+        bp.add("Armor", bp.bevel(plate("wrist_red", fore, (-60, 240), (0.77, 0.87), (0.040, 0.037), k, 0.009, 0.003, 10, 1), 0.003), bp.RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led", fore, (16, 26), (0.3, 0.7), gaunt, k, 0.004, 0.0215, 1, 3), bp.LIGHT_RED, {fore: 1.0})
         bp.add("Lights", plate("gauntlet_led2", fore, (16, 26), (0.74, 0.79), gaunt, k, 0.004, 0.0215, 1, 1), bp.LIGHT_RED, {fore: 1.0})
         # Punho da luva e mão: palma, placa das costas com LED, falanges com placas.
-        cuff = nb.loft("cuff", [fa[1] - Vector((0, 0.012, 0)), fa[1] + Vector((0, 0.016, 0))], [(0.041, 0.034), (0.039, 0.031)], sides=12, up=(0, 0, 1))
-        bp.add("Suit", cuff, bp.DARK, {hand: 0.5, fore: 0.5})
+        cuff = nb.loft("cuff", [fa[1] - Vector((0, 0.012, 0)), fa[1] + Vector((0, 0.016, 0))], [(0.035, 0.030), (0.036, 0.030)], sides=12, up=(0, 0, 1))
+        bp.add("Suit", cuff, bp.GREY, {hand: 0.5, fore: 0.5})
         # Luva = mão humana (MakeHuman CC0) reduzida, com pesos pelos ossos da mão/dedos.
         verts, faces, _ = human_hand(s)
         glove = _mesh_from(f"glove.{s}", verts, faces)  # rotação própria nos dois lados: sem espelho
@@ -216,8 +216,8 @@ def build_meshes():
             bp.add("Armor", bp.bevel(knuckle, 0.0015, 1), bp.DARK, {bone: 1.0})
 
 
-GLOVE_RATIO = 0.36
-GLOVE_PAD = 1.2
+GLOVE_RATIO = 0.50
+GLOVE_PAD = 1.14
 
 
 def _mesh_from(name, verts, faces):
@@ -427,7 +427,7 @@ def pose_equip(arm, t, f):
 def pose_sprint(arm, t, f):
     p = 2 * math.pi * t
     bob = math.sin(2 * p)
-    grip, gun = gun_frame(GRIP_IDLE + Vector((0.02 + 0.012 * math.sin(p), -0.05, -0.07 + 0.012 * bob)), -28 + 3 * bob, 38 + 4 * math.sin(p), -24)
+    grip, gun = gun_frame(GRIP_IDLE + Vector((0.02 + 0.012 * math.sin(p), -0.05, -0.07 + 0.012 * bob)), -9 + 2 * bob, 10 + 3 * math.sin(p), -10)
     hold(arm, grip, gun, trigger=(-12.0, -10.0))
 
 

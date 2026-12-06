@@ -168,3 +168,32 @@ func test_lumen_sidearm_grips_use_a_compact_two_handed_pose() -> void:
 	check(palm.distance_to(support.global_position) < 0.08, "palma esquerda junto à empunhadura curta")
 	var back := skeleton.global_basis * hand.basis.z
 	check(back.normalized().dot(-model.global_basis.x.normalized()) > 0.45, "palma de suporte fica de lado, não sob um guarda-mão inexistente")
+
+
+func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> void:
+	var player := await _spawn()
+	var rig := player.get_camera_rig()
+	var weapon := player.get_weapon()
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var camera := rig.get_camera()
+	weapon.set_loadout([&"nemesis_vortex", &"vesper", &"caldera"])
+	for id: StringName in [&"nemesis_vortex", &"vesper", &"caldera"]:
+		check(weapon.equip_by_id(id), "modelo real equipado para a passada")
+		for sample in 32:
+			rig.set_ground_gait(sample * TAU / 32.0, 1.0, true)
+			arms._process(1.0 / 60.0)
+			if sample < 18: # Deixa o encaixe de transição assentar.
+				continue
+			check_eq(arms.get_clip(), &"fp_sprint", "clipe de corrida ativo")
+			for side: StringName in [&"upperarm.L", &"upperarm.R"]:
+				var shoulder := skeleton.find_bone(side)
+				var cap_world := skeleton.to_global(skeleton.get_bone_global_pose(shoulder).origin)
+				var cap := camera.to_local(cap_world)
+				# Cota vertical conservadora: até 90 graus e 6cm de volume,
+				# independe de o visor horizontal ser 16:9 ou 21:9.
+				check(cap.y + 0.06 < cap.z, "a boca da manga não surge flutuando (%s)" % cap)
+			var gun_model := weapon.get_view_model()
+			var grip := gun_model.get_node(^"GripRight") as Node3D
+			var grip_world := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"fp_weapon")).origin)
+			check(grip_world.distance_to(grip.global_position) < 0.045, "mão direita segura a arma durante a corrida")

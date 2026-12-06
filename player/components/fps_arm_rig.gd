@@ -16,6 +16,11 @@ const RIGHT_PALM := Vector3(0.0, 0.05, -0.030)
 const LEFT_PALM := Vector3(0.0, 0.05, -0.026)
 const MIN_VIEW_DISTANCE := 0.14
 
+# Da passada para a parada, a manga não deve aparecer de repente no meio da tela.
+const RUN_ANCHOR_RESPONSE := 18.0
+
+var _body: Node
+var _run_anchor := 0.0
 var _weapon: WeaponController
 var _katana: PlayerKatana
 var _rig: CameraRig
@@ -44,6 +49,7 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_weapon = weapon
 	_katana = katana
 	_rig = rig
+	_body = rig.get_parent()
 	# Câmera, arma/recuo e carregador atualizam antes da correção das mãos.
 	process_priority = 30
 	var arms := ARMS.instantiate() as Node3D
@@ -122,9 +128,15 @@ func _process(delta: float) -> void:
 	_phase = fposmod(_phase + delta * (1.25 if _rig.is_ground_sprinting() else 0.55), 1.0)
 	var clip := IDLE
 	var time := _phase
+	var punch := -1.0
+	if is_instance_valid(_body) and _body.has_method(&"get_punch_animation_progress"):
+		punch = float(_body.call(&"get_punch_animation_progress"))
 	if blade != null and blade.is_visible_in_tree():
 		clip = MELEE
 		time = _katana.get_swing_progress() if _katana.is_swinging() else 0.20
+	elif punch >= 0.0:
+		clip = MELEE
+		time = punch
 	elif _weapon.is_swapping():
 		clip = EQUIP
 		time = _weapon.get_swap_progress()
@@ -136,6 +148,7 @@ func _process(delta: float) -> void:
 		time = _fire_age / 0.19
 	elif _rig.is_ground_sprinting() and not _rig.is_aiming():
 		clip = SPRINT
+	_run_anchor = lerpf(_run_anchor, 1.0 if clip == SPRINT else 0.0, 1.0 - exp(-RUN_ANCHOR_RESPONSE * delta))
 	_sample(clip, time)
 
 	# O osso fp_weapon foi produzido com o mesmo eixo dos modelos de arma.
@@ -145,7 +158,12 @@ func _process(delta: float) -> void:
 		_pose_katana(blade, time)
 	else:
 		_fit_to(_model, _right_grip.position if _right_grip != null else Vector3(0.0, -0.09, 0.04))
-		_place_support_hand(clip, time)
+		if punch < 0.0:
+			_place_support_hand(clip, time)
+		else:
+			# O encaixe da mão direita fica com a arma; não prender o punho
+			# esquerdo ao guarda-mão durante o golpe do clipe fp_melee.
+			_pass_punch_back_to_grip(time)
 
 
 func _sample(clip: StringName, phase: float) -> void:
@@ -175,7 +193,28 @@ func _fit_to(target: Node3D, grip: Vector3) -> void:
 		return
 	var expected := Transform3D(target_transform.basis.orthonormalized(), grip_point)
 	var authored_frame := Transform3D(authored_grip.basis.orthonormalized(), authored_grip.origin)
-	transform = expected * authored_frame.inverse()
+	var free_rig := expected * authored_frame.inverse()
+	# Rotacionar os dois braços junto com a arma na corrida expõe a tampa
+	# da manga esquerda diante da câmera. Na corrida, fixe a raiz do rig:
+	# o ombro fica no quadro da câmera e só punho/cotovelo seguem a pega.
+	if _run_anchor < 0.002 or mini(_upper_r, mini(_lower_r, _hand_r)) < 0:
+		transform = free_rig
+		return
+	transform = free_rig.interpolate_with(Transform3D.IDENTITY, _run_anchor)
+	var authored_wrist := _skeleton.get_bone_global_pose(_hand_r)
+	var authored_socket := _skeleton.get_bone_global_pose(_weapon_bone)
+	var target_local := _skeleton.to_local(camera_pivot.to_global(grip_point))
+	var target_basis := _skeleton.global_basis.orthonormalized().inverse() * target.global_basis.orthonormalized()
+	var aligned_wrist := (target_basis * authored_socket.basis.orthonormalized().inverse() * authored_wrist.basis).orthonormalized()
+	_solve_arm(_upper_r, _lower_r, _hand_r, target_local, authored_wrist.affine_inverse() * authored_socket.origin, aligned_wrist, 1.0, Vector3(0.45, -1.0, 0.0) * _run_anchor)
+
+
+func _pass_punch_back_to_grip(phase: float) -> void:
+	if _left_grip == null or mini(_upper_l, mini(_lower_l, _hand_l)) < 0:
+		return
+	var handoff := 1.0 - smoothstep(0.0, 0.12, phase) + smoothstep(0.78, 1.0, phase)
+	var wrist_basis := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
+	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(_left_grip.global_position), LEFT_PALM, wrist_basis, handoff)
 
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
@@ -215,7 +254,7 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 			var pose := _skeleton.get_bone_pose_rotation(bone)
 			var curl := Quaternion(Vector3.RIGHT, deg_to_rad(-21.0 * compact_weight * influence))
 			_skeleton.set_bone_pose_rotation(bone, (pose * curl).normalized())
-	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis, influence)
+	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis, influence, Vector3(-0.48, -1.0, 0.0) * _run_anchor)
 
 
 func _pose_katana(blade: Node3D, phase: float) -> void:
@@ -250,7 +289,7 @@ func _pose_katana(blade: Node3D, phase: float) -> void:
 
 
 ## IK de 2 ossos, preservando comprimentos e o plano do cotovelo do clipe.
-func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_offset: Vector3, wrist_basis: Basis, weight: float) -> void:
+func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_offset: Vector3, wrist_basis: Basis, weight: float, elbow_bias := Vector3.ZERO) -> void:
 	var shoulder := _skeleton.get_bone_global_pose(upper)
 	var elbow := _skeleton.get_bone_global_pose(lower)
 	var wrist := _skeleton.get_bone_global_pose(hand)
@@ -264,7 +303,7 @@ func _solve_arm(upper: int, lower: int, hand: int, palm_target: Vector3, palm_of
 	if axis.is_zero_approx():
 		return
 	var distance := clampf(along.length(), absf(upper_len - lower_len) + 0.004, upper_len + lower_len - 0.004)
-	var bend := elbow.origin - shoulder.origin
+	var bend := (elbow.origin - shoulder.origin).normalized() + elbow_bias
 	var outward := (bend - axis * bend.dot(axis)).normalized()
 	if outward.is_zero_approx():
 		outward = axis.cross(Vector3.UP).normalized()
@@ -305,3 +344,4 @@ static func _shortest_rotation(from: Vector3, to: Vector3) -> Quaternion:
 		var reference := Vector3.UP if absf(a.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
 		return Quaternion(a.cross(reference).normalized(), PI)
 	return Quaternion(a, b)
+
