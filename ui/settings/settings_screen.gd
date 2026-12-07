@@ -40,6 +40,11 @@ var _hud_editor: Control
 
 func _ready() -> void:
 	CONSOLE.apply_to(self)
+	preload("res://ui/common/menu_backdrop.gd").mount(self, &"settings", 0.48)
+	$SafeArea/Panel.add_theme_stylebox_override(&"panel",
+		CONSOLE.plate(Color(0.016, 0.021, 0.031, 0.24), CONSOLE.EDGE, 18, 14, 3))
+	_tabs.add_theme_stylebox_override(&"panel",
+		CONSOLE.plate(Color(0.016, 0.021, 0.031, 0.33), CONSOLE.EDGE, 12, 10))
 	var header := $SafeArea/Panel/Root/Header
 	var emblem := LobbyIcon.new()
 	emblem.name = "SettingsGlyph"
@@ -63,7 +68,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	# Marcações mecânicas estáticas: sem shader, texturas ou custo por quadro.
+	# Fundo de contingência: as marcações ficam visíveis se a arte não estiver disponível.
 	draw_rect(Rect2(Vector2.ZERO, size), MenuPalette.BLACK)
 	for x: int in range(42, int(size.x), 64):
 		draw_line(Vector2(x, 0.0), Vector2(x - 14.0, 14.0), CONSOLE.EDGE, 1.0)
@@ -117,7 +122,7 @@ func _build_tabs() -> void:
 		for spec: SettingSpec in specs:
 			var plate := PanelContainer.new()
 			plate.add_theme_stylebox_override(&"panel",
-				CONSOLE.plate(CONSOLE.SURFACE, CONSOLE.EDGE.darkened(0.35), 12, 1, 2))
+				CONSOLE.plate(Color(CONSOLE.SURFACE, 0.72), CONSOLE.EDGE.darkened(0.35), 12, 1, 2))
 			list.add_child(plate)
 			var row := SettingRow.new()
 			plate.add_child(row)

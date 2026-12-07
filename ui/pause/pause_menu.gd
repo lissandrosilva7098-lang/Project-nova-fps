@@ -58,6 +58,7 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 		return
 	visible = should_show
 	if should_show:
+		preload("res://ui/common/menu_backdrop.gd").mount($Dim, &"pause", 0.51)
 		$Center.show()
 		_status_label.text = ""
 		_map_button.visible = get_tree().get_first_node_in_group(&"pause_map") != null

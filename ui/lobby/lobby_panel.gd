@@ -37,6 +37,8 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 	dim.color = MenuPalette.BLACK
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	# Atividades já mantém o próprio panorama planetário escolhido pelo jogador.
+	preload("res://ui/common/menu_backdrop.gd").mount(dim, id)
 	var safe := SafeAreaContainer.new()
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(safe)

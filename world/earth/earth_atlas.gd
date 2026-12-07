@@ -122,6 +122,7 @@ func _open() -> void:
 func _show_atlas() -> void:
 	_active = true
 	GameManager.push_back_handler(_close)
+	preload("res://ui/common/menu_backdrop.gd").mount(_panel, &"earth_atlas", 0.65)
 	_panel.show()
 	_plot.begin_relief()
 	if InputService.current_scheme != InputService.Scheme.TOUCH:

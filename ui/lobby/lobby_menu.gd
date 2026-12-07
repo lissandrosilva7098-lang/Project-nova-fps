@@ -53,6 +53,7 @@ func _build() -> void:
 	dim.color = MenuPalette.BLACK
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	preload("res://ui/common/menu_backdrop.gd").mount(dim, &"lobby", 0.38)
 	var safe := SafeAreaContainer.new()
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(safe)

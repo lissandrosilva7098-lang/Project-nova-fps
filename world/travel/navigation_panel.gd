@@ -27,6 +27,7 @@ func _ready() -> void:
 	add_child(shade)
 	shade.color = MenuPalette.BLACK
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preload("res://ui/common/menu_backdrop.gd").mount(shade, &"navigation")
 	var frame := MarginContainer.new()
 	shade.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

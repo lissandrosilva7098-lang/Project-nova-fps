@@ -9,7 +9,7 @@ const KNOWN_NAMES := {
 	&"jump": "Pular", &"crouch": "Agachar", &"reload": "Recarregar",
 	&"sprint": "Correr", &"pause": "Configurações", &"aim": "Mirar",
 	&"weapon_swap": "Munição / trocar arma", &"melee": "Corpo a corpo", &"pulse_grenade": "Granada",
-	&"ability_1": "Véu (invisibilidade)", &"ability_2": "Habilidade 2", &"interact": "Interagir",
+	&"ability_1": "Véu (invisibilidade)", &"ability_2": "Poder de gravidade", &"interact": "Interagir",
 }
 const MIN_SIZE := 65
 const MAX_SIZE := 150
@@ -67,6 +67,7 @@ func _build() -> void:
 	backdrop.color = CONSOLE.BACK
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
+	preload("res://ui/common/menu_backdrop.gd").mount(backdrop, &"hud_layout", 0.71)
 	var safe := SafeAreaContainer.new()
 	safe.name = "HudEditorSafeArea"
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
