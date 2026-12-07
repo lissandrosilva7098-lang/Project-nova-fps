@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Dossiê de operações: definições registradas, ícones vetoriais originais e
+## Dossiê de operações: definições registradas, vistas reais das missões e
 ## acesso físico preservado nas atividades de mundo. Nenhuma recompensa do menu.
 const GROUPS: Array[StringName] = [&"campaign", &"assaults", &"patrols", &"training"]
 const HEADINGS := {
@@ -9,6 +9,8 @@ const HEADINGS := {
 	&"training": ["Treino", "Campo para praticar movimento, mira e combate.", LobbyIcon.ABILITIES],
 }
 const CARD_FILL := Color("#080808")
+const ART_DIR := "res://assets/ui/activities/"
+const BACKDROP := "res://assets/thirdparty/orion/horizon/orion_terra_observatorio.jpg"
 const ORDER := {
 	&"earth_campaign_broken_signal": 1,
 	&"earth_cobalto_echo": 2,
@@ -31,75 +33,12 @@ var _tabs: Dictionary = {}
 var _grids: Dictionary = {}
 var _groups: Dictionary = {}
 var _buttons: Array[Button] = []
-var _seals: Array[Seal] = []
 var _glyphs: Array[LobbyIcon] = []
 var _rails: Dictionary = {}
 var _main_badge: LobbyIcon
 var _heading: Label
 var _caption: Label
 var _selected: StringName = &"campaign"
-
-
-class Seal extends Control:
-	var emblem: StringName = &"campaign"
-	var series: int = 0
-	var tint := Color.WHITE:
-		set(value):
-			tint = value
-			queue_redraw()
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(0, 150)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var center := Vector2(size.x * 0.5, size.y * 0.53)
-		var radius := minf(size.x * 0.28, size.y * 0.4)
-		var pale := Color(tint, 0.36)
-		var faint := Color(tint, 0.11)
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#0c0c0c"))
-		for n: int in 4:
-			draw_arc(center, radius * (0.58 + n * 0.2), 0.0, TAU, 48, faint, 1.0, true)
-		draw_arc(center, radius * 0.89, -0.9, 1.12, 24, pale, 1.0, true)
-		draw_arc(center, radius * 0.89, 2.23, 4.23, 24, pale, 1.0, true)
-		for n: int in 24:
-			var direction := Vector2.RIGHT.rotated(float(n + series % 6) * TAU / 24.0)
-			draw_line(center + direction * radius * 1.1, center + direction * radius * (1.22 if n % 6 == 0 else 1.15),
-				pale, 1.0, true)
-		var outline := PackedVector2Array()
-		for n: int in 7:
-			outline.append(center + Vector2.UP.rotated(float(n) * TAU / 6.0) * radius * 0.73)
-		draw_polyline(outline, pale, 1.4, true)
-		match emblem:
-			&"campaign":
-				_edge(center, radius, [Vector2(-0.40, 0.32), Vector2(0, -0.5), Vector2(0.4, 0.32), Vector2(0, 0.14), Vector2(-0.4, 0.32)])
-				draw_circle(center + Vector2(0, -0.1) * radius, radius * 0.07, tint, true, -1, true)
-			&"assaults":
-				for shift: float in [-0.24, 0.0, 0.24]:
-					_edge(center, radius, [Vector2(-0.41, shift + 0.10), Vector2(0, shift - 0.13), Vector2(0.41, shift + 0.10)])
-				draw_circle(center + Vector2(0, 0.42) * radius, radius * 0.05, tint, true, -1, true)
-			&"patrols":
-				_edge(center, radius, [Vector2(-0.39, 0.13), Vector2(-0.06, -0.34), Vector2(0.14, 0.17), Vector2(0.43, -0.09)])
-				for mark: Vector2 in [Vector2(-0.39, 0.13), Vector2(-0.06, -0.34), Vector2(0.14, 0.17), Vector2(0.43, -0.09)]:
-					draw_circle(center + mark * radius, radius * 0.045, tint, true, -1, true)
-			_:
-				draw_arc(center, radius * 0.38, 0.0, TAU, 32, tint, 2.0, true)
-				_edge(center, radius, [Vector2(-0.48, 0.0), Vector2(0.48, 0.0)])
-				_edge(center, radius, [Vector2(0.0, -0.48), Vector2(0.0, 0.48)])
-		# Identifier marks differ between missions in the same category.
-		for n: int in (series % 5) + 1:
-			var tick_pos := Vector2(12.0 + float(n) * 5.0, size.y - 12.0)
-			draw_line(tick_pos, tick_pos + Vector2(0.0, -4.0), pale, 1.0, true)
-		var gap := 12.0
-		draw_polyline(PackedVector2Array([Vector2(5, gap), Vector2(5, 5), Vector2(gap, 5)]), pale, 1.0, true)
-		draw_polyline(PackedVector2Array([size - Vector2(5, gap), size - Vector2(5, 5), size - Vector2(gap, 5)]), pale, 1.0, true)
-
-	func _edge(center: Vector2, radius: float, points: Array[Vector2]) -> void:
-		var path := PackedVector2Array()
-		for point: Vector2 in points:
-			path.append(center + point * radius)
-		draw_polyline(path, tint, 2.2, true)
 
 
 func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, training_scene_id: StringName) -> void:
@@ -175,7 +114,7 @@ func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, trainin
 	var scroll := panel.get_content().get_parent() as ScrollContainer
 	scroll.custom_minimum_size = Vector2(900.0, 424.0)
 	var frame := panel.find_child("Frame", true, false) as PanelContainer
-	frame.add_theme_stylebox_override(&"panel", _box(MenuPalette.BLACK, Color("#272727"), 1, 20, 14))
+	frame.add_theme_stylebox_override(&"panel", _box(Color(0.026, 0.032, 0.042, 0.92), Color("#3b454d"), 1, 20, 14))
 	var main_column := frame.get_child(0) as VBoxContainer
 	var header := main_column.get_child(0) as HBoxContainer
 	_main_badge = header.get_child(0) as LobbyIcon
@@ -186,7 +125,7 @@ func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, trainin
 	(main_column.get_child(1) as ColorRect).color = MenuPalette.EDGE
 	panel.get_close_button().custom_minimum_size.y = 44
 	_buttons.append(panel.get_close_button())
-	(panel.get_child(0) as ColorRect).color = MenuPalette.BLACK
+	_mount_backdrop(panel)
 	panel.resized.connect(_fit_width)
 	_fit_width()
 	_select(&"campaign")
@@ -217,7 +156,7 @@ static func _mission_before(left: MissionDefinition, right: MissionDefinition) -
 func _mission_card(mission: MissionDefinition, group: StringName, index: int) -> PanelContainer:
 	var scene := _scene(mission)
 	var card := _card_shell(mission.id)
-	var column := _card_column(card, group, index, _sector(scene))
+	var column := _card_column(card, group, index, _sector(scene), mission.id, scene.id)
 	var title := mission.display_name.trim_prefix("Assalto: ").trim_prefix("Campanha: ")
 	_card_title(column, title, mission.description)
 	var recommends := "Nível %d recomendado · %d objetivos" % [mission.recommended_level, mission.get_objective_count()]
@@ -267,7 +206,7 @@ static func has_direct_launch(mission: MissionDefinition) -> bool:
 
 func _training_card() -> PanelContainer:
 	var card := _card_shell(&"training")
-	var column := _card_column(card, &"training", 0, "SIMULAÇÃO")
+	var column := _card_column(card, &"training", 0, "SIMULAÇÃO", &"training", _training_scene_id)
 	_card_title(column, "Arena Zênite", "Inimigos reaparecem para você treinar com o próprio equipamento.")
 	_card_spacer(column)
 	var start := _button("Entrar no treino", 15)
@@ -296,20 +235,57 @@ func _card_shell(id: StringName) -> PanelContainer:
 	return card
 
 
-func _card_column(card: PanelContainer, group: StringName, index: int, place: String) -> VBoxContainer:
+func _card_column(card: PanelContainer, group: StringName, index: int, place: String,
+		mission_id: StringName, scene_id: StringName) -> VBoxContainer:
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override(&"separation", 6)
 	card.add_child(inner)
 	var serial := LobbyStyle.label("%02d   /   %s" % [index + 1, place], 13, MenuPalette.MUTED, LobbyStyle.FONT_MEDIUM)
 	inner.add_child(serial)
-	var seal := Seal.new()
-	seal.emblem = group
-	seal.series = index
-	seal.tint = MenuPalette.accent()
-	_seals.append(seal)
-	inner.add_child(seal)
+	var still := _picture(_location_art(mission_id, scene_id))
+	still.name = "LocationStill"
+	still.custom_minimum_size.y = 150.0
+	inner.add_child(still)
+	if still.texture == null:
+		var no_still := LobbyStyle.label("SEM IMAGEM DO LOCAL", 13, MenuPalette.MUTED)
+		no_still.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		no_still.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		no_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		still.add_child(no_still)
+		no_still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	inner.add_child(LobbyStyle.label(str(HEADINGS[group][0]).to_upper(), 13, MenuPalette.MUTED, LobbyStyle.FONT_MEDIUM))
 	return inner
+
+
+static func _location_art(mission_id: StringName, scene_id: StringName) -> Texture2D:
+	# Missões no mesmo mapa podem ter enquadramentos próprios, sem mudar o destino.
+	for id: StringName in [mission_id, scene_id]:
+		var path := ART_DIR + String(id) + ".webp"
+		if ResourceLoader.exists(path, "Texture2D"):
+			return load(path) as Texture2D
+	return null
+
+
+static func _picture(texture: Texture2D) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+
+static func _mount_backdrop(panel: LobbyPanel) -> void:
+	var panorama := _picture(load(BACKDROP) as Texture2D)
+	panorama.name = "ActivitiesBackdrop"
+	panel.add_child(panorama)
+	panel.move_child(panorama, 1)
+	panorama.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.024, 0.043, 0.56)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panorama.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 static func _card_title(column: VBoxContainer, text: String, summary: String) -> void:
@@ -381,8 +357,6 @@ func _refresh_accent() -> void:
 	var accent := MenuPalette.accent()
 	for button: Button in _buttons:
 		_skin_button(button, accent)
-	for seal: Seal in _seals:
-		seal.tint = accent
 	for glyph: LobbyIcon in _glyphs:
 		glyph.tint = accent
 	for group: StringName in GROUPS:

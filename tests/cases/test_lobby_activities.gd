@@ -35,7 +35,24 @@ func test_lobby_activities_grouping_and_controls() -> void:
 	check(routes.visible and not raids.visible and routes.has_node(^"Card_earth_patrol_clear"), "patrulhas em grupo próprio")
 	training.pressed.emit()
 	check((active.find_child("Start_training", true, false) as Button).is_visible_in_tree(), "treino continua acessível")
-	check_eq((active.get_child(0) as ColorRect).color, Color.BLACK, "fundo OLED preto")
+	var backdrop := active.get_node_or_null(^"ActivitiesBackdrop") as TextureRect
+	check(backdrop != null and backdrop.texture != null, "Atividades usa o panorama da Limiar")
+	if backdrop:
+		check_eq(backdrop.mouse_filter, Control.MOUSE_FILTER_IGNORE, "o panorama não intercepta toque")
+	var seen := {}
+	for group: String in ["campaign", "assaults", "patrols", "training"]:
+		var grid := active.find_child("Cards_" + group, true, false) as GridContainer
+		for entry: Node in grid.get_children():
+			var still := entry.find_child("LocationStill", true, false) as TextureRect
+			check(still != null and still.texture != null, "%s tem imagem da localização" % entry.name)
+			if still != null and still.texture != null:
+				check_eq(still.mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s não intercepta toque" % entry.name)
+				seen[still.texture.resource_path] = true
+	check(seen.size() >= 20, "o catálogo não repete a mesma vista para todos os locais")
+	var broken := story.get_node(^"Card_earth_campaign_broken_signal").find_child("LocationStill", true, false) as TextureRect
+	var flood := story.get_node(^"Card_earth_cobalto_echo").find_child("LocationStill", true, false) as TextureRect
+	if broken and flood and broken.texture and flood.texture:
+		check(broken.texture != flood.texture, "missões no mesmo mapa mostram locais diferentes")
 	var previous := GameSettings.get_string(SettingKeys.INTERFACE_ICON_ACCENT)
 	GameSettings.set_value(SettingKeys.INTERFACE_ICON_ACCENT, "purple")
 	var tab_style := training.get_theme_stylebox(&"focus") as StyleBoxFlat
