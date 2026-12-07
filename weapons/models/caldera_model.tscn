@@ -7,6 +7,8 @@
 
 [ext_resource type="PackedScene" path="res://assets/models/weapons/atelier_top/caldera_trim.glb" id="top_trim"]
 
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/caldera_foundry_trim.glb" id="foundry_trim"]
+
 [sub_resource type="SphereMesh" id="flash"]
 radius = 0.04
 height = 0.08
@@ -35,3 +37,5 @@ material_override = ExtResource("atelier_ink")
 cast_shadow = 0
 
 [node name="RevestimentoOficina" parent="Core" instance=ExtResource("top_trim")]
+
+[node name="FundicaoAurora" parent="Core" instance=ExtResource("foundry_trim")]

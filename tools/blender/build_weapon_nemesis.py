@@ -74,43 +74,72 @@ def _silhouette_plate(nb, name, outline, x_in, x_out, edge=.0024):
     return obj
 
 
+def _forged_panel(nb, name, outline, side, mount, rim, face, bias=(0.0, 0.0)):
+    """Four longitudinal sections create a shallow rounded face and machined rim."""
+    import bmesh
+    bm = bmesh.new()
+    span = len(outline)
+    cy = sum(p[0] for p in outline) / span
+    cz = sum(p[1] for p in outline) / span
+    rings = []
+    for thickness, taper, drift in ((mount, .86, .0), (rim, 1.0, .0),
+                                    (face-.0016, .91, .38), (face, .79, 1.0)):
+        row = [bm.verts.new((side*thickness, cy+(y-cy)*taper+bias[0]*drift,
+                            cz+(z-cz)*taper+bias[1]*drift)) for y,z in outline]
+        rings.append(row)
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    for inner, outer in zip(rings, rings[1:]):
+        for i in range(span):
+            j = (i+1) % span
+            bm.faces.new((inner[i], inner[j], outer[j], outer[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    panel = nb.mesh_object(name, bm)
+    nb.add_bevel(panel, .00075, segments=1, angle=41.0)
+    return panel
+
+
 def body(nb):
-    """Pair of split ceramic skins around an exposed fantasy pulse assembly."""
+    """Machined shoulders, a floating ceramic fairing and interrupted spine."""
     parts = []
-    rear = [(-.153, .013), (-.132, .050), (-.087, .055), (-.043, .047),
-            (-.012, .033), (-.052, -.013), (-.111, -.020), (-.149, -.004)]
-    forward = [(-.030, -.020), (.005, .017), (.068, .048), (.121, .044),
-               (.164, .021), (.140, -.006), (.079, -.037), (.026, -.030)]
-    # Distinct shells, with a raised seam leaving the graphite receiver visible.
+    rear = [(-.155, .012), (-.133, .044), (-.092, .055), (-.035, .049),
+            (-.020, .032), (-.030, .016), (-.047, .007), (-.088, -.016),
+            (-.128, -.020), (-.150, -.004)]
+    forward = [(-.031, -.023), (.010, .022), (.057, .050), (.112, .049),
+               (.145, .038), (.169, .013), (.145, -.004), (.093, -.032),
+               (.044, -.038), (.003, -.032)]
+    fairing = [(.242, .039), (.269, .060), (.320, .064), (.355, .053),
+                (.399, .036), (.451, .030), (.515, .011), (.491, -.004),
+                (.447, -.009), (.398, .002), (.348, .006), (.290, -.008),
+                (.266, .006)]
     for side in (-1, 1):
-        parts.append(_silhouette_plate(nb, f"rear_ceramic{side}", rear, side * .023, side * .038))
-        plate = _silhouette_plate(nb, f"forward_ceramic{side}", forward, side * .023, side * .042)
-        vents = nb.box(f"receiver_rake{side}", (.053, .010, .040),
-                       (side * .041, .049, .005), (-28, 0, 0), bevel=.002, segments=2)
-        nb.array(vents, 3, (0, .019, .007))
-        nb.cut(plate, vents)
+        parts.append(_forged_panel(nb, f"vortex_rear{side}", rear, side, .023, .038, .043, (-.002, .001)))
+        plate = _forged_panel(nb, f"vortex_receiver{side}", forward, side, .023, .042, .046, (-.008, .003))
+        # Diagonal insets retain negative space rather than painting fake vents.
+        cuts = nb.box(f"receiver_insets{side}", (.028, .008, .031),
+                      (side*.045, .055, .005), (-27,0,0), bevel=.0016, segments=1)
+        nb.array(cuts, 3, (0,.020,.005))
+        nb.cut(plate, cuts)
         parts.append(plate)
-        # Wing-like cover tapers toward the emitter; keeps a real open channel at the bore.
-        fairing = [( .245, .044), (.280, .064), (.354, .053), (.401, .027),
-                   (.469, .025), (.504, .009), (.448, -.002), (.343, .005),
-                   (.307, -.008), (.269, .004)]
-        cover = _silhouette_plate(nb, f"pulse_fairing{side}", fairing, side * .029, side * .044)
-        slots = nb.box(f"pulse_vents{side}", (.042, .010, .028),
-                       (side * .040, .318, .027), (-25, 0, 0), bevel=.002, segments=1)
-        nb.array(slots, 3, (0, .032, -.003))
-        nb.cut(cover, slots)
+        cover = _forged_panel(nb, f"vortex_fairing{side}", fairing, side, .028, .042, .045, (-.008, .004))
+        cuts = nb.box(f"turbine_insets{side}", (.027, .010, .022),
+                       (side*.043, .303, .027), (-27,0,0), bevel=.0014, segments=1)
+        nb.array(cuts, 3, (0,.025,-.004))
+        nb.cut(cover, cuts)
         parts.append(cover)
-        # Forward fork: extends visually without changing the ignition/reticle marker.
-        tine = [( .445, .037), (.466, .055), (.510, .042), (.565, .020),
-                (.551, .013), (.515, .022), (.457, .022)]
-        parts.append(_silhouette_plate(nb, f"tine{side}", tine, side * .018, side * .030, .0016))
-    # Short broken spine leaves a gap above the core and an unobstructed sight line.
-    parts.append(nb.wedge("receiver_spine", (.047, .242, .023), (0, -.009, .058), taper=.45, bevel=.0035))
-    parts.append(nb.wedge("forward_ramp", (.019, .123, .031), (0, .375, .046), taper=.57, bevel=.0030))
+        tine = [(.443, .033), (.469, .050), (.507, .044), (.559, .026),
+                (.565, .014), (.542, .012), (.515, .024), (.467, .021)]
+        parts.append(_forged_panel(nb, f"vortex_tip{side}", tine, side, .018, .029, .032))
+        # Fine contour around the polymer/dielectric division.
+        fine = [(-.142,-.009),(-.123,-.020),(-.091,-.019),(-.043,.001),(-.055,-.010),
+                (-.093,-.028),(-.128,-.026)]
+        parts.append(_silhouette_plate(nb, f"dielectric_seam{side}", fine, side*.025, side*.035, .0011))
+    parts.append(nb.wedge("receiver_spine", (.044, .242, .023), (0, -.009, .057), taper=.45, bevel=.0035))
+    parts.append(nb.wedge("forward_ramp", (.018, .123, .029), (0, .375, .046), taper=.57, bevel=.003))
     parts.append(nb.box("rear_cap", (.05, .025, .065), (0, -.154, .018), bevel=.006, segments=2))
     obj = nb.join("nemesis_body", parts)
     nb.delete_cutters()
-    return nb.finish(obj, smooth_angle=38.0)
+    return nb.finish(obj, smooth_angle=42.0)
 
 
 def frame(nb):
@@ -201,8 +230,9 @@ def stock(nb):
         shoulder = [(-.323, .050), (-.299, .050), (-.232, .035), (-.199, .039),
                     (-.196, .019), (-.258, .005), (-.296, -.036), (-.318, -.041),
                     (-.312, -.022), (-.274, .015)]
-        parts.append(_silhouette_plate(nb, f"heel_brace{side}", shoulder,
-                                       side * .006, side * .014, .0016))
+        parts.append(_forged_panel(nb, f"heel_brace{side}", shoulder, side, .006, .012, .016, (-.003,.0015)))
+        cheek = [(-.286,.053),(-.267,.065),(-.227,.068),(-.204,.057),(-.224,.051),(-.263,.049)]
+        parts.append(_forged_panel(nb, f"floating_cheek{side}", cheek, side, .009, .019, .021, (-.003,.002)))
     obj = nb.join("nemesis_stock", parts)
     return nb.finish(obj)
 
