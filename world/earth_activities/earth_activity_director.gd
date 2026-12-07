@@ -50,8 +50,11 @@ func _install() -> void:
 		SaveManager.slot_loaded.connect(_on_slot_loaded)
 	# Preserve in-memory one-time records even when Android cannot write the slot.
 	# The elevator only restores its session snapshot at the matching return point.
-	if SceneManager.get_scene_param(&"spawn_id", &"") == &"varzea_collector_return":
-		var snapshot: Variant = SceneManager.get_scene_param(&"collector_earth_claims", {})
+	var arrival: StringName = SceneManager.get_scene_param(&"spawn_id", &"")
+	var snapshot_key: StringName = &"collector_earth_claims" if arrival == &"varzea_collector_return" \
+		else (&"aurora_earth_claims" if arrival == &"aurora_surface_return" else &"")
+	if snapshot_key != &"":
+		var snapshot: Variant = SceneManager.get_scene_param(snapshot_key, {})
 		if snapshot is Dictionary:
 			var transient := EarthActivitySave.new()
 			transient.restore_state(snapshot, transient.get_section_version())

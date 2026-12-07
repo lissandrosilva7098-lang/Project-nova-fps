@@ -714,7 +714,9 @@ func _on_scheme_changed(_scheme: int) -> void:
 
 
 func _refresh_mission() -> void:
-	var missions := DataRegistry.get_all(MissionDefinition.CATEGORY)
+	var missions := DataRegistry.get_all(MissionDefinition.CATEGORY).filter(
+		func(item: GameDefinition) -> bool:
+			return item is MissionDefinition and (item as MissionDefinition).scene_id != &"estacao_aurora")
 	var giver := ""
 	for definition: GameDefinition in DataRegistry.get_all(NpcDefinition.CATEGORY):
 		var npc := definition as NpcDefinition

@@ -19,8 +19,11 @@ const ROCK := "res://assets/earth/boulder.glb"
 const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
 const COBALTO: Array[Vector2] = [Vector2(65, 0), Vector2(77, 13), Vector2(88, 22), Vector2(108, 26), Vector2(121, 43)]
 const REFUGIO: Array[Vector2] = [Vector2(108, 26), Vector2(112, 15), Vector2(121, 11)]
+const AURORA_GATE := preload("res://world/earth/megakit/aurora_passage.gd")
+const AURORA_ACCESS := Vector2(103.0, -34.0)
+const AURORA_TRAIL: Array[Vector2] = [Vector2(88.0, -29.0), Vector2(96.0, -26.1), Vector2(103.0, -28.0), AURORA_ACCESS]
 const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
-	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49)]
+	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49), Rect2(98, -40, 10, 15)]
 # Cada plataforma usa a cota da sua aproximação, em vez da crista original.
 const COBALTO_GRADES: Array[Vector4] = [
 	Vector4(111, 31, 109.2, 28), Vector4(121, 11, 121, 11), Vector4(121, 44, 117.9, 37.75)]
@@ -48,6 +51,7 @@ const SITES := {
 	&"campaign_terminal": Vector2(-46, -86),
 	&"relay": Vector2(21, -87),
 	&"lab_surface": Vector2(91, -42),
+	&"aurora_access": AURORA_ACCESS,
 	&"lab_terminal": Vector2(91, -60),
 	&"hidden_cache": Vector2(92, -69),
 	&"signal_cache": Vector2(43, -46),
@@ -129,6 +133,7 @@ func _ready() -> void:
 	_build_cobalto()
 	preload("res://world/earth/cobalto_ambience.gd").new().install(_built, surface_point)
 	_install_collector_route()
+	_install_aurora_route()
 	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
 	_build_forest()
 	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
@@ -141,7 +146,7 @@ func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_earth_quality_changed)
 	_apply_earth_quality()
 	_spawn_patrols()
-	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO])
+	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO, AURORA_TRAIL])
 	var ship_marker := get_anchor(&"return_ship")
 	if ship_marker != null:
 		PlanetTravel.install(self, ship_marker.global_transform, &"earth_frontier")
@@ -225,11 +230,12 @@ func ground_height(p: Vector2) -> float:
 	var base := _base(p)
 	var close := _nearest(ROAD, p)
 	base = lerpf(base, _base(close), 1.0 - smoothstep(3.9, 10.0, p.distance_to(close)))
-	for path: Array[Vector2] in [TRAIL, RIDGE_TRAIL]:
+	for path: Array[Vector2] in [TRAIL, RIDGE_TRAIL, AURORA_TRAIL]:
 		close = _nearest(path, p)
 		base = lerpf(base, _base(close), 0.76 * (1.0 - smoothstep(1.7, 6.0, p.distance_to(close))))
 	for site: Vector2 in [Vector2(0, 111), Vector2(-54, -72), Vector2(-48, -87), Vector2(21, -87)]:
 		base = lerpf(base, _base(site), 1.0 - smoothstep(10.0, 22.0, p.distance_to(site)))
+	base = lerpf(base, _base(AURORA_ACCESS), 1.0 - smoothstep(3.4, 8.0, p.distance_to(AURORA_ACCESS)))
 	# Reaterra apenas as três instalações. As trilhas continuam com o relevo
 	# original entre elas; o piso não corta a parede nem deixa uma base no ar.
 	for grade: Vector4 in COBALTO_GRADES:
@@ -423,6 +429,7 @@ func _build_roads() -> void:
 	_road_strip(ROAD, 7.0, _road_mat, true)
 	_road_strip(TRAIL, 2.8, _dirt, false)
 	_road_strip(RIDGE_TRAIL, 2.45, _dirt, false)
+	_road_strip(AURORA_TRAIL, 2.65, _dirt, false)
 	for p: Vector2 in [Vector2(-12, 85), Vector2(-28, 52), Vector2(-34, 32),
 			Vector2(-52, 4), Vector2(-65, -38), Vector2(-66, -67)]:
 		_box(_built, surface_point(p, 0.7), Vector3(0.18, 1.4, 0.18), _hull, false)
@@ -751,6 +758,8 @@ func _build_forest() -> void:
 
 
 func _can_place_decor(p: Vector2) -> bool:
+	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 2.35:
+		return false
 	if p.distance_to(_nearest(ROAD, p)) < 5.7 			or p.distance_to(_nearest(TRAIL, p)) < 3.0 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 2.7:
 		return false
 	
@@ -772,6 +781,8 @@ func _clears_cobalto(p: Vector2) -> bool:
 
 
 func _can_place_understory(p: Vector2) -> bool:
+	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 1.47:
+		return false
 	if (p.distance_to(_nearest(ROAD, p)) < 4.1 or p.distance_to(_nearest(TRAIL, p)) < 1.44
 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 1.28):
 		return false
@@ -1036,6 +1047,57 @@ func _install_collector_route() -> void:
 	var return_spot := surface_point(Vector2(121.0, 41.2), 0.34)
 	CollectorGate.mark_surface_spawn(self, return_spot, return_spot + Vector3.FORWARD)
 	CollectorGate.mount(self, Transform3D(Basis(Vector3.UP, PI), console), false)
+
+
+## A eclusa fica a leste do Arquivo, com um ramal de terra livre de vegetação.
+## O exterior é um abrigo de acesso; o interior é carregado só ao entrar.
+func _install_aurora_route() -> void:
+	var y := _platform(Vector2(AURORA_ACCESS.x, AURORA_ACCESS.y + 0.58), Vector2(6.7, 6.1), _deck)
+	var door := Vector3(AURORA_ACCESS.x, y, AURORA_ACCESS.y)
+	var frame := _container("EclusaAurora")
+	# A soleira chega ao chão por uma rampa com colisão, sem degrau que
+	# exija pulo ou atrapalhe a aproximação com o controle virtual.
+	var near := Vector3(door.x, y + 0.025, door.z + 3.57)
+	var far := surface_point(Vector2(door.x, near.z + 2.0), 0.015)
+	var slope := atan2(near.y - far.y, far.z - near.z)
+	var ramp := _box(frame, (near + far) * 0.5 - Vector3.UP * 0.095,
+		Vector3(5.30, 0.19, near.distance_to(far) + 0.13), _deck)
+	ramp.name = &"AuroraRamp"
+	ramp.rotation.x = slope
+	_box(frame, door + Vector3(0.0, 1.33, -0.49), Vector3(5.42, 2.66, 0.63), _wall)
+	_box(frame, door + Vector3(0.0, 1.40, -0.145), Vector3(2.86, 2.43, 0.17), _hull, false)
+	const MODULE := "res://assets/thirdparty/quaternius_megakit/Platforms/Door_Frame_SquareTall.gltf"
+	if ResourceLoader.exists(MODULE, "PackedScene"):
+		var shell := (load(MODULE) as PackedScene).instantiate() as Node3D
+		shell.name = &"AuroraFramework"
+		frame.add_child(shell)
+		shell.position = door + Vector3(0.0, 0.0, 0.03)
+		shell.scale = Vector3.ONE * 0.57
+	_box(frame, door + Vector3(0.0, 1.26, -0.04), Vector3(0.06, 2.08, 0.060), _rust, false)
+	for side: float in [-1.0, 1.0]:
+		_box(frame, door + Vector3(side * 2.87, 1.32, 0.42), Vector3(0.52, 2.64, 2.49), _wall)
+		_box(frame, door + Vector3(side * 1.56, 1.48, -0.06), Vector3(0.15, 2.35, 0.31), _rust, false)
+		_box(frame, door + Vector3(side * 1.56, 1.81, 0.108), Vector3(0.055, 0.95, 0.08), _beacon, false)
+	_box(frame, door + Vector3(0.0, 2.76, 0.46), Vector3(6.27, 0.34, 3.27), _deck)
+	_box(frame, door + Vector3(0.0, 2.67, 2.10), Vector3(3.35, 0.11, 0.16), _beacon, false)
+	_box(frame, door + Vector3(0.0, 2.35, 2.13), Vector3(3.10, 0.42, 0.17), _hull, false)
+	var emblem := Label3D.new()
+	emblem.name = &"AuroraExteriorSign"
+	emblem.text = "A–07  //  ESTAÇÃO AURORA"
+	emblem.position = door + Vector3(0.0, 2.36, 2.228)
+	emblem.pixel_size = 0.0041
+	emblem.font_size = 38
+	emblem.modulate = Color("#cbefed")
+	emblem.outline_size = 5
+	emblem.visibility_range_end = 36.0
+	frame.add_child(emblem)
+	var label_pos := surface_point(Vector2(96.0, -26.1), 1.95)
+	_site_label("ACESSO A–07", "Estação Aurora ›", label_pos, 0.006)
+	_box(frame, label_pos - Vector3.UP * 0.88, Vector3(0.14, 2.12, 0.15), _hull, false)
+	get_anchor(&"aurora_access").position.y = y
+	var outside := surface_point(Vector2(103.0, -29.0), 0.22)
+	AURORA_GATE.register_surface_spawn(self, outside, door)
+	AURORA_GATE.mount(self, Transform3D(Basis.IDENTITY, door + Vector3(1.96, 0.0, 0.61)), false)
 
 
 func _cobalto_box(label: String, pos: Vector3, size: Vector3, material: Material,

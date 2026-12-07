@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1_mission"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3_wave"]
+
+[sub_resource type="Resource" id="power"]
+script = ExtResource("2_obj")
+type = 5
+text = "Ligue o reator auxiliar para energizar a ala de segurança"
+target_id = &"aurora_sector_reactor"
+
+[sub_resource type="Resource" id="enter_security"]
+script = ExtResource("2_obj")
+type = 2
+text = "Siga para a sala de segurança. A alimentação reativou as sentinelas"
+target_id = &"aurora_sector_security"
+
+[sub_resource type="Resource" id="wave_eye"]
+script = ExtResource("3_wave")
+enemy_id = &"terra_oculo"
+marker_group = &"aurora_sector_eye"
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+aggro_range = 24.0
+
+[sub_resource type="Resource" id="wave_cyclop"]
+script = ExtResource("3_wave")
+enemy_id = &"cyclop"
+marker_group = &"aurora_sector_cyclop"
+delay_seconds = 1.0
+aggro_range = 24.0
+
+[sub_resource type="Resource" id="defenders"]
+script = ExtResource("2_obj")
+type = 0
+text = "Desative as duas sentinelas que travam a reserva de serviço"
+count = 2
+waves = Array[ExtResource("3_wave")]([SubResource("wave_eye"), SubResource("wave_cyclop")])
+
+[sub_resource type="Resource" id="reserve"]
+script = ExtResource("2_obj")
+type = 5
+text = "A trava caiu. Recolha a reserva deixada pela equipe Aurora"
+target_id = &"aurora_sector_cache"
+
+[resource]
+script = ExtResource("1_mission")
+id = &"aurora_reactor_recovery"
+display_name = "Pulso de Reserva"
+description = "Devolva energia à Estação Aurora e recupere a reserva lacrada pela equipe."
+scene_id = &"estacao_aurora"
+recommended_level = 4
+reward_xp = 110
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard"])
+max_alive_enemies = 2
+objective_transition_seconds = 0.55
+objectives = Array[ExtResource("2_obj")]([SubResource("power"), SubResource("enter_security"), SubResource("defenders"), SubResource("reserve")])

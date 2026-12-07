@@ -11,6 +11,7 @@ const LANDMARKS := {
 	&"campaign_terminal": "Bastilha",
 	&"relay": "Relé Norte",
 	&"lab_surface": "Arquivo",
+	&"aurora_access": "Estação Aurora",
 }
 const HELP := "Planícies de Vidro · trilhas em azul, estrada antiga em dourado. Os pontos secretos não aparecem no mapa."
 

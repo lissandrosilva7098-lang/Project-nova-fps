@@ -276,6 +276,9 @@ static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> voi
 		if mission.id == &"collector_calibration":
 			panel.add_text("Complete Eco da Várzea e use o elevador do Coletor na Terra.", LobbyStyle.MUTED, 16)
 			continue
+		if mission.scene_id == &"estacao_aurora":
+			panel.add_text("Na Terra, siga pelo ramal a leste do Arquivo e use a eclusa A–07. As missões começam nos terminais da estação.", LobbyStyle.MUTED, 16)
+			continue
 		var scene_id := mission.scene_id
 		var start := panel.add_content_button("Iniciar: %s" % mission.display_name, func() -> void: start_activity(scene_id))
 		start.name = "Start_%s" % mission.id

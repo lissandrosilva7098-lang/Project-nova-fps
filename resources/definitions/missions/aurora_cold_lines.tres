@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1_mission"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="flow"]
+script = ExtResource("2_obj")
+type = 5
+text = "Compare o fluxo de retorno com a última leitura da equipe Aurora"
+target_id = &"aurora_sector_cold_readout"
+
+[sub_resource type="Resource" id="archive"]
+script = ExtResource("2_obj")
+type = 5
+text = "O fluxo caiu antes do desligamento. Envie esse diagnóstico no arquivo de serviço"
+target_id = &"aurora_sector_cold_archive"
+
+[resource]
+script = ExtResource("1_mission")
+id = &"aurora_cold_lines"
+display_name = "Linhas Frias"
+description = "Depois de Pulso de Reserva, compare duas leituras antigas da estação."
+scene_id = &"estacao_aurora"
+recommended_level = 4
+reward_xp = 55
+reward_items = Array[StringName]([&"ion_shard"])
+objective_transition_seconds = 0.45
+objectives = Array[ExtResource("2_obj")]([SubResource("flow"), SubResource("archive")])

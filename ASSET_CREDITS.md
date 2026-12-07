@@ -1,3 +1,7 @@
+## Estação Aurora · peças modulares
+
+A Estação Aurora usa peças selecionadas do [Modular Sci-Fi MegaKit Standard](https://quaternius.com/packs/modularscifimegakit.html), de Quaternius, sob **CC0 1.0**. O arquivo de origem foi obtido no [upload do autor no OpenGameArt](https://opengameart.org/content/modular-sci-fi-megakit), com License_Standard.txt confirmado no ZIP. A montagem das salas, colisões, iluminação, placas da NOVA, acesso e missão são adaptações do projeto; o ZIP inteiro, as edições pagas e o APOLLO não foram incorporados nesta etapa. Ver [procedência do subset](assets/thirdparty/quaternius_megakit/ATTRIBUTION.md).
+
 ## Mix de armas e ambiência da estação
 
 Amostras de disparo da [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), de Ben Jaszczak, Brian Nelson, Kevin Heras e Matthew Nanney, sob CC0 1.0. Os 18 cortes foram editados e normalizados para o jogo; ver [créditos e download do pacote](assets/audio/ordnance/README.md). Órion usa agora um laço tonal original discreto, sem ruído de vento/mar; o zumbido localizado da esfera não foi alterado.
