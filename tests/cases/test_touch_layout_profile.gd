@@ -50,6 +50,8 @@ func test_preview_is_passive_and_runtime_applies_saved_layout_on_different_sizes
 		preview.set_layout_preview(true)
 		host.add_child(preview)
 		await wait_frames(3)
+		var example := preview.get_elements()[TouchControls.ELEMENT_SWAP] as TouchButton
+		check_eq(example.get_displayed_weapon_ids().size(), 2, "editor mostra as duas linhas para posicionar a faixa")
 		var id := TouchControls.ELEMENT_FIRE
 		var default_pos := actual.get_layout_element_position(id)
 		preview.apply_layout({id: {"position": Vector2(0.72, 0.45), "scale": 1.30},
@@ -111,6 +113,12 @@ func test_mobile_ammo_button_is_movable_and_tap_cycles_light_weapons() -> void:
 		and veil.get_global_rect().position.y > safe.get_center().y * 0.82,
 		"Véu e granada continuam no grupo inferior")
 	var weapon := player.get_weapon()
+	var arsenal: Array[StringName] = [&"nemesis_vortex", &"lumen", &"meridian"]
+	var lights: Array[StringName] = [&"nemesis_vortex", &"lumen"]
+	weapon.set_loadout(arsenal)
+	check(weapon.equip_by_id(&"nemesis_vortex"), "equipou a primeira leve")
+	await wait_frames(2)
+	check_eq(swap.get_displayed_weapon_ids(), lights, "mostra as duas leves, sem a pesada guardada")
 	var previous_id := weapon.definition.id
 	var press := InputEventScreenTouch.new()
 	press.index = 3
@@ -122,6 +130,13 @@ func test_mobile_ammo_button_is_movable_and_tap_cycles_light_weapons() -> void:
 	tree.root.push_input(press, true)
 	await wait_physics_frames(40)
 	check(weapon.definition.id != previous_id, "tocar na área de munição alterna as armas reais")
+	check_eq(swap.get_displayed_weapon_ids(), lights, "troca não oculta a outra leve")
+	check(weapon.equip_by_id(&"meridian"), "saca a pesada para mostrar a terceira linha")
+	await wait_frames(2)
+	check_eq(swap.get_displayed_weapon_ids(), arsenal, "só acrescenta a pesada em mãos")
+	check(weapon.equip_by_id(&"lumen"), "guarda a pesada novamente")
+	await wait_frames(2)
+	check_eq(swap.get_displayed_weapon_ids(), lights, "terceira linha some quando a pesada é guardada")
 	GameSettings.set_touch_layout({TouchControls.ELEMENT_SWAP: {"visible": false, "position": Vector2(0.3,0.7)},
 		TouchControls.ELEMENT_MOVE_STICK: {"visible": false}})
 	await wait_frames(2)
