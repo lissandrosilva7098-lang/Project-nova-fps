@@ -137,8 +137,8 @@ func _check_layout(hud: GameplayHud, touch: TouchControls, screen: Vector2, labe
 	var center_rect := Rect2(screen * 0.5 - CENTER_FREE_HALF, CENTER_FREE_HALF * 2.0)
 	var panels := _hud_panels(hud)
 	var buttons := _touch_rects(touch)
-	check(panels.size() == 7, "%s: os 7 painéis estão visíveis no pior caso (%d)" % [label, panels.size()])
-	check(buttons.size() == 15, "%s: os 15 elementos de toque estão visíveis (%d)" % [label, buttons.size()])
+	check(panels.size() == 6, "%s: os 6 painéis informativos estão visíveis (%d)" % [label, panels.size()])
+	check(buttons.size() == 14, "%s: 14 controles úteis, sem habilidade vazia (%d)" % [label, buttons.size()])
 	var all := {}
 	for key: String in panels:
 		all["hud:" + key] = panels[key]

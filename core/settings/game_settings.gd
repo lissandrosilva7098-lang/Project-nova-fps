@@ -138,6 +138,9 @@ func sanitize_touch_layout(value: Variant) -> Dictionary:
 		var position: Variant = candidate.get("position")
 		if position is Vector2 and (position as Vector2).is_finite():
 			entry["position"] = (position as Vector2).clamp(Vector2.ZERO, Vector2.ONE)
+		var shown: Variant = candidate.get("visible")
+		if shown is bool:
+			entry["visible"] = shown
 		var scale: Variant = candidate.get("scale")
 		if (scale is int or scale is float) and is_finite(float(scale)):
 			entry["scale"] = clampf(float(scale), TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE)

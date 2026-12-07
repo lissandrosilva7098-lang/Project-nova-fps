@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://ui/hud/touch/touch_controls.gd" id="1_controls"]
 [ext_resource type="Script" path="res://ui/hud/touch/virtual_stick.gd" id="2_stick"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://ui/hud/touch/touch_button.gd" id="4_button"]
 [ext_resource type="Script" path="res://ui/common/safe_area_container.gd" id="5_safe"]
 [ext_resource type="Script" path="res://ui/hud/touch/touch_move_zone.gd" id="6_zone"]
+
+[ext_resource type="Script" path="res://ui/hud/touch/touch_weapon_readout.gd" id="7_readout"]
 
 [node name="TouchControls" type="Control"]
 visible = false
@@ -173,13 +175,13 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -196.0
-offset_top = -80.0
-offset_right = -136.0
-offset_bottom = -20.0
+offset_left = -224.0
+offset_top = -77.0
+offset_right = -103.0
+offset_bottom = -22.0
 grow_horizontal = 0
 grow_vertical = 0
-script = ExtResource("4_button")
+script = ExtResource("7_readout")
 action = &"weapon_gesture"
 label_text = "Trocar"
 button_radius = 30.0
@@ -234,10 +236,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -214.0
-offset_top = -346.0
-offset_right = -146.0
-offset_bottom = -278.0
+offset_left = -257.0
+offset_top = -402.0
+offset_right = -185.0
+offset_bottom = -330.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
@@ -256,18 +258,18 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -318.0
-offset_top = -352.0
-offset_right = -250.0
-offset_bottom = -284.0
+offset_left = -167.0
+offset_top = -402.0
+offset_right = -95.0
+offset_bottom = -330.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("4_button")
 action = &"ability_1"
-label_text = "Hab. 1"
+label_text = "Véu"
 button_radius = 34.0
-glyph = &"ability"
-accent = Color(0.62, 0.42, 1, 1)
+glyph = &"veil"
+accent = Color(0.48, 0.83, 1, 1)
 ability_slot = 1
 
 [node name="InteractButton" type="Control" parent="Safe/Layout"]

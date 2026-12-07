@@ -8,8 +8,8 @@ const KNOWN_NAMES := {
 	&"move_stick": "Analógico", &"fire": "Disparo direito", &"fire_left": "Disparo esquerdo",
 	&"jump": "Pular", &"crouch": "Agachar", &"reload": "Recarregar",
 	&"sprint": "Correr", &"pause": "Configurações", &"aim": "Mirar",
-	&"weapon_swap": "Trocar arma", &"melee": "Corpo a corpo", &"pulse_grenade": "Granada",
-	&"ability_1": "Habilidade 1", &"ability_2": "Habilidade 2", &"interact": "Interagir",
+	&"weapon_swap": "Munição / trocar arma", &"melee": "Corpo a corpo", &"pulse_grenade": "Granada",
+	&"ability_1": "Véu (invisibilidade)", &"ability_2": "Habilidade 2", &"interact": "Interagir",
 }
 const MIN_SIZE := 65
 const MAX_SIZE := 150
@@ -21,6 +21,8 @@ const GOLD := Color("#e6b77e")
 var _draft: Dictionary = {}
 var _draft_stick_visible := true
 var _hide_stick: CheckButton
+var _show_selected: CheckButton
+var _selection_hint: Label
 var _selection: StringName
 var _ids: Array[StringName] = []
 var _preview: TouchControls
@@ -77,7 +79,7 @@ func _build() -> void:
 	heading.add_child(header)
 	_state = LobbyStyle.label("Rascunho", 15, GOLD)
 	heading.add_child(_state)
-	var hint := LobbyStyle.label("Arraste um botão na prévia. Com controle ou teclado, selecione e use as setas do editor.", 15, LobbyStyle.MUTED)
+	var hint := LobbyStyle.label("Arraste na prévia. Para retirar ou trazer de volta um botão, escolha-o na lista e alterne Exibir.", 15, LobbyStyle.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
 	_body = BoxContainer.new()
@@ -150,6 +152,15 @@ func _build_tools() -> void:
 		_selector.add_item(str(KNOWN_NAMES.get(id, id)))
 	_tools.add_child(_selector)
 	_selector.item_selected.connect(_select_index)
+	_show_selected = CheckButton.new()
+	_show_selected.name = "ShowHudElement"
+	_show_selected.text = "Exibir este controle"
+	_show_selected.custom_minimum_size.y = 44
+	_show_selected.toggled.connect(_set_selected_visible)
+	_tools.add_child(_show_selected)
+	_selection_hint = LobbyStyle.label("", 14, GOLD)
+	_selection_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tools.add_child(_selection_hint)
 	var label_row := HBoxContainer.new()
 	_tools.add_child(label_row)
 	var size_title := LobbyStyle.label("TAMANHO", 14, ICE, LobbyStyle.FONT_MEDIUM)
@@ -224,6 +235,7 @@ func _select_index(index: int) -> void:
 	var percent := roundi(100.0 * float(saved.get("scale", 1.0)))
 	_scale.set_value_no_signal(percent)
 	_percent.text = "%d%%" % percent
+	_refresh_visibility_toggle()
 	_update_outline()
 
 
@@ -249,11 +261,39 @@ func _nudge(direction: Vector2) -> void:
 
 
 func _write(position_value: Vector2, scale_value: float) -> void:
-	_draft[_selection] = {
-		"position": position_value.clamp(Vector2.ZERO, Vector2.ONE),
-		"scale": clampf(scale_value, MIN_SIZE * 0.01, MAX_SIZE * 0.01),
-	}
+	var entry := (_draft.get(_selection, {}) as Dictionary).duplicate()
+	entry["position"] = position_value.clamp(Vector2.ZERO, Vector2.ONE)
+	entry["scale"] = clampf(scale_value, MIN_SIZE * 0.01, MAX_SIZE * 0.01)
+	_draft[_selection] = entry
 	_apply_draft()
+
+
+func _set_selected_visible(shown: bool) -> void:
+	if _selection == &"":
+		return
+	var entry := (_draft.get(_selection, {}) as Dictionary).duplicate()
+	entry[TouchControls.LAYOUT_VISIBLE] = shown
+	_draft[_selection] = entry
+	_apply_draft()
+	_refresh_visibility_toggle()
+
+
+func _refresh_visibility_toggle() -> void:
+	var shown := _preview.is_layout_element_enabled(_selection)
+	_show_selected.set_pressed_no_signal(shown)
+	var note := ""
+	match _selection:
+		TouchControls.ELEMENT_PAUSE:
+			if not shown:
+				note = "Use Voltar do Android, Esc ou o menu do controle para reabrir."
+		TouchControls.ELEMENT_MOVE_STICK:
+			if not shown:
+				note = "Remover desativa movimento por toque. A opção abaixo só oculta o desenho."
+		TouchControls.ELEMENT_SWAP:
+			if shown:
+				note = "Toque para alternar armas leves; segure para pesada ou lâmina."
+	_selection_hint.text = note
+	_selection_hint.visible = not note.is_empty()
 
 
 func _apply_draft() -> void:

@@ -138,8 +138,9 @@ func test_keyboard_hud_reads_real_pulse_seconds_without_using_veil_slot() -> voi
 	var prior_touch := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, "auto")
 	InputService._set_scheme(InputService.Scheme.KEYBOARD_MOUSE)
-	var hud := preload("res://ui/hud/gameplay_hud.tscn").instantiate() as GameplayHud
-	add_node(hud)
+	var layer := preload("res://ui/hud/game_hud.tscn").instantiate()
+	add_node(layer)
+	var hud := layer.get_node("GameplayHud") as GameplayHud
 	await wait_frames(2)
 	var indicator := hud.get_node("%PowerStrip") as Control
 	check(indicator.visible and indicator.get("_throw_seconds") == 0,
@@ -154,7 +155,7 @@ func test_keyboard_hud_reads_real_pulse_seconds_without_using_veil_slot() -> voi
 	check(indicator.visible, "a faixa de ícones permanece com controle")
 	InputService._set_scheme(InputService.Scheme.TOUCH)
 	await wait_frames(2)
-	check(indicator.visible and indicator.mouse_filter == Control.MOUSE_FILTER_IGNORE,
-		"no toque a faixa é apenas informativa e não captura os comandos")
+	check(not indicator.is_visible_in_tree(),
+		"HUD móvel usa o contador do botão dedicado, sem duplicação")
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, prior_touch)
 	InputService._set_scheme(prior_scheme)

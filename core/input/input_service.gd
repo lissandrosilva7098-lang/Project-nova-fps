@@ -322,8 +322,11 @@ func _poll_quick_nav_devices() -> void:
 func _update_quick_nav_presence(has_physical_device: bool) -> void:
 	if _quick_nav_native_device and not has_physical_device:
 		_quick_nav_valid_press = false
+	var changed := _quick_nav_native_device != has_physical_device
 	_quick_nav_native_device = has_physical_device
 	_refresh_quick_nav_visibility()
+	if changed:
+		_refresh_touch_controls_visibility()
 
 
 func _note_quick_nav_input(event: InputEvent) -> void:
@@ -358,7 +361,9 @@ func _compute_touch_controls_shown() -> bool:
 			return true
 		TOUCH_MODE_NEVER:
 			return false
-	return current_scheme == Scheme.TOUCH
+	# Com periférico presente, tocar num menu não repõe a interface de
+	# combate de celular. "Sempre" ainda é uma sobreposição explícita.
+	return current_scheme == Scheme.TOUCH and not has_gamepad() and not _quick_nav_native_device
 
 
 func _refresh_touch_controls_visibility() -> void:
@@ -791,6 +796,7 @@ func _register_gamepad(device: int) -> void:
 		device, Input.get_joy_name(device), str(Input.is_joy_known(device)), Input.get_joy_guid(device)])
 	GamepadMapping.apply_to_device(device, GameSettings.get_string(SettingKeys.CONTROLS_GAMEPAD_LAYOUT), false,
 		_android_axes_for(device))
+	_refresh_touch_controls_visibility()
 	gamepad_connected.emit(device, Input.get_joy_name(device))
 
 
@@ -806,6 +812,7 @@ func _unregister_gamepad(device: int) -> void:
 			release_gameplay_actions()
 			if current_scheme == Scheme.GAMEPAD:
 				_set_scheme(_get_fallback_scheme())
+	_refresh_touch_controls_visibility()
 	gamepad_disconnected.emit(device)
 
 

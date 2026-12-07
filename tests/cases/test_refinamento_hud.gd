@@ -4,6 +4,8 @@ const EARTH := preload("res://world/earth/earth_frontier.tscn")
 
 
 func test_hud_readability_without_cards() -> void:
+	var prior := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, "never")
 	var world := EARTH.instantiate()
 	add_node(world)
 	await wait_frames(5)
@@ -44,6 +46,7 @@ func test_hud_readability_without_cards() -> void:
 	player.get_veil_timeline().end_effect()
 	await wait_frames(2)
 	check(not strip.get("_active") and not String(strip.get("_veil_seconds")).is_empty(), "losango segue a fase de recarga")
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, prior)
 
 
 func test_earth_map_only_opens_via_pause_menu_or_m() -> void:

@@ -134,3 +134,39 @@ func test_editor_hide_stick_is_preview_only_until_saved_and_persists() -> void:
 	reader.free()
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SHOW_STICK, previous)
 	GameSettings.save_now()
+
+
+func test_each_control_can_be_hidden_and_restored_in_editor() -> void:
+	var original := GameSettings.get_touch_layout()
+	GameSettings.reset_touch_layout()
+	var screen := CONFIG.instantiate() as Control
+	add_node(screen)
+	screen.call(&"select_category", &"controls")
+	(screen.find_child("EditHudButton", true, false) as Button).pressed.emit()
+	await wait_frames(5)
+	var editor := screen.find_child("HudLayoutEditor", true, false) as Control
+	var preview := editor.get("_preview") as TouchControls
+	var ids: Array = editor.get("_ids")
+	var select := editor.find_child("HudElementSelector", true, false) as OptionButton
+	var show := editor.find_child("ShowHudElement", true, false) as CheckButton
+	for id: StringName in ids:
+		select.item_selected.emit(ids.find(id))
+		show.button_pressed = true
+		show.button_pressed = false
+		check(not (preview.get_elements()[id] as Control).visible, "%s removido da prévia" % id)
+		check_eq(editor.get("_draft")[id]["visible"], false, "visibilidade no rascunho")
+		show.button_pressed = true
+		check((preview.get_elements()[id] as Control).visible, "%s pode ser recolocado" % id)
+	select.item_selected.emit(ids.find(TouchControls.ELEMENT_PULSE))
+	var grenade := preview.get_elements()[TouchControls.ELEMENT_PULSE] as Control
+	var before := preview.get_layout_element_position(TouchControls.ELEMENT_PULSE)
+	(editor.find_child("NudgeHudLeft", true, false) as Button).pressed.emit()
+	show.button_pressed = false
+	check(not grenade.visible, "granada escondida no editor")
+	check_eq(GameSettings.get_touch_layout(), {}, "rascunho continua isolado")
+	(editor.find_child("SaveHudLayoutButton", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	var saved: Dictionary = GameSettings.get_touch_layout()[TouchControls.ELEMENT_PULSE]
+	check(saved["position"].x < before.x and not saved["visible"], "salva posição e remoção juntas")
+	GameSettings.set_touch_layout(original)
+	GameSettings.save_now()

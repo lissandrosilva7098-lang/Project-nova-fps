@@ -101,7 +101,7 @@ func _add_hud_entry(list: VBoxContainer) -> void:
 	_edit_hud.custom_minimum_size = Vector2(0, 54)
 	_edit_hud.pressed.connect(_open_hud_editor)
 	list.add_child(_edit_hud)
-	var explanation := LobbyStyle.label("Organize os botões de toque: mova, redimensione ou restaure um layout.", 16, LobbyStyle.MUTED)
+	var explanation := LobbyStyle.label("Mova, redimensione, remova ou traga de volta qualquer botão de toque.", 16, LobbyStyle.MUTED)
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(explanation)
 

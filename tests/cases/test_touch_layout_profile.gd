@@ -6,14 +6,15 @@ const TOUCH := preload("res://ui/hud/touch/touch_controls.tscn")
 func test_saved_layout_round_trip_deep_copy_and_invalid_fields() -> void:
 	var previous := GameSettings.get_touch_layout()
 	var layout := {
-		"fire": {"position": Vector2(-1, 2), "scale": 50},
+		"fire": {"position": Vector2(-1, 2), "scale": 50, "visible": false},
 		"jump": {"position": Vector2(INF, NAN), "scale": "invalid"},
-		"aim": {"position": Vector2(0.83, 0.61), "scale": 0},
+		"aim": {"position": Vector2(0.83, 0.61), "scale": 0, "visible": "sim"},
 		"unknown": {"position": Vector2(0.5, 0.5), "scale": 1},
 	}
 	GameSettings.set_touch_layout(layout)
 	var saved := GameSettings.get_touch_layout()
 	check_eq(saved.size(), 2, "ignora controles e campos inválidos")
+	check(saved[&"fire"].visible == false and not saved[&"aim"].has("visible"), "só visibilidade booleana é válida")
 	check_eq(saved[&"fire"].position, Vector2(0.0, 1.0), "normaliza a posição")
 	check_near(saved[&"fire"].scale, 1.5, 0.01, "limita tamanho máximo")
 	check_near(saved[&"aim"].scale, 0.65, 0.01, "limita tamanho mínimo")
@@ -78,3 +79,63 @@ func test_preview_is_passive_and_runtime_applies_saved_layout_on_different_sizes
 	GameSettings.set_touch_layout(previous)
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, previous_mode)
 	GameSettings.save_now()
+
+
+func test_mobile_ammo_button_is_movable_and_tap_cycles_light_weapons() -> void:
+	var original_mode := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
+	var original_layout := GameSettings.get_touch_layout()
+	GameSettings.reset_touch_layout()
+	var scheme := InputService.current_scheme
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, "auto")
+	InputService._set_scheme(InputService.Scheme.TOUCH)
+	add_node(make_floor())
+	var player := preload("res://player/player.tscn").instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D.IDENTITY)
+	var layer := preload("res://ui/hud/game_hud.tscn").instantiate()
+	add_node(layer)
+	await wait_frames(4)
+	var touch := layer.get_node("TouchControls") as TouchControls
+	var hud := layer.get_node("GameplayHud") as GameplayHud
+	var swap := touch.get_elements()[TouchControls.ELEMENT_SWAP] as TouchButton
+	check(swap.is_visible_in_tree() and not (hud.get_node("%CombatStack") as Control).visible,
+		"somente o botão de munição assume a troca no mobile")
+	var weapon := player.get_weapon()
+	var previous_id := weapon.definition.id
+	var press := InputEventScreenTouch.new()
+	press.index = 3
+	press.position = swap.get_global_rect().get_center()
+	press.pressed = true
+	tree.root.push_input(press, true)
+	await wait_physics_frames(2)
+	press.pressed = false
+	tree.root.push_input(press, true)
+	await wait_physics_frames(40)
+	check(weapon.definition.id != previous_id, "tocar na área de munição alterna as armas reais")
+	GameSettings.set_touch_layout({TouchControls.ELEMENT_SWAP: {"visible": false, "position": Vector2(0.3,0.7)},
+		TouchControls.ELEMENT_MOVE_STICK: {"visible": false}})
+	await wait_frames(2)
+	check(not swap.visible and not (touch.get_node("MoveZone") as Control).visible,
+		"remover troca e analógico retira seus alvos")
+	GameSettings.set_touch_layout({TouchControls.ELEMENT_SWAP: {"visible": true, "position": Vector2(0.3,0.7)}})
+	await wait_frames(2)
+	check(swap.visible and touch.get_layout_element_position(TouchControls.ELEMENT_SWAP).distance_to(Vector2(0.3,0.7)) < 0.002,
+		"restaurar a faixa devolve a troca na posição escolhida")
+	var fake_device := 17
+	InputService._on_joy_connection_changed(fake_device, true)
+	await wait_frames(2)
+	check(not touch.visible and (hud.get_node("%CombatStack") as Control).visible,
+		"conectar controle ativa HUD limpo sem pressionar botão físico")
+	InputService._set_scheme(InputService.Scheme.TOUCH)
+	await wait_frames(2)
+	check(not touch.visible, "um toque com controle conectado não religa botões")
+	InputService._on_joy_connection_changed(fake_device, false)
+	await wait_frames(2)
+	check(touch.visible, "ao desconectar, o modo toque volta")
+	InputService._update_quick_nav_presence(true)
+	await wait_frames(2)
+	check(not touch.visible, "detecção física Android também cobre teclado externo")
+	InputService._update_quick_nav_presence(false)
+	GameSettings.set_touch_layout(original_layout)
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, original_mode)
+	InputService._set_scheme(scheme)

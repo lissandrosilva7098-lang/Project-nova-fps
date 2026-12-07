@@ -14,12 +14,13 @@ const SWAP := &"swap"
 const MELEE := &"melee"
 const ABILITY := &"ability"
 const PULSE := &"pulse_grenade"
+const VEIL := &"veil"
 const INTERACT := &"interact"
 const CAMERA := &"camera"
 const PAUSE := &"pause"
 const SPRINT := &"sprint"
 
-const ALL: Array[StringName] = [FIRE, AIM, JUMP, RELOAD, SWAP, MELEE, ABILITY, PULSE, INTERACT, CAMERA, PAUSE, SPRINT]
+const ALL: Array[StringName] = [FIRE, AIM, JUMP, RELOAD, SWAP, MELEE, ABILITY, PULSE, VEIL, INTERACT, CAMERA, PAUSE, SPRINT]
 
 
 static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, size: float, color: Color) -> void:
@@ -77,10 +78,19 @@ static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, siz
 			item.draw_polyline(HudStyle.closed(diamond), color, w, true)
 			item.draw_circle(center, size * 0.2, color)
 		PULSE:
-			item.draw_arc(center, size * 0.40, 0, TAU, 20, color, w, true)
-			item.draw_arc(center, size * 0.83, -0.82, 0.82, 14, color, w * 0.75, true)
-			item.draw_arc(center, size * 0.83, PI - 0.82, PI + 0.82, 14, color, w * 0.75, true)
-			item.draw_circle(center, size * 0.15, color)
+			var shell := center + Vector2(0,0.18) * size
+			item.draw_arc(shell, size * 0.52, 0, TAU, 24, color, w, true)
+			item.draw_line(center+Vector2(-0.07,-0.33)*size, center+Vector2(-0.07,-0.76)*size, color, w, true)
+			item.draw_line(center+Vector2(-0.36,-0.76)*size, center+Vector2(0.43,-0.76)*size, color, w, true)
+			item.draw_circle(shell, size * 0.14, color)
+		VEIL:
+			item.draw_polyline(PackedVector2Array([center+Vector2(-0.86,0)*size,
+				center+Vector2(-0.40,-0.40)*size, center+Vector2(0.16,-0.50)*size,
+				center+Vector2(0.60,-0.29)*size, center+Vector2(0.86,0)*size,
+				center+Vector2(0.40,0.40)*size, center+Vector2(-0.16,0.50)*size,
+				center+Vector2(-0.60,0.29)*size, center+Vector2(-0.86,0)*size]), color, w, true)
+			item.draw_circle(center+Vector2(-0.14,-0.10)*size, size * 0.11, color)
+			item.draw_line(center+Vector2(-0.66,0.66)*size, center+Vector2(0.66,-0.66)*size, color, w, true)
 		INTERACT:
 			# Hexágono com ponto: "ativar".
 			var hexagon := PackedVector2Array()

@@ -52,6 +52,7 @@ const SCALE_SEARCH_STEP := 0.01
 const LAYOUT_OFFSET := "offset" # Compatibilidade com testes/edições legadas em memória.
 const LAYOUT_POSITION := "position"
 const LAYOUT_SCALE := "scale"
+const LAYOUT_VISIBLE := "visible"
 
 var _is_paused: bool = false
 var _elements: Dictionary = {}
@@ -139,6 +140,7 @@ func apply_layout(layout: Dictionary) -> void:
 				_layout[id] = entry
 	if is_node_ready():
 		_apply_appearance()
+		_refresh_optional_elements()
 
 
 func set_layout_preview(enabled: bool) -> void:
@@ -281,9 +283,6 @@ func _apply_appearance() -> void:
 ## troca, golpe, habilidades e câmera). Lista vazia = todos de volta.
 func set_suppressed_elements(ids: Array[StringName]) -> void:
 	_suppressed = ids.duplicate()
-	for id: StringName in _elements:
-		if id not in [ELEMENT_FIRE_LEFT, ELEMENT_INTERACT, ELEMENT_MOVE_STICK]:
-			_set_element_shown(id, true)
 	_refresh_optional_elements()
 
 
@@ -291,27 +290,40 @@ func get_suppressed_elements() -> Array[StringName]:
 	return _suppressed.duplicate()
 
 
-## Tiro à esquerda (opção) e "Usar" (só com um interativo em foco).
+## Sem entrada no perfil, conservamos as opções e as regras do jogo.
+func default_layout_visibility(id: StringName) -> bool:
+	match id:
+		ELEMENT_FIRE_LEFT:
+			return GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE)
+		ELEMENT_ABILITY_2:
+			return AbilityCooldown.definition_for_slot(2) != null
+	return true
+
+
+func is_layout_element_enabled(id: StringName) -> bool:
+	var entry: Dictionary = _layout.get(id, {})
+	return bool(entry.get(LAYOUT_VISIBLE, default_layout_visibility(id)))
+
+
 func _refresh_optional_elements() -> void:
-	if _layout_preview:
-		for id: StringName in _elements:
-			(_elements[id] as Control).show()
-		_stick.set_graphic_visible(_preview_stick_visible)
-		_move_zone.hide()
-		return
-	# Esconder a arte não solta o dedo nem remove a zona de entrada.
-	var allow_stick := not _suppressed.has(ELEMENT_MOVE_STICK)
+	for id: StringName in _elements:
+		var show_element := is_layout_element_enabled(id)
+		if not _layout_preview:
+			show_element = show_element and not _suppressed.has(id)
+			if id == ELEMENT_INTERACT:
+				show_element = show_element and is_instance_valid(_interaction) and _interaction.has_focus()
+		_set_element_shown(id, show_element)
+	# Ocultar só a arte continua diferente de remover o controle no editor.
+	# Ao remover de verdade, o próximo toque na zona não reinicia o analógico.
+	var allow_stick := is_layout_element_enabled(ELEMENT_MOVE_STICK) and not _suppressed.has(ELEMENT_MOVE_STICK)
 	if not allow_stick:
 		_stick.release()
-	_set_element_shown(ELEMENT_MOVE_STICK, allow_stick)
-	_stick.set_graphic_visible(GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK))
-	_move_zone.visible = allow_stick
-	_set_element_shown(ELEMENT_FIRE_LEFT, GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_LEFT_FIRE))
-	_set_element_shown(ELEMENT_INTERACT, _interaction != null and _interaction.has_focus())
+	_stick.set_graphic_visible(_preview_stick_visible if _layout_preview
+		else GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK))
+	_move_zone.visible = allow_stick and not _layout_preview
 
 
 func _set_element_shown(id: StringName, shown: bool) -> void:
-	shown = shown and not _suppressed.has(id)
 	var control: Control = _elements[id]
 	if control.visible and not shown and control is TouchButton:
 		(control as TouchButton).release()

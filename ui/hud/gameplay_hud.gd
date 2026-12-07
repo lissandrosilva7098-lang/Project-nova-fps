@@ -168,16 +168,6 @@ func _ready() -> void:
 		_bind_player(existing)
 
 
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or get_tree().paused or not is_instance_valid(_player):
-		return
-	var touch := event as InputEventScreenTouch
-	if touch != null and touch.pressed and _weapon_panel.get_global_rect().has_point(touch.position) \
-			and not _is_touch_control_at(touch.position):
-		_player.request_light_weapon_swap()
-		get_viewport().set_input_as_handled()
-
-
 func _process(delta: float) -> void:
 	if is_instance_valid(_player):
 		var energy := clampf(_player.super_energy(), 0.0, 1.0)
@@ -186,9 +176,10 @@ func _process(delta: float) -> void:
 			"PRONTO" if is_equal_approx(energy, 1.0) else str(mini(99, floori(energy * 100.0))) + "%")
 		if _super_readout.text != readout:
 			_super_readout.text = readout
-		_power_strip.update_readout(_player.is_cloaked(), energy, _abilities[0].get_countdown_text(),
-			ceili(_player.get_pulse_cooldown_remaining()), _player.has_air_jump_charge(),
-			_player.get_punch_animation_progress() >= 0.0, _player.is_combat_enabled() and not _player.is_dead())
+		if _combat_stack.visible:
+			_power_strip.update_readout(_player.is_cloaked(), energy, _abilities[0].get_countdown_text(),
+				ceili(_player.get_pulse_cooldown_remaining()), _player.has_air_jump_charge(),
+				_player.get_punch_animation_progress() >= 0.0, _player.is_combat_enabled() and not _player.is_dead())
 	else:
 		_super_bar.value = 0.0
 		_power_strip.update_readout(false, 0.0, "", 0, false, false, false)
@@ -239,55 +230,15 @@ func _layout_combat_stack() -> void:
 	var bounds: Control = %Layout
 	var touches := get_parent().get_node_or_null("TouchControls") as TouchControls
 	var show_touch := is_instance_valid(touches) and touches.is_visible_in_tree()
-	# A faixa permanece horizontal. Com toque, deslocamos a leitura,
-	# nunca o analógico nem os alvos dos botões configurados no editor.
-	var board := _combat_stack.get_combined_minimum_size()
-	var blocked := _touch_control_rects()
-	_fit_recon_stack(blocked)
-	var central := viewport.get_visible_rect().get_center()
-	blocked.append(Rect2(central - Vector2(135.0, 96.0), Vector2(270.0, 192.0)))
-	for panel: Control in [%Radar, _objective_panel]:
-		if panel.is_visible_in_tree():
-			blocked.append(panel.get_global_rect())
-	var best := Vector2(10.0, best_default_y(bounds.size.y, board.y))
-	var best_fit := 1.0
-	var score := INF
-	var fits := PackedFloat32Array([1.0])
+	# Em mobile, a munição é o próprio botão de troca e o cooldown
+	# aparece no botão de cada poder. Não duplique as informações.
+	_combat_stack.visible = not show_touch
+	_fit_recon_stack(_touch_control_rects())
 	if show_touch:
-		fits.append_array(PackedFloat32Array([0.96, 0.92, 0.88]))
-	for fit: float in fits:
-		var drawn := board * fit
-		var columns: Array[float] = [10.0, 44.0, 78.0, 112.0, 146.0, 180.0, 214.0, 248.0, 282.0, 316.0, 350.0, 384.0, 418.0]
-		for obstacle in blocked:
-			columns.append(obstacle.end.x - bounds.global_position.x + 8.0)
-		for x: float in columns:
-			# A faixa pode cruzar a metade abaixo da área da mira para
-			# encaixar ao lado do analógico, evitando subir até a missão.
-			var right_limit := bounds.size.x * (0.69 if show_touch else 0.5) - 10.0
-			if x < 10.0 or x + drawn.x > right_limit:
-				continue
-			# Busca nos vãos entre os controles, preservando também o objetivo.
-			var bottom := best_default_y(bounds.size.y, drawn.y)
-			var candidates: Array[float] = [bottom]
-			for obstacle in blocked:
-				var above := obstacle.position.y - bounds.global_position.y - drawn.y - 8.0
-				var below := obstacle.end.y - bounds.global_position.y + 8.0
-				if above >= 18.0 and above <= bottom:
-					candidates.append(above)
-				if below >= 18.0 and below <= bottom:
-					candidates.append(below)
-			for y in candidates:
-				var proposed := Rect2(bounds.global_position + Vector2(x, y), drawn)
-				var collision_area := 0.0
-				for obstacle in blocked:
-					collision_area += proposed.intersection(obstacle).get_area()
-				var cost := collision_area * 100.0 + (bounds.size.y - y) + (x - 10.0) * 0.75 + (1.0 - fit) * 3500.0
-				if cost < score:
-					best = Vector2(x, y)
-					best_fit = fit
-					score = cost
-	_combat_stack.scale = Vector2.ONE * best_fit
-	_combat_stack.position = best
+		return
+	var board := _combat_stack.get_combined_minimum_size()
+	_combat_stack.scale = Vector2.ONE
+	_combat_stack.position = Vector2(10.0, best_default_y(bounds.size.y, board.y))
 	_combat_stack.size = board
 
 
@@ -327,13 +278,6 @@ func _touch_control_rects() -> Array[Rect2]:
 		if element.is_visible_in_tree():
 			result.append(element.get_global_transform() * Rect2(Vector2.ZERO, element.size))
 	return result
-
-
-func _is_touch_control_at(point: Vector2) -> bool:
-	for rect in _touch_control_rects():
-		if rect.has_point(point):
-			return true
-	return false
 
 
 func _apply_styles() -> void:

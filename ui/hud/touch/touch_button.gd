@@ -175,15 +175,15 @@ func _draw() -> void:
 	var ring := Color(1, 1, 1, 0.23 if empty_ability else 0.65)
 	var fill := Color(0.12, 0.12, 0.14, 0.34)
 	if _cooldown != null and not empty_ability:
-		fill = Color(0.89, 0.39, 0.10, 0.65)
+		fill = Color(0.17, 0.43, 0.55, 0.67) if glyph == TouchGlyphs.VEIL else Color(0.89, 0.39, 0.10, 0.65)
 	draw_circle(center, button_radius, Color(accent, 0.50) if is_down else fill)
 	draw_arc(center, button_radius - 1.0, 0, TAU, 56, ring, 1.5, true)
 	var content_alpha := 0.35 if empty_ability else 1.0
-	var show_caption := button_radius >= CAPTION_MIN_RADIUS or action in [InputActions.WEAPON_GESTURE, InputActions.MELEE]
+	var show_caption := button_radius >= CAPTION_MIN_RADIUS or action in [InputActions.WEAPON_GESTURE, InputActions.MELEE, InputActions.PULSE_GRENADE, InputActions.ABILITY_1]
 	var has_caption := show_caption and not label_text.is_empty() and not glyph.is_empty()
 	var glyph_center := center - Vector2(0.0, button_radius * 0.14) if has_caption else center
 	var glyph_size := button_radius * (0.42 if has_caption else 0.5)
-	if _cooldown != null and _cooldown.icon != null:
+	if _cooldown != null and _cooldown.icon != null and glyph != TouchGlyphs.VEIL:
 		var icon_size := Vector2.ONE * glyph_size * 2.0
 		draw_texture_rect(_cooldown.icon, Rect2(glyph_center - icon_size * 0.5, icon_size), false, Color(1, 1, 1, content_alpha))
 	elif not glyph.is_empty():

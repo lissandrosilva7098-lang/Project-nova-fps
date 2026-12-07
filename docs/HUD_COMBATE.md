@@ -7,3 +7,16 @@
 - No toque, os dois grupos se adaptam aos botões e à área segura. As posições salvas no editor não são alteradas.
 
 A composição toma como referência a posição e a hierarquia visual do material enviado. O emblema, o olho e os ícones foram desenhados para o NOVA; nenhuma imagem do jogo de referência é distribuída.
+
+## Modo toque e configuração
+
+No modo automático, um periférico conectado mantém o HUD limpo; tocar em
+um menu não volta a exibir os botões de combate. Sem periférico, o modo
+toque agrupa Véu e granada perto da mão direita e usa o painel de munição
+como botão: toque alterna armas leves, segurar chama a pesada ou lâmina.
+
+Em **Configurações → Controles → Editar HUD**, é possível arrastar, mudar o
+tamanho e ocultar ou restaurar cada controle. A posição e a visibilidade
+são gravadas separadamente. Ocultar só o desenho do analógico mantém a
+movimentação; remover o controle desativa sua área de toque. Se a pausa
+for removida, Voltar do Android (ou Esc/pausa do controle) reabre o menu.
