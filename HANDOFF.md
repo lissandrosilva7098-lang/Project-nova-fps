@@ -1,4 +1,12 @@
-## Handoff vigente · NOVA 0.3.45
+## Handoff · NOVA 0.3.46
+
+- **Ao clonar:** siga a restauração dos arquivos licenciados no [README](README.md) antes de importar. Os arquivos de missão de maior volume são reconstruídos de originais com hash fixo. Não copie ZIPs de terceiros no Git sem checar os termos em `ASSET_CREDITS.md`.
+- **Conteúdo:** [inventário por missão](docs/entregas/PACKS_POR_MISSAO_046.md). As instalações novas pertencem a atividades próprias na Estação Limiar, não aos mapas abertos. Verifique início, colisões, objetivo, combate, extração e persistência ao mudar uma missão.
+- **No RedMagic com DeskPad:** mover o mouse sem clicar logo ao entrar, pausar e retomar, trocar a janela/monitor e verificar a volta da captura. Testar também o modo sem captura. Testes simulados não validam a política de ponteiro de cada modo desktop.
+- **Mão:** conferir repouso, corrida, ADS e fim da recarga em armas leves, pesadas e lâminas. Escurecido e aproximado não substitui conferir a silhueta em movimento; o traje de terceira pessoa é independente.
+- **Publicação:** o APK oficial é entregue apenas no GitHub. Não confundir validação local com um Actions concluído nem emitir uma Release antes das verificações.
+
+## Histórico · NOVA 0.3.45
 
 - No RedMagic, revise: velocidade do Sabiá em descida e giro; câmera sem olhar livre ao volante; mudança da cor dos ícones persistindo depois de fechar o jogo; cartas da Terra e de Marte; transição fria e repetida; instruções, rumo e metros nos objetivos.
 - Estação Limiar → Atividades → Campanha → Arquivo de Quarentena. O [inventário de kits](docs/ARQUIVO_QUARENTENA_PACOTES.md) separa peças usadas de material ainda não integrado. Não confundir a presença do arquivo-fonte com um mapa jogável.

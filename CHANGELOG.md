@@ -1,3 +1,11 @@
+## 0.3.46 · Em validação — Missões independentes e DeskPad
+
+- Acervo de instalações distribuído em missões próprias: APOLLO, MegaKit, Kenney, Niko e Viktor, sem espalhar todas as estruturas nos mundos abertos. Polyy acrescenta hostis e civis distintos; Lucerna acrescenta vegetação nativa e céu de alta resolução.
+- Arsenal com 22 armas jogáveis, incluindo os sete modelos originais do Quaternius, os materiais nativos 4K de A1MERCet e a Glaive Eclipse utilizável.
+- O mouse do DeskPad pode girar a câmera em repouso sem segurar o clique; a pausa devolve o cursor. O caso automatizado cobre a câmera real do jogo, mas falta teste físico.
+- Em primeira pessoa, o conjunto visual se aproxima da câmera, sem a antiga braçadeira rígida. Manga, punho exposto e luva são separados; o disparo e a mira não foram deslocados.
+- Restauração reprodutível das fontes licenciadas no checkout e nas rotinas do GitHub Actions.
+
 ## 0.3.45 · 07/12/2026 — Cartografia e Arquivo de Quarentena
 
 - Sabiá com câmera presa à direção do carro e limite real de 50 km/h. O direcional esquerdo ainda alterna a perspectiva, sem ativar visão lateral durante a condução.

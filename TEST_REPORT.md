@@ -123,3 +123,11 @@ Build Android 46293344445 concluído com sucesso. Suíte no job do APK: 386 test
 Conteúdo restaurado: base completa c16b945 (1.322 entradas da árvore, nenhuma ausente), lobby/entrada/protagonista v3.1, Nêmesis e Zéfiro, progressão e Assalto. Correções de toque: tiro contínuo opcional; arrasto no botão Fogo gira mira; corrida travada mantém movimento após soltar e cancela com novo toque no analógico ou limpeza de entrada. Imagem enviada pelo usuário aplicada ao ícone do projeto e presets Android. Validado em computador/CI; teste físico no RedMagic pendente.
 
 Próxima tarefa: instalar esta Release no aparelho, verificar entrada/lobby/protagonista/troca das armas, ícone e gestos de toque. Não usar o APK regressivo 4098d7ac como base. Conteúdo não publicado dos worktrees do Claude permanece fora desta recuperação.
+
+## 0.3.46 — verificação para integração
+
+- A restauração das fontes públicas funcionou também com cache vazio, usando hashes do APOLLO, MegaKit, Polyy, Kenney, ambientCG e Poly Haven. O validador estático termina com 0 erros; a importação headless do Godot 4.7.2 não acusou erro de script.
+- Testes focados: DeskPad e entrada 50/389; câmera real 1/7; braços em jogo 14/786; pulso e manga 10/129; enquadramento 3/252; HUD 21/217; layout móvel/controle 1/20. Esses números são testes/verificações, não FPS do RedMagic.
+- Missões novas foram executadas localmente: Estação Arquivista 2/144, Estaleiro de Reequipamento 2/122, Operação Lastro 2/48, Rede Meridiana 2/75, Vigília de Âmbar 2/34, Estação de Revezamento 1/32, Distrito Hélix 1/42, Reserva Lucerna 1/45, Corredor de Contenção 1/58, Convés de Suporte 1/38. Arsenal Quaternius 8/454.
+- Não declarar a suíte global verde: na rodada ampla, verificações anteriores ainda apontaram orçamento do lobby e do protagonista, iluminação e divergências de validação antigas. Alguns testes desatualizados do HUD e da braçadeira foram corrigidos e reexecutados isoladamente; isso não apaga as falhas mais amplas.
+- GitHub Actions: o teste isolado sem checkout ([execução 47783597156](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47783597156)) encerrou antes da alocação do runner. A etapa de APK também ganhou separação entre exportação/alinhamento e assinatura para limitar memória. Sem APK validado no repositório e sem teste físico, a entrega continua em validação.
