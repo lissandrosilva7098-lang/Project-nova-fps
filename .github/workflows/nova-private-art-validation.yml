@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in test_laser_fire test_worst_case_mix_does_not_clip test_vehicle_pause test_exploration_rover test_pause_field_style; do
+          for test in test_laser_fire test_worst_case_mix_does_not_clip test_vehicle_pause test_exploration_rover test_pause_field_style test_sabia_gamepad; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done
       - name: Testar o controle e as correções da Arena Zênite

@@ -13,8 +13,8 @@ A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em jan
 ## Como usar
 
 1. Na Terra, pare em um trecho aberto e abra a pausa. Selecione **Chamar veículo**.
-2. Depois da chegada, aproxime-se e use **Interagir** para pilotar. O analógico de movimento do controle ou da tela funciona como aceleração, ré e direção. No teclado, use as teclas de movimento já configuradas.
-3. Use **Interagir** de novo para desembarcar. O jogo verifica se há chão e espaço em volta do veículo antes de colocar o jogador de pé.
+2. Depois da chegada, aproxime-se e aperte **Y** no controle para embarcar. **RT** acelera, **LT** freia e o analógico esquerdo vira o volante. **Y** longe do Sabiá mantém a troca de armas. No teclado ou toque, **Interagir** embarca e as entradas de movimento mantêm aceleração, ré e direção.
+3. Use **B** no controle ou **Interagir** no teclado/toque para desembarcar. O jogo verifica se há chão e espaço em volta do veículo antes de colocar o jogador de pé.
 
 A chamada reaproveita o mesmo veículo no mapa em vez de criar cópias. Ela não está disponível no Bastião Órion, em arenas ou durante a condução. Quando não houver um ponto seguro, a pausa permanece aberta com orientação.
 
@@ -24,3 +24,5 @@ A chamada reaproveita o mesmo veículo no mapa em vez de criar cópias. Ela não
 - O veículo pertence ao mapa; não precisa gravar posição no arquivo de salvamento nem acompanhar viagens entre destinos.
 - Teste de menu: `godot --headless --path . --script res://tests/test_runner.gd -- --only=test_vehicle_pause`.
 - Teste de condução e colisão: `godot --headless --path . --script res://tests/test_runner.gd -- --only=test_exploration_rover`.
+
+- Teste de pedais e botões contextuais: `godot --headless --path . --script res://tests/test_runner.gd -- --only=test_sabia_gamepad`.

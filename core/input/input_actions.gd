@@ -42,6 +42,12 @@ const FIRE := &"fire"
 const RELOAD := &"reload"
 const AIM := &"aim"
 const INTERACT := &"interact"
+## No controle, as ações do Sabiá compartilham botões físicos de propósito:
+## só o contexto do jogador seleciona a ação na hora, sem remapear o combate.
+const ROVER_BOARD := &"rover_board"
+const ROVER_EXIT := &"rover_exit"
+const ROVER_THROTTLE := &"rover_throttle"
+const ROVER_BRAKE := &"rover_brake"
 ## Menu de opções (Select no controle, F1 no teclado).
 const OPTIONS := &"options"
 const PAUSE := &"pause"
@@ -66,10 +72,12 @@ const GAMEPLAY_ACTIONS: Array[StringName] = [
 	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT,
 	JUMP, CROUCH, SPRINT, SPRINT_TOGGLE, FIRE, AIM, RELOAD, INTERACT, TOGGLE_CAMERA, ABILITY_1, ABILITY_2, PULSE_GRENADE,
 	WEAPON_SWAP, WEAPON_GESTURE, WEAPON_SLOT_1, WEAPON_SLOT_2, MELEE,
+	ROVER_BOARD, ROVER_EXIT, ROVER_THROTTLE, ROVER_BRAKE,
 ]
 ## Ações analógicas que respeitam a zona morta configurável do controle.
 const ANALOG_ACTIONS: Array[StringName] = [
 	MOVE_FORWARD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEFT, LOOK_RIGHT, FIRE, AIM,
+	ROVER_THROTTLE, ROVER_BRAKE,
 ]
 ## Evento de mapeamento válido para qualquer dispositivo.
 const _ALL_DEVICES := -1
@@ -98,6 +106,10 @@ static func register_defaults() -> void:
 	_bind(AIM, [_mouse_button(MOUSE_BUTTON_RIGHT)])
 	_bind(RELOAD, [_key(KEY_R)])
 	_bind(INTERACT, [_key(KEY_E)])
+	_bind(ROVER_BOARD, [])
+	_bind(ROVER_EXIT, [])
+	_bind(ROVER_THROTTLE, [])
+	_bind(ROVER_BRAKE, [])
 	_bind(OPTIONS, [_key(KEY_F1)])
 	_bind(PAUSE, [_key(KEY_P)])
 	_bind(ABILITY_1, [_key(KEY_Q)])

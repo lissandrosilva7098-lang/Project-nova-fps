@@ -126,11 +126,14 @@ func find_best_target() -> Node:
 		var spatial := node as Node3D
 		if spatial == null or not spatial.is_visible_in_tree() or not _accepts(node):
 			continue
-		var to_target := spatial.global_position - origin
+		# Veículo próprio aceita embarque pelo lado ou por trás. Seu contrato
+		# can_interact já exige distância, chão e visada física sem parede.
+		var is_rover := node is ExplorationRover
+		var to_target := spatial.global_position - (_body.global_position if is_rover else origin)
 		var distance := to_target.length()
 		if distance > max_distance or distance >= best_distance:
 			continue
-		if distance > CLOSE_DISTANCE:
+		if not is_rover and distance > CLOSE_DISTANCE:
 			var flat := Vector3(to_target.x, 0.0, to_target.z)
 			if flat.length_squared() > 0.0001 and forward.dot(flat.normalized()) < min_facing_dot:
 				continue

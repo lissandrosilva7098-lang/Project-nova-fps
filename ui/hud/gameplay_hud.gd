@@ -868,7 +868,9 @@ func _on_scheme_changed(_scheme: int) -> void:
 ## Teclas mostradas no aviso de interação, na troca de arma e nas habilidades.
 func _refresh_scheme() -> void:
 	var scheme := InputService.current_scheme
-	_interact_key.text = interact_key_for(scheme)
+	var focused := _player.get_interaction().get_focused() if is_instance_valid(_player) else null
+	var riding := is_instance_valid(_player) and _player.is_riding_exploration_vehicle()
+	_interact_key.text = rover_interact_key_for(scheme, riding) if focused is ExplorationRover else interact_key_for(scheme)
 	# Só ASCII nas dicas: a fonte padrão pode não ter setas e símbolos.
 	_swap_hint.text = swap_hint_for(scheme)
 	_swap_hint.hide()
@@ -887,6 +889,12 @@ static func interact_key_for(scheme: int) -> String:
 			return "TOQUE"
 		_:
 			return "E"
+
+
+static func rover_interact_key_for(scheme: int, riding: bool) -> String:
+	if scheme == InputService.Scheme.GAMEPAD:
+		return "B" if riding else "Y"
+	return interact_key_for(scheme)
 
 
 ## Dica da troca de arma (vazia em toque: o botão "Trocar" já está na tela).

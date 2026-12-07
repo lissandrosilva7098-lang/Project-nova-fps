@@ -49,6 +49,8 @@ const ACTION_BUTTONS := {
 	&"ability_2": [JOY_BUTTON_DPAD_DOWN],
 	# Y curto alterna armas; Y longo saca a katana, sem disparar o gesto curto.
 	&"weapon_gesture": [JOY_BUTTON_Y],
+	&"rover_board": [JOY_BUTTON_Y],
+	&"rover_exit": [JOY_BUTTON_B],
 }
 ## Preserva LB como reserva de mira; RB é exclusivo da granada.
 const _AIM_FALLBACK_BUTTONS := [JOY_BUTTON_LEFT_SHOULDER]
@@ -65,6 +67,8 @@ const ACTION_AXES := {
 	&"look_right": [[JOY_AXIS_RIGHT_X, 1.0]],
 	&"fire": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]],
 	&"aim": [[JOY_AXIS_TRIGGER_LEFT, 1.0]],
+	&"rover_throttle": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]],
+	&"rover_brake": [[JOY_AXIS_TRIGGER_LEFT, 1.0]],
 }
 ## Menus: A confirma, B volta/cancela, D-pad navega (o padrão do motor varia por sistema).
 const UI_BUTTONS := {

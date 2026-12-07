@@ -74,6 +74,8 @@ var _exploration_rover: ExplorationRover
 var _riding_rover := false
 var _rover_look_yaw := 0.0
 var _walking_collision_mask := PhysicsLayers.WORLD
+var _rover_pending_fire_release := false
+var _rover_pending_aim_release := false
 
 @onready var _rig: CameraRig = %CameraRig
 @onready var _body_mesh: CharacterVisual = %BodyMesh
@@ -289,14 +291,26 @@ func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
 	if _riding_rover:
-		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
-			_interaction.interact()
-			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed(InputActions.CROUCH) and event is InputEventJoypadButton:
-			# This button doubles as Back; it must not pause or navigate while driving.
+		if event.is_action_pressed(InputActions.ROVER_EXIT) and not event.is_echo():
+			# Alguns aparelhos emitem Voltar junto com B. Não pausar/agachar ao sair.
 			InputService.note_gamepad_crouch()
+			leave_exploration_vehicle()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
+			_interaction.interact() # E / toque, também disponível como alternativa.
 			get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed(InputActions.ROVER_BOARD) and not event.is_echo():
+		var nearby_rover := get_exploration_vehicle()
+		if nearby_rover != null and board_exploration_vehicle(nearby_rover):
+			get_viewport().set_input_as_handled()
+			return
+	# Se saiu do banco com um gatilho pressionado, esse mesmo movimento
+	# termina sem atirar ou iniciar a mira. A próxima pressão é uma ação nova.
+	if _rover_pending_fire_release and not Input.is_action_pressed(InputActions.ROVER_THROTTLE):
+		_rover_pending_fire_release = false
+	if _rover_pending_aim_release and not Input.is_action_pressed(InputActions.ROVER_BRAKE):
+		_rover_pending_aim_release = false
 	if event.is_action_released(InputActions.JUMP):
 		_jump_event_held = false
 	elif event.is_action_pressed(InputActions.JUMP) and not event.is_echo() and not _jump_event_held:
@@ -325,7 +339,7 @@ func _input(event: InputEvent) -> void:
 		if _gamepad_weapon.release() == WeaponButtonGesture.Result.TAP:
 			_switch_light_weapon()
 		return
-	if event.is_action_pressed(InputActions.FIRE) and not _katana.is_swinging():
+	if not _rover_pending_fire_release and event.is_action_pressed(InputActions.FIRE) and not _katana.is_swinging():
 		if _katana.is_drawn():
 			_weapon.set_trigger(false)
 			_blade_swing_pending = true
@@ -333,7 +347,7 @@ func _input(event: InputEvent) -> void:
 			_weapon.set_trigger(true)
 	elif event.is_action_released(InputActions.FIRE):
 		_weapon.set_trigger(false)
-	if event.is_action_pressed(InputActions.AIM) and not event.is_echo() and _is_aim_toggle_mode():
+	if not _rover_pending_aim_release and event.is_action_pressed(InputActions.AIM) and not event.is_echo() and _is_aim_toggle_mode():
 		_aim_toggled = not _aim_toggled
 	if event.is_echo():
 		return
@@ -734,6 +748,8 @@ func leave_exploration_vehicle() -> bool:
 	var exit := RoverSites.dismount(self, rover)
 	if exit.is_empty():
 		return false
+	_rover_pending_fire_release = Input.is_action_pressed(InputActions.ROVER_THROTTLE)
+	_rover_pending_aim_release = Input.is_action_pressed(InputActions.ROVER_BRAKE)
 	_release_rover(false)
 	global_position = exit["point"]
 	velocity = Vector3.ZERO
@@ -749,7 +765,13 @@ func _advance_rover(delta: float) -> void:
 		return
 	var axes := Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
-	rover.drive(axes, delta)
+	var brake := 0.0
+	if InputService.current_scheme == InputService.Scheme.GAMEPAD:
+		# No controle, o analógico guia; os dois gatilhos são pedais separados.
+		# LT é freio, nunca dá ré. Teclado e toque mantêm o movimento já conhecido.
+		axes.y = -Input.get_action_strength(InputActions.ROVER_THROTTLE)
+		brake = Input.get_action_strength(InputActions.ROVER_BRAKE)
+	rover.drive(axes, delta, brake)
 	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
 	_rover_look_yaw = clampf(_rover_look_yaw - deg_to_rad(look.x), -ROVER_FREE_LOOK, ROVER_FREE_LOOK)
 	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
@@ -1039,6 +1061,10 @@ func _update_body_visibility() -> void:
 
 
 func _apply_weapon_input() -> void:
+	if _rover_pending_fire_release and not Input.is_action_pressed(InputActions.ROVER_THROTTLE):
+		_rover_pending_fire_release = false
+	if _rover_pending_aim_release and not Input.is_action_pressed(InputActions.ROVER_BRAKE):
+		_rover_pending_aim_release = false
 	if _katana.is_blade_active() or _punch_pose_remaining > 0.0 or _parkour.is_climbing():
 		_weapon.clear_trigger_intent()
 		_is_aiming = false
@@ -1048,13 +1074,13 @@ func _apply_weapon_input() -> void:
 		_weapon.set_trigger(false)
 		_is_aiming = false
 		return
-	_weapon.set_trigger(Input.is_action_pressed(InputActions.FIRE))
+	_weapon.set_trigger(not _rover_pending_fire_release and Input.is_action_pressed(InputActions.FIRE))
 	if Input.is_action_just_pressed(InputActions.RELOAD):
 		_weapon.request_reload()
 	# Mirar e mexer a câmera são independentes: o estado da mira só depende do botão
 	# (ou do gatilho), nunca do movimento do mouse ou do analógico.
-	var manual_aim := _aim_toggled if _is_aim_toggle_mode() else Input.is_action_pressed(InputActions.AIM)
-	var fire_aim := GameSettings.get_bool(SettingKeys.CONTROLS_FIRE_AIM) and Input.is_action_pressed(InputActions.FIRE) \
+	var manual_aim := _aim_toggled if _is_aim_toggle_mode() else (not _rover_pending_aim_release and Input.is_action_pressed(InputActions.AIM))
+	var fire_aim := not _rover_pending_fire_release and GameSettings.get_bool(SettingKeys.CONTROLS_FIRE_AIM) and Input.is_action_pressed(InputActions.FIRE) \
 		and _weapon.magazine > 0 and not _weapon.is_reloading() and not _weapon.is_swapping()
 	_is_aiming = manual_aim or fire_aim
 	_rig.set_aiming(_is_aiming and should_show_crosshair())
