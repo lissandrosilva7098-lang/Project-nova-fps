@@ -55,3 +55,18 @@ func test_every_registered_catalog_weapon_loads_a_distinct_authored_model() -> v
 	for original: StringName in ORIGINAL_IDS:
 		check(loaded_ids.has(original), "%s continua no catálogo com modelo" % original)
 	print("NOVA_CATALOGO_MODELOS ", playable, " jogáveis, ", pending, " pendentes: ", counts)
+
+
+func test_all_playable_weapons_have_updated_transparent_hud_art() -> void:
+	var icon_paths: Dictionary = {}
+	for entry: GameDefinition in DataRegistry.get_all(WeaponDefinition.CATEGORY):
+		var weapon := entry as WeaponDefinition
+		var texture := GameplayHud.icon_for(weapon)
+		check(texture != null and texture.resource_path == weapon.icon_path and not icon_paths.has(weapon.icon_path),
+			"%s usa o próprio ícone, não o fallback do HUD" % weapon.id)
+		icon_paths[weapon.icon_path] = true
+		if texture != null:
+			var icon := texture.get_image()
+			check(icon.get_size() == Vector2i(448, 252) and icon.get_used_rect().size.x > 80 and icon.is_invisible() == false,
+				"%s tem silhueta nítida e legível no formato do HUD" % weapon.id)
+			check(icon.get_pixel(0, 0).a < 0.01, "sem fundo chapado de inventário")
