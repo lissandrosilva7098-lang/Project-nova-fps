@@ -5,6 +5,7 @@ extends WorldRoot
 
 const OBJECTIVES := "res://world/earth/megakit/sector_objectives.gd"
 const RETURN_GATE := "res://world/earth/megakit/aurora_passage.gd"
+const SCORE := preload("res://audio/mission_score.gd")
 const ROOM_ROOT := ^"Architecture"
 
 @export var batch_static_modules := true
@@ -36,6 +37,7 @@ func _ready() -> void:
 			controller.name = "SectorObjectives"
 			controller.set_script(objectives)
 			add_child(controller)
+			SCORE.mount(self, controller, &"aurora_reactor_recovery")
 			if controller.has_signal(&"reactor_power_changed"):
 				controller.connect(&"reactor_power_changed", _on_reactor_power_changed)
 				if controller.has_method(&"is_reactor_powered"):

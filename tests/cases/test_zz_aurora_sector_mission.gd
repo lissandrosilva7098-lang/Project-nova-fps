@@ -27,6 +27,14 @@ func _play_station(world: WorldRoot) -> void:
 	if objectives == null or world.player == null:
 		check(false, "estações reais têm jogador e objetivos")
 		return
+	var score := world.get_node_or_null(^"MissionScore") as MissionScore
+	check(score != null, "há um diretor musical local na cena real")
+	if score != null:
+		var exploration := score.get_node(^"ExplorationMusic") as AudioStreamPlayer
+		check(await wait_until(func() -> bool: return score.get_band() == MissionScore.Band.EXPLORATION and exploration.playing, 60),
+			"exploração começa com a trilha calma, antes do combate")
+		check(exploration.bus == &"Music" and (exploration.stream as AudioStreamOggVorbis).loop,
+			"usa o volume de Música e um loop Ogg real")
 	var reactor := objectives.get_device(&"aurora_sector_reactor")
 	var cache := objectives.get_device(&"aurora_sector_cache")
 	if reactor == null or cache == null:
@@ -57,6 +65,13 @@ func _play_station(world: WorldRoot) -> void:
 	check(spawned, "aparecem dois inimigos físicos na sala de segurança")
 	if not spawned:
 		return
+	if score != null:
+		var battle := score.get_node(^"CombatMusic") as AudioStreamPlayer
+		var exploration := score.get_node(^"ExplorationMusic") as AudioStreamPlayer
+		check(await wait_until(func() -> bool: return score.get_band() == MissionScore.Band.COMBAT and battle.playing, 48),
+			"as sentinelas reais acionam a faixa de combate")
+		check(not exploration.playing or await wait_until(func() -> bool: return not exploration.playing, 160),
+			"o decodificador de exploração para ao fim da mistura")
 	var ids: Array[StringName] = []
 	for raw: Node in objectives.encounter.get_alive_enemies():
 		var actor := raw as Enemy
@@ -69,6 +84,10 @@ func _play_station(world: WorldRoot) -> void:
 	check(ids.has(&"terra_oculo") and ids.has(&"cyclop"), "a sala contém Óculo e Cíclope reais")
 	check(await wait_until(func() -> bool: return cache.is_available(), 130),
 		"as duas derrotas desbloqueiam a reserva")
+	if score != null:
+		var battle := score.get_node(^"CombatMusic") as AudioStreamPlayer
+		check(await wait_until(func() -> bool: return score.get_band() == MissionScore.Band.EXPLORATION and not battle.playing, 180),
+			"a vitória retoma a exploração e encerra o tema de combate")
 	var before_reload := world.get_instance_id()
 	SceneManager.reload_current_scene()
 	if not await _wait_for_station(before_reload):

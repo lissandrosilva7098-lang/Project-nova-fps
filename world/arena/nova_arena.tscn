@@ -1,4 +1,4 @@
-[gd_scene load_steps=121 format=3]
+[gd_scene load_steps=122 format=3]
 
 [ext_resource type="Script" path="res://world/world_root.gd" id="1_world"]
 [ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="2_adapter"]
@@ -9,6 +9,7 @@
 [ext_resource type="Material" path="res://assets/materials/arena_floor.tres" id="arena_floor"]
 [ext_resource type="Material" path="res://assets/materials/arena_floor_panel.tres" id="arena_floor_panel"]
 [ext_resource type="Material" path="res://assets/materials/arena_grate.tres" id="arena_grate"]
+[ext_resource type="Material" path="res://assets/materials/arena_ramp_tread.tres" id="arena_ramp_tread"]
 [ext_resource type="Material" path="res://assets/materials/arena_wall.tres" id="arena_wall"]
 [ext_resource type="Material" path="res://assets/materials/arena_wall_rivet.tres" id="arena_wall_rivet"]
 [ext_resource type="Material" path="res://assets/materials/arena_platform.tres" id="arena_platform"]
@@ -159,7 +160,7 @@ size = Vector3(12, 1.2, 12)
 size = Vector3(6, 0.4, 9.0796)
 
 [sub_resource type="BoxMesh" id="mesh_21"]
-material = ExtResource("arena_grate")
+material = ExtResource("arena_ramp_tread")
 size = Vector3(6, 0.4, 9.0796)
 
 [sub_resource type="BoxMesh" id="mesh_22"]
@@ -181,7 +182,7 @@ size = Vector3(8, 1.5, 10)
 size = Vector3(4, 0.4, 12.0934)
 
 [sub_resource type="BoxMesh" id="mesh_27"]
-material = ExtResource("arena_grate")
+material = ExtResource("arena_ramp_tread")
 size = Vector3(4, 0.4, 12.0934)
 
 [sub_resource type="BoxMesh" id="mesh_28"]
@@ -199,7 +200,7 @@ size = Vector3(8, 0.5, 5)
 size = Vector3(3.5, 0.4, 8.1394)
 
 [sub_resource type="BoxMesh" id="mesh_32"]
-material = ExtResource("arena_grate")
+material = ExtResource("arena_ramp_tread")
 size = Vector3(3.5, 0.4, 8.1394)
 
 [sub_resource type="BoxShape3D" id="shape_33"]

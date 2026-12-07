@@ -10,3 +10,8 @@ Não há teleporte pelo painel do Bastião Órion nem pelo mapa da nave. Os obje
 ## Arte e custo
 
 Salas construídas com componentes selecionados da edição Standard (CC0) do Modular Sci-Fi MegaKit de Quaternius. Geometria, iluminação e colisões locais são carregadas só ao entrar na estação. O exterior usa uma peça da mesma família visual para identificar a eclusa. O arquivo completo e o pacote APOLLO não foram incluídos.
+
+
+## Áudio
+
+A trilha eletrônica Electric City começa em exploração, cresce quando as sentinelas realmente aparecem e retorna ao arranjo discreto após o combate. Usa o controle **Música** já existente, pausa com o jogo e não permanece tocando ao sair da estação. Os dois loops foram adaptados para Ogg Vorbis, sem adicionar plugin ao jogo.

@@ -1,3 +1,11 @@
+## Rampas do Zênite e do Assalto
+
+**Metal Plate**, de **Rob Tuytel**, via [Poly Haven](https://polyhaven.com/a/metal_plate), [CC0 1.0](https://polyhaven.com/license). Albedo ajustado para o grafite do NOVA, normal OpenGL e ARM em 1K, com escala física e mipmaps. As grelhas decorativas e as colisões não foram alteradas.
+
+## Trilha da Estação Aurora
+
+**Electric City**, partes 1 e 2 (exploração e combate), de **Tsorthan Grove**: [arte original e downloads no OpenGameArt](https://opengameart.org/content/electric-city). O projeto conserva o crédito do autor e o [aviso CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) indicado na descrição original; a ficha atual também indica CC0. As gravações foram convertidas para Ogg Vorbis, com redução de volume na faixa de combate e transições feitas no Godot. Não usamos o pacote Medieval Fantasy Combat 1 como arquivo redistribuível.
+
 ## Estação Aurora · peças modulares
 
 A Estação Aurora usa peças selecionadas do [Modular Sci-Fi MegaKit Standard](https://quaternius.com/packs/modularscifimegakit.html), de Quaternius, sob **CC0 1.0**. O arquivo de origem foi obtido no [upload do autor no OpenGameArt](https://opengameart.org/content/modular-sci-fi-megakit), com License_Standard.txt confirmado no ZIP. A montagem das salas, colisões, iluminação, placas da NOVA, acesso e missão são adaptações do projeto; o ZIP inteiro, as edições pagas e o APOLLO não foram incorporados nesta etapa. Ver [procedência do subset](assets/thirdparty/quaternius_megakit/ATTRIBUTION.md).
