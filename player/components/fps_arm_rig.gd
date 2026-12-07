@@ -121,10 +121,11 @@ const RUN_ANCHOR_RESPONSE := 18.0
 
 # Pilot glove local rotations, fitted against the Sabiá rim's real skinned
 # leather surfaces. Preset applies only on the driver's wheel; hand scale and
-# weapon curves stay untouched. The thumb closes from the opposite side.
+# weapon curves stay untouched. The thumb pad opposes the other fingers
+# with ~40° at the final joint, not a right-angle hook seen in silhouette.
 const WHEEL_DIGIT_POSE := {
-	&"thumb.01.L": Quaternion(-0.7371480, 0.4549306, 0.1636145, 0.4721030),
-	&"thumb.02.L": Quaternion(0.6569771, -0.0224616, -0.3236363, 0.6805411),
+	&"thumb.01.L": Quaternion(-0.7603770, 0.4229350, 0.2763086, 0.4081744),
+	&"thumb.02.L": Quaternion(0.3374977, -0.2364470, -0.0635526, 0.9089275),
 	&"index.01.L": Quaternion(-0.3284623, 0.0026984, 0.1716487, 0.9287852),
 	&"index.02.L": Quaternion(-0.4110821, -0.0000000, -0.0000000, 0.9115983),
 	&"index.03.L": Quaternion(-0.3071693, -0.0000000, -0.0000000, 0.9516549),
@@ -137,8 +138,8 @@ const WHEEL_DIGIT_POSE := {
 	&"pinky.01.L": Quaternion(-0.3560823, 0.0524001, -0.2825502, 0.8891710),
 	&"pinky.02.L": Quaternion(-0.5415455, -0.0000000, 0.0000000, 0.8406714),
 	&"pinky.03.L": Quaternion(-0.4137353, 0.0000000, -0.0000000, 0.9103972),
-	&"thumb.01.R": Quaternion(-0.7633779, -0.4887808, -0.0596875, 0.4180729),
-	&"thumb.02.R": Quaternion(0.6826922, -0.0207118, 0.0564223, 0.7282300),
+	&"thumb.01.R": Quaternion(-0.7871352, -0.4734866, -0.1771047, 0.3533589),
+	&"thumb.02.R": Quaternion(0.3766969, -0.0117460, -0.0364367, 0.9255452),
 	&"index.01.R": Quaternion(-0.3546753, -0.0027116, -0.1693933, 0.9195129),
 	&"index.02.R": Quaternion(-0.4215302, -0.0000000, 0.0000000, 0.9068143),
 	&"index.03.R": Quaternion(-0.3105340, 0.0000000, 0.0000000, 0.9505623),

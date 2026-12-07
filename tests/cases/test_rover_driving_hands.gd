@@ -80,6 +80,12 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 			var marker := left if side == "L" else right
 			var thumb_base := wheel.to_local(_bone_pos(skeleton, StringName("thumb.01." + side)))
 			var thumb_pad := wheel.to_local(_bone_pos(skeleton, StringName("thumb.02." + side)))
+			var thumb_tip_bone := skeleton.find_bone(StringName("thumb.02." + side))
+			var thumb_distal := wheel.global_basis.inverse() * skeleton.global_basis \
+					* skeleton.get_bone_global_pose(thumb_tip_bone).basis.y
+			var thumb_flex := rad_to_deg((thumb_pad - thumb_base).angle_to(thumb_distal))
+			check(thumb_flex >= 25.0 and thumb_flex <= 55.0,
+				"%s: ponta do polegar curva sem dobrar para trás (%.1f°)" % [side, thumb_flex])
 			var curled_index := wheel.to_local(_bone_pos(skeleton, StringName("index.02." + side)))
 			var curled_middle := wheel.to_local(_bone_pos(skeleton, StringName("middle.02." + side)))
 			check(absf(thumb_pad.x - marker.position.x) < absf(thumb_base.x - marker.position.x) - 0.015,
@@ -121,6 +127,9 @@ func _check_driving_skin(arms: FpsArmRig, skeleton: Skeleton3D, rim: MeshInstanc
 	var spoke_faces := spokes.mesh.get_faces()
 	var min_glove_l := INF
 	var min_glove_r := INF
+	var thumb_clearances := Vector2(INF, INF)
+	var thumb_l := skeleton.find_bone(&"thumb.02.L")
+	var thumb_r := skeleton.find_bone(&"thumb.02.R")
 	var total := 0
 	for layer: String in ["PilotAnatomicalGlove", "PilotLeatherPanels", "PilotWristSkin", "PilotKnitCuff", "PilotSleeveCuff"]:
 		var glove := arms.find_child(layer, true, false) as MeshInstance3D
@@ -129,10 +138,12 @@ func _check_driving_skin(arms: FpsArmRig, skeleton: Skeleton3D, rim: MeshInstanc
 		if glove == null or not glove.is_visible_in_tree() or glove.skin == null:
 			continue
 		var transforms: Array[Transform3D] = []
+		var bind_bones := PackedInt32Array()
 		for bind in glove.skin.get_bind_count():
 			var bone := skeleton.find_bone(glove.skin.get_bind_name(bind))
 			if bone < 0:
 				bone = glove.skin.get_bind_bone(bind)
+			bind_bones.append(bone)
 			transforms.append(rim_from_skeleton * skeleton.get_bone_global_pose(bone) * glove.skin.get_bind_pose(bind))
 		var minimum := INF
 		var spoke_hit := false
@@ -150,13 +161,25 @@ func _check_driving_skin(arms: FpsArmRig, skeleton: Skeleton3D, rim: MeshInstanc
 			skin.resize(vertices.size())
 			for i in vertices.size():
 				var point := Vector3.ZERO
+				var thumb_weight := Vector2.ZERO
 				for k in stride:
-					if weights[i * stride + k] > 0.0:
-						point += (transforms[joints[i * stride + k]] * vertices[i]) * weights[i * stride + k]
+					var weight := weights[i * stride + k]
+					if weight <= 0.0:
+						continue
+					var bind := joints[i * stride + k]
+					point += (transforms[bind] * vertices[i]) * weight
+					if bind_bones[bind] == thumb_l:
+						thumb_weight.x += weight
+					elif bind_bones[bind] == thumb_r:
+						thumb_weight.y += weight
 				skin[i] = point
 				var d := _rubber_clearance(point, center_radius, rubber_radius)
 				minimum = minf(minimum, d)
 				if layer == "PilotAnatomicalGlove":
+					if thumb_weight.x >= 0.68:
+						thumb_clearances.x = minf(thumb_clearances.x, d)
+					elif thumb_weight.y >= 0.68:
+						thumb_clearances.y = minf(thumb_clearances.y, d)
 					if point.x < 0.0:
 						min_glove_l = minf(min_glove_l, d)
 					else:
@@ -180,6 +203,9 @@ func _check_driving_skin(arms: FpsArmRig, skeleton: Skeleton3D, rim: MeshInstanc
 		check(minimum >= -0.001, "%s não atravessa a borracha em %.2f rad (folga %.2f mm)" % [layer, angle, minimum * 1000.0])
 		check(not spoke_hit, "%s não atravessa um raio real em %.2f rad" % [layer, angle])
 	check(total > 1000, "contato usa milhares de vértices deformados reais")
+	check(maxf(thumb_clearances.x, thumb_clearances.y) <= 0.005,
+		"almofadas dos dois polegares alcançam a borracha sem flutuar (%.2f / %.2f mm)" %
+			[thumb_clearances.x * 1000.0, thumb_clearances.y * 1000.0])
 	check(maxf(min_glove_l, min_glove_r) <= 0.008,
 		"as duas luvas chegam na borracha sem flutuar em %.2f rad (%.2f / %.2f mm)" %
 			[angle, min_glove_l * 1000.0, min_glove_r * 1000.0])
