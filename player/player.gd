@@ -113,6 +113,8 @@ var _active_pulse: PulseGrenade
 const VEIL = preload("res://resources/definitions/abilities/veil.tres")
 const VEIL_PATH := "res://Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh.tres"
 var _veil_material: Material
+const VeilFX := preload("res://player/components/veil_status_fx.gd")
+var _veil_fx: VeilFX = null
 const VeilTimeline = preload("res://player/components/veil_timeline.gd")
 const PlayerStance = preload("res://player/components/player_stance.gd")
 var _veil := VeilTimeline.new()
@@ -170,6 +172,11 @@ func activate_veil() -> bool:
 			fallback.albedo_color = Color(0.45, 0.75, 1.0, 0.08)
 			_veil_material = fallback
 	_apply_veil()
+	if _veil_fx == null:
+		_veil_fx = VeilFX.new()
+		_veil_fx.name = &"VeilStatusFX"
+		add_child(_veil_fx)
+	_veil_fx.start(true)
 	EventBus.ability_used.emit(VEIL.id, VEIL.slot)
 	return true
 
@@ -193,6 +200,8 @@ func _end_veil() -> void:
 	var was_active := is_cloaked()
 	_veil.end_effect()
 	_restore_veil_materials()
+	if _veil_fx != null:
+		_veil_fx.cancel()
 	if was_active and _veil.phase == VeilTimeline.Phase.READY:
 		EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
 
@@ -211,6 +220,8 @@ func _advance_veil(delta: float) -> void:
 	_veil.advance(delta)
 	if previous == VeilTimeline.Phase.ACTIVE and not is_cloaked():
 		_restore_veil_materials()
+		if _veil_fx != null:
+			_veil_fx.start(false)
 	if previous != VeilTimeline.Phase.READY and _veil.phase == VeilTimeline.Phase.READY:
 		EventBus.ability_ready.emit(VEIL.id, VEIL.slot)
 

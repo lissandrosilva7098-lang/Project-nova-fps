@@ -41,10 +41,13 @@ func _play_station(world: WorldRoot) -> void:
 		check(false, "reator e reserva são componentes físicos")
 		return
 	check(not cache.is_available() and not objectives.is_reactor_powered(), "sem energia e reserva lacrada")
+	AudioManager.reset_cue_stats()
+	check_eq(AudioManager.get_cue_play_count(AudioCueLibrary.AURORA_REACTOR_ENGAGE), 0, "reator inativo não toca")
 	if not await _walk_to_device(world, reactor):
 		return
 	check_eq(objectives.mission_runner.mission.id, MISSION_ID, "o reator começa Pulso de Reserva")
 	check(objectives.is_reactor_powered(), "acionar o reator muda o estado real")
+	check_eq(AudioManager.get_cue_play_count(AudioCueLibrary.AURORA_REACTOR_ENGAGE), 1, "efeito posicional do reator toca uma vez")
 	check(await wait_until(func() -> bool: return objectives.mission_runner.current_index == 1, 130),
 		"reator libera a ala mas ainda não inicia o combate")
 	check_eq(objectives.encounter.get_alive_count(), 0, "o combate exige entrada física")
@@ -122,6 +125,7 @@ func _read_the_cold_lines(world: WorldRoot, objectives: COMPONENT) -> void:
 	if not await _walk_to_device(world, readout):
 		return
 	check_eq(objectives.mission_runner.mission.id, &"aurora_cold_lines", "a leitura aciona Linhas Frias")
+	check_eq(AudioManager.get_cue_play_count(AudioCueLibrary.AURORA_READOUT_CONFIRM), 1, "efeito de confirmação acompanha a leitura")
 	check(await wait_until(func() -> bool: return archive.is_available(), 130), "o arquivo aguarda o diagnóstico")
 	var inventory := PlayerData.inventory
 	var before := inventory.get_amount(SHARDS)

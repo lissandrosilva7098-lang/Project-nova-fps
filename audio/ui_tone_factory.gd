@@ -1,12 +1,8 @@
 class_name UiToneFactory
 extends RefCounted
-## Gera, em código, os sons provisórios da interface.
-##
-## A Fase 01 não inclui arquivos de áudio. Para que o pipeline de áudio
-## (barramentos, volumes, reprodução) já possa ser testado no aparelho, os
-## sons de clique são sintetizados aqui como `AudioStreamWAV` curtos.
-## Quando houver áudio final, basta trocar o conteúdo devolvido por
-## `create_default_set()` por arquivos de `res://assets/audio/sfx/`.
+## Catálogo de sons de interface. Os sons de navegação fazem parte do jogo,
+## são acionados pela confirmação da ação (não por foco) e usam o bus UI.
+## create_tone() continua disponível para os efeitos sintetizados do projeto.
 
 const CLICK := &"click"
 const CONFIRM := &"confirm"
@@ -20,10 +16,21 @@ const _ATTACK_PORTION := 0.06
 ## Devolve { id do som (StringName) -> AudioStream }.
 static func create_default_set() -> Dictionary:
 	return {
-		CLICK: create_tone(880.0, 660.0, 0.07, 0.35),
-		CONFIRM: create_tone(660.0, 990.0, 0.14, 0.35),
-		BACK: create_tone(520.0, 330.0, 0.12, 0.35),
+		CLICK: _menu_sample("command_tick", 880.0, 660.0, 0.07),
+		CONFIRM: _menu_sample("command_accept", 660.0, 990.0, 0.14),
+		BACK: _menu_sample("command_back", 520.0, 330.0, 0.12),
 	}
+
+
+## O pacote fechado usa as amostras importadas. Um arquivo-fonte sem os WAV
+## licenciados ainda pode abrir e tocar os tons históricos.
+static func _menu_sample(sample_name: String, start_hz: float, end_hz: float, seconds: float) -> AudioStreamWAV:
+	var path := "res://assets/audio/ui/hove/%s.wav" % sample_name
+	if ResourceLoader.exists(path, "AudioStreamWAV"):
+		var sample := ResourceLoader.load(path, "AudioStreamWAV") as AudioStreamWAV
+		if sample != null:
+			return sample
+	return create_tone(start_hz, end_hz, seconds, 0.35)
 
 
 ## Cria um tom senoidal curto cuja frequência desliza de `start_hz` até

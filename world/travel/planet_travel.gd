@@ -267,6 +267,12 @@ func _make_space_ship() -> SubViewportContainer:
 	glow.mesh = SHIP_GLOW
 	glow.material_override = _metal(Color("#8bebff"), true)
 	_space_ship.add_child(glow)
+	# A distant orbital relay shares the isolated shot, never the playable world.
+	var relay := preload("res://assets/thirdparty/viktor_space_stations/orbital_relay.glb").instantiate() as Node3D
+	relay.name = "OrbitalRelayBackdrop"
+	relay.position = Vector3(5.6, 1.25, -10.0)
+	relay.rotation_degrees = Vector3(8.0, -33.0, 14.0)
+	view.add_child(relay)
 	var camera := Camera3D.new()
 	view.add_child(camera)
 	camera.position = Vector3(0.0, 6.8, 22.0)

@@ -23,6 +23,8 @@ const HIT_MARKER := &"hit_marker"
 const ENEMY_HURT := &"enemy_hurt"
 const ENEMY_KILL := &"enemy_kill"
 const PLAYER_HURT := &"player_hurt"
+const AURORA_REACTOR_ENGAGE := &"aurora_reactor_engage"
+const AURORA_READOUT_CONFIRM := &"aurora_readout_confirm"
 
 const _DIR := "res://assets/audio/sfx/"
 
@@ -83,6 +85,10 @@ static func build() -> Dictionary:
 		"positional": true, "distance": 60.0})
 	_add(cues, PLAYER_HURT, ["player_hurt"], {
 		"volume_db": 0.0, "pitch": [0.97, 1.03], "interval": 0.15, "voices": 2})
+	_add_paths(cues, AURORA_REACTOR_ENGAGE, PackedStringArray([_DIR + "aurora_devices/reactor_engage.ogg"]), {
+		"volume_db": -7.0, "interval": 0.35, "voices": 1, "positional": true, "distance": 24.0})
+	_add_paths(cues, AURORA_READOUT_CONFIRM, PackedStringArray([_DIR + "aurora_devices/readout_confirm.ogg"]), {
+		"volume_db": -11.0, "interval": 0.35, "voices": 1, "positional": true, "distance": 15.0})
 	return cues
 
 

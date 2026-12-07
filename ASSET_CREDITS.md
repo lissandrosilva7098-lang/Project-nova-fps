@@ -208,3 +208,11 @@ Godot, com licença BSD-3-Clause reproduzida em
 ### Distrito Hélix — arquitetura urbana
 
 **low poly futuristic city assets**, de **niko-3d-models (Guillaume Bolis)**, [página oficial](https://niko-3d-models.itch.io/low-poly-futuristic-city-assets). O autor autorizou o uso em jogos, inclusive comerciais, na [resposta original](https://itch.io/post/609466). Seis malhas arquitetônicas foram selecionadas do Blender original; escala, materiais PBR/emissivos, composição, rua e colisões adaptadas no NOVA. Os arquivos-fonte do pack não são redistribuídos.
+
+### Feedback de interface, Estação Aurora e trânsito orbital
+
+- **Free SCI-FI UI Sound Effects Pack**, de **Hove Audio** ([página e permissão de uso comercial](https://hoveaudio.itch.io/free-sci-fi-ui-sound-effects-pack#comments)). Os sons `Click_2`, `Click_Combo_2_High` e `Click_Pitched_Down_High_Pass` foram recortados e ajustados para o NOVA; o pack original não é redistribuído.
+- **Free Cinematic Sound Effects / Designed Series**, de **Gregor Quendel** ([página oficial](https://gregor-quendel.itch.io/free-cinematic-sound-effects), [confirmação do autor](https://itch.io/post/12827983)). A EULA incluída permite adaptar sons individuais e usá-los incorporados em jogos, não como biblioteca avulsa. `Designed Mecha – Elements – Mechanism 01` e `Designed Sci-Fi – Science_07` foram convertidos para Ogg mono, com filtros, fades e volume adaptados para os dispositivos da Estação Aurora.
+- **Space Stations / Station 02**, de **Viktor Hahn** ([página oficial](https://v-ktor.itch.io/space-stations)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Estação de fundo do trânsito orbital; geometria e texturas originais reduzidas e convertidas para GLB PBR.
+- **Texture Pack: Scifi 01 / Scifi_Panels_05**, de **Julio Sillet (JulioVII)** ([página oficial](https://juliovii.itch.io/scifipk01)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Quadrante B‑32 recortado, redimensionado e com AO/rugosidade/metálico agrupados; acabamento da placa do reator.
+- **Status FX – Godot 3D Effects**, de **Binbun** ([página oficial](https://binbun3d.itch.io/status-fx)), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). A matemática do shader de listras da edição Free foi adaptada para o halo e as faixas do Véu. Não foram instalados scripts executáveis do pacote.

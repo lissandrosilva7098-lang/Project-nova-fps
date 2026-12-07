@@ -263,7 +263,9 @@ func _on_objective_completed(_index: int, objective: ObjectiveDefinition) -> voi
 		device.set_completed(true)
 		if objective.target_id == REACTOR_ID:
 			_set_reactor_powered(true)
+			AudioManager.play_cue(AudioCueLibrary.AURORA_REACTOR_ENGAGE, device.global_position)
 		else:
+			AudioManager.play_cue(AudioCueLibrary.AURORA_READOUT_CONFIRM, device.global_position)
 			record.diagnostic_read = true
 			_keep_checkpoint()
 
