@@ -509,7 +509,7 @@ func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
 	# The combat clip intentionally offsets the shoulders for the firearm.
 	# Re-seat them symmetrically behind the column before solving the arms.
 	var column := wheel.get_parent_node_3d()
-	var seated_shoulder := _skeleton.to_local(column.to_global(Vector3(side * 0.18, -0.18, 0.43)))
+	var seated_shoulder := _skeleton.to_local(column.to_global(Vector3(side * 0.168, -0.18, 0.43)))
 	var shoulder_parent := _skeleton.get_bone_parent(upper)
 	var socket := _skeleton.get_bone_global_pose(shoulder_parent).affine_inverse()
 	_skeleton.set_bone_pose_position(upper, socket * seated_shoulder)
@@ -520,12 +520,22 @@ func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
 	# straight in from behind the rim. A fixed "down" pole bends the wrist
 	# back into itself once the wheel moves the grips lower during a turn.
 	var column_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * column.global_basis.orthonormalized()
-	var elbow_under := column_to_skeleton * Vector3(side * 0.18, -0.65, 0.76).normalized()
+	# A referência do cotovelo vai para baixo e para dentro da cabine,
+	# sem deslocar as palmas do aro nem alterar as proporções dos ossos.
+	var elbow_under := column_to_skeleton * Vector3(-side * 0.21, -0.65, 0.76).normalized()
 	var wanted_elbow := wrist_goal + (-fitted_basis.y).slerp(elbow_under, 0.73).normalized() * forearm
 	var authored_bend := (elbow - shoulder).normalized()
-	var pole := (wanted_elbow - shoulder).normalized() - authored_bend
+	var wrist_axis := (wrist_goal - shoulder).normalized()
+	var turn_pole := (wanted_elbow - shoulder).slide(wrist_axis).normalized()
+	var tucked_pole := (column_to_skeleton * Vector3(side * 0.10, -1.0, 0.29)).slide(wrist_axis).normalized()
+	# In a straight line the upper arms point down near the torso. Ease to
+	# the turning pose before the high and low palms approach their limits.
+	var release := smoothstep(0.06, 0.55, absf(wheel.rotation.z))
+	var elbow_pole := turn_pole
+	if release < 1.0 and not tucked_pole.is_zero_approx() and not turn_pole.is_zero_approx():
+		elbow_pole = tucked_pole.slerp(turn_pole, release)
 	_solve_arm(upper, lower, hand, palm, palm_offset, fitted_basis, 1.0,
-		pole, PI, deg_to_rad(24.0))
+		elbow_pole - authored_bend, PI, deg_to_rad(24.0))
 
 
 func _process(delta: float) -> void:
@@ -1086,9 +1096,17 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	var hold := influence * (1.0 - maxf(release, magazine_weight))
 	var flex_limit := 24.0 if is_vortex else lerpf(49.0, 43.0, hold) if has_landing else 49.0
 	var twist_limit := deg_to_rad(26.0) if is_vortex else lerpf(PI, deg_to_rad(32.0), hold) if has_landing else PI
+	var elbow_bias := Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0) \
+		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor
+	if _weapon.definition.id == &"challenger" and not _rig.is_aiming() and clip != RELOAD and clip != EQUIP:
+		# Orienta o antebraço de apoio em profundidade, rumo ao jogador,
+		# em vez de desenhar toda a manga no plano da tela. O alvo da
+		# palma, os comprimentos e o movimento da arma ficam iguais.
+		var eye := (get_parent() as Node3D).global_basis.orthonormalized()
+		var view_space := _skeleton.global_basis.orthonormalized().inverse() * eye
+		elbow_bias += view_space * Vector3(0.09, -0.28, 0.43) * (1.0 - _run_anchor * 0.80)
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
-		influence, Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0)
-		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(flex_limit), twist_limit)
+		influence, elbow_bias, deg_to_rad(flex_limit), twist_limit)
 	if has_landing and hold > 0.01 and _support_thumb.size() == 2:
 		var thumb_landing: Vector3 = FOREGRIP_THUMB_LANDINGS[_weapon.definition.id]
 		_conform_support_thumb(_model.to_global(thumb_landing), hold * 0.92)

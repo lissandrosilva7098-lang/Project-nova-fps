@@ -11,6 +11,8 @@ extends RefCounted
 ##   `WeaponDefinition` para `WeaponController.equip_by_id()`;
 ## - `get_stat_modifier(stat)` → multiplicador (ver `EquipmentStats`).
 
+signal power_changed(power_id: StringName)
+
 signal equipped_changed(slot: StringName, item_id: StringName)
 
 enum Result { OK, UNKNOWN_SLOT, UNKNOWN_ITEM, WRONG_SLOT, NOT_OWNED, LEVEL_TOO_LOW }
@@ -34,6 +36,7 @@ const BUILD_COUNT := 2
 # Ler e regravar a terceira build histórica sem oferecê-la como espaço ativo.
 const _LEGACY_BUILD_COUNT := 3
 var saved_builds: Dictionary = {}
+var equipped_power: StringName = NovaPower.DEFAULT
 ## ID de arma de fogo -> [pente, reserva]. Preserva cartuchos ao mudar de área.
 var limited_ammo: Dictionary = {}
 ## Armas equipadas em saves legados antes da mudança de categoria.
@@ -93,7 +96,15 @@ func unequip(slot: StringName) -> bool:
 	return true
 
 
+func equip_power(power_id: StringName) -> void:
+	var choice := NovaPower.normalize(power_id)
+	if choice != equipped_power:
+		equipped_power = choice
+		power_changed.emit(choice)
+
+
 func clear() -> void:
+	equip_power(NovaPower.DEFAULT)
 	saved_builds.clear()
 	limited_ammo.clear()
 	relocated_legacy_weapons.clear()
@@ -181,11 +192,13 @@ func save_build(index: int, weapons_only: bool = false) -> void:
 		return
 	var key := str(index)
 	var current := to_save_data()
+	current["power"] = String(equipped_power)
 	if not weapons_only:
 		saved_builds[key] = current
 		return
 	# Preserve legacy armor data when replacing a saved weapons configuration.
 	var snapshot := weapons_from_build(current)
+	snapshot["power"] = current["power"]
 	var previous: Dictionary = saved_builds.get(key, {})
 	for slot: StringName in LoadoutSlots.ARMOR_SLOTS:
 		if previous.has(String(slot)):
@@ -212,6 +225,8 @@ func apply_build(index: int, weapons_only: bool = false) -> Result:
 				return result
 	for slot: StringName in plan:
 		_set_slot(slot, SaveValues.to_id(slots.get(String(slot), "")))
+	if slots.has("power"):
+		equip_power(SaveValues.to_id(slots["power"]))
 	return Result.OK
 
 
@@ -238,6 +253,8 @@ func restore_builds(value: Variant) -> void:
 			if starter != null and starter.slot == LoadoutSlots.KINETIC:
 				clean[primary_key] = String(starter.id)
 		if clean.has(primary_key):
+			if saved.has("power"):
+				clean["power"] = String(NovaPower.normalize(SaveValues.to_id(saved["power"])))
 			if saved.get(_WEAPONS_ONLY_KEY, false) == true:
 				clean[_WEAPONS_ONLY_KEY] = true
 			saved_builds[str(i)] = clean

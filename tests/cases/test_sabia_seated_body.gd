@@ -41,6 +41,11 @@ func test_sabia_seated_body_fits_the_cabin_and_restores_the_walking_view() -> vo
 		var foot := rover.to_local(skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("foot." + side)).origin))
 		check(knee.z < 0.35 and foot.y < knee.y and foot.y > 0.15, "%s: perna dobrada no espaço dos pedais" % side)
 		_check_wrist_at_grip(skeleton, grips[i], side, "em linha reta")
+		if is_instance_valid(grips[i]):
+			var column := grips[i].get_parent_node_3d().get_parent_node_3d()
+			var elbow_bone := skeleton.find_bone("forearm." + side)
+			var elbow := column.to_local(skeleton.to_global(skeleton.get_bone_global_pose(elbow_bone).origin))
+			check(absf(elbow.x) < 0.215, "%s: cotovelo não abre para o lado da cabine" % side)
 	var vehicle_visual := rover.get_node(^"Visual")
 	for steer: float in [-0.60, 0.60]:
 		for tick: int in 35:

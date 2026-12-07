@@ -25,7 +25,7 @@ var speed := 0.0
 var _driver: Node3D
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 @onready var _visual: Node3D = $Visual
-@onready var _motor: AudioStreamPlayer3D = $ElectricDrive
+@onready var _motor: AudioStreamPlayer = $ElectricDrive
 
 
 func _ready() -> void:
@@ -54,7 +54,7 @@ func set_driver(driver: Node3D) -> void:
 	if driver == null:
 		stop()
 		_motor.stop()
-	elif DisplayServer.get_name() != "headless":
+	else:
 		_motor.stream = _electric_loop()
 		_motor.volume_db = -34.0
 		_motor.pitch_scale = 0.79

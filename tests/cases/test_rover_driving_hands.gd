@@ -76,6 +76,9 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 			var column := wheel.get_parent_node_3d()
 			var sleeve_low := column.to_local(wheel.to_global(elbow))
 			var arm_high := column.to_local(wheel.to_global(wrist))
+			if is_zero_approx(angle):
+				check(absf(sleeve_low.x) < 0.32, "%s: cotovelo fica perto do tronco em linha reta (%.3f m)" %
+					[side, sleeve_low.x])
 			check(wrist.z > palm.z + 0.025 and sleeve_low.y < arm_high.y - 0.009,
 				"%s: braço chega de baixo e pulso fica atrás da empunhadura (Δy %.3f; Δz %.3f)" %
 					[side, arm_high.y - sleeve_low.y, wrist.z - palm.z])

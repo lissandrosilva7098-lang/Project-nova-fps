@@ -43,7 +43,7 @@ const _TAG := "GameplayHud"
 ## Quanto tempo a vida do alvo fica na tela depois do último acerto.
 @export var target_display_seconds: float = 3.0
 ## Quanto tempo o painel de resultado da missão fica na tela.
-@export var result_display_seconds: float = 9.0
+@export var result_display_seconds: float = 3.0
 
 var _player: Player = null
 var _health: HealthComponent = null
@@ -165,6 +165,7 @@ func _ready() -> void:
 	bearing.custom_minimum_size = Vector2(266.0, 32.0)
 	bearing.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	%TopCenter.add_child(bearing)
+	%TopCenter.move_child(_result_panel, -1)
 	_target_panel.visible = false
 	_reload_bar.visible = false
 	_death_label.visible = false
@@ -190,6 +191,7 @@ func _ready() -> void:
 	EventBus.boss_encounter_ended.connect(_on_boss_encounter_ended)
 	EventBus.boss_health_changed.connect(_on_boss_health_changed)
 	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
+	PlayerData.loadout.power_changed.connect(_refresh_equipped_power)
 	EventBus.ability_used.connect(_on_ability_used)
 	EventBus.ability_ready.connect(_on_ability_ready)
 	EventBus.xp_gained.connect(_on_xp_gained)
@@ -217,8 +219,8 @@ func _process(delta: float) -> void:
 		var energy := clampf(_player.super_energy(), 0.0, 1.0)
 		_super_bar.value = energy
 		if _mobile_layout and is_instance_valid(_health):
-			_mobile_vitals.set_values(_health.current_health, _health.max_health, energy, _player.is_cloaked())
-		var readout := "ATIVO" if _player.is_cloaked() else (
+			_mobile_vitals.set_values(_health.current_health, _health.max_health, energy, _player.is_equipped_power_active())
+		var readout := "ATIVO" if _player.is_equipped_power_active() else (
 			"PRONTO" if is_equal_approx(energy, 1.0) else str(mini(99, floori(energy * 100.0))) + "%")
 		if _super_readout.text != readout:
 			_super_readout.text = readout
@@ -238,9 +240,10 @@ func _process(delta: float) -> void:
 		if _target_time_left <= 0.0:
 			_target_panel.visible = false
 	if _result_time_left > 0.0:
-		_result_time_left -= delta
-		if _result_time_left <= 0.0:
-			_result_panel.visible = false
+		_result_time_left = maxf(_result_time_left - delta, 0.0)
+		_result_panel.modulate.a = minf(_result_time_left / 0.23, 1.0)
+		if _result_time_left == 0.0:
+			_result_panel.hide()
 	for state: AbilityCooldown in _abilities:
 		state.advance(delta)
 	if _boss_panel.visible and _boss_trail.value > _boss_bar.value:
@@ -376,8 +379,6 @@ func _apply_styles() -> void:
 			_magazine_count, _reserve_count, _mission_title, _objective_text, _objective_progress]:
 		HudStyle.outline_label(label)
 	(_boss_panel as PanelContainer).add_theme_stylebox_override(&"panel", HudStyle.panel(BOSS_COLOR))
-	(_result_panel as PanelContainer).add_theme_stylebox_override(&"panel",
-		HudStyle.panel(HudStyle.CYAN, HudStyle.PANEL_BG_STRONG, 18, 28.0, 18.0))
 	for bar: ProgressBar in [_target_bar, _reload_bar, _objective_bar, _boss_bar]:
 		HudStyle.style_bar(bar)
 	_style_contrast_meter(_health_bar, HudStyle.WHITE)
@@ -425,6 +426,7 @@ func _bind_player(player: Player) -> void:
 	_player = player
 	_abilities[0].bind_veil(player.get_veil_timeline())
 	_abilities[1].bind_gravity(player.get_gravity_timeline())
+	_refresh_equipped_power()
 	for slot in _ability_slots:
 		slot.queue_redraw()
 	_health = player.get_health()
@@ -749,34 +751,40 @@ func _on_mission_completed(mission_id: StringName, rewards: Dictionary) -> void:
 	_objective_panel.visible = false
 	_result_title.text = MISSION_COMPLETED_TEXT
 	_result_title.add_theme_color_override(&"font_color", HudStyle.SUCCESS)
-	_result_mission.text = mission_display_name(mission_id).to_upper()
+	_result_mission.text = mission_display_name(mission_id)
 	var xp := int(rewards.get("xp", 0))
 	_result_xp.text = "+%d XP" % xp
 	_result_xp.visible = xp > 0
 	var names := PackedStringArray()
 	for item_id: Variant in rewards.get("items", []):
 		names.append(item_display_name(StringName(str(item_id))))
-	_result_items.text = "Recompensas: " + ", ".join(names) if not names.is_empty() else ""
+	var extra := names.size() - 1
+	_result_items.text = names[0] + ("  ·  +%d itens" % extra if extra > 0 else "") if not names.is_empty() else ""
 	_result_items.visible = not names.is_empty()
-	_result_hint.text = ""
-	_show_result()
+	_result_hint.hide()
+	_show_result(HudStyle.SUCCESS, result_display_seconds)
 
 
 func _on_mission_failed(mission_id: StringName, reason: String) -> void:
 	_objective_panel.visible = false
 	_result_title.text = MISSION_FAILED_TEXT
 	_result_title.add_theme_color_override(&"font_color", HudStyle.DANGER)
-	_result_mission.text = mission_display_name(mission_id).to_upper()
-	_result_xp.visible = false
-	_result_items.visible = false
+	_result_mission.text = mission_display_name(mission_id)
+	_result_xp.hide()
+	_result_items.hide()
 	_result_hint.text = reason
-	_show_result()
+	_result_hint.visible = not reason.is_empty()
+	_show_result(HudStyle.DANGER, result_display_seconds)
 
 
-func _show_result() -> void:
+func _show_result(accent: Color, duration: float) -> void:
 	_mission_id = &""
-	_result_panel.visible = true
-	_result_time_left = result_display_seconds
+	var surface := HudStyle.panel(accent, Color(0.02, 0.028, 0.04, 0.92), 4, 13.0, 7.0)
+	surface.border_width_left = 2
+	(_result_panel as PanelContainer).add_theme_stylebox_override(&"panel", surface)
+	_result_panel.modulate.a = 1.0
+	_result_time_left = maxf(0.1, duration)
+	_result_panel.show()
 
 
 ## Nome de exibição de uma missão (definição no `DataRegistry`) ou o id legível.
@@ -833,6 +841,15 @@ func _on_boss_phase_changed(boss_id: StringName, phase: int, _health_ratio: floa
 
 
 # --- Habilidades -------------------------------------------------------------
+
+func _refresh_equipped_power(_power: StringName = &"") -> void:
+	if not is_instance_valid(_player):
+		return
+	var equipped := _player.get_equipped_power_slot()
+	for i in _ability_slots.size():
+		_ability_slots[i].visible = i + 1 == equipped
+		_ability_slots[i].tooltip_text = NovaPower.label(PlayerData.loadout.equipped_power)
+
 
 func _ability_index(slot: int) -> int:
 	return slot - 1 if slot >= 1 and slot <= _abilities.size() else -1
@@ -944,5 +961,5 @@ static func swap_hint_for(scheme: int) -> String:
 
 static func ability_hints_for(scheme: int) -> Array[String]:
 	if scheme == InputService.Scheme.GAMEPAD:
-		return ["LB", "D-PAD BAIXO"]
+		return ["LB", "RB 2s"]
 	return ["Q", "F"]

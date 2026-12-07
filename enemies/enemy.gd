@@ -218,6 +218,24 @@ func apply_gravity_pin(cookie: int, seconds: float) -> void:
 	_gravity_pin_left = maxf(_gravity_pin_left, seconds)
 
 
+var _repelled_planar := Vector3.ZERO
+var _repelled_seconds := 0.0
+
+
+func repel_from_gravity(origin: Vector3, speed: float) -> void:
+	if state == State.DEAD or speed <= 0.0:
+		return
+	var displacement := global_position - origin
+	displacement.y = 0.0
+	_repelled_planar = displacement.normalized() * speed
+	_repelled_seconds = 0.34
+	_traversal.interrupt()
+	if state == State.ATTACK:
+		_attack_struck = true
+		_set_eye_energy(IDLE_EYE_ENERGY)
+		_set_state(State.CHASE)
+
+
 func release_gravity_pin(cookie: int) -> void:
 	if _gravity_pin_source == cookie:
 		_gravity_pin_left = 0.0
@@ -238,6 +256,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		velocity.y = -0.35 if is_on_floor() else maxf(minf(0.0, velocity.y) - _gravity * 3.25 * delta, -18.0)
 		move_and_slide()
+		return
+	if _repelled_seconds > 0.0:
+		velocity.x = _repelled_planar.x * (_repelled_seconds / 0.34)
+		velocity.z = _repelled_planar.z * (_repelled_seconds / 0.34)
+		velocity.y -= _gravity * delta
+		move_and_slide()
+		_repelled_seconds = maxf(0.0, _repelled_seconds - delta)
 		return
 	_acquire_target()
 	var suspended := simulation_radius > 0.0 and is_instance_valid(target) and is_on_floor() \

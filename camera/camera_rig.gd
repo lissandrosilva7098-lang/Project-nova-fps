@@ -58,6 +58,7 @@ var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
 var _pitch_degrees: float = 0.0
+var _orbit_yaw := 0.0
 var _base_pivot: Vector3
 var _gait_phase := 0.0
 var _gait_weight := 0.0
@@ -192,6 +193,10 @@ func _process(delta: float) -> void:
 				# no limite inferior. Reserve espaço para um trecho da manga.
 				var cuff_margin := (1.0 - smoothstep(50.0, 64.0, configured_fov)) * (1.0 - lift)
 				socket_target += Vector3(0.010, 0.057, 0.0) * cuff_margin
+				# Aproxima a mão e a carabina juntas. A manga sai pelo
+				# quadro inferior, preservando a pega e a pose de recarga.
+				var cuff_crop := smoothstep(55.0, 69.0, configured_fov) * (1.0 - lift)
+				socket_target += Vector3(0.006, -0.039 * framing, 0.035) * cuff_crop
 			if firearm.definition.id == &"nemesis_vortex":
 				# Lentes muito abertas não devem revelar a manga inteira.
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)
@@ -324,6 +329,26 @@ func get_camera() -> Camera3D:
 	return _camera
 
 
+## Órbita de inspeção: o eixo inteiro do rig (inclusive o teste lateral
+## contra paredes) gira em torno do jogador, sem girar seu corpo.
+func add_orbit_yaw(radians: float) -> void:
+	_orbit_yaw = wrapf(_orbit_yaw + radians, -PI, PI)
+	rotation.y = _orbit_yaw
+
+
+func reset_orbit_yaw() -> void:
+	_orbit_yaw = 0.0
+	rotation.y = 0.0
+
+
+## Entrega o rumo da câmera ao corpo antes de andar/mirar sem mover a vista.
+func sync_orbit_heading() -> void:
+	if is_zero_approx(_orbit_yaw):
+		return
+	(get_parent() as Node3D).rotate_y(_orbit_yaw)
+	reset_orbit_yaw()
+
+
 ## Liga ou desliga o zoom de mira (suave, junto com o resto da câmera).
 func set_aiming(is_aiming: bool) -> void:
 	_is_aiming = is_aiming
@@ -432,6 +457,8 @@ func add_pitch(degrees: float) -> void:
 
 
 func _apply_perspective(new_perspective: Perspective) -> void:
+	if new_perspective == Perspective.FIRST_PERSON:
+		sync_orbit_heading()
 	perspective = new_perspective
 	add_pitch(0.0)
 	perspective_changed.emit(perspective)
@@ -461,6 +488,7 @@ func set_driving_camera(rover: CollisionObject3D) -> void:
 		_side_query.exclude = exclusions
 		_driving_exclude = RID()
 	if is_instance_valid(rover):
+		reset_orbit_yaw()
 		_driving_exclude = rover.get_rid()
 		_arm.add_excluded_object(_driving_exclude)
 		var exclusions := _side_query.exclude

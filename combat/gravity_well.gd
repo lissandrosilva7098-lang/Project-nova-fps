@@ -68,8 +68,11 @@ func _pulse() -> void:
 		_cover.to = hostile.get_eye_position()
 		if not space.intersect_ray(_cover).is_empty():
 			continue
-		_previously_pinned[id] = weakref(hostile)
-		hostile.apply_gravity_pin(_cookie, definition.pulse_interval + 0.14)
+		if definition.repel_speed > 0.0:
+			hostile.repel_from_gravity(global_position, definition.repel_speed)
+		else:
+			_previously_pinned[id] = weakref(hostile)
+			hostile.apply_gravity_pin(_cookie, definition.pulse_interval + 0.14)
 		hostile.get_health().apply_damage(DamageInfo.create(definition.pulse_damage, source, hostile.global_position))
 
 

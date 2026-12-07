@@ -10,8 +10,8 @@ const RESET_DISTANCE := 9.0
 const HOVER_HEIGHT := 1.57
 # Normally peeks into the left edge of the camera. Narrow passages can put it
 # on the opposite side or behind, but never on the center aim line.
-const LEFT := Vector2(-1.70, -2.12)
-const RIGHT := Vector2(1.62, -1.80)
+const LEFT := Vector2(-1.44, -1.70)
+const RIGHT := Vector2(1.44, -1.70)
 const TRAIL := Vector2(-0.62, 1.23)
 
 var _pilot: Player
@@ -62,7 +62,7 @@ func _on_pilot_visibility_changed() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _pilot.is_visible_in_tree() or _pilot.is_dead() or _pilot.is_cloaked():
+	if not _pilot.is_visible_in_tree() or _pilot.is_dead():
 		hide()
 		_reposition = true
 		return
@@ -125,7 +125,9 @@ func _get_formation_point(space: PhysicsDirectSpaceState3D, anchor: Vector3, hea
 	if not _is_clear(space, anchor):
 		return Vector3.INF
 	# Prefer the currently safe side so it doesn't flicker between positions.
-	for side: Vector2 in [_side, LEFT, RIGHT, TRAIL]:
+	var preferred := RIGHT if _side == RIGHT else LEFT
+	var alternate := LEFT if preferred == RIGHT else RIGHT
+	for side: Vector2 in [preferred, alternate, TRAIL]:
 		var offset := heading * Vector3(side.x, 0.042 * sin(_phase), side.y)
 		var candidate := anchor + offset
 		if _safe_fraction(space, anchor, offset) >= 0.99 and _is_clear(space, candidate):

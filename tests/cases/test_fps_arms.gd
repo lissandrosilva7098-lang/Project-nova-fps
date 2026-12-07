@@ -75,6 +75,36 @@ func test_swap_lowers_weapon_and_arms_then_new_model_is_ready() -> void:
 	check_eq(arms.get_clip(), &"fp_idle", "mãos retornam ao repouso com a nova arma")
 
 
+func test_challenger_support_sleeve_leaves_the_frame_without_losing_the_grip() -> void:
+	var player := await _spawn()
+	var rig := player.get_camera_rig()
+	rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
+	var previous_fov := GameSettings.get_float(SettingKeys.CAMERA_FOV)
+	GameSettings.set_value(SettingKeys.CAMERA_FOV, 65.0)
+	var weapon := player.get_weapon()
+	weapon.set_loadout([&"challenger"])
+	check(weapon.equip_by_id(&"challenger"), "carabina real equipada")
+	await wait_physics_frames(45)
+	var camera := rig.get_camera()
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var wrist := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L"))
+	var elbow := skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.L"))
+	var model := weapon.get_view_model()
+	var left_grip := model.get_node(^"GripLeft") as Node3D
+	var right_grip := model.get_node(^"GripRight") as Node3D
+	var left_palm := skeleton.to_global(wrist * FpsArmRig.LEFT_PALM)
+	var right_attachment := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"fp_weapon")).origin)
+	check(camera.is_position_in_frustum(left_palm), "a mão de apoio continua visível")
+	check(left_palm.distance_to(left_grip.global_position) < 0.045, "a palma apoia a carabina")
+	check(right_attachment.distance_to(right_grip.global_position) < 0.040, "a mão principal acompanha o cabo")
+	var arm_midpoint := skeleton.to_global(wrist.origin.lerp(elbow.origin, 0.48))
+	var midpoint := camera.unproject_position(arm_midpoint).y / camera.get_viewport().get_visible_rect().size.y
+	check(camera.is_position_behind(arm_midpoint) or midpoint > 0.90,
+		"a parte longa da manga cai perto ou fora da borda inferior (%.3f)" % midpoint)
+	GameSettings.set_value(SettingKeys.CAMERA_FOV, previous_fov)
+
+
 func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots() -> void:
 	var player := await _spawn()
 	player.place_at_spawn(Transform3D(Basis(Vector3.UP, 1.1), Vector3(126.0, 10.0, -30.0)))

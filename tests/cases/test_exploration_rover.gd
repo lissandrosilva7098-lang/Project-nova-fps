@@ -132,7 +132,10 @@ func test_exploration_rover_works_at_real_earth_landing() -> void:
 func test_exploration_rover_motor_is_a_lightweight_seamless_sfx_loop() -> void:
 	var rover := (load("res://world/vehicle/exploration_rover.tscn") as PackedScene).instantiate() as ExplorationRover
 	add_node(rover)
-	var motor := rover.get_node("ElectricDrive") as AudioStreamPlayer3D
+	var motor := rover.get_node("ElectricDrive") as AudioStreamPlayer
+	check(motor != null, "mix do motorista independe da câmera ou de sua distância")
+	if motor == null:
+		return
 	var wave := ExplorationRover._electric_loop()
 	check_eq(motor.bus, &"SFX", "respeita o volume de efeitos")
 	check_eq(wave.loop_mode, AudioStreamWAV.LOOP_FORWARD, "loop original")
@@ -142,3 +145,32 @@ func test_exploration_rover_motor_is_a_lightweight_seamless_sfx_loop() -> void:
 		"última amostra em fase com a primeira")
 	check_eq(ExplorationRover._electric_loop(), wave, "reutiliza o loop no próximo veículo")
 	check(not motor.playing, "veículo estacionado não toca motor")
+
+func test_exploration_rover_motor_continues_in_third_person_and_stops_on_exit() -> void:
+	var player := _spawn_on_floor(true)
+	await wait_physics_frames(9)
+	check(player.summon_exploration_vehicle(), "despacha o carro para testar o áudio")
+	var rover := player.get_exploration_vehicle()
+	if rover == null:
+		return
+	var motor := rover.get_node("ElectricDrive") as AudioStreamPlayer
+	if motor == null:
+		check(false, "motor do motorista não deve depender do ouvinte 3D")
+		return
+	var rig := player.get_camera_rig()
+	rig.set_perspective(CameraRig.Perspective.FIRST_PERSON)
+	check(player.board_exploration_vehicle(rover), "motorista no banco")
+	await wait_physics_frames(6)
+	check(motor.playing, "motor ligado na cabine")
+	if not motor.playing:
+		return
+	var playback := motor.get_stream_playback()
+	rig.set_perspective(CameraRig.Perspective.THIRD_PERSON)
+	await wait_physics_frames(8)
+	check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "mudou para a câmera externa")
+	check(motor.playing, "a câmera externa não silencia o carro")
+	if motor.playing:
+		check_eq(motor.get_stream_playback(), playback, "troca de câmera continua o mesmo loop")
+	rig.set_perspective(CameraRig.Perspective.FIRST_PERSON)
+	check(player.leave_exploration_vehicle(), "desembarca com espaço livre")
+	check(not motor.playing, "motor desliga no desembarque")

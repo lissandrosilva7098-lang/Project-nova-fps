@@ -21,13 +21,9 @@ var _elapsed := 0.0
 var _reflections := 0
 var _source: Node3D
 var _orb: MeshInstance3D
-var _halo: MeshInstance3D
-var _sweep: MeshInstance3D
 var _discharge_shell: MeshInstance3D
 var _discharge_material: StandardMaterial3D
 var _orb_material: StandardMaterial3D
-var _halo_material: StandardMaterial3D
-var _sweep_material: StandardMaterial3D
 var _explosion_volume: SphereShape3D
 var _normal := Vector3.UP
 var _burst: PulseBreakVfx
@@ -74,20 +70,15 @@ func _physics_process(delta: float) -> void:
 				_start_warning(Vector3.UP)
 		Phase.CHARGING:
 			var fraction := clampf(_elapsed / WINDUP_SECONDS, 0.0, 1.0)
-			_sweep.scale = Vector3.ONE * lerpf(0.28, 1.0, fraction)
 			_orb.scale = Vector3.ONE * lerpf(1.0, 1.38, fraction)
-			_set_alpha(_halo_material, 0.34 + fraction * 0.40)
 			if _elapsed >= WINDUP_SECONDS:
 				_discharge()
 		Phase.DISCHARGED:
 			var fraction := clampf(_elapsed / WAVE_SECONDS, 0.0, 1.0)
 			if fraction < 1.0:
-				_sweep.scale = Vector3.ONE * lerpf(0.34, 1.10, fraction)
-				_set_alpha(_sweep_material, (1.0 - fraction) * 0.85)
 				_discharge_shell.scale = Vector3.ONE * lerpf(0.08, 1.0, ease(fraction, 0.5))
 				_set_alpha(_discharge_material, 0.24 * (1.0 - fraction) * (1.0 - fraction))
 			else:
-				_sweep.hide()
 				_discharge_shell.hide()
 			_burst.animate(_elapsed)
 			if _elapsed >= DECAY_SECONDS:
@@ -100,21 +91,12 @@ func _start_warning(contact_normal: Vector3) -> void:
 	_elapsed = 0.0
 	_normal = contact_normal.normalized()
 	velocity = Vector3.ZERO
-	# O círculo fica no plano do contato; em paredes, não corta a geometria.
-	var flat := Quaternion(Vector3.UP, _normal)
-	for ring: MeshInstance3D in [_halo, _sweep]:
-		ring.position = -_normal * 0.064
-		ring.basis = Basis(flat)
-		ring.show()
-	_sweep.scale = Vector3.ONE * 0.28
 
 
 func _discharge() -> void:
 	phase = Phase.DISCHARGED
 	_elapsed = 0.0
 	_orb.hide()
-	_halo.hide()
-	_sweep.scale = Vector3.ONE * 0.34
 	_discharge_shell.scale = Vector3.ONE * 0.08
 	_discharge_shell.show()
 	_burst = PulseBreakVfx.new()
@@ -122,8 +104,6 @@ func _discharge() -> void:
 	_burst.position = _normal * 0.045
 	_burst.basis = Basis(Quaternion(Vector3.UP, _normal))
 	add_child(_burst)
-	_sweep_material.emission = Color(0.44, 0.80, 1.0)
-	_set_alpha(_sweep_material, 0.85)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _explosion_volume
 	query.transform = Transform3D(Basis.IDENTITY, global_position)
@@ -171,17 +151,6 @@ func _build_visuals() -> void:
 	_orb_material = _glow_material(Color(0.32, 0.77, 1.0, 1.0), false)
 	_orb = _instance("NucleoDePulso", sphere, _orb_material)
 	_build_grenade_collar()
-	var torus := TorusMesh.new()
-	torus.inner_radius = PULSE_RADIUS * 0.966
-	torus.outer_radius = PULSE_RADIUS
-	torus.rings = 43
-	torus.ring_segments = 6
-	_halo_material = _glow_material(Color(0.98, 0.54, 0.12, 0.34), true)
-	_halo = _instance("AvisoDeArea", torus, _halo_material)
-	_halo.hide()
-	_sweep_material = _glow_material(Color(0.63, 0.84, 1.0, 0.58), true)
-	_sweep = _instance("OndaIonica", torus, _sweep_material)
-	_sweep.hide()
 	var volume := SphereMesh.new()
 	volume.radius = PULSE_RADIUS
 	volume.height = PULSE_RADIUS * 2.0

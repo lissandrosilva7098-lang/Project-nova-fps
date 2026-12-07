@@ -287,6 +287,63 @@ mouse_filter = 2
 value = 100.0
 show_percentage = false
 
+[node name="ResultPanel" type="PanelContainer" parent="Safe/Layout/TopCenter"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(336, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="Safe/Layout/TopCenter/ResultPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="ResultTitle" type="Label" parent="Safe/Layout/TopCenter/ResultPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 1, 0.62, 1)
+theme_override_font_sizes/font_size = 16
+text = "MISSÃO CONCLUÍDA"
+
+[node name="MissionLine" type="HBoxContainer" parent="Safe/Layout/TopCenter/ResultPanel/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ResultMission" type="Label" parent="Safe/Layout/TopCenter/ResultPanel/Box/MissionLine"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text_overrun_behavior = 3
+
+[node name="ResultXp" type="Label" parent="Safe/Layout/TopCenter/ResultPanel/Box/MissionLine"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.86, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="ResultItems" type="Label" parent="Safe/Layout/TopCenter/ResultPanel/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.84, 0.91, 1)
+theme_override_font_sizes/font_size = 13
+text_overrun_behavior = 3
+
+[node name="ResultHint" type="Label" parent="Safe/Layout/TopCenter/ResultPanel/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.84, 0.91, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+max_lines_visible = 2
+
 [node name="TargetPanel" type="PanelContainer" parent="Safe/Layout/TopCenter"]
 unique_name_in_owner = true
 visible = false
@@ -565,78 +622,6 @@ text = "Interagir"
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 2
-
-[node name="ResultPanel" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -290.0
-offset_top = -150.0
-offset_right = 290.0
-offset_bottom = 150.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Box" type="VBoxContainer" parent="ResultPanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="ResultTitle" type="Label" parent="ResultPanel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 1, 0.62, 1)
-theme_override_font_sizes/font_size = 34
-text = "MISSÃO CONCLUÍDA"
-horizontal_alignment = 1
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 2
-
-[node name="ResultMission" type="Label" parent="ResultPanel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.208, 0.839, 1, 1)
-theme_override_font_sizes/font_size = 20
-text = "MISSÃO"
-horizontal_alignment = 1
-
-[node name="ResultDivider" type="ColorRect" parent="ResultPanel/Box"]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-mouse_filter = 2
-color = Color(0.208, 0.839, 1, 0.3)
-
-[node name="ResultXp" type="Label" parent="ResultPanel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "+0 XP"
-horizontal_alignment = 1
-
-[node name="ResultItems" type="Label" parent="ResultPanel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = ""
-horizontal_alignment = 1
-autowrap_mode = 3
-max_lines_visible = 4
-
-[node name="ResultHint" type="Label" parent="ResultPanel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.68, 0.78, 1)
-theme_override_font_sizes/font_size = 16
-text = ""
-horizontal_alignment = 1
 
 [node name="DeathLabel" type="Label" parent="."]
 unique_name_in_owner = true

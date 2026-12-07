@@ -138,7 +138,7 @@ func test_pitch_is_clamped_to_profile_limits() -> void:
 
 
 func test_touch_drag_rotates_player_and_scales_with_sensitivity() -> void:
-	var player := await _spawn_player(CameraRig.Perspective.THIRD_PERSON)
+	var player := await _spawn_player(CameraRig.Perspective.FIRST_PERSON)
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SENSITIVITY, 1.0)
 	InputService.clear_look_delta()
 	var yaw_start := player.rotation_degrees.y
@@ -152,6 +152,57 @@ func test_touch_drag_rotates_player_and_scales_with_sensitivity() -> void:
 	await wait_physics_frames(2)
 	var double_turn := absf(player.rotation_degrees.y - yaw_mid)
 	check_near(double_turn, normal_turn * 2.0, 1.0, "o dobro da sensibilidade gira o dobro")
+	_restore_settings()
+
+
+func test_third_person_idle_orbits_without_turning_and_transfers_heading_on_walk() -> void:
+	var player := await _spawn_player(CameraRig.Perspective.THIRD_PERSON)
+	var camera := player.get_camera_rig().get_camera()
+	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_SENSITIVITY, 1.0)
+	InputService.clear_look_delta()
+	var initial_basis := player.global_basis
+	var rear := camera.global_position
+	var turn := 178.0 / InputService.TOUCH_DEGREES_PER_PIXEL
+	InputService.add_touch_look_drag(Vector2(turn, 0.0))
+	await wait_physics_frames(10)
+	check(player.global_basis.is_equal_approx(initial_basis), "personagem parado mantém seu rumo")
+	check(rear.z - player.position.z > 1.0 and camera.global_position.z - player.position.z < -1.0,
+		"câmera chega à frente para inspecionar o personagem")
+	var heading := -camera.global_basis.z
+	var start := player.global_position
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_physics_frames(20)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	check((-player.global_basis.z).dot(heading) > 0.98, "andar volta a seguir o rumo da vista")
+	check((-camera.global_basis.z).dot(heading) > 0.98, "retomar o movimento não gira a câmera de repente")
+	check((player.global_position - start).dot(heading) > 0.45, "personagem avança na direção da vista")
+	_restore_settings()
+
+
+func test_leaving_idle_orbit_preserves_world_view_in_first_person() -> void:
+	var player := await _spawn_player(CameraRig.Perspective.THIRD_PERSON)
+	var rig := player.get_camera_rig()
+	rig.add_orbit_yaw(1.25)
+	rig.add_pitch(12.0)
+	var heading := -rig.get_camera().global_basis.z
+	rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
+	await wait_physics_frames(30)
+	check((-rig.get_camera().global_basis.z).dot(heading) > 0.999,
+		"entrar na primeira pessoa conserva o ponto que o jogador observava")
+	check_near(player.rotation.y, 1.25, 0.004, "a vista FPS volta ao eixo do corpo")
+	_restore_settings()
+
+
+func test_third_person_orbit_respects_wall_on_opposite_side() -> void:
+	var player := await _spawn_player(CameraRig.Perspective.THIRD_PERSON)
+	var rig := player.get_camera_rig()
+	var free_distance := rig.get_pivot_distance()
+	add_node(make_block(Vector3(0.0, 2.0, -2.0), Vector3(12.0, 4.0, 1.0)))
+	rig.add_orbit_yaw(PI)
+	await wait_physics_frames(30)
+	check(rig.get_pivot_distance() < free_distance - 0.5, "braço respeita parede durante a órbita")
+	check(rig.get_camera().global_position.z > -1.50, "câmera não atravessa a parede na frente")
+	check_near(player.rotation.y, 0.0, 0.004, "a colisão da câmera não altera a rotação do corpo")
 	_restore_settings()
 
 

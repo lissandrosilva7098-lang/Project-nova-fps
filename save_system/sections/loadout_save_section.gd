@@ -36,7 +36,7 @@ func get_section_version() -> int:
 
 func capture_state() -> Dictionary:
 	return {KEY_SLOTS: loadout.to_save_data(), "builds": loadout.saved_builds.duplicate(true),
-		"ammo": loadout.limited_ammo.duplicate(true)}
+		"ammo": loadout.limited_ammo.duplicate(true), "power": String(loadout.equipped_power)}
 
 
 func restore_state(data: Dictionary, version: int) -> void:
@@ -49,6 +49,7 @@ func restore_state(data: Dictionary, version: int) -> void:
 		return
 	last_discarded = loadout.load_save_data(slots)
 	loadout.restore_builds(migrated.get("builds"))
+	loadout.equip_power(SaveValues.to_id(migrated.get("power")))
 	_restore_ammo(migrated.get("ammo"))
 	if last_discarded > 0:
 		Log.warn(_TAG, "%d valor(es) inválido(s) descartado(s) do loadout." % last_discarded)

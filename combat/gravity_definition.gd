@@ -11,6 +11,7 @@ const CATEGORY := &"ability"
 @export var pulse_damage := 9.0
 @export var radius := 5.6
 @export var cast_range := 18.0
+@export var repel_speed := 0.0
 
 
 func get_category() -> StringName:

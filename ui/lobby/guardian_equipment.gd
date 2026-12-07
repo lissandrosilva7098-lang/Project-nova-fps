@@ -23,6 +23,7 @@ var _save_button: Button
 var _apply_button: Button
 var _equip_button: Button
 var _status: Label
+var _power_choice: OptionButton
 var _inspection_title: Label
 var _inspection_subtitle: Label
 var _description: Label
@@ -45,7 +46,7 @@ func setup(owner_data: PlayerDataService) -> void:
 	var weapons := _column(roster, "EQUIPAMENTO", "WeaponLoadoutColumn")
 	weapons.custom_minimum_size.x = 223
 	weapons.size_flags_horizontal = Control.SIZE_FILL
-	_add_badge(weapons, "VÉU", "Super · Invisibilidade", VEIL, Color("#dfd2ff"))
+	_add_power_picker(weapons)
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		_add_slot(weapons, slot)
 	_add_badge(weapons, "ÓCULO", "Companheiro", null, SEC)
@@ -84,6 +85,33 @@ func _column(parent: HBoxContainer, title: String, node_name: String) -> VBoxCon
 	if not title.is_empty():
 		col.add_child(LobbyStyle.label(title, 12, Color("#d5d0c6"), LobbyStyle.FONT_MEDIUM))
 	return col
+
+
+func _add_power_picker(col: VBoxContainer) -> void:
+	col.add_child(LobbyStyle.label("PODER EQUIPADO", 12, Color("#d5d0c6")))
+	_power_choice = OptionButton.new()
+	_power_choice.name = "EquippedPower"
+	for index in NovaPower.IDS.size():
+		var suffix := " · Super" if index in [0, 3] else ""
+		_power_choice.add_item(NovaPower.NAMES[index] + suffix)
+		_power_choice.set_item_tooltip(index, NovaPower.DETAILS[index])
+	_power_choice.custom_minimum_size.y = 42
+	col.add_child(_power_choice)
+	_power_choice.item_selected.connect(_select_power)
+	data.loadout.power_changed.connect(_refresh_power_choice)
+	_refresh_power_choice(data.loadout.equipped_power)
+
+
+func _select_power(index: int) -> void:
+	data.loadout.equip_power(NovaPower.IDS[index])
+	GameManager.save_progress()
+	_status.text = NovaPower.DETAILS[index]
+
+
+func _refresh_power_choice(power: StringName) -> void:
+	var index := NovaPower.IDS.find(power)
+	_power_choice.select(index)
+	_power_choice.tooltip_text = NovaPower.DETAILS[index]
 
 
 func _add_badge(col: VBoxContainer, title: String, subtitle: String, texture: Texture2D, tint: Color) -> void:

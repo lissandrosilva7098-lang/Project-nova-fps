@@ -325,6 +325,10 @@ func test_mission_signals_update_objective_and_result_panels() -> void:
 	check(result.visible and not objective.visible, "mission_completed troca o objetivo pelo resultado")
 	check_eq((hud.get_node("%ResultTitle") as Label).text, GameplayHud.MISSION_COMPLETED_TEXT, "título de sucesso")
 	check_eq((hud.get_node("%ResultXp") as Label).text, "+450 XP", "XP da recompensa")
+	await wait_frames(2)
+	check_near(hud.result_display_seconds, 3.0, 0.01, "o aviso dura três segundos por padrão")
+	check(result.size.x <= 340.0 and result.size.y < 85.0, "aviso pequeno não toma a tela")
+	check(result.position.y < 100.0, "aviso acima do centro do combate")
 	check((hud.get_node("%ResultItems") as Label).text.contains("Zéfiro") or (hud.get_node("%ResultItems") as Label).text.contains("Zephyr"),
 		"itens da recompensa pelo nome (%s)" % (hud.get_node("%ResultItems") as Label).text)
 	EventBus.mission_failed.emit(&"assault_zenith_core", "O núcleo foi destruído")

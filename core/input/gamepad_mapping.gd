@@ -47,13 +47,12 @@ const ACTION_BUTTONS := {
 	&"pause": [JOY_BUTTON_START],
 	&"options": [JOY_BUTTON_BACK],
 	&"ability_1": [JOY_BUTTON_LEFT_SHOULDER],
-	&"ability_2": [JOY_BUTTON_DPAD_DOWN],
 	# Y curto alterna armas; Y longo saca a katana, sem disparar o gesto curto.
 	&"weapon_gesture": [JOY_BUTTON_Y],
 	&"rover_board": [JOY_BUTTON_Y],
 	&"rover_exit": [JOY_BUTTON_B],
 }
-## Preserva LB como reserva de mira; RB é exclusivo da granada.
+## Preserva LB como reserva de mira; RB separa granada por toque e gravidade por pressão longa.
 const _AIM_FALLBACK_BUTTONS := [JOY_BUTTON_LEFT_SHOULDER]
 
 ## Eixos `[eixo, sentido]` de cada ação.

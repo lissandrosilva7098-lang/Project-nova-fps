@@ -80,6 +80,11 @@ func test_gravity_has_separate_slot_and_player_clock() -> void:
 	check_eq(state.ability_id, &"gravity_well", "slot 2 tem a habilidade registrada")
 	check(state.icon != null, "ícone de gravidade carregado")
 	player.request_gravity()
+	await wait_physics_frames(2)
+	check(not state.is_active(), "gravidade não dispara com Véu equipado")
+	var kit := tree.root.get_node("PlayerData") as PlayerDataService
+	kit.loadout.equip_power(&"gravity_well")
+	player.request_gravity()
 	await wait_physics_frames(3)
 	check(state.is_active(), "o novo poder inicia e alimenta o HUD no relógio do jogador")
 	check_eq(player.get_veil_timeline().phase, 0, "gravidade não gasta o Véu")
@@ -91,3 +96,47 @@ func test_gravity_has_separate_slot_and_player_clock() -> void:
 	check(state.cooling_down, "sair do combate encerra o poço e inicia recarga")
 	check(arena.find_child("PocoGravitacional", true, false) == null
 		or arena.find_child("PocoGravitacional", true, false).is_queued_for_deletion(), "não deixa campo ativo ao desligar combate")
+	kit.loadout.equip_power(NovaPower.DEFAULT)
+
+
+func test_rb_short_press_and_long_hold_are_exclusive() -> void:
+	add_node(make_floor(Vector2(55, 55)))
+	var player := PLAYER_SCENE.instantiate() as Player
+	player.position = Vector3(0, 0.16, 0)
+	add_node(player)
+	await wait_physics_frames(3)
+	var kit := tree.root.get_node("PlayerData") as PlayerDataService
+	kit.loadout.equip_power(&"gravity_well")
+	var shoulder := InputEventJoypadButton.new()
+	shoulder.device = 0
+	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	shoulder.pressed = true
+	player._input(shoulder)
+	player._advance_rb(1.50)
+	check(not player._pulse_requested and not player._gravity_requested, "RB não ativa nada antes de soltar ou completar dois segundos")
+	shoulder.pressed = false
+	player._input(shoulder)
+	check(player._pulse_requested and not player._gravity_requested, "soltar cedo lança apenas a granada")
+	player._pulse_requested = false
+	shoulder.pressed = true
+	player._input(shoulder)
+	player._advance_rb(1.99)
+	check(not player._gravity_requested, "1,99 s ainda não conjura")
+	player._advance_rb(0.01)
+	check(player._gravity_requested and not player._pulse_requested, "2,00 s conjura só a gravidade")
+	shoulder.pressed = false
+	player._input(shoulder)
+	check(not player._pulse_requested, "soltar depois da conjuração não lança granada")
+	kit.loadout.equip_power(NovaPower.DEFAULT)
+
+
+func test_power_loadout_persists_choice_and_preserves_legacy_default() -> void:
+	var original := Loadout.new()
+	original.equip_power(&"gravity_clamp")
+	original.set_slot_unchecked(LoadoutSlots.KINETIC, &"challenger")
+	original.save_build(0, true)
+	check_eq(original.saved_builds["0"]["power"], "gravity_clamp", "build inclui o poder ativo")
+	original.equip_power(&"unknown_from_save")
+	check_eq(original.equipped_power, NovaPower.DEFAULT, "escolha inválida volta ao Véu")
+	original.clear()
+	check_eq(original.equipped_power, NovaPower.DEFAULT, "novo perfil começa com Véu")

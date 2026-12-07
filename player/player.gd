@@ -127,6 +127,11 @@ const GRAVITY_WELL = preload("res://resources/definitions/abilities/gravity_well
 var _gravity_timeline := VeilTimeline.new()
 var _gravity_well: NovaGravityWell
 var _gravity_requested := false
+var _active_veil_id := &"veil"
+const GRAVITY_HOLD_SECONDS := 2.0
+var _rb_seconds := 0.0
+var _rb_device := -1
+var _rb_consumed := false
 var _stance := PlayerStance.new()
 var _mobility := 1.0
 var _recovery := 1.0
@@ -145,16 +150,44 @@ var _hud_blade: WeaponDefinition
 var _original_materials: Dictionary = {}
 
 
+func get_equipped_power_slot() -> int:
+	return 2 if NovaPower.is_gravity(PlayerData.loadout.equipped_power) else 1
+
+
+func _reset_rb() -> void:
+	_rb_device = -1
+	_rb_seconds = 0.0
+	_rb_consumed = false
+
+
+func _advance_rb(delta: float) -> void:
+	if _rb_device < 0:
+		return
+	if not is_combat_enabled() or _is_dead or _rover_transfer.active():
+		_reset_rb()
+		return
+	_rb_seconds += delta
+	if not _rb_consumed and _rb_seconds + 0.00001 >= GRAVITY_HOLD_SECONDS:
+		_rb_consumed = true
+		if get_equipped_power_slot() == 2:
+			request_gravity()
+
+
 func is_cloaked() -> bool:
 	return _veil.phase == VeilTimeline.Phase.ACTIVE
 
 
+func is_equipped_power_active() -> bool:
+	return _gravity_timeline.phase == VeilTimeline.Phase.ACTIVE if get_equipped_power_slot() == 2 else is_cloaked()
+
+
 func super_energy() -> float:
-	match _veil.phase:
+	var selected := _gravity_timeline if get_equipped_power_slot() == 2 else _veil
+	match selected.phase:
 		VeilTimeline.Phase.ACTIVE:
 			return 0.0
 		VeilTimeline.Phase.RECHARGING:
-			return 1.0 - _veil.seconds_left / _veil.phase_total
+			return 1.0 - selected.seconds_left / selected.phase_total
 	return 1.0
 
 
@@ -167,19 +200,19 @@ func get_gravity_timeline() -> VeilTimeline:
 
 
 func request_gravity() -> void:
-	if not _is_dead and is_combat_enabled() and _gravity_timeline.phase == VeilTimeline.Phase.READY:
+	if not _is_dead and is_combat_enabled() and get_equipped_power_slot() == 2 and _gravity_timeline.phase == VeilTimeline.Phase.READY:
 		_gravity_requested = true
 
 
-func _gravity_target() -> Vector3:
+func _gravity_target(definition: GravityDefinition) -> Vector3:
 	var camera := _rig.get_camera()
 	var eye := camera.global_position
 	var direction := -camera.global_transform.basis.z
 	var world := get_world_3d().direct_space_state
-	var sight := PhysicsRayQueryParameters3D.create(eye, eye + direction * GRAVITY_WELL.cast_range,
+	var sight := PhysicsRayQueryParameters3D.create(eye, eye + direction * definition.cast_range,
 		PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [get_rid()])
 	var hit := world.intersect_ray(sight)
-	var probe := eye + direction * minf(GRAVITY_WELL.cast_range, 9.0)
+	var probe := eye + direction * minf(definition.cast_range, 9.0)
 	if not hit.is_empty():
 		var point: Vector3 = hit["position"]
 		probe = point - direction * 0.20
@@ -189,7 +222,7 @@ func _gravity_target() -> Vector3:
 	if floor_hit.is_empty() or Vector3(floor_hit["normal"]).dot(Vector3.UP) < 0.60:
 		return Vector3.INF
 	var center := Vector3(floor_hit["position"]) + Vector3.UP * 0.035
-	if global_position.distance_to(center) > GRAVITY_WELL.cast_range + 1.5:
+	if global_position.distance_to(center) > definition.cast_range + 1.5:
 		return Vector3.INF
 	# A câmera em terceira pessoa não permite conjurar pelo lado de fora da cobertura.
 	var origin := global_position + Vector3.UP * 1.15
@@ -198,16 +231,41 @@ func _gravity_target() -> Vector3:
 
 
 func _try_create_gravity() -> void:
-	var center := _gravity_target()
+	var definition := GRAVITY_WELL as GravityDefinition
+	var power_id := PlayerData.loadout.equipped_power
+	var center := Vector3.INF
+	match power_id:
+		&"gravity_clamp":
+			definition = GRAVITY_WELL.duplicate() as GravityDefinition
+			definition.radius = 2.6
+			definition.duration_seconds = 2.4
+			definition.cooldown_seconds = 14.0
+			definition.pulse_damage = 3.0
+		&"gravity_repel":
+			definition = GRAVITY_WELL.duplicate() as GravityDefinition
+			definition.radius = 3.3
+			definition.duration_seconds = 0.65
+			definition.cooldown_seconds = 12.0
+			definition.pulse_interval = 0.65
+			definition.pulse_damage = 16.0
+			definition.repel_speed = 5.4
+	if power_id == &"gravity_repel":
+		var floor_query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP,
+			global_position - Vector3.UP * 2.1, PhysicsLayers.WORLD, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(floor_query)
+		if not hit.is_empty():
+			center = Vector3(hit["position"]) + Vector3.UP * 0.035
+	else:
+		center = _gravity_target(definition)
 	if center == Vector3.INF:
 		return
-	if not _gravity_timeline.activate(GRAVITY_WELL.duration_seconds,
-			GRAVITY_WELL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
+	if not _gravity_timeline.activate(definition.duration_seconds,
+			definition.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
 		return
 	_gravity_well = NovaGravityWell.new()
 	_gravity_well.name = &"PocoGravitacional"
 	get_parent().add_child(_gravity_well, true)
-	_gravity_well.setup(self, center, GRAVITY_WELL)
+	_gravity_well.setup(self, center, definition)
 	EventBus.ability_used.emit(GRAVITY_WELL.id, GRAVITY_WELL.slot)
 
 
@@ -246,10 +304,19 @@ func is_crouched() -> bool:
 
 
 func activate_veil() -> bool:
-	if _is_dead or not is_combat_enabled():
+	if _is_dead or not is_combat_enabled() or get_equipped_power_slot() != 1:
 		return false
-	if not _veil.activate(VEIL.duration_seconds,
-			VEIL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
+	var power_id := PlayerData.loadout.equipped_power
+	var duration: float = VEIL.duration_seconds
+	var recharge: float = VEIL.cooldown_seconds
+	if power_id == &"ghost_step":
+		duration = 2.8
+		recharge = 14.0
+	elif power_id == &"vanishing_guard":
+		duration = 4.0
+		recharge = 18.0
+	if not _veil.activate(duration,
+			recharge * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
 		return false
 	if _veil_material == null:
 		if ResourceLoader.exists(VEIL_PATH):
@@ -259,6 +326,8 @@ func activate_veil() -> bool:
 			fallback.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			fallback.albedo_color = Color(0.45, 0.75, 1.0, 0.08)
 			_veil_material = fallback
+	_active_veil_id = power_id
+	_read_armor()
 	_apply_veil()
 	if _veil_fx == null:
 		_veil_fx = VeilFX.new()
@@ -287,6 +356,7 @@ func _apply_veil() -> void:
 func _end_veil() -> void:
 	var was_active := is_cloaked()
 	_veil.end_effect()
+	_read_armor()
 	_restore_veil_materials()
 	if _veil_fx != null:
 		_veil_fx.cancel()
@@ -307,6 +377,7 @@ func _advance_veil(delta: float) -> void:
 	var previous := _veil.phase
 	_veil.advance(delta)
 	if previous == VeilTimeline.Phase.ACTIVE and not is_cloaked():
+		_read_armor()
 		_restore_veil_materials()
 		if _veil_fx != null:
 			_veil_fx.start(false)
@@ -318,6 +389,8 @@ func _read_armor(_slot: StringName = &"", _item: StringName = &"") -> void:
 	_mobility = PlayerData.get_stat_modifier(EquipmentStats.MOBILITY)
 	_recovery = PlayerData.get_stat_modifier(EquipmentStats.RECOVERY)
 	_health.damage_multiplier = PlayerData.get_stat_modifier(EquipmentStats.RESILIENCE)
+	if is_cloaked() and _active_veil_id == &"vanishing_guard":
+		_health.damage_multiplier *= 0.68
 
 
 func _on_player_hit(_info: DamageInfo, _amount: float) -> void:
@@ -340,6 +413,7 @@ func _ready() -> void:
 	InputService.gamepad_disconnected.connect(_on_sprint_gamepad_disconnected)
 	_read_armor()
 	PlayerData.loadout.equipped_changed.connect(_read_armor)
+	PlayerData.loadout.power_changed.connect(_on_power_changed)
 	PlayerData.loadout.equipped_changed.connect(_on_combat_slots_changed)
 	PlayerData.data_restored.connect(_queue_combat_slots_refresh)
 	PlayerData.data_restored.connect(_read_armor)
@@ -388,12 +462,20 @@ func _process(_delta: float) -> void:
 
 ## O gatilho é lido por evento (e não só a cada tick de física), então um
 ## toque mais curto que um tick ainda registra o disparo.
+func _on_power_changed(_power_id: StringName) -> void:
+	_end_veil()
+	_cancel_gravity()
+	_reset_rb()
+
+
 func _on_weapon_gesture_state_changed(_previous: int, _current: int) -> void:
 	_gamepad_weapon.reset()
+	_reset_rb()
 
 
 func _on_weapon_gesture_connection_changed(_device: int, _connected: bool) -> void:
 	_gamepad_weapon.reset()
+	_reset_rb()
 
 
 func _input(event: InputEvent) -> void:
@@ -479,6 +561,16 @@ func _input(event: InputEvent) -> void:
 			_select_combat_slot(LoadoutSlots.KINETIC, 0)
 		elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
 			_select_combat_slot(LoadoutSlots.ENERGY, 1)
+	if event is InputEventJoypadButton and event.is_action(InputActions.PULSE_GRENADE):
+		if event.pressed:
+			if _rb_device < 0:
+				_rb_device = event.device
+		elif _rb_device == event.device:
+			if not _rb_consumed:
+				_pulse_requested = true
+			_reset_rb()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(InputActions.PULSE_GRENADE):
 		_pulse_requested = true
 		get_viewport().set_input_as_handled()
@@ -486,7 +578,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputActions.ABILITY_1):
 		activate_veil()
 	if event.is_action_pressed(InputActions.ABILITY_2):
-		request_gravity()
+		if not event is InputEventJoypadButton:
+			request_gravity()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(InputActions.MELEE):
@@ -617,6 +710,7 @@ static func _swap_step(event: InputEvent) -> int:
 
 
 func _physics_process(delta: float) -> void:
+	_advance_rb(delta)
 	_advance_veil(delta)
 	_advance_gravity(delta)
 	_pulse_cooldown = maxf(_pulse_cooldown - delta, 0.0)
@@ -760,6 +854,7 @@ func respawn() -> void:
 	_stance.reset_request()
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
+	_rig.reset_orbit_yaw()
 	_rig.reset_ground_gait()
 	reset_physics_interpolation()
 
@@ -1085,13 +1180,26 @@ func is_body_visible() -> bool:
 
 
 func _apply_look(delta: float) -> void:
+	var free_orbit := _rig.perspective == CameraRig.Perspective.THIRD_PERSON and not _is_aiming
+	if free_orbit:
+		var move := Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
+			InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
+		free_orbit = move.is_zero_approx() and not _parkour.is_sliding() and not _parkour.is_climbing()
+		if _combat_enabled and (Input.is_action_pressed(InputActions.AIM)
+				or Input.is_action_pressed(InputActions.FIRE) or _punch_pending or _blade_swing_pending):
+			free_orbit = false
+	if not free_orbit:
+		_rig.sync_orbit_heading()
 	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
 	if look.is_zero_approx():
 		return
 	if _is_aiming:
 		look *= AIM_SENSITIVITY_FACTOR
 	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
-	rotate_y(deg_to_rad(-look.x))
+	if free_orbit:
+		_rig.add_orbit_yaw(deg_to_rad(-look.x))
+	else:
+		rotate_y(deg_to_rad(-look.x))
 	_rig.add_pitch(look.y * vertical_sign)
 
 
@@ -1215,7 +1323,7 @@ func _apply_movement(delta: float) -> void:
 	if _stance.crouched:
 		speed *= PlayerStance.CROUCH_SPEED_FACTOR
 	var acceleration := GROUND_ACCELERATION if grounded else AIR_ACCELERATION
-	var target := direction * speed * _mobility * minf(input_vector.length(), 1.0)
+	var target := direction * speed * _mobility * (1.24 if is_cloaked() and _active_veil_id == &"ghost_step" else 1.0) * minf(input_vector.length(), 1.0)
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	if lift == AirJump.Impulse.REBOOST and not direction.is_zero_approx():

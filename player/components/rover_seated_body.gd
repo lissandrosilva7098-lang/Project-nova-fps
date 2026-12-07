@@ -110,7 +110,7 @@ func advance(seat: Node3D, grips: Array[Node3D], pedals: Array[Node3D], head_yaw
 			if is_instance_valid(grip) else seat.to_global(Vector3(side * 0.20, 0.40, -0.49))
 		var wrist_local := _skeleton.to_local(wrist_goal)
 		_reach_with_shoulder(i, wrist_local)
-		_solve(_CHAINS[i + 2], wrist_local, Vector3(side * 0.78, -0.86, 0.12))
+		_solve(_CHAINS[i + 2], wrist_local, Vector3(side * 0.12, -0.86, 0.12))
 		if is_instance_valid(grip) and _bones.has(_CHAINS[i + 2][2]):
 			var hand: int = _bones[_CHAINS[i + 2][2]]
 			var palm := _skeleton.global_basis.inverse() * palm_frame.basis.orthonormalized()
@@ -217,7 +217,7 @@ func _aim_end(chain: Array, tilt: Basis) -> void:
 
 
 ## Analytical two-bone solver. Feet aim to a real pedal, knees bend forward;
-## each hand follows the actual rotating wheel using an outward elbow pole.
+## each hand follows the actual rotating wheel with the elbow below the palm.
 func _solve(chain: Array, target: Vector3, pole: Vector3) -> void:
 	if not _bones.has(chain[0]) or not _bones.has(chain[1]) or not _bones.has(chain[2]):
 		return

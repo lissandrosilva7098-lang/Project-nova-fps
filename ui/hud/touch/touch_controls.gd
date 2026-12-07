@@ -81,6 +81,7 @@ var _suppressed: Array[StringName] = []
 
 
 func _ready() -> void:
+	PlayerData.loadout.power_changed.connect(_refresh_optional_elements)
 	_register_elements()
 	if not _layout_preview:
 		_layout = GameSettings.get_touch_layout()
@@ -323,7 +324,7 @@ func is_layout_element_enabled(id: StringName) -> bool:
 	return bool(entry.get(LAYOUT_VISIBLE, default_layout_visibility(id)))
 
 
-func _refresh_optional_elements() -> void:
+func _refresh_optional_elements(_power: StringName = &"") -> void:
 	var driving := not _layout_preview and is_instance_valid(_driver_candidate) \
 		and _driver_candidate.is_riding_exploration_vehicle()
 	for id: StringName in _elements:
@@ -334,6 +335,9 @@ func _refresh_optional_elements() -> void:
 				# Always leave a way out when switching from controller to touch,
 				# even if the user hid the generic interaction button on foot.
 				show_element = (show_element or driving) and is_instance_valid(_interaction) and _interaction.has_focus()
+			elif id in [ELEMENT_ABILITY_1, ELEMENT_ABILITY_2] and is_instance_valid(_driver_candidate):
+				var active := ELEMENT_ABILITY_2 if _driver_candidate.get_equipped_power_slot() == 2 else ELEMENT_ABILITY_1
+				show_element = show_element and id == active and not driving
 			elif driving and id != ELEMENT_MOVE_STICK and id != ELEMENT_PAUSE:
 				show_element = false
 		_set_element_shown(id, show_element)

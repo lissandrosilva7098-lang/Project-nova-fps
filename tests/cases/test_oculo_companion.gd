@@ -16,9 +16,9 @@ func test_real_oculo_floats_to_the_side_and_tracks_player() -> void:
 	var d := pilot.get_node(^"OculoCompanion") as Node3D
 	check(d.is_visible_in_tree(), "Óculo está visível na formação")
 	var delta := d.global_position - pilot.global_position
-	check_near(delta.x, -1.70, 0.05, "lado esquerdo sem ocupar mira")
+	check_near(delta.x, -1.44, 0.05, "lado esquerdo sem ocupar mira")
 	check_near(delta.y, 1.57, 0.07, "flutua sem tocar o chão")
-	check_near(delta.z, -2.12, 0.05, "ligeiramente à frente")
+	check_near(delta.z, -1.70, 0.05, "ligeiramente à frente")
 	var parts := d.find_children("*", "MeshInstance3D", true, false)
 	check(not parts.is_empty(), "malha GLB original presente")
 	var clips := d.find_children("*", "AnimationPlayer", true, false)
@@ -31,7 +31,7 @@ func test_real_oculo_floats_to_the_side_and_tracks_player() -> void:
 	await wait_physics_frames(2)
 	check(d.global_position.distance_to(original) < 0.75, "segue suavemente sem teleportar a cada passo")
 	await wait_physics_frames(45)
-	check_near(d.global_position.x - pilot.global_position.x, -1.70, 0.08, "alcança a formação após deslocamento")
+	check_near(d.global_position.x - pilot.global_position.x, -1.44, 0.08, "alcança a formação após deslocamento")
 
 
 func test_follower_uses_open_side_and_hides_during_transitions() -> void:
@@ -60,4 +60,4 @@ func test_follower_does_not_reveal_invisible_player() -> void:
 	check(d.is_visible_in_tree(), "Óculo presente antes do Véu")
 	check(pilot.activate_veil(), "Véu ativado no jogador real")
 	await wait_physics_frames(3)
-	check(not d.visible, "companheiro acompanha o estado do Véu sem denunciar a posição")
+	check(d.is_visible_in_tree(), "Véu afeta apenas o jogador; Óculo continua visível e não é alvo")

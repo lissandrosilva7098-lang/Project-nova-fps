@@ -119,7 +119,7 @@ func test_pulse_warns_then_only_hits_exposed_enemies_once() -> void:
 	pulse.position = Vector3(0.0, 0.45, 0.0)
 	add_node(pulse)
 	check(await wait_until(func() -> bool: return pulse.phase == Pulse.Phase.CHARGING, 90), "contato com o piso inicia sinal")
-	check((pulse.get_node("AvisoDeArea") as MeshInstance3D).visible, "círculo de aviso aparece antes do pulso")
+	check(not pulse.has_node(^"AvisoDeArea"), "aviso não desenha o raio de distância")
 	check_near(exposed.current_health, 100.0, 0.001, "sem dano antes do aviso")
 	check(await wait_until(func() -> bool: return pulse.phase == Pulse.Phase.DISCHARGED, 90), "sinal termina com onda")
 	check((pulse.get_node("FrenteDaOnda") as MeshInstance3D).visible, "explosão tem frente de onda volumétrica")
