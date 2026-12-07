@@ -66,6 +66,7 @@ var _gait_offset := Vector3.ZERO
 var _gait_angles := Vector2.ZERO
 var _ready_run_mix := 0.0
 var _side_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+var _driving_exclude := RID()
 
 @onready var _pivot: Node3D = %Pivot
 @onready var _view_socket: Node3D = %ViewSocket
@@ -92,7 +93,11 @@ func _process(delta: float) -> void:
 	var target_pivot := profile.pivot_offset
 	target_pivot.y += _stance_offset
 	if not _is_aiming and perspective == Perspective.THIRD_PERSON:
-		target_pivot.x += signf(target_pivot.x) * 0.32 * smoothstep(40.0, 65.0, _pitch_degrees)
+		if _driving_exclude.is_valid():
+			target_pivot.x = 0.0
+			target_pivot.y += 0.34
+		else:
+			target_pivot.x += signf(target_pivot.x) * 0.32 * smoothstep(40.0, 65.0, _pitch_degrees)
 	var desired_side := target_pivot.x
 	target_pivot.x = _limit_side_offset(target_pivot)
 	var wall_limited := not is_equal_approx(target_pivot.x, desired_side)
@@ -145,6 +150,12 @@ func _process(delta: float) -> void:
 				reload_height -= 0.030 + 0.035 * seat
 			var raised := Vector3(rightward, reload_height, reload_depth)
 			socket_target += offset.lerp(raised, lift)
+			# O conjunto de primeira pessoa sai discretamente para a esquerda
+			# e sobe no repouso/passada. ADS e o enquadramento aprovado de
+			# recarga são calculados separadamente.
+			if firearm.definition.id in [&"challenger", &"hitpoints", &"point", &"codreanu"]:
+				var ready_adjust := (1.0 - lift) * (1.0 - _ready_run_mix * 0.78)
+				socket_target += Vector3(-0.014, 0.022, 0.0) * ready_adjust
 			# Bring the presentation only towards the eye. The world lens,
 			# aiming axis and game hit detection keep their original values.
 			var close_view := 0.040
@@ -421,7 +432,26 @@ func _snap_to_profile() -> void:
 	perspective_changed.emit(perspective)
 
 
+func set_driving_camera(rover: CollisionObject3D) -> void:
+	# A chase camera starts inside the rover's collision volume. Exclude
+	# only that chassis; walls, scenery and other bodies retain collision.
+	if _driving_exclude.is_valid():
+		_arm.remove_excluded_object(_driving_exclude)
+		var exclusions := _side_query.exclude
+		exclusions.erase(_driving_exclude)
+		_side_query.exclude = exclusions
+		_driving_exclude = RID()
+	if is_instance_valid(rover):
+		_driving_exclude = rover.get_rid()
+		_arm.add_excluded_object(_driving_exclude)
+		var exclusions := _side_query.exclude
+		exclusions.append(_driving_exclude)
+		_side_query.exclude = exclusions
+
+
 func _get_target_arm_length(profile: CameraProfile) -> float:
+	if _driving_exclude.is_valid() and not _is_aiming and perspective == Perspective.THIRD_PERSON:
+		return maxf(profile.arm_length, 3.8)
 	return profile.arm_length
 
 

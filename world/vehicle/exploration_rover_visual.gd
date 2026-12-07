@@ -56,7 +56,9 @@ var _cover_enamel: ShaderMaterial
 var _rib_enamel: ShaderMaterial
 var _arch_enamel: ShaderMaterial
 var _speed_digits: Label3D
+var _speed_gear: Label3D
 var _speed_displayed := -1
+var _speed_gear_displayed := ""
 var _shell: Node3D
 var _steering_wheel: Node3D
 var _steering_leather: StandardMaterial3D
@@ -339,16 +341,7 @@ func _assemble_cockpit() -> void:
 		_batch(_cylinder(0.009, 0.012, 0.010, 7),
 			Transform3D(Basis(Vector3.RIGHT, -0.32), Vector3(x, 0.929 - i * 0.004, -0.197)),
 			_accent if i == 0 else _trim)
-	_speed_digits = Label3D.new()
-	_speed_digits.name = "SpeedReadout"
-	_speed_digits.text = "000"
-	_speed_digits.position = Vector3(0.0, 0.963, -0.207)
-	_speed_digits.rotation.x = deg_to_rad(-55.0)
-	_speed_digits.font_size = 40
-	_speed_digits.pixel_size = 0.0011
-	_speed_digits.outline_size = 0
-	_speed_digits.modulate = Color("#efb7c0")
-	_shell.add_child(_speed_digits)
+	_assemble_speedometer()
 	_mount_point(_shell, &"DashReference", Vector3(0.0, 0.958, -0.275))
 	_mount_point(_shell, &"FootwellCenter", Vector3(0.0, 0.364, -0.347))
 	# Bridge dashboard load into the side sills above the open footwell.
@@ -357,6 +350,79 @@ func _assemble_cockpit() -> void:
 			Vector3(side * 0.256, 0.821, -0.276), Vector3(side * 0.229, 0.86, -0.294)], 0.031, _trim, 12)
 	_assemble_pedals()
 	_assemble_steering_wheel()
+
+
+func _assemble_speedometer() -> void:
+	# Raised just to the right of the steering column: from the driver's
+	# neutral gaze the display clears the rim, without taking over the road.
+	var instrument := Node3D.new()
+	instrument.name = "Speedometer"
+	_shell.add_child(instrument)
+	instrument.position = Vector3(0.208, 1.162, -0.315)
+	instrument.rotation = Vector3(deg_to_rad(-25.0), deg_to_rad(-11.0), deg_to_rad(-4.0))
+	var mount := _inst(instrument, Kit.tube(PackedVector3Array([
+		Vector3(-0.080, -0.20, -0.069), Vector3(-0.080, -0.065, -0.035),
+		Vector3(-0.061, -0.021, -0.024)]), 0.027, 8), _trim)
+	mount.name = "MachinedMount"
+	var housing := _inst(instrument, _instrument_mesh(1.0, 0.045), _trim)
+	housing.name = "GraphiteHousing"
+	var lip := _inst(instrument, _instrument_mesh(0.924, 0.011), _machined)
+	lip.position.z = 0.023
+	var screen := _led("#170f12", "#221719", 0.38)
+	var glass := _inst(instrument, _instrument_mesh(0.861, 0.008), screen)
+	glass.name = "SmokedGlass"
+	glass.position.z = 0.029
+	_speed_digits = _instrument_label(instrument, "SpeedReadout", "000",
+		Vector2(0.017, 0.007), 40, Color("#fff0dc"))
+	_speed_gear = _instrument_label(instrument, "DriveMode", "N",
+		Vector2(-0.075, -0.002), 23, Color("#b9b1a7"))
+	_instrument_label(instrument, "Unit", "km/h", Vector2(0.020, -0.031), 16, Color("#c8baad"))
+	for sign: float in [-1.0, 1.0]:
+		var key := _inst(instrument, _cylinder(0.005, 0.005, 0.003, 8), _machined)
+		key.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(sign * 0.101, 0.027, 0.034))
+
+
+static func _instrument_label(parent: Node3D, id: String, value: String,
+		offset: Vector2, size: int, color: Color) -> Label3D:
+	var label := Label3D.new()
+	label.name = id
+	label.position = Vector3(offset.x, offset.y, 0.036)
+	label.text = value
+	label.font_size = size
+	label.pixel_size = 0.0014
+	label.outline_size = 0
+	label.modulate = color
+	parent.add_child(label)
+	return label
+
+
+static func _instrument_mesh(scale_factor: float, thickness: float) -> ArrayMesh:
+	# Octagonal cross-section, with a front bevel rather than a flat card.
+	var perimeter := PackedVector2Array([Vector2(-0.096, 0.058), Vector2(0.094, 0.058),
+		Vector2(0.116, 0.037), Vector2(0.116, -0.033), Vector2(0.095, -0.055),
+		Vector2(-0.095, -0.055), Vector2(-0.116, -0.034), Vector2(-0.116, 0.038)])
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var back := PackedVector3Array()
+	var edge := PackedVector3Array()
+	var front := PackedVector3Array()
+	for p: Vector2 in perimeter:
+		back.append(Vector3(p.x * 0.91 * scale_factor, p.y * 0.91 * scale_factor, -thickness * 0.5))
+		edge.append(Vector3(p.x * scale_factor, p.y * scale_factor, thickness * 0.13))
+		front.append(Vector3(p.x * 0.95 * scale_factor, p.y * 0.95 * scale_factor, thickness * 0.5))
+	for i: int in perimeter.size():
+		var j := (i + 1) % perimeter.size()
+		for tri: Array in [[back[j], back[i], edge[i]], [back[j], edge[i], edge[j]],
+				[edge[j], edge[i], front[i]], [edge[j], front[i], front[j]],
+				[Vector3(0.0, 0.0, thickness * 0.5), front[i], front[j]],
+				[Vector3(0.0, 0.0, -thickness * 0.5), back[j], back[i]]]:
+			tool.set_smooth_group(-1)
+			for pos: Vector3 in tri:
+				tool.set_uv(Vector2(pos.x * 4.0 + 0.5, pos.y * 7.0 + 0.5))
+				tool.add_vertex(pos)
+	tool.generate_normals()
+	tool.generate_tangents()
+	return tool.commit()
 
 
 func _assemble_drivers_seat() -> void:
@@ -645,15 +711,22 @@ func _connect_strut(node: Node3D, bottom: Vector3, top: Vector3) -> void:
 		(top + bottom) * 0.5)
 
 
-func update_drive(delta: float, speed: float, steering: float, floor_normal: Vector3) -> void:
+func update_drive(delta: float, speed: float, steering: float, floor_normal: Vector3,
+		road_speed: float = NAN) -> void:
 	_steer = lerpf(_steer, -steering * STEER_ANGLE, 1.0 - exp(-11.0 * delta))
 	_g_force = lerpf(_g_force, clampf((speed - _speed_previous) / maxf(0.001, delta), -12.0, 12.0),
 		1.0 - exp(-6.0 * delta))
 	_speed_previous = speed
-	var kmh := roundi(absf(speed) * 3.6)
+	var measured := speed if is_nan(road_speed) else road_speed
+	var kmh := roundi(absf(measured) * 3.6)
 	if kmh != _speed_displayed:
 		_speed_displayed = kmh
 		_speed_digits.text = "%03d" % kmh
+	var mode := "N" if kmh == 0 else ("R" if measured < 0.0 else "D")
+	if mode != _speed_gear_displayed:
+		_speed_gear_displayed = mode
+		_speed_gear.text = mode
+		_speed_gear.modulate = Color("#ffad99") if mode == "R" else Color("#d8c5ab")
 	var floor_local := global_basis.inverse() * floor_normal
 	var blend := 1.0 - exp(-7.5 * delta)
 	var track_pitch := atan2(floor_local.z, floor_local.y) * 0.77

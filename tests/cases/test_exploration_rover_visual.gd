@@ -54,10 +54,21 @@ func test_sabia_finished_armor_is_batched_and_dashboard_reads_speed() -> void:
 			variations[material.get_shader_parameter("powder")] = true
 			check(material.get_shader_parameter("paint_grain") is Texture2D, "revestimento possui textura de desgaste")
 	check_eq(variations.size(), 3, "tampa, placas e para-lamas têm acabamento próprio em poucos lotes")
-	var display := chassis.get_node("SpeedReadout") as Label3D
+	var gauge := chassis.get_node(^"Speedometer") as Node3D
+	var display := gauge.get_node(^"SpeedReadout") as Label3D
+	var gear := gauge.get_node(^"DriveMode") as Label3D
+	var unit := gauge.get_node(^"Unit") as Label3D
+	check(gauge.get_node_or_null(^"GraphiteHousing") is MeshInstance3D and gauge.get_node_or_null(^"SmokedGlass") is MeshInstance3D,
+		"mostrador instalado com gabinete chanfrado e lente")
+	check_eq(unit.text, "km/h", "unidade indicada no painel montado")
 	check_eq(display.text, "000", "painel parado inicia em zero")
 	visual.call(&"update_drive", 1.0 / 60.0, 12.0, 0.0, Vector3.UP)
 	check_eq(display.text, "043", "painel acompanha a velocidade de condução em km/h")
+	visual.call(&"update_drive", 1.0 / 60.0, 12.0, 0.0, Vector3.UP, 0.0)
+	check_eq(display.text, "000", "parede impede que o giro do motor seja confundido com velocidade real")
+	visual.call(&"update_drive", 1.0 / 60.0, -4.0, 0.0, Vector3.UP, -4.0)
+	check_eq(display.text, "014", "ré indica o módulo da velocidade, sem número negativo")
+	check_eq(gear.text, "R", "painel distingue ré de condução para frente")
 
 
 func test_sabia_steering_wheel_turns_with_front_axle_and_releases_to_center() -> void:

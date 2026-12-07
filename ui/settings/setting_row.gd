@@ -7,7 +7,7 @@ extends HBoxContainer
 ## A linha grava direto em `GameSettings` e se atualiza por `refresh()`.
 
 const _ROW_HEIGHT := 60.0
-const _CONTROL_WIDTH := 340.0
+const _CONTROL_WIDTH := 280.0
 const _VALUE_LABEL_WIDTH := 84.0
 const _PERCENT := 100.0
 const _SEPARATION := 16
@@ -40,6 +40,15 @@ func setup(spec: SettingSpec) -> void:
 	refresh()
 
 
+## Primeiro alvo editável para navegar da barra de categorias à lista.
+func primary_control() -> Control:
+	if _toggle != null:
+		return _toggle
+	if _slider != null:
+		return _slider
+	return _option_button
+
+
 ## Sincroniza o controle com o valor atual de `GameSettings`, sem emitir
 ## sinais (evita laço entre a interface e o serviço).
 func refresh() -> void:
@@ -53,7 +62,9 @@ func refresh() -> void:
 			_slider.set_value_no_signal(float(value))
 			_value_label.text = _format_number(float(value))
 	elif _option_button != null:
-		_option_button.select(_find_option_index(value))
+		var index := _find_option_index(value)
+		_option_button.select(index)
+		_option_button.tooltip_text = _option_button.get_item_text(index) if index >= 0 else ""
 
 
 func _build_toggle() -> void:
@@ -80,7 +91,9 @@ func _build_slider() -> void:
 
 func _build_option_button() -> void:
 	_option_button = OptionButton.new()
-	_option_button.custom_minimum_size = Vector2(_CONTROL_WIDTH, 0.0)
+	_option_button.custom_minimum_size = Vector2(_CONTROL_WIDTH, 48.0)
+	_option_button.fit_to_longest_item = false
+	_option_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_option_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for option: Dictionary in _spec.options:
 		_option_button.add_item(str(option.get("label", "")))

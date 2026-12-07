@@ -6,7 +6,8 @@ const EXIT_SECONDS := 0.60
 const SILL_PROGRESS := 0.45
 const EYE_CLEARANCE := 0.09
 const VIEWMODEL_MASK := 1 << 2
-const BODY_MASK := 1 << 7
+const SeatedBody := preload("res://player/components/rover_seated_body.gd")
+const BODY_MASK := SeatedBody.DRIVER_MASK | SeatedBody.COCKPIT_BODY_MASK
 
 enum Mode { NONE, ENTER, EXIT }
 var mode: Mode = Mode.NONE
@@ -117,7 +118,8 @@ func start(source: Camera3D, lane: Dictionary, direction: Mode, third_person: bo
 	_camera.v_offset = source.v_offset
 	_camera.frustum_offset = source.frustum_offset
 	_camera.cull_mask = source.cull_mask & ~(VIEWMODEL_MASK | BODY_MASK)
-	_camera.set_cull_mask_value(8, third_person)
+	if third_person:
+		_camera.cull_mask |= BODY_MASK
 	_camera.environment = source.environment
 	_camera.attributes = source.attributes
 	_camera.global_transform = _render_pose()

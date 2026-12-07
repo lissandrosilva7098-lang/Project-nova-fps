@@ -44,6 +44,11 @@ const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
 ## Altura abaixo da qual o personagem é devolvido ao ponto de surgimento.
 const FALL_LIMIT_Y := -30.0
+## Uma aterrissagem normal (inclusive salto duplo) não cruza 10.6 m/s.
+## Quedas livres de aproximadamente seis metros começam a causar dano.
+const SAFE_LANDING_SPEED := 10.6
+const FALL_DAMAGE_PER_SPEED := 14.0
+const MAX_FALL_DAMAGE := 160.0
 ## Tempo entre morrer e reaparecer.
 const RESPAWN_DELAY_SECONDS := 2.5
 ## Vida máxima do jogador.
@@ -550,6 +555,8 @@ func _physics_process(delta: float) -> void:
 	_apply_crouch_request()
 	_stance.update()
 	_apply_movement(delta)
+	if _is_dead:
+		return
 	_rig.set_stance_offset(_stance.eye_offset())
 	if _parkour.is_climbing():
 		_pulse_requested = false
@@ -828,6 +835,7 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	_walking_collision_mask = collision_mask
 	collision_mask = 0
 	rover.set_driver(self)
+	_rig.set_driving_camera(rover)
 	_interaction.set_exclusive_target(rover)
 	_gamepad_weapon.reset()
 	_parkour.reset()
@@ -892,13 +900,13 @@ func _advance_rover(delta: float) -> void:
 		return
 	var axes := Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
-	var brake := 0.0
+	var reverse_pedal := 0.0
 	if InputService.current_scheme == InputService.Scheme.GAMEPAD:
-		# No controle, o analógico guia; os dois gatilhos são pedais separados.
-		# LT é freio, nunca dá ré. Teclado e toque mantêm o movimento já conhecido.
+		# RT acelera. LT freia até parar e mantém a marcha à ré se pressionado.
+		# Teclado e toque preservam o movimento pelo eixo longitudinal.
 		axes.y = -Input.get_action_strength(InputActions.ROVER_THROTTLE)
-		brake = Input.get_action_strength(InputActions.ROVER_BRAKE)
-	rover.drive(axes, delta, brake)
+		reverse_pedal = Input.get_action_strength(InputActions.ROVER_BRAKE)
+	rover.drive(axes, delta, reverse_pedal)
 	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
 	_rover_look_yaw = clampf(_rover_look_yaw - deg_to_rad(look.x), -ROVER_FREE_LOOK, ROVER_FREE_LOOK)
 	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
@@ -936,6 +944,7 @@ func _release_rover(despawn: bool) -> void:
 		if is_instance_valid(_fp_arms):
 			_fp_arms.clear_driving_pose()
 		if is_instance_valid(_rig):
+			_rig.set_driving_camera(null)
 			_rig.snap_stance_offset(0.0)
 			_rig.set_pitch_degrees(_rover_saved_pitch)
 		if rover != null:
@@ -1126,9 +1135,15 @@ func _apply_movement(delta: float) -> void:
 			* minf(input_vector.length(), 1.0)).limit_length(limit)
 		velocity.x = planar.x
 		velocity.z = planar.y
+	var impact_speed := maxf(0.0, -velocity.dot(up_direction))
 	move_and_slide()
 	if is_on_floor():
 		_air_jump.reset()
+		if not grounded and impact_speed > SAFE_LANDING_SPEED:
+			var harm := minf(MAX_FALL_DAMAGE, (impact_speed - SAFE_LANDING_SPEED) * FALL_DAMAGE_PER_SPEED)
+			var impact := DamageInfo.create(harm, null, global_position)
+			impact.hit_normal = get_floor_normal()
+			_health.apply_damage(impact)
 
 
 func has_air_jump_charge() -> bool:
@@ -1167,7 +1182,9 @@ func _update_pulse_request() -> void:
 
 func _cancel_pulse() -> void:
 	_pulse_requested = false
-	if is_instance_valid(_active_pulse):
+	# Uma descarga já executada termina sua apresentação mesmo se derrubar
+	# o arremessador. As granadas ainda em voo são canceladas normalmente.
+	if is_instance_valid(_active_pulse) and _active_pulse.phase != PulseGrenade.Phase.DISCHARGED:
 		_active_pulse.queue_free()
 	_active_pulse = null
 

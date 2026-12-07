@@ -8,34 +8,66 @@ extends Control
 ## Emitido quando a tela é fechada pelo jogador.
 signal closed
 
-const _LIST_SEPARATION := 8
+const _LIST_SEPARATION := 6
+const CONSOLE = preload("res://ui/settings/settings_console_style.gd")
+const SECTION_NOTES := {
+	&"graphics": "Resolução, nitidez e desempenho",
+	&"audio": "Volumes e mixagem",
+	&"controls": "Sensibilidade, comandos e HUD de toque",
+	&"camera": "Campo de visão, conforto e perspectiva",
+	&"debug": "Ferramentas de diagnóstico",
+	&"credits": "Autoria e licenças dos recursos",
+}
 const HUD_EDITOR = preload("res://ui/settings/hud_layout_editor.gd")
 
 ## Seção de cada aba, na ordem das abas.
 var _tab_sections: Array[StringName] = []
 ## chave da configuração (StringName) -> SettingRow
 var _rows: Dictionary = {}
+var _section_entry: Dictionary = {}
 var _is_closing: bool = false
-var _analog_warning: Label
+var _analog_note: Label
 var _edit_hud: Button
 var _hud_editor: Control
 
+@onready var _section_note: Label = %SectionNote
+@onready var _input_note: Label = %InputNote
 @onready var _tabs: TabContainer = %Tabs
 @onready var _close_button: Button = %CloseButton
 @onready var _reset_button: Button = %ResetButton
 
 
 func _ready() -> void:
+	CONSOLE.apply_to(self)
+	resized.connect(queue_redraw)
+	InputService.scheme_changed.connect(_update_input_note)
+	_update_input_note(InputService.current_scheme)
 	_build_tabs()
 	_close_button.pressed.connect(close)
 	_reset_button.pressed.connect(_on_reset_pressed)
 	GameSettings.setting_changed.connect(_on_setting_changed)
-	InputService.gamepad_connected.connect(_on_gamepad_connected)
-	InputService.gamepad_disconnected.connect(_on_gamepad_disconnected)
-	_refresh_analog_warning()
+	_refresh_analog_note()
 	GameManager.push_back_handler(close)
 	if InputService.current_scheme != InputService.Scheme.TOUCH:
-		_close_button.grab_focus()
+		_tabs.get_tab_bar().grab_focus.call_deferred()
+
+
+func _draw() -> void:
+	# Marcações mecânicas estáticas: sem shader, texturas ou custo por quadro.
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.046, 0.043, 0.036, 0.91))
+	for x: int in range(42, int(size.x), 64):
+		draw_line(Vector2(x, 0.0), Vector2(x - 14.0, 14.0), CONSOLE.EDGE, 1.0)
+		draw_line(Vector2(x, size.y), Vector2(x + 14.0, size.y - 14.0), CONSOLE.EDGE, 1.0)
+
+
+func _update_input_note(scheme: int) -> void:
+	match scheme:
+		InputService.Scheme.TOUCH:
+			_input_note.text = "TOQUE  /  ARRASTE PARA ROLAR"
+		InputService.Scheme.GAMEPAD:
+			_input_note.text = "DIRECIONAL  /  NAVEGAR"
+		_:
+			_input_note.text = "ESC  /  VOLTAR"
 
 
 func _exit_tree() -> void:
@@ -71,17 +103,24 @@ func _build_tabs() -> void:
 		_tab_sections.append(section)
 		if section == &"controls":
 			_add_hud_entry(list)
+			_section_entry[section] = _edit_hud
 		for spec: SettingSpec in specs:
+			var plate := PanelContainer.new()
+			plate.add_theme_stylebox_override(&"panel",
+				CONSOLE.plate(CONSOLE.SURFACE, CONSOLE.EDGE.darkened(0.35), 12, 1, 2))
+			list.add_child(plate)
 			var row := SettingRow.new()
-			list.add_child(row)
+			plate.add_child(row)
 			row.setup(spec)
 			_rows[spec.key] = row
+			if not _section_entry.has(section):
+				_section_entry[section] = row.primary_control()
 			if spec.key == SettingKeys.CONTROLS_TOUCH_SHOW_STICK:
-				_analog_warning = Label.new()
-				_analog_warning.text = "Esconder o desenho não desativa o movimento por toque."
-				_analog_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				_analog_warning.add_theme_color_override(&"font_color", Color(1.0, 0.76, 0.36))
-				list.add_child(_analog_warning)
+				_analog_note = Label.new()
+				_analog_note.text = "Esconder o desenho não desativa o movimento por toque."
+				_analog_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_analog_note.add_theme_color_override(&"font_color", CONSOLE.COPPER)
+				list.add_child(_analog_note)
 	_add_credits_tab()
 	_tabs.tab_changed.connect(_on_tab_changed)
 	_on_tab_changed(_tabs.current_tab)
@@ -91,7 +130,7 @@ func _add_credits_tab() -> void:
 	var credits := VBoxContainer.new()
 	credits.name = &"AssetCredits"
 	credits.add_theme_constant_override(&"separation", 12)
-	var headline := LobbyStyle.label("CRÉDITOS E LICENÇAS", 23, LobbyStyle.ICE)
+	var headline := LobbyStyle.label("CRÉDITOS E LICENÇAS", 23, CONSOLE.COPPER)
 	credits.add_child(headline)
 	var body := RichTextLabel.new()
 	body.name = &"AssetCreditText"
@@ -107,9 +146,18 @@ func _add_credits_tab() -> void:
 	_tabs.add_child(credits)
 	_tabs.set_tab_title(_tabs.get_tab_count() - 1, "Créditos")
 	_tab_sections.append(&"credits")
+	_section_entry[&"credits"] = body
 
 
 func _on_tab_changed(index: int) -> void:
+	if index >= 0 and index < _tab_sections.size():
+		var section := _tab_sections[index]
+		_section_note.text = str(SECTION_NOTES.get(section, ""))
+		var bar := _tabs.get_tab_bar()
+		var entry := _section_entry.get(section) as Control
+		if entry != null:
+			bar.focus_neighbor_bottom = bar.get_path_to(entry)
+			entry.focus_neighbor_top = entry.get_path_to(bar)
 	_reset_button.disabled = index >= 0 and index < _tab_sections.size() \
 		and _tab_sections[index] == &"credits"
 
@@ -126,12 +174,14 @@ func select_category(section: StringName) -> bool:
 
 
 func _add_hud_entry(list: VBoxContainer) -> void:
-	_edit_hud = LobbyStyle.button("Editar HUD", LobbyStyle.GOLD, 20)
+	_edit_hud = Button.new()
+	_edit_hud.text = "Editar HUD de toque"
 	_edit_hud.name = "EditHudButton"
 	_edit_hud.custom_minimum_size = Vector2(0, 54)
 	_edit_hud.pressed.connect(_open_hud_editor)
+	_edit_hud.pressed.connect(func() -> void: AudioManager.play_ui(UiToneFactory.CLICK))
 	list.add_child(_edit_hud)
-	var explanation := LobbyStyle.label("Mova, redimensione, remova ou traga de volta qualquer botão de toque.", 16, LobbyStyle.MUTED)
+	var explanation := LobbyStyle.label("Mova, redimensione, remova ou traga de volta qualquer botão de toque.", 16, CONSOLE.MUTED)
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(explanation)
 
@@ -173,21 +223,11 @@ func _on_setting_changed(key: StringName, _value: Variant) -> void:
 	if row != null:
 		row.refresh()
 	if key == SettingKeys.CONTROLS_TOUCH_SHOW_STICK:
-		_refresh_analog_warning()
+		_refresh_analog_note()
 
 
-func _on_gamepad_connected(_device: int, _device_name: String) -> void:
-	_refresh_analog_warning()
-
-
-func _on_gamepad_disconnected(_device: int) -> void:
-	_refresh_analog_warning()
-
-
-func _refresh_analog_warning() -> void:
-	if _analog_warning == null:
+func _refresh_analog_note() -> void:
+	if _analog_note == null:
 		return
-	_analog_warning.visible = not InputService.has_gamepad()
-	_analog_warning.text = ("Movimentação por toque desativada. Conecte um controle ou reative o analógico."
-		if not GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
-		else "Sem controle conectado, desativar o analógico impede a movimentação por toque.")
+	_analog_note.visible = not GameSettings.get_bool(SettingKeys.CONTROLS_TOUCH_SHOW_STICK)
+	_analog_note.text = "Analógico invisível. A área de movimento continua ativa."

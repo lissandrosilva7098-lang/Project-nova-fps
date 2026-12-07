@@ -783,8 +783,13 @@ func _fit_to(target: Node3D, grip: Vector3, fit: Basis, clip: StringName, phase:
 	# o ombro fica no quadro da câmera e só punho/cotovelo seguem a pega.
 	var hip := not _rig.is_aiming() and _has_authored_right_shoulder
 	transform = free_rig
-	if _run_anchor > 0.002:
-		transform = free_rig.interpolate_with(Transform3D(Basis.IDENTITY, Vector3(0.0, -0.018, 0.018)), _run_anchor)
+	# Apresente o braço a partir da lateral do corpo também ao andar/parado.
+	# A mão continua resolvida pelo encaixe da arma; não mova o ponto de mira.
+	var rest_anchor := 0.46 if hip and (clip == IDLE or clip == SPRINT or clip == FIRE) else 0.0
+	var torso_weight := _run_anchor + (1.0 - _run_anchor) * rest_anchor
+	if torso_weight > 0.002:
+		var torso_offset := Vector3(0.018 * (1.0 - _run_anchor), -0.018, 0.018)
+		transform = free_rig.interpolate_with(Transform3D(Basis.IDENTITY, torso_offset), torso_weight)
 	# Do not rotate the whole person with a lifted weapon on reload.
 	# The hand is still solved to its socket; the shoulders stay at the POV.
 	if clip == RELOAD:

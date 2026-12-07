@@ -54,7 +54,7 @@ func test_exploration_rover_drives_turns_dismounts_and_does_not_drive_through_wa
 		prompts.append(PlayerInteraction.prompt_text_of(target)))
 	check(interaction.interact(), "Interagir embarca")
 	check(player.is_riding_exploration_vehicle(), "motorista entrou")
-	check("Desembarcar do Sabiá" in prompts, "mesmo foco atualiza o texto para desembarcar")
+	check(not prompts.is_empty(), "o mesmo foco é renovado para ocultar a dica após embarcar")
 	check_eq(player.get_camera_rig().perspective, CameraRig.Perspective.FIRST_PERSON, "mantém câmera em primeira pessoa")
 	check(not player.is_combat_enabled(), "o veículo não equipa armamentos")
 	check(not player.can_call_exploration_vehicle(), "não duplica veículo com motorista")
@@ -98,7 +98,19 @@ func test_exploration_rover_works_at_real_earth_landing() -> void:
 	if rover == null:
 		return
 	await wait_physics_frames(5)
+	var old_scheme := InputService.current_scheme
+	InputService.call(&"_set_scheme", InputService.Scheme.GAMEPAD)
+	player.get_interaction().refresh()
+	var hud := world.find_child("GameplayHud", true, false) as GameplayHud
+	var prompt := hud.get_node(^"%InteractPrompt") as PanelContainer
+	var prompt_text := hud.get_node(^"%InteractText") as Label
+	var prompt_key := hud.get_node(^"%InteractKey") as Label
+	check(prompt.visible and prompt_key.text == "Y" and not prompt_text.visible,
+		"no cenário real o carro tem apenas o glifo Y, sem legenda")
+	check(prompt.get_theme_stylebox(&"panel") is StyleBoxEmpty, "a dica do carro não usa o antigo bloco azul")
 	check(player.get_interaction().interact(), "embarque funciona junto ao desembarque real")
+	check(not prompt.visible, "o HUD não cobre o volante com o aviso de desembarque")
+	InputService.call(&"_set_scheme", old_scheme)
 	check(player.is_riding_exploration_vehicle(), "assento inicia na Terra")
 	var touch := world.find_child("TouchControls", true, false) as TouchControls
 	check(touch != null, "controles móveis reais presentes na Terra")

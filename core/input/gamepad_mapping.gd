@@ -42,7 +42,8 @@ const ACTION_BUTTONS := {
 	&"interact": [JOY_BUTTON_DPAD_UP],
 	# R3 é o principal; L3 cobre layouts Android que invertem os cliques.
 	&"sprint_toggle": [JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK],
-	# A câmera continua acessível sem competir com R3; os eixos de mira não mudam.
+	# Direcional esquerdo alterna a câmera; R3 continua dedicado à corrida.
+	&"toggle_camera": [JOY_BUTTON_DPAD_LEFT],
 	&"pause": [JOY_BUTTON_START],
 	&"options": [JOY_BUTTON_BACK],
 	&"ability_1": [JOY_BUTTON_LEFT_SHOULDER],

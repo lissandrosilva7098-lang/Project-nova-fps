@@ -1,13 +1,15 @@
 extends CharacterBody3D
 ## Pulso inteiramente fictício. O orbe atravessa o espaço do jogo, reflete
-## em superfícies e anuncia a área iluminada antes de atingir hostis.
+## em superfícies e anuncia a área iluminada antes da descarga.
 
 enum Phase { FLIGHT, CHARGING, DISCHARGED }
 const THROW_SPEED := 15.0
 const FLIGHT_PULL := 15.0
 const MAX_FLIGHT_SECONDS := 1.25
 const WINDUP_SECONDS := 0.72
-const FADE_SECONDS := 0.30
+const WAVE_SECONDS := 0.34
+const DECAY_SECONDS := 1.40 # mantém até a última cauda do som espacial
+const PulseBreakVfx := preload("res://combat/pulse_break_vfx.gd")
 const PULSE_RADIUS := 3.35
 const GAME_DAMAGE := 45.0
 const MAX_REFLECTIONS := 2
@@ -28,6 +30,7 @@ var _halo_material: StandardMaterial3D
 var _sweep_material: StandardMaterial3D
 var _explosion_volume: SphereShape3D
 var _normal := Vector3.UP
+var _burst: PulseBreakVfx
 
 
 func configure(source: Node3D, direction: Vector3) -> void:
@@ -55,6 +58,8 @@ func _physics_process(delta: float) -> void:
 	match phase:
 		Phase.FLIGHT:
 			velocity.y -= FLIGHT_PULL * delta
+			_orb.rotation.x += delta * 10.8
+			_orb.rotation.z += delta * 6.5
 			var hit := move_and_collide(velocity * delta)
 			if hit != null:
 				var normal := hit.get_normal()
@@ -75,17 +80,23 @@ func _physics_process(delta: float) -> void:
 			if _elapsed >= WINDUP_SECONDS:
 				_discharge()
 		Phase.DISCHARGED:
-			var fraction := clampf(_elapsed / FADE_SECONDS, 0.0, 1.0)
-			_sweep.scale = Vector3.ONE * lerpf(0.34, 1.10, fraction)
-			_set_alpha(_sweep_material, (1.0 - fraction) * 0.85)
-			_discharge_shell.scale = Vector3.ONE * lerpf(0.08, 1.0, ease(fraction, 0.5))
-			_set_alpha(_discharge_material, 0.24 * (1.0 - fraction) * (1.0 - fraction))
-			if _elapsed >= FADE_SECONDS:
+			var fraction := clampf(_elapsed / WAVE_SECONDS, 0.0, 1.0)
+			if fraction < 1.0:
+				_sweep.scale = Vector3.ONE * lerpf(0.34, 1.10, fraction)
+				_set_alpha(_sweep_material, (1.0 - fraction) * 0.85)
+				_discharge_shell.scale = Vector3.ONE * lerpf(0.08, 1.0, ease(fraction, 0.5))
+				_set_alpha(_discharge_material, 0.24 * (1.0 - fraction) * (1.0 - fraction))
+			else:
+				_sweep.hide()
+				_discharge_shell.hide()
+			_burst.animate(_elapsed)
+			if _elapsed >= DECAY_SECONDS:
 				queue_free()
 
 
 func _start_warning(contact_normal: Vector3) -> void:
 	phase = Phase.CHARGING
+	_orb.rotation = Vector3.ZERO
 	_elapsed = 0.0
 	_normal = contact_normal.normalized()
 	velocity = Vector3.ZERO
@@ -106,6 +117,11 @@ func _discharge() -> void:
 	_sweep.scale = Vector3.ONE * 0.34
 	_discharge_shell.scale = Vector3.ONE * 0.08
 	_discharge_shell.show()
+	_burst = PulseBreakVfx.new()
+	_burst.name = "DescargaIonizada"
+	_burst.position = _normal * 0.045
+	_burst.basis = Basis(Quaternion(Vector3.UP, _normal))
+	add_child(_burst)
 	_sweep_material.emission = Color(0.44, 0.80, 1.0)
 	_set_alpha(_sweep_material, 0.85)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -119,23 +135,31 @@ func _discharge() -> void:
 	var wave_origin := global_position + _normal * 0.035
 	for entry: Dictionary in space.intersect_shape(query, 48):
 		var body := entry["collider"] as Node3D
-		if body == null or body == _source or checked.has(body.get_instance_id()):
+		if body == null or checked.has(body.get_instance_id()):
 			continue
 		checked[body.get_instance_id()] = true
-		var health := HealthComponent.find_on(body)
-		if health == null or health.is_dead:
-			continue
-		var center := body.global_position + TARGET_OFFSET
-		var distance := wave_origin.distance_to(center)
-		if distance > PULSE_RADIUS:
-			continue
-		var cover := PhysicsRayQueryParameters3D.create(wave_origin, center, PhysicsLayers.WORLD)
-		if not space.intersect_ray(cover).is_empty():
-			continue
-		var power := GAME_DAMAGE * lerpf(1.0, 0.32, distance / PULSE_RADIUS)
-		var info := DamageInfo.create(power, _source if is_instance_valid(_source) else null, center)
-		info.hit_normal = (wave_origin - center).normalized()
-		health.apply_damage(info)
+		_apply_pulse_damage(body, space, wave_origin)
+	# O arremessador é participante da mesma área, com a mesma cobertura
+	# e atenuação. Não depende do limite de resultados da consulta de inimigos.
+	if is_instance_valid(_source) and not checked.has(_source.get_instance_id()):
+		_apply_pulse_damage(_source, space, wave_origin)
+
+
+func _apply_pulse_damage(body: Node3D, space: PhysicsDirectSpaceState3D, wave_origin: Vector3) -> void:
+	var health := HealthComponent.find_on(body)
+	if health == null or health.is_dead:
+		return
+	var center := body.global_position + TARGET_OFFSET
+	var distance := wave_origin.distance_to(center)
+	if distance > PULSE_RADIUS:
+		return
+	var cover := PhysicsRayQueryParameters3D.create(wave_origin, center, PhysicsLayers.WORLD)
+	if not space.intersect_ray(cover).is_empty():
+		return
+	var power := GAME_DAMAGE * lerpf(1.0, 0.32, distance / PULSE_RADIUS)
+	var info := DamageInfo.create(power, _source if is_instance_valid(_source) else null, center)
+	info.hit_normal = (wave_origin - center).normalized()
+	health.apply_damage(info)
 
 
 func _build_visuals() -> void:
@@ -146,6 +170,7 @@ func _build_visuals() -> void:
 	sphere.rings = 6
 	_orb_material = _glow_material(Color(0.32, 0.77, 1.0, 1.0), false)
 	_orb = _instance("NucleoDePulso", sphere, _orb_material)
+	_build_grenade_collar()
 	var torus := TorusMesh.new()
 	torus.inner_radius = PULSE_RADIUS * 0.966
 	torus.outer_radius = PULSE_RADIUS
@@ -165,6 +190,37 @@ func _build_visuals() -> void:
 	_discharge_material = _glow_material(Color(0.44, 0.80, 1.0, 0.24), true)
 	_discharge_shell = _instance("FrenteDaOnda", volume, _discharge_material)
 	_discharge_shell.hide()
+
+
+func _build_grenade_collar() -> void:
+	var housing := StandardMaterial3D.new()
+	housing.albedo_color = Color(0.13, 0.17, 0.21)
+	housing.metallic = 0.62
+	housing.roughness = 0.41
+	var drum := CylinderMesh.new()
+	drum.top_radius = 0.115
+	drum.bottom_radius = 0.115
+	drum.height = 0.102
+	drum.radial_segments = 10
+	var collar := _instance("CarcacaGrafite", drum, housing)
+	collar.reparent(_orb, false)
+	var guard := BoxMesh.new()
+	guard.size = Vector3(0.061, 0.145, 0.030)
+	for side in 4:
+		var angle := float(side) * PI * 0.5
+		var mount := _instance("Trava%d" % side, guard, housing)
+		mount.reparent(_orb, false)
+		mount.rotation.y = angle
+		mount.position = Vector3(sin(angle), 0.0, cos(angle)) * 0.109
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.102
+	rim.outer_radius = 0.110
+	rim.rings = 18
+	rim.ring_segments = 4
+	for side: float in [-1.0, 1.0]:
+		var seam := _instance("CosturaLuminosa", rim, _orb_material)
+		seam.reparent(_orb, false)
+		seam.position.y = side * 0.052
 
 
 func _instance(label: String, mesh: Mesh, material: StandardMaterial3D) -> MeshInstance3D:

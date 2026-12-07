@@ -14,15 +14,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_settings")
 
-[node name="Dim" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.01, 0.015, 0.03, 0.9)
-
 [node name="SafeArea" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -42,17 +33,35 @@ theme_override_constants/separation = 12
 [node name="Header" type="HBoxContainer" parent="SafeArea/Panel/Root"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="SafeArea/Panel/Root/Header"]
+[node name="Heading" type="VBoxContainer" parent="SafeArea/Panel/Root/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HeaderLabel"
+theme_override_constants/separation = 2
+
+[node name="Eyebrow" type="Label" parent="SafeArea/Panel/Root/Header/Heading"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.878, 0.682, 0.463, 1)
+theme_override_font_sizes/font_size = 13
+text = "NOVA   /   TERMINAL DE SISTEMA"
+
+[node name="Title" type="Label" parent="SafeArea/Panel/Root/Header/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 37
 text = "Configurações"
+
+[node name="SectionNote" type="Label" parent="SafeArea/Panel/Root/Header/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.667, 0.643, 0.604, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
 
 [node name="CloseButton" type="Button" parent="SafeArea/Panel/Root/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 56)
+custom_minimum_size = Vector2(130, 50)
+size_flags_vertical = 4
 layout_mode = 2
-text = "Fechar"
+text = "Voltar"
 script = ExtResource("3_button")
 sound_id = &"back"
 
@@ -60,6 +69,7 @@ sound_id = &"back"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+clip_tabs = true
 
 [node name="Footer" type="HBoxContainer" parent="SafeArea/Panel/Root"]
 layout_mode = 2
@@ -70,3 +80,12 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 text = "Restaurar padrões desta aba"
 script = ExtResource("3_button")
+
+[node name="InputNote" type="Label" parent="SafeArea/Panel/Root/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.667, 0.643, 0.604, 1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+vertical_alignment = 1

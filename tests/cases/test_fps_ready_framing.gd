@@ -56,3 +56,31 @@ func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
 func _ndc(v: Vector3,fov: float,aspect: float) -> Vector2:
 	var f := -v.z * tan(deg_to_rad(fov/2.0))
 	return Vector2(v.x/(f*aspect),v.y/f)
+
+
+func test_challenger_keeps_its_grip_when_walking_then_sprinting() -> void:
+	add_node(make_floor())
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 0.047))
+	var rig := player.get_camera_rig()
+	var gun := player.get_weapon()
+	gun.set_loadout([&"challenger"])
+	check(gun.equip_by_id(&"challenger"), "carabina equipada")
+	await wait_physics_frames(36)
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var grip := gun.get_view_model().get_node("GripRight") as Node3D
+	var weapon_bone := skeleton.find_bone(&"fp_weapon")
+	for i in 3:
+		if i == 1:
+			Input.action_press(InputActions.MOVE_FORWARD)
+		elif i == 2:
+			Input.action_press(InputActions.SPRINT)
+		await wait_physics_frames(20)
+		var grip_world := skeleton.to_global(skeleton.get_bone_global_pose(weapon_bone).origin)
+		check(grip_world.distance_to(grip.global_position) < 0.038,
+			"mão dominante presa à Challenger em repouso/andando/correndo: %d" % i)
+		check_eq(arms.get_clip(), &"fp_sprint" if i == 2 else &"fp_idle", "clipe da locomoção")
+	Input.action_release(InputActions.SPRINT)
+	Input.action_release(InputActions.MOVE_FORWARD)

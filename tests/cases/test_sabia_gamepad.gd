@@ -55,7 +55,7 @@ func test_sabia_gamepad_uses_context_buttons_and_independent_pedals() -> void:
 	check(actor.is_riding_exploration_vehicle(), "Y embarca pela lateral, sem virar a mira para o carro")
 	check_eq(weapon.definition.id, initial_id, "Y de embarque não inicia a troca de arma")
 	check_eq(GameplayHud.rover_interact_key_for(InputService.Scheme.GAMEPAD, false), "Y", "HUD de embarque")
-	check_eq(GameplayHud.rover_interact_key_for(InputService.Scheme.GAMEPAD, true), "B", "HUD de desembarque")
+	check_eq(GameplayHud.rover_interact_key_for(InputService.Scheme.GAMEPAD, true), "", "desembarque sem texto nem dica constante")
 	check(await wait_until(func() -> bool: return not actor.is_rover_transition_active(), 57),
 		"entra no banco antes de habilitar os pedais")
 	var origin := rover.global_position
@@ -70,12 +70,18 @@ func test_sabia_gamepad_uses_context_buttons_and_independent_pedals() -> void:
 	check(absf(rover.global_rotation.y) > 0.23, "analógico esquerdo dirige enquanto RT acelera")
 	check_eq(weapon.magazine, rounds, "RT não atira enquanto sentado")
 	_axis(JOY_AXIS_LEFT_X, 0.0)
+	var before_brake := rover.speed
 	_axis(JOY_AXIS_TRIGGER_LEFT, 0.91)
-	await wait_physics_frames(32)
-	check_near(rover.speed, 0.0, 0.15, "LT vence RT simultâneo e freia até parar")
+	await wait_physics_frames(5)
+	check(rover.speed > 0.0 and rover.speed < before_brake - 0.30,
+		"LT vence RT simultâneo e freia antes de inverter")
 	check(not actor.is_aiming(), "LT não usa ADS de combate no veículo")
-	await wait_physics_frames(14)
-	check(rover.speed >= -0.001, "segurar LT não vira ré")
+	await wait_physics_frames(53)
+	check(rover.speed < -2.0, "o mesmo LT segurado engata ré depois de parar")
+	var reverse_from := rover.global_position
+	await wait_physics_frames(19)
+	check((rover.global_position - reverse_from).dot(rover.global_basis.z) > 0.75,
+		"LT realmente move para trás, não só indica velocidade negativa")
 	_button(JOY_BUTTON_B, true)
 	_button(JOY_BUTTON_B, false)
 	check(await wait_until(func() -> bool: return not actor.is_rover_transition_active(), 57),
@@ -185,3 +191,46 @@ func test_sabia_gamepad_keeps_tires_out_of_asphalt_at_a_real_grade_change() -> v
 	check(min_clearance >= -0.072,
 		"pneu não fica meio enterrado no asfalto (%.3f m)" % min_clearance)
 	InputService.call(&"_set_scheme", old_scheme)
+
+
+func test_sabia_gamepad_cockpit_lap_and_controller_chase_camera() -> void:
+	var original_view := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+	var original_scheme := InputService.current_scheme
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
+	var actor := await _player()
+	check(actor.summon_exploration_vehicle(), "Sabiá chamado para verificar câmera")
+	await wait_physics_frames(7)
+	var rover := actor.get_exploration_vehicle()
+	if rover == null:
+		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, original_view)
+		return
+	_button(JOY_BUTTON_Y, true)
+	_button(JOY_BUTTON_Y, false)
+	check(await wait_until(func() -> bool:
+		return actor.is_riding_exploration_vehicle() and not actor.is_rover_transition_active(), 60),
+		"controle chega ao banco")
+	var rig := actor.get_camera_rig()
+	var camera := rig.get_camera()
+	var body := actor.get_node(^"%BodyMesh") as CharacterVisual
+	var legs := body.find_child("Legs", true, false) as MeshInstance3D
+	var arms := body.find_child("Arms", true, false) as MeshInstance3D
+	check(legs != null and (legs.layers & camera.cull_mask) != 0,
+		"primeira pessoa mostra pernas reais quando olha para o próprio banco")
+	check(arms != null and (arms.layers & camera.cull_mask) == 0,
+		"primeira pessoa não duplica os braços ajustados ao volante")
+	var gauge := rover.get_node(^"Visual/SuspendedMonocoque/Speedometer") as Node3D
+	check(camera.is_position_in_frustum(gauge.global_position), "velocímetro está no enquadramento neutro da cabine")
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	await wait_physics_frames(38)
+	check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "direcional esquerdo abre câmera externa num controle")
+	check(rig.get_pivot_distance() > 2.75, "chassi próprio não bloqueia a câmera de perseguição")
+	check(camera.is_position_in_frustum(rover.global_position + Vector3.UP), "câmera de perseguição enquadra o carro")
+	check((arms.layers & camera.cull_mask) != 0 and body.visible, "terceira pessoa inclui o piloto inteiro sentado")
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	await wait_physics_frames(28)
+	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "segunda pressão retorna ao volante")
+	check((arms.layers & camera.cull_mask) == 0, "retorno ao volante mantém apenas as luvas da cabine")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, original_view)
+	InputService.call(&"_set_scheme", original_scheme)

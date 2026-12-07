@@ -4,6 +4,12 @@ extends RefCounted
 ## while the driver's full body is rendered in an external camera/shadow.
 const DRIVER_LAYER_NUMBER := 8
 const DRIVER_MASK := 1 << (DRIVER_LAYER_NUMBER - 1)
+const COCKPIT_BODY_LAYER := 9
+const COCKPIT_BODY_MASK := 1 << (COCKPIT_BODY_LAYER - 1)
+# Show the real articulated lap in the cabin; head, torso and external arm
+# skin stay outside this camera so they cannot clip through the eye or
+# duplicate the fitted steering gloves.
+const COCKPIT_VISIBLE_PARTS: Array[StringName] = [&"Belt", &"Legs"]
 # The contact marker is the cushion centre, not its compressed driving
 # position. Settle the exterior pelvis into the lumbar pad; never move the
 # first-person origin/eye with this correction.
@@ -55,10 +61,11 @@ func begin(body: CharacterVisual, camera: Camera3D) -> void:
 	if _camera != null:
 		_old_camera_mask = _camera.cull_mask
 		_camera.set_cull_mask_value(DRIVER_LAYER_NUMBER, false)
+		_camera.set_cull_mask_value(COCKPIT_BODY_LAYER, true)
 	for child: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		_old_meshes.append({"mesh": mesh, "layers": mesh.layers, "visible": mesh.visible})
-		mesh.layers = DRIVER_MASK
+		mesh.layers = DRIVER_MASK | (COCKPIT_BODY_MASK if mesh.name in COCKPIT_VISIBLE_PARTS else 0)
 		if mesh.name in HIDDEN_SEATED_PARTS:
 			mesh.hide()
 	for chain in _CHAINS:

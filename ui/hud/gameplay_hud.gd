@@ -113,7 +113,12 @@ var _mobile_helmet: HudPortrait
 @onready var _boss_bar: ProgressBar = %BossBar
 @onready var _boss_trail: ProgressBar = %BossTrail
 @onready var _ability_slots: Array[HudAbilitySlot] = [%Ability1Slot, %Ability2Slot]
-@onready var _interact_prompt: Control = %InteractPrompt
+var _default_interact_panel: StyleBox
+var _default_interact_key: StyleBox
+var _vehicle_interact_panel := StyleBoxEmpty.new()
+var _vehicle_interact_key := StyleBoxFlat.new()
+
+@onready var _interact_prompt: PanelContainer = %InteractPrompt
 @onready var _interact_key: Label = %InteractKey
 @onready var _interact_text: Label = %InteractText
 @onready var _result_panel: Control = %ResultPanel
@@ -385,6 +390,16 @@ func _apply_styles() -> void:
 	var box := HudStyle.panel(HudStyle.CYAN, Color(HudStyle.CYAN, 0.92), 4, 6.0, 1.0)
 	box.border_width_left = 1
 	_interact_key.add_theme_stylebox_override(&"normal", box)
+	_default_interact_key = box
+	_default_interact_panel = _interact_prompt.get_theme_stylebox(&"panel")
+	_vehicle_interact_key.bg_color = Color8(22, 21, 20, 230)
+	_vehicle_interact_key.border_color = Color8(213, 188, 156, 234)
+	_vehicle_interact_key.set_border_width_all(1)
+	_vehicle_interact_key.set_corner_radius_all(5)
+	_vehicle_interact_key.content_margin_top = 4.0
+	_vehicle_interact_key.content_margin_bottom = 4.0
+	_vehicle_interact_key.content_margin_left = 7.0
+	_vehicle_interact_key.content_margin_right = 7.0
 
 
 # --- Jogador -----------------------------------------------------------------
@@ -854,10 +869,8 @@ func _refresh_status() -> void:
 # --- Interação e esquema de entrada ------------------------------------------
 
 func _on_interaction_focus_changed(target: Node) -> void:
-	_interact_prompt.visible = target != null
-	if target == null:
-		return
-	_interact_text.text = PlayerInteraction.prompt_text_of(target)
+	if target != null and not target is ExplorationRover:
+		_interact_text.text = PlayerInteraction.prompt_text_of(target)
 	_refresh_scheme()
 
 
@@ -869,8 +882,17 @@ func _on_scheme_changed(_scheme: int) -> void:
 func _refresh_scheme() -> void:
 	var scheme := InputService.current_scheme
 	var focused := _player.get_interaction().get_focused() if is_instance_valid(_player) else null
+	var vehicle := focused is ExplorationRover
 	var riding := is_instance_valid(_player) and _player.is_riding_exploration_vehicle()
-	_interact_key.text = rover_interact_key_for(scheme, riding) if focused is ExplorationRover else interact_key_for(scheme)
+	_interact_prompt.visible = focused != null and not (vehicle and riding)
+	_interact_text.visible = not vehicle
+	_interact_key.text = rover_interact_key_for(scheme, riding) if vehicle else interact_key_for(scheme)
+	_interact_key.add_theme_color_override(&"font_color",
+		Color8(250, 237, 218) if vehicle else Color8(5, 10, 20))
+	if _default_interact_panel != null:
+		_interact_prompt.add_theme_stylebox_override(&"panel", _vehicle_interact_panel if vehicle else _default_interact_panel)
+	if _default_interact_key != null:
+		_interact_key.add_theme_stylebox_override(&"normal", _vehicle_interact_key if vehicle else _default_interact_key)
 	# Só ASCII nas dicas: a fonte padrão pode não ter setas e símbolos.
 	_swap_hint.text = swap_hint_for(scheme)
 	_swap_hint.hide()
@@ -892,8 +914,10 @@ static func interact_key_for(scheme: int) -> String:
 
 
 static func rover_interact_key_for(scheme: int, riding: bool) -> String:
+	if riding:
+		return ""
 	if scheme == InputService.Scheme.GAMEPAD:
-		return "B" if riding else "Y"
+		return "Y"
 	return interact_key_for(scheme)
 
 

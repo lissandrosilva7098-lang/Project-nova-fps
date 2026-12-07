@@ -15,7 +15,8 @@ const MIN_SIZE := 65
 const MAX_SIZE := 150
 const NUDGE_FRACTION := 0.015
 const BASE_VIEW := Vector2(1280.0, 720.0)
-const ICE := Color("#74d8ef")
+const CONSOLE = preload("res://ui/settings/settings_console_style.gd")
+const ICE := CONSOLE.TEXT
 const GOLD := Color("#e6b77e")
 
 var _draft: Dictionary = {}
@@ -60,9 +61,10 @@ func _exit_tree() -> void:
 
 
 func _build() -> void:
+	CONSOLE.apply_to(self)
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color("#0b1320")
+	backdrop.color = CONSOLE.BACK
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 	var safe := SafeAreaContainer.new()
@@ -147,7 +149,7 @@ func _build_tools() -> void:
 	_selector.name = "HudElementSelector"
 	_selector.custom_minimum_size.y = 43
 	_selector.fit_to_longest_item = false
-	LobbyStyle.style_button(_selector, ICE, 16)
+	_selector.add_theme_font_size_override(&"font_size", 16)
 	for id: StringName in _ids:
 		_selector.add_item(str(KNOWN_NAMES.get(id, id)))
 	_tools.add_child(_selector)
@@ -200,7 +202,10 @@ func _build_tools() -> void:
 
 
 func _button(title: String, id: StringName, on_press: Callable, tint: Color = ICE) -> Button:
-	var button := LobbyStyle.button(title, tint, 17)
+	var button := Button.new()
+	button.text = title
+	button.add_theme_font_size_override(&"font_size", 17)
+	button.add_theme_color_override(&"font_color", tint)
 	button.name = id
 	button.custom_minimum_size.y = 46
 	button.pressed.connect(on_press)
@@ -432,14 +437,14 @@ func _update_outline() -> void:
 
 class PreviewGrid extends Control:
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#152432"))
+		draw_rect(Rect2(Vector2.ZERO, size), CONSOLE.SURFACE)
 		for row: int in range(1, 8):
 			var y := size.y * float(row) / 8.0
-			draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.31, 0.64, 0.71, 0.18))
+			draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.81, 0.73, 0.6, 0.18))
 		for col: int in range(1, 12):
 			var x := size.x * float(col) / 12.0
-			draw_line(Vector2(x, 0), Vector2(x, size.y), Color(0.31, 0.64, 0.71, 0.18))
-		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(0.43, 0.73, 0.80, 0.7), false, 3.0)
+			draw_line(Vector2(x, 0), Vector2(x, size.y), Color(0.81, 0.73, 0.6, 0.18))
+		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), CONSOLE.EDGE, false, 3.0)
 
 
 class SelectionOutline extends Control:
