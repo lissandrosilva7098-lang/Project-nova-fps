@@ -14,7 +14,9 @@ const REST_HEIGHT := 0.359
 const COMPRESSION := 0.105
 const DROOP := 0.220
 const STEER_ANGLE := 0.38
-const WHEEL_TURN_RATIO := 2.55
+# Giro visual contido: com 2.55 o aro virava 55° e o braço de cima
+# atravessava o volante; 1.55 mantém as mãos nos lados (9h/3h).
+const WHEEL_TURN_RATIO := 1.55
 const RIM_RADIUS := 0.185
 const RIM_SECTION := 0.022
 const RIM_DEPTH := 0.018

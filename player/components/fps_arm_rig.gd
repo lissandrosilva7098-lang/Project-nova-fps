@@ -153,10 +153,10 @@ const WHEEL_DIGIT_POSE := {
 	&"pinky.02.R": Quaternion(-0.5112357, 0.0000000, -0.0000000, 0.8594406),
 	&"pinky.03.R": Quaternion(-0.3878206, 0.0000000, 0.0000000, 0.9217349),
 }
-# Move the calibrated grips around the circular rim toward 9 and 3 o'clock.
-# The wheel still carries both hands as a unit; no individual bone is slid to
-# fake the higher grip.
-const WHEEL_GRIP_RISE := 0.57
+# Referência de direção em primeira pessoa: mãos em 9h/3h, antebraços
+# vindos de baixo e cotovelos para baixo/fora. Subir demais a pegada fazia
+# a mão de cima quase cruzar o topo do aro no giro máximo.
+const WHEEL_GRIP_RISE := 0.42
 const WHEEL_WRIST_OFFSET_L := Vector3(0.0008232, 0.0007995, 0.0006607)
 const WHEEL_WRIST_OFFSET_R := Vector3(-0.0025773, 0.0009331, -0.0018963)
 const WHEEL_WRIST_ANGLES_L := Vector2(-4.5150199, -11.0321840)
@@ -520,8 +520,8 @@ func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
 	# straight in from behind the rim. A fixed "down" pole bends the wrist
 	# back into itself once the wheel moves the grips lower during a turn.
 	var column_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * column.global_basis.orthonormalized()
-	var elbow_under := column_to_skeleton * Vector3(side * 0.18, -0.65, 0.76).normalized()
-	var wanted_elbow := wrist_goal + (-fitted_basis.y).slerp(elbow_under, 0.73).normalized() * forearm
+	var elbow_under := column_to_skeleton * Vector3(side * 0.42, -0.78, 0.62).normalized()
+	var wanted_elbow := wrist_goal + (-fitted_basis.y).slerp(elbow_under, 0.82).normalized() * forearm
 	var authored_bend := (elbow - shoulder).normalized()
 	var pole := (wanted_elbow - shoulder).normalized() - authored_bend
 	_solve_arm(upper, lower, hand, palm, palm_offset, fitted_basis, 1.0,

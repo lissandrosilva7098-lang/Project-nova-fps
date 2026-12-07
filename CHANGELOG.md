@@ -6,6 +6,7 @@
 - Desempenho: texturas da Estação Limiar carregam em segundo plano; Terra e Marte preparam a superfície durante o voo orbital, preservando a montagem direta das patrulhas planetárias.
 - Medições da Limiar e roteiro de teste no RedMagic registrados em `TEST_REPORT.md`; pacote correto da prévia Android documentado em `HANDOFF.md`.
 - Validação pendente: vários commits desta etapa foram marcados `[skip ci]` e a branch ainda não está nos gatilhos dos workflows, portanto não há CI conclusivo da 0.3.48 nem teste físico registrado. O ajuste de enquadramento das 18 armas de fogo está separado, em rascunho, no PR #1.
+- Sabiá em primeira pessoa: mãos reposicionadas para 9h/3h, giro visual do volante contido e cotovelos mais baixos/externos, para o braço não atravessar o aro no giro máximo.
 - Não há entrada 0.3.47 registrada neste changelog.
 
 ## 0.3.46 · Em validação — Missões independentes e DeskPad

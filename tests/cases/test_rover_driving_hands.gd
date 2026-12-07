@@ -48,7 +48,8 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 		"volante usa a borracha e os raios 3D reais, não um aro substituto de teste")
 	if rim == null or not rim.mesh is TorusMesh or spokes == null:
 		return
-	for angle: float in [0.0, 0.56, -0.65, 0.969, -0.969]:
+	# 0.589 rad = giro visual máximo real (STEER_ANGLE 0.38 x razão 1.55).
+	for angle: float in [0.0, 0.35, -0.42, 0.589, -0.589]:
 		wheel.basis = Basis(Vector3.BACK, angle)
 		player.rotation.y = angle * -0.91
 		await wait_physics_frames(4)
@@ -74,6 +75,12 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 			# the section. The wrist stays behind, with the sleeve rising
 			# from below the wheel (in the fixed column's frame).
 			var column := wheel.get_parent_node_3d()
+			# Referência 9h/3h: no quadro fixo da coluna, cada palma fica no
+			# seu lado do aro mesmo no giro máximo, sem cruzar o volante.
+			var palm_column := column.to_local(wheel.to_global(palm))
+			var side_sign := -1.0 if side == "L" else 1.0
+			check(palm_column.x * side_sign > 0.07,
+				"%s: palma fica no seu lado do volante em %.2f rad (x %.3f)" % [side, angle, palm_column.x])
 			var sleeve_low := column.to_local(wheel.to_global(elbow))
 			var arm_high := column.to_local(wheel.to_global(wrist))
 			check(wrist.z > palm.z + 0.025 and sleeve_low.y < arm_high.y - 0.009,

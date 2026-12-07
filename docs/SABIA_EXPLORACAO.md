@@ -12,7 +12,7 @@ A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em jan
 
 ## Cabine e motorista
 
-O volante está dentro do espaço entre o painel e o banco, com a coluna entrando no centro do painel em vez de por cima. O aro gira, e as mãos acompanham os contatos do próprio aro. As mãos usam os dois lados do aro na linha média ou ligeiramente acima, com dedos e polegares subindo para fechar a pegada. A pose externa acompanha o giro, ajustando o apoio nas curvas para manter o contato sem esticar o braço. Ao embarcar, o olhar assume a altura do assento e acompanha a inclinação da cabine nas rampas sem perder o enquadramento do volante. Ao sair, a câmera e a postura a pé são restauradas.
+O volante está dentro do espaço entre o painel e o banco, com a coluna entrando no centro do painel em vez de por cima. O aro gira, e as mãos acompanham os contatos do próprio aro. As mãos usam os dois lados do aro nas posições 9h/3h, com antebraços vindos de baixo e cotovelos para baixo/fora; o giro visual do volante é contido para o braço de cima não atravessar o aro no giro máximo. A pose externa acompanha o giro, ajustando o apoio nas curvas para manter o contato sem esticar o braço. Ao embarcar, o olhar assume a altura do assento e acompanha a inclinação da cabine nas rampas sem perder o enquadramento do volante. Ao sair, a câmera e a postura a pé são restauradas.
 
 A pose externa usa o esqueleto do protagonista já presente no jogo. Pelve ancorada no banco, com o tronco apoiado nas duas almofadas do encosto, joelhos dobrados, pés junto aos pedais e braços voltados para o volante. Em primeira pessoa desenha só os braços; em terceira pessoa o mesmo protagonista aparece sentado.
 
