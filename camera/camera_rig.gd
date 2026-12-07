@@ -48,24 +48,46 @@ const LOW_READY := {
 }
 # Ajustes de repouso/passada em torno da pega dominante. Cada arma tem
 # proporções diferentes entre a coronha, o guarda-mão e a boca do cano.
-# A recarga conserva o enquadramento ajustado para o carregador.
+# A recarga usa seu ajuste próprio para a mão acompanhar o carregador.
 const READY_FRAMING := {
-	&"challenger": [Vector3(-8.0, -2.5, 1.5), Vector3(-0.150, -0.011, 0.308)],
-	&"hitpoints": [Vector3(-4.0, 4.0, 0.0), Vector3(0.000, 0.019, 0.004)],
-	&"point": [Vector3(-3.0, 3.0, 0.0), Vector3(-0.025, 0.009, 0.018)],
-	&"codreanu": [Vector3(-8.0, 4.0, 2.0), Vector3(0.005, 0.017, 0.024)],
-	&"caldera": [Vector3(-5.5, 0.0, 1.5), Vector3(0.000, 0.035, 0.022)],
-	&"meridian": [Vector3(-7.0, 0.0, 1.5), Vector3(0.011, 0.037, 0.012)],
-	&"relay": [Vector3(-5.0, 0.0, 2.0), Vector3(0.018, 0.016, 0.018)],
-	&"vesper": [Vector3(-4.0, 0.0, 1.0), Vector3(0.005, 0.029, 0.020)],
-	&"zephyr_pulse": [Vector3(-5.0, 0.0, 2.0), Vector3(0.005, 0.039, 0.018)],
-	&"quaternius_arco": [Vector3(-4.0, 11.0, 1.0), Vector3(-0.006, -0.025, 0.016)],
-	&"quaternius_indice": [Vector3(1.0, 6.0, 3.0), Vector3(0.003, -0.022, 0.022)],
-	&"quaternius_pulsar": [Vector3(-3.0, 7.0, 3.0), Vector3(0.009, -0.037, 0.023)],
-	&"quaternius_rubra": [Vector3(-7.0, 4.0, 2.0), Vector3(0.009, -0.010, 0.032)],
-	&"quaternius_siroco": [Vector3(-6.0, 7.0, 3.0), Vector3(0.005, -0.005, 0.032)],
-	&"quaternius_vertice": [Vector3(-5.0, 2.0, 3.0), Vector3(0.013, -0.014, 0.021)],
-	&"quaternius_vigilia": [Vector3(-6.0, 7.0, 3.0), Vector3(0.016, -0.011, 0.036)],
+	&"challenger": [Vector3(-8.0000, -2.5000, 1.5000), Vector3(-0.1500, -0.0110, 0.3080)],
+	&"hitpoints": [Vector3(-2.1656, 17.3015, 14.3083), Vector3(-0.1262, 0.0637, 0.2713)],
+	&"point": [Vector3(-4.6206, 7.7353, 11.5153), Vector3(-0.1432, 0.0128, 0.0613)],
+	&"codreanu": [Vector3(11.6990, 10.7186, -13.3872), Vector3(-0.0811, -0.2074, 0.3704)],
+	&"caldera": [Vector3(1.5166, -5.5802, -4.2450), Vector3(-0.1229, -0.0922, 0.1585)],
+	&"meridian": [Vector3(-7.4752, -10.9989, -3.3442), Vector3(-0.1685, -0.0574, 0.0317)],
+	&"relay": [Vector3(0.4871, -8.3394, -6.0493), Vector3(-0.1278, -0.0537, 0.0820)],
+	&"vesper": [Vector3(4.5060, -6.2028, -6.8752), Vector3(-0.1178, -0.0436, 0.1493)],
+	&"zephyr_pulse": [Vector3(2.0560, -8.3222, -7.1373), Vector3(-0.1372, -0.0469, 0.1253)],
+	&"quaternius_arco": [Vector3(-1.1195, 13.1676, -25.0730), Vector3(-0.1548, -0.0240, 0.0019)],
+	&"quaternius_indice": [Vector3(9.4475, 6.0677, -1.4279), Vector3(-0.1161, -0.0492, 0.1802)],
+	&"quaternius_pulsar": [Vector3(3.1020, 4.0476, -11.0752), Vector3(-0.1343, -0.0690, -0.0761)],
+	&"quaternius_rubra": [Vector3(4.2697, 5.1631, -2.3057), Vector3(-0.0855, -0.0848, 0.2686)],
+	&"quaternius_siroco": [Vector3(2.8424, 9.4782, -1.2461), Vector3(-0.1148, -0.0183, 0.2424)],
+	&"quaternius_vertice": [Vector3(2.2516, -5.6364, -2.3945), Vector3(-0.1214, -0.0938, 0.1113)],
+	&"quaternius_vigilia": [Vector3(3.9658, -3.8796, -6.2105), Vector3(-0.1486, -0.0730, 0.1595)],
+	&"nemesis_vortex": [Vector3(-1.0079, -13.9253, -12.2178), Vector3(-0.1588, -0.0648, -0.0106)],
+	&"lumen": [Vector3(-11.0, -14.0, -26.0), Vector3(-0.200, -0.020, 0.012)],
+}
+# Ajustes por modelo durante a recarga, medidos na inserção do carregador.
+const RELOAD_FRAMING := {
+	&"codreanu": [Vector3(52.9966, 47.9934, 54.3516), Vector3(0.1192, -0.3393, 0.3791)],
+	&"nemesis_vortex": [Vector3(-2.2741, 5.8938, 24.4521), Vector3(0.0173, 0.1086, 0.0412)],
+	&"zephyr_pulse": [Vector3(36.8029, 17.4795, 34.4264), Vector3(0.0113, -0.0988, 0.2550)],
+	&"lumen": [Vector3(24.0, 16.0, 18.0), Vector3(-0.103, -0.042, -0.032)],
+	&"vesper": [Vector3(47.3488, 25.1295, 37.5986), Vector3(-0.0100, -0.1009, 0.2442)],
+	&"caldera": [Vector3(35.9308, 25.8920, 26.8694), Vector3(0.0950, -0.1916, 0.1963)],
+	&"relay": [Vector3(32.3540, 22.8210, 27.5178), Vector3(0.0436, -0.0266, 0.2140)],
+	&"meridian": [Vector3(26.8389, 17.6988, 11.6085), Vector3(0.0744, -0.1152, 0.1871)],
+	&"hitpoints": [Vector3(35.0, 32.0, 28.0), Vector3(-0.061, -0.095, 0.250)],
+	&"point": [Vector3(45.3467, 34.1723, 37.0507), Vector3(-0.1740, 0.1822, 0.1855)],
+	&"quaternius_arco": [Vector3(29.6257, 22.5153, 33.4574), Vector3(-0.1439, 0.0388, 0.3878)],
+	&"quaternius_indice": [Vector3(27.4388, 21.1389, 14.5388), Vector3(-0.1080, -0.0117, 0.3513)],
+	&"quaternius_pulsar": [Vector3(25.7829, 18.9718, 25.5188), Vector3(-0.1382, -0.0317, 0.3514)],
+	&"quaternius_rubra": [Vector3(28.0934, 17.9651, 18.8730), Vector3(-0.0925, -0.0603, 0.2881)],
+	&"quaternius_siroco": [Vector3(27.5766, 20.1108, 24.0878), Vector3(-0.1155, -0.0254, 0.3638)],
+	&"quaternius_vertice": [Vector3(27.2942, 17.0989, 13.1392), Vector3(-0.0801, -0.0609, 0.2753)],
+	&"quaternius_vigilia": [Vector3(27.8068, 19.3529, 18.6406), Vector3(-0.0928, -0.0475, 0.3124)],
 }
 const DEFAULT_READY_ANGLES := Vector3(12.0, 14.0, 5.0)
 const DEFAULT_READY_OFFSET := Vector3(0.112, -0.059, 0.0)
@@ -251,6 +273,10 @@ func _process(delta: float) -> void:
 				reload_presentation = Vector3(38.0, 21.0, 3.0) * lift
 			if firearm.definition.id == &"challenger":
 				reload_presentation = Vector3(28.7, 23.3, 13.65) * lift
+			var reload_fit: Array = RELOAD_FRAMING.get(firearm.definition.id, [])
+			if not reload_fit.is_empty():
+				socket_target += (reload_fit[1] as Vector3) * lift
+				reload_presentation += (reload_fit[0] as Vector3) * lift
 			socket_angles = (angles * (1.0 - 0.9 * lift) + framing_angles + rocking + reload_presentation) * (PI / 180.0)
 			var model := firearm.get_view_model()
 			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null

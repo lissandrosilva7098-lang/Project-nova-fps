@@ -139,6 +139,19 @@ func test_challenger_reload_support_has_no_pose_cut_or_thumb_penetration() -> vo
 	var thumb_tip := skeleton.find_bone(&"thumb.02.R")
 	var gap := _challenger_thumb_gap(receiver, skeleton, faces, thumb_base, thumb_tip)
 	check(gap > 0.002 and gap < 0.035, "polegar no lado de fora e junto à carcaça em repouso: %.3f m" % gap)
+	var index_left := skeleton.find_bone(&"index.03.L")
+	var index_right := skeleton.find_bone(&"index.03.R")
+	var left_pad := receiver.to_local(skeleton.to_global(skeleton.get_bone_global_pose(index_left) * Vector3(0, 0.018, 0)))
+	var right_pad := receiver.to_local(skeleton.to_global(skeleton.get_bone_global_pose(index_right) * Vector3(0, 0.018, 0)))
+	var left_surface := INF
+	for i in range(0, faces.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(-0.20, left_pad.y, left_pad.z),
+			Vector3.RIGHT, faces[i], faces[i + 1], faces[i + 2])
+		if hit is Vector3:
+			left_surface = minf(left_surface, hit.x)
+	check(left_surface < INF and left_surface - left_pad.x > 0.002 and left_surface - left_pad.x < 0.029,
+		"indicador esquerdo apoia na face externa do guarda-mão")
+	check(right_pad.x > 0.014 and right_pad.y < -0.065, "indicador direito permanece no seu lado, junto ao gatilho")
 
 	var rounds := weapon.magazine
 	weapon.set_trigger(true)
@@ -173,6 +186,37 @@ func test_challenger_reload_support_has_no_pose_cut_or_thumb_penetration() -> vo
 	check(checked_samples >= 12 and gap > 0.002, "polegar fica fora da carcaça também na recarga: %.3f m" % gap)
 	check_eq(weapon.magazine, rounds, "enchimento do carregador inalterado")
 	check_eq(arms.get_clip(), &"fp_idle", "a recarga retorna a repouso")
+
+
+func test_challenger_replacement_arrives_in_the_hand_before_seating() -> void:
+	var player := await _spawn()
+	var gun := player.get_weapon()
+	gun.set_loadout([&"challenger"])
+	check(gun.equip_by_id(&"challenger"), "Challenger equipada")
+	await wait_physics_frames(30)
+	var arms := player.find_child("FpsArmRig", true, false) as FpsArmRig
+	var sk := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var left := sk.find_bone(&"hand.L")
+	var magazine := gun.get_view_model().find_child("Magazine", true, false) as Node3D
+	gun.magazine -= 1
+	check(gun.request_reload(), "recarga da Challenger aceita")
+	var removed := false
+	var seen_at := 1.0
+	var grip_gap := INF
+	for sample in ceili(gun.definition.reload_seconds * Engine.physics_ticks_per_second):
+		await wait_physics_frames(1)
+		if not magazine.visible:
+			removed = true
+		elif removed:
+			seen_at = gun.get_reload_progress()
+			var palm := sk.to_global(sk.get_bone_global_pose(left) * FpsArmRig.LEFT_PALM)
+			grip_gap = palm.distance_to(magazine.to_global(arms._magazine_contact))
+			break
+	check(removed and seen_at >= 0.39 and seen_at <= 0.455, "novo carregador volta no começo da subida: %.3f" % seen_at)
+	check(grip_gap < 0.040, "carregador já está perto da mão quando entra: %.3f m" % grip_gap)
+	var insert_at := gun.definition.reload_insert_fraction
+	check_near(WeaponModelAnimator.magazine_pose(insert_at, insert_at, true).x, 0.0, 0.0001,
+		"a chegada ao poço continua sincronizada ao sinal de encaixe")
 
 
 func _challenger_thumb_gap(receiver: MeshInstance3D, sk: Skeleton3D, faces: PackedVector3Array,

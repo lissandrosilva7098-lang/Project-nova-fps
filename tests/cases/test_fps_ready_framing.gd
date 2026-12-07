@@ -52,8 +52,8 @@ func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
 				check(coord_muzzle.x < coord_anchor.x,
 					"cano aponta à esquerda da ótica: " + case_label)
 				if id == &"nemesis_vortex" and is_equal_approx(fov, 65.0) and aspect < 1.9:
-					# Referência: foco do cano em ~55% da largura e 51% da altura.
-					check(absf(coord_muzzle.x - 0.10) < 0.066 and absf(coord_muzzle.y + 0.02) < 0.11,
+					# Referência: foco do cano em ~55% da largura e 57% da altura.
+					check(absf(coord_muzzle.x - 0.10) < 0.066 and absf(coord_muzzle.y + 0.14) < 0.11,
 						"repouso da Vórtice corresponde ao quadro-alvo em 16:9")
 				check(coord_muzzle.y > -1.10 and coord_muzzle.x > -0.27 and not blocks_reticle,
 					"cano não sai da composição lateral nem ocupa a mira: " + case_label)
@@ -223,3 +223,42 @@ func _mesh_in_frustum(mesh: MeshInstance3D, view_transform: Transform3D, fov: fl
 		if not polygon.is_empty():
 			return true
 	return false
+
+
+func test_all_firearm_gloves_remain_at_bottom_in_ready_and_reload() -> void:
+	add_node(make_floor())
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 0.047))
+	var previous := GameSettings.get_float(SettingKeys.CAMERA_FOV)
+	GameSettings.set_value(SettingKeys.CAMERA_FOV, 65.0)
+	var gun := player.get_weapon()
+	var rig := player.get_camera_rig()
+	var camera := rig.get_camera()
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var ids: Array[StringName] = []
+	for definition: GameDefinition in DataRegistry.get_all(WeaponDefinition.CATEGORY):
+		var weapon := definition as WeaponDefinition
+		if weapon != null and not weapon.is_melee():
+			ids.append(weapon.id)
+	gun.set_loadout(ids)
+	for id: StringName in ids:
+		check(gun.equip_by_id(id), "equipou %s" % id)
+		await wait_physics_frames(40)
+		for state in 2:
+			if state == 1:
+				gun.magazine -= 1
+				check(gun.request_reload(), "recarga de %s" % id)
+				var reached := await wait_until(func() -> bool: return gun.get_reload_progress() >= 0.65,
+					ceili(gun.definition.reload_seconds * Engine.physics_ticks_per_second) + 2)
+				check(reached, "o carregador chegou à fase de inserção: %s" % id)
+			var wrist := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L")).origin)
+			var elbow := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.L")).origin)
+			for aspect: float in [16.0 / 9.0, 20.0 / 9.0]:
+				var wrist_uv := _screen_uv(camera.to_local(wrist), camera.fov, aspect)
+				var cuff_uv := _screen_uv(camera.to_local(wrist.lerp(elbow, 0.28)), camera.fov, aspect)
+				check(wrist_uv.y > 0.85 and wrist_uv.y < 1.08 and cuff_uv.y > 0.97,
+					"punho na borda inferior %s, estado %d, pulso %s, manga %s" % [id, state, wrist_uv, cuff_uv])
+			gun.cancel_reload()
+	GameSettings.set_value(SettingKeys.CAMERA_FOV, previous)

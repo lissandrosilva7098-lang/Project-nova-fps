@@ -23,6 +23,7 @@ extends Node
 const UNLATCH_END := 0.1
 const EJECT_END := 0.3
 const INSERT_SPAN := 0.2
+const CHALLENGER_FP_INSERT_SPAN := 0.295
 const SEAT_SPAN := 0.08
 ## Descida ao destravar e distância da queda (metros, eixo local da arma).
 const UNLATCH_DROP := 0.012
@@ -104,8 +105,9 @@ func has_magazine() -> bool:
 
 ## Pose do carregador na fração `p` da recarga: (descida, inclinação em
 ## graus, visível). Pública para testes e para quem precisar da mesma curva.
-static func magazine_pose(p: float, insert_fraction: float) -> Vector3:
-	var insert_start := maxf(insert_fraction - INSERT_SPAN, EJECT_END)
+static func magazine_pose(p: float, insert_fraction: float, lead_in := false) -> Vector3:
+	var span := CHALLENGER_FP_INSERT_SPAN if lead_in else INSERT_SPAN
+	var insert_start := maxf(insert_fraction - span, EJECT_END)
 	if p <= 0.0 or p >= 1.0:
 		return Vector3(0.0, 0.0, 1.0)
 	if p < UNLATCH_END:
@@ -120,8 +122,9 @@ static func magazine_pose(p: float, insert_fraction: float) -> Vector3:
 	if p < insert_fraction:
 		# Sobe desacelerando até encaixar exatamente no instante do som.
 		var t := (p - insert_start) / maxf(insert_fraction - insert_start, 0.001)
-		var eased := 1.0 - (1.0 - t) * (1.0 - t)
-		return Vector3(lerpf(EJECT_DROP, 0.0, eased), lerpf(EJECT_PITCH_DEGREES * 0.5, 0.0, eased), 1.0)
+		var eased := _smooth(t) if lead_in else 1.0 - (1.0 - t) * (1.0 - t)
+		var lead_drop := EJECT_DROP + 0.055 if lead_in else EJECT_DROP
+		return Vector3(lerpf(lead_drop, 0.0, eased), lerpf(EJECT_PITCH_DEGREES * 0.5, 0.0, eased), 1.0)
 	if p < insert_fraction + SEAT_SPAN:
 		var t := (p - insert_fraction) / SEAT_SPAN
 		return Vector3(-SEAT_BUMP * sin(t * PI), 0.0, 1.0)
@@ -176,7 +179,8 @@ func _core_dim(p: float) -> float:
 func _apply_magazine(p: float) -> void:
 	if _magazine == null:
 		return
-	var pose := magazine_pose(p, _insert_fraction)
+	var lead_in := not _use_body_model and _weapon != null and _weapon.definition.id == &"challenger"
+	var pose := magazine_pose(p, _insert_fraction, lead_in)
 	_magazine.transform = _magazine_rest * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(pose.y)), Vector3(0.0, -pose.x, 0.0))
 	_magazine.visible = pose.z > 0.5
 
