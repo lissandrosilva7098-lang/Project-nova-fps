@@ -405,7 +405,10 @@ func test_device_switching_and_touch_controls_visibility() -> void:
 	Input.parse_input_event(touch)
 	await wait_frames(2)
 	check_eq(InputService.current_scheme, InputService.Scheme.TOUCH, "um toque real volta ao esquema de toque (controle conectado não bloqueia o toque)")
-	check(InputService.are_touch_controls_shown(), "os controles virtuais reaparecem")
+	check(not InputService.are_touch_controls_shown(), "tocar não exibe a HUD mobile com o controle conectado")
+	_disconnect_pad()
+	await wait_frames(2)
+	check(InputService.are_touch_controls_shown(), "os controles virtuais voltam ao retirar o último periférico")
 	touch.pressed = false
 	Input.parse_input_event(touch)
 	var mouse := InputEventMouseMotion.new()

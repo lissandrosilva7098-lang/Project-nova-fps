@@ -547,7 +547,10 @@ func test_touch_keyboard_mouse_and_gamepad_can_alternate_without_losing_any() ->
 	touch_up.pressed = false
 	Input.parse_input_event(touch_up)
 	check_eq(InputService.current_scheme, InputService.Scheme.TOUCH, "toque")
-	check(InputService.are_touch_controls_shown(), "os controles virtuais voltam (nunca ficam escondidos para sempre)")
+	check(not InputService.are_touch_controls_shown(), "toque com o controle conectado não repõe a HUD mobile")
+	Input.joy_connection_changed.emit(0, false)
+	await wait_frames(2)
+	check(InputService.are_touch_controls_shown(), "sem o controle, o toque pode voltar a usar a HUD mobile")
 	# De volta ao mouse.
 	_use_mouse()
 	await wait_frames(2)

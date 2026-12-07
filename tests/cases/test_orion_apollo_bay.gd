@@ -32,6 +32,13 @@ func _verify_bay(hub: HubWorld) -> void:
 	check_eq(authentic.size(), 5, "cinco modelos APOLLO distintos importados")
 	var batching := bay.get_node(^"AlcoveBatcher") as StaticMeshBatcher
 	check(batching.get_meshes_merged() > 30, "a geometria numerosa é agrupada por material na oficina")
+	var work_light := bay.get_node(^"WorkLight") as OmniLight3D
+	check(bay.find_children("*", "OmniLight3D", true, false).size() == 1
+		and work_light.light_cull_mask == (1 << 13), "luz pontual única e restrita ao volume da oficina")
+	for mesh: MeshInstance3D in batching.find_children("*", "MeshInstance3D", false, false):
+		check((mesh.layers & work_light.light_cull_mask) != 0, "a malha agrupada continua recebendo a luz local")
+	var vista := hub.get_node(^"OrionVistaDepth") as MeshInstance3D
+	check((vista.layers & work_light.light_cull_mask) == 0, "a luz não afeta a vista ampla da estação")
 	var player := hub.player
 	var begin := bay.to_global(Vector3(-3.55,.10,-.8))
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, begin).looking_at(begin + Vector3.RIGHT))

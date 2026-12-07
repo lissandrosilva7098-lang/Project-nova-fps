@@ -108,7 +108,17 @@ jobs:
           set +e
           set -o pipefail
           log="$RUNNER_TEMP/logs/03-importacao.log"
-          timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee "$log"
+          cold_log="$RUNNER_TEMP/logs/03-importacao-fria.log"
+          # Num checkout novo o editor pode compilar preloads antes de
+          # terminar de importar áudio, texturas e cenas. Preserve o log da
+          # primeira passagem; a segunda deve ficar sem nenhum erro.
+          timeout 900 "$GODOT" --headless --path . --import 2>&1 | tee "$cold_log"
+          cold_rc=${PIPESTATUS[0]}
+          if [ "$cold_rc" -ne 0 ]; then
+            printf '%s\t%s\t%s\n' "Importação headless" "FALHA" "importação fria encerrou com código $cold_rc" >> "$RUNNER_TEMP/results.tsv"
+            exit 1
+          fi
+          timeout 450 "$GODOT" --headless --path . --import 2>&1 | tee "$log"
           rc=${PIPESTATUS[0]}
           errs=$(grep -cE '(^|[^A-Za-z])(SCRIPT ERROR|Parse Error|ERROR):' "$log" || true)
           if [ "$rc" -eq 0 ] && [ "$errs" -eq 0 ]; then
