@@ -1,13 +1,15 @@
 extends RefCounted
 ## Uma segunda pressão, não um pulo sustentado. Uma queda sem pulo inicial
 ## não concede a carga e cada aterrissagem física libera um novo ciclo.
-enum Impulse { NONE, TAKEOFF, REBOOST }
+enum Impulse { NONE, TAKEOFF, REBOOST, MANTLE }
 
 var has_charge := false
+var _used_reboost := false
 
 
 func reset() -> void:
 	has_charge = false
+	_used_reboost = false
 
 
 func sample(grounded: bool, requested: bool, allowed: bool) -> Impulse:
@@ -20,5 +22,7 @@ func sample(grounded: bool, requested: bool, allowed: bool) -> Impulse:
 		return Impulse.TAKEOFF
 	if has_charge:
 		has_charge = false
+		_used_reboost = true
 		return Impulse.REBOOST
-	return Impulse.NONE
+	# Sem nova velocidade vertical: só a tentativa de escalar na borda.
+	return Impulse.MANTLE if _used_reboost else Impulse.NONE

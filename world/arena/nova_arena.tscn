@@ -1,10 +1,11 @@
-[gd_scene load_steps=120 format=3]
+[gd_scene load_steps=121 format=3]
 
 [ext_resource type="Script" path="res://world/world_root.gd" id="1_world"]
 [ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="2_adapter"]
 [ext_resource type="Script" path="res://world/spawn/spawn_point.gd" id="3_spawn"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://world/arena/zenith_mantle_step.tscn" id="zenith_mantle_step"]
 [ext_resource type="Material" path="res://assets/materials/arena_floor.tres" id="arena_floor"]
 [ext_resource type="Material" path="res://assets/materials/arena_floor_panel.tres" id="arena_floor_panel"]
 [ext_resource type="Material" path="res://assets/materials/arena_grate.tres" id="arena_grate"]
@@ -837,6 +838,8 @@ mesh = ExtResource("obj_arch_pillar_glow")
 material_override = ExtResource("nova_glow_cyan")
 cast_shadow = 0
 
+[node name="PillarMantleStep" parent="Props/PillarNW" instance=ExtResource("zenith_mantle_step")]
+
 [node name="PillarNE" type="StaticBody3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 12, 3, -22)
 collision_layer = 1
@@ -854,6 +857,8 @@ mesh = ExtResource("obj_arch_pillar_glow")
 material_override = ExtResource("nova_glow_cyan")
 cast_shadow = 0
 
+[node name="PillarMantleStep" parent="Props/PillarNE" instance=ExtResource("zenith_mantle_step")]
+
 [node name="PillarMid" type="StaticBody3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 3, -4)
 collision_layer = 1
@@ -870,6 +875,8 @@ material_override = ExtResource("arch_dark_metal")
 mesh = ExtResource("obj_arch_pillar_glow")
 material_override = ExtResource("nova_glow_cyan")
 cast_shadow = 0
+
+[node name="PillarMantleStep" parent="Props/PillarMid" instance=ExtResource("zenith_mantle_step")]
 
 [node name="GateLeft" type="StaticBody3D" parent="Props"]
 transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -4.5, 2.5, -27)

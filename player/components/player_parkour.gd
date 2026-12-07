@@ -14,6 +14,9 @@ const PROBE_MASK := PhysicsLayers.WORLD
 const FRONT_REACH := 0.77
 const FRONT_PROBE_HEIGHT := 0.68
 const MIN_LEDGE_ABOVE_FEET := 0.43
+const MANUAL_MIN_LEDGE := 0.17
+const MANUAL_MAX_LEDGE := 1.64
+const MANTLE_BUFFER_SECONDS := 0.105
 const MAX_LEDGE_ABOVE_FEET := 1.27
 const LANDING_DEPTH := 0.52
 const LANDING_SAFETY_HEIGHT := 0.055
@@ -98,22 +101,36 @@ func climb_progress(body: CharacterBody3D) -> float:
 	return -1.0
 
 
-func begin_climb(body: CharacterBody3D, forward: Vector3, radius: float) -> bool:
+func begin_climb(body: CharacterBody3D, forward: Vector3, radius: float, manual := false) -> bool:
 	if body.is_on_floor() or body.velocity.y < MAX_DESCENT_GRAB_SPEED:
 		return false
 	var space := body.get_world_3d().direct_space_state
 	var feet := body.global_position
-	var chest := feet + Vector3.UP * FRONT_PROBE_HEIGHT
-	var front := _ray(body, space, chest, chest + forward * FRONT_REACH)
-	if front.is_empty():
-		return false
+	# Uma borda real pode estar na altura do peito ou perto dos joelhos,
+	# principalmente no topo do segundo salto. Primeiro contato válido ganha.
+	var heights: Array[float] = [FRONT_PROBE_HEIGHT]
+	if manual:
+		heights.append_array([0.30, 0.14, 1.11])
+	var min_height := MANUAL_MIN_LEDGE if manual else MIN_LEDGE_ABOVE_FEET
+	var max_height := MANUAL_MAX_LEDGE if manual else MAX_LEDGE_ABOVE_FEET
+	for probe_height: float in heights:
+		var chest := feet + Vector3.UP * probe_height
+		var front := _ray(body, space, chest, chest + forward * FRONT_REACH)
+		if not front.is_empty() and _climb_at(body, space, front, forward, feet,
+				radius, min_height, max_height):
+			return true
+	return false
+
+
+func _climb_at(body: CharacterBody3D, space: PhysicsDirectSpaceState3D, front: Dictionary,
+		forward: Vector3, feet: Vector3, radius: float, min_height: float, max_height: float) -> bool:
 	var normal: Vector3 = front.normal
 	if absf(normal.y) > 0.3 or normal.dot(forward) > -MIN_FRONT_DOT:
 		return false
 	var into := Vector3(-normal.x, 0.0, -normal.z).normalized()
 	var edge: Vector3 = front.position
 	var sample := edge + into * LANDING_DEPTH
-	var top := _down(body, space, sample, feet.y)
+	var top := _down(body, space, sample, feet.y, min_height, max_height)
 	if top.is_empty() or (top.normal as Vector3).y < MIN_FLOOR_NORMAL:
 		return false
 	var top_point: Vector3 = top.position
@@ -121,7 +138,7 @@ func begin_climb(body: CharacterBody3D, forward: Vector3, radius: float) -> bool
 	# O apoio deve caber embaixo dos dois pés, não em cima de um corrimão.
 	for offset: Vector3 in [side * radius * 0.75, -side * radius * 0.75, into * radius * 0.62,
 			-into * radius * 0.50]:
-		var adjacent := _down(body, space, sample + offset, feet.y)
+		var adjacent := _down(body, space, sample + offset, feet.y, min_height, max_height)
 		if adjacent.is_empty() or (adjacent.normal as Vector3).y < MIN_FLOOR_NORMAL:
 			return false
 		if absf((adjacent.position as Vector3).y - top_point.y) > 0.13:
@@ -165,9 +182,10 @@ func advance_climb(body: CharacterBody3D, delta: float) -> void:
 		_climb = Climb.FORWARD if rising else Climb.NONE
 
 
-func _down(body: CharacterBody3D, space: PhysicsDirectSpaceState3D, at: Vector3, feet: float) -> Dictionary:
-	return _ray(body, space, Vector3(at.x, feet + MAX_LEDGE_ABOVE_FEET, at.z),
-		Vector3(at.x, feet + MIN_LEDGE_ABOVE_FEET, at.z))
+func _down(body: CharacterBody3D, space: PhysicsDirectSpaceState3D, at: Vector3,
+		feet: float, min_height: float, max_height: float) -> Dictionary:
+	return _ray(body, space, Vector3(at.x, feet + max_height, at.z),
+		Vector3(at.x, feet + min_height, at.z))
 
 
 func _ray(body: CharacterBody3D, space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:

@@ -89,6 +89,7 @@ var _air_jump := AirJump.new()
 var _parkour := PlayerParkour.new()
 var _crouch_requested := false
 var _ledge_intent := false
+var _mantle_press_remaining := 0.0
 var _jump_requested := false
 var _jump_event_held := false
 var _jump_polled_held := false
@@ -603,6 +604,7 @@ func respawn() -> void:
 	_air_jump.reset()
 	_parkour.reset()
 	_ledge_intent = false
+	_mantle_press_remaining = 0.0
 	_crouch_requested = false
 	_jump_requested = false
 	_jump_polled_held = Input.is_action_pressed(InputActions.JUMP)
@@ -625,6 +627,7 @@ func set_combat_enabled(enabled: bool) -> void:
 	if not enabled:
 		_parkour.stop_climb()
 		_ledge_intent = false
+		_mantle_press_remaining = 0.0
 	if is_instance_valid(_body_mesh):
 		_body_mesh.set_combat_helmet_visible(enabled)
 	_weapon.set_models_visible(enabled)
@@ -706,6 +709,7 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	_jump_requested = false
 	_air_jump.reset()
 	_ledge_intent = false
+	_mantle_press_remaining = 0.0
 	_cancel_melee()
 	_cancel_pulse()
 	_end_veil()
@@ -883,8 +887,11 @@ func _apply_movement(delta: float) -> void:
 	var requested := _jump_requested or (button_held and not _jump_polled_held)
 	_jump_polled_held = button_held
 	_jump_requested = false
-	if grounded:
+	if grounded or not _can_grab_ledges():
 		_ledge_intent = false
+		_mantle_press_remaining = 0.0
+	else:
+		_mantle_press_remaining = maxf(0.0, _mantle_press_remaining - delta)
 	if _parkour.is_climbing():
 		_sprint_requested = false
 		_parkour.advance_climb(self, delta)
@@ -905,20 +912,30 @@ func _apply_movement(delta: float) -> void:
 			_ledge_intent = true
 			velocity.y = JUMP_VELOCITY
 		AirJump.Impulse.REBOOST:
+			# Depois do reforço, a borda é agarrada só com uma nova pressão.
+			_ledge_intent = false
 			# O reforço vence a queda, mas aproveita só parte da subida
 			# anterior. Não acumula empuxo nem mantém voo se segurar o botão.
 			velocity.y = AIR_JUMP_VELOCITY + clampf(velocity.y, 0.0, JUMP_VELOCITY) * 0.20
 			_rig.pulse_air_thrust()
+		AirJump.Impulse.MANTLE:
+			if _can_grab_ledges():
+				_mantle_press_remaining = PlayerParkour.MANTLE_BUFFER_SECONDS
 
 	var input_vector := Input.get_vector(
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	if _ledge_intent and not _stance.crouched and not grounded and input_vector.y < -0.52 and _can_grab_ledges():
+	var manual_mantle := _mantle_press_remaining > 0.0
+	var forward_assist := _ledge_intent and input_vector.y < -0.52
+	if (manual_mantle or forward_assist) and not _stance.crouched and not grounded and _can_grab_ledges():
 		var capsule := ($CollisionShape as CollisionShape3D).shape as CapsuleShape3D
-		if _parkour.begin_climb(self, direction, capsule.radius):
+		var facing := -global_basis.z
+		var approach := facing if manual_mantle and (direction.is_zero_approx() or input_vector.y >= -0.24) else direction
+		if _parkour.begin_climb(self, approach, capsule.radius, manual_mantle):
 			_air_jump.reset()
 			_ledge_intent = false
+			_mantle_press_remaining = 0.0
 			_sprint_requested = false
 			_weapon.cancel_reload()
 			return
@@ -1047,6 +1064,7 @@ func _on_health_died(_info: DamageInfo) -> void:
 	_release_rover(true)
 	_parkour.reset()
 	_ledge_intent = false
+	_mantle_press_remaining = 0.0
 	_crouch_requested = false
 	_air_jump.reset()
 	_jump_requested = false
