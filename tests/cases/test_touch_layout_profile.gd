@@ -107,8 +107,14 @@ func test_mobile_ammo_button_is_movable_and_tap_cycles_light_weapons() -> void:
 	var grenade := touch.get_elements()[TouchControls.ELEMENT_PULSE] as Control
 	var veil := touch.get_elements()[TouchControls.ELEMENT_ABILITY_1] as Control
 	check(weapon_rect.get_center().x > safe.position.x + safe.size.x * 0.75
-		and weapon_rect.get_center().y < safe.position.y + safe.size.y * 0.2,
-		"munição de toque começa no canto superior direito")
+		and weapon_rect.get_center().y < safe.position.y + safe.size.y * 0.4,
+		"munição de toque fica do lado direito, acima dos botões")
+	var radar := hud.get_node("%Radar") as Control
+	check(radar.get_global_rect().end.y < weapon_rect.position.y
+		and radar.get_global_rect().get_center().x > safe.get_center().x,
+		"minimapa móvel fica acima do painel de munição à direita")
+	check((hud.get_node("%Layout/MobileVitals") as Control).is_visible_in_tree(),
+		"vida e energia têm um medidor central no mobile")
 	check(grenade.get_global_rect().position.y > safe.get_center().y * 0.82
 		and veil.get_global_rect().position.y > safe.get_center().y * 0.82,
 		"Véu e granada continuam no grupo inferior")

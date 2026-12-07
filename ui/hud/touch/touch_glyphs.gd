@@ -27,13 +27,16 @@ static func draw_glyph(item: CanvasItem, glyph: StringName, center: Vector2, siz
 	var w := maxf(2.0, size * 0.16)
 	match glyph:
 		FIRE:
-			# Projétil apontando para cima, com o estojo.
-			var body := PackedVector2Array([
-				center + Vector2(-0.28, 0.8) * size, center + Vector2(-0.28, -0.25) * size,
-				center + Vector2(0.0, -0.85) * size, center + Vector2(0.28, -0.25) * size,
-				center + Vector2(0.28, 0.8) * size])
-			item.draw_colored_polygon(body, color)
-			item.draw_line(center + Vector2(-0.42, 0.55) * size, center + Vector2(0.42, 0.55) * size, Color(0, 0, 0, 0.55), w * 0.7, true)
+			# Cartucho inclinado, com culote destacado por sulcos no metal.
+			var slant := -0.83
+			var shell := PackedVector2Array()
+			for pos: Vector2 in [Vector2(-.32,.78), Vector2(-.32,-.32), Vector2(0,-.97),
+					Vector2(.32,-.32), Vector2(.32,.78)]:
+				shell.append(center+pos.rotated(slant)*size)
+			item.draw_colored_polygon(shell,color)
+			for row: float in [-.30,.60]:
+				item.draw_line(center+Vector2(-.33,row).rotated(slant)*size,
+					center+Vector2(.33,row).rotated(slant)*size, Color(0.06,0.11,0.17,.78), w*.70,true)
 		AIM:
 			# Luneta: anel com cruz interrompida e ponto.
 			item.draw_arc(center, size * 0.62, 0.0, TAU, 28, color, w, true)

@@ -201,6 +201,8 @@ func get_group_scale_limit(group: StringName) -> float:
 	var by_height := area.y * float(MAX_HEIGHT_FRACTION.get(group, 0.7)) / extent.size.y
 	var by_width := area.x * MAX_WIDTH_FRACTION / extent.size.x
 	var limit := minf(by_height, by_width)
+	if group == GROUP_COMBAT:
+		limit = minf(limit, 1.22)
 	# Nenhum botão do grupo pode entrar na área central (mira e anel do dano).
 	var center_rect := Rect2(area * 0.5 - CENTER_FREE_HALF, CENTER_FREE_HALF * 2.0)
 	while limit > MIN_SAFE_SCALE and _group_hits(group, limit, center_rect, area):
@@ -250,7 +252,7 @@ func _register_elements() -> void:
 		_half_sizes[id] = rect.size * 0.5
 		# A placa superior usa a escala de combate, mas a sua âncora
 		# oposta não deve encolher o conjunto de botões inferiores.
-		if control.anchor_top < 0.5:
+		if control.anchor_top < 0.5 or is_equal_approx(control.anchor_left, 0.5):
 			continue
 		var extent: Rect2 = _group_extents.get(group, Rect2())
 		extent = extent.merge(rect) if _group_extents.has(group) else rect.merge(Rect2())
@@ -271,6 +273,14 @@ func _apply_appearance() -> void:
 		var element_scale := group_scale * float(entry.get(LAYOUT_SCALE, 1.0))
 		var anchor: Vector2 = _anchors[id]
 		var corner := area * anchor
+		if anchor.y == 0.0:
+			# Escalar a placa de armas não pode fazê-la subir por cima do radar.
+			var authored: Vector2 = _default_centers[id]
+			center.y = authored.y + half.y * (element_scale - 1.0)
+		elif is_equal_approx(anchor.x, 0.5):
+			# A escala do Véu não empurra o losango para cima dos medidores.
+			var authored: Vector2 = _default_centers[id]
+			center.y = authored.y - maxf(0.0, (element_scale - 1.0) * half.y)
 		if entry.has(LAYOUT_POSITION):
 			var position: Vector2 = entry[LAYOUT_POSITION]
 			center = position * area - corner

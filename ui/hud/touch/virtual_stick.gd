@@ -142,13 +142,17 @@ func is_graphic_visible() -> bool:
 	return _graphic_visible
 
 
+const STICK_ALLOY := preload("res://assets/ui/mobile/button_smoked_alloy.svg")
+
+
 func _draw() -> void:
 	if not _graphic_visible:
 		return
-	var accent := Color(0.208, 0.839, 1.0)
+	var accent := Color(0.58, 0.76, 0.97)
 	var active := _touch_index != -1
 	var center := get_origin()
-	draw_circle(center, radius, Color(0.02, 0.04, 0.08, 0.32 if active else 0.22))
+	draw_texture_rect(STICK_ALLOY, Rect2(center-Vector2.ONE*radius, Vector2.ONE*radius*2.0),
+		false, Color(1, 1, 1, 0.66 if active else 0.48))
 	draw_arc(center, radius, 0.0, TAU, 48, Color(accent, 0.6 if active else 0.38), 2.0, true)
 	# Marcas nas quatro direções e o anel da corrida automática.
 	for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
@@ -163,6 +167,6 @@ func _draw() -> void:
 		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_string(font, center + Vector2(-width * 0.5, -radius - 12.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 	var knob := center + _value * radius
-	draw_circle(knob, radius * 0.4, Color(0.02, 0.04, 0.08, 0.55))
+	draw_circle(knob, radius * 0.4, Color(0.02, 0.04, 0.08, 0.80))
 	draw_circle(knob, radius * 0.36, Color(accent, 0.5 if active else 0.24))
 	draw_arc(knob, radius * 0.4, 0.0, TAU, 32, Color(accent, 0.85 if active else 0.45), 2.0, true)

@@ -23,3 +23,15 @@ tamanho e ocultar ou restaurar cada controle. A posição e a visibilidade
 são gravadas separadamente. Ocultar só o desenho do analógico mantém a
 movimentação; remover o controle desativa sua área de toque. Se a pausa
 for removida, Voltar do Android (ou Esc/pausa do controle) reabre o menu.
+
+### Acabamento dos controles de toque
+
+O layout móvel tem radar e placas de armas à direita, missão e retrato
+sem texto à esquerda e vida/energia no centro inferior. O Véu fica no
+losango azul-violeta e conserva o olho riscado e a recarga real. As
+superfícies vetoriais são originais, com gradiente, microtrama, aro duplo
+e contraste reforçado. Elas não usam recortes da imagem de referência.
+
+A opacidade existente, as posições salvas e a opção de remover/mostrar
+botões continuam funcionando. Teclado e controle não ganham botões táteis
+nem passam para essa composição.

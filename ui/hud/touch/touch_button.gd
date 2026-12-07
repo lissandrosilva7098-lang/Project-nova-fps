@@ -29,7 +29,9 @@ const LABEL_MAX_FONT_SIZE := 22
 ## Botões a partir deste raio mostram a legenda embaixo do ícone.
 const CAPTION_MIN_RADIUS := 38.0
 const CAPTION_FONT_SIZE := 12
-const FILL_COLOR := Color(0.02, 0.04, 0.08, 0.5)
+const BUTTON_ALLOY := preload("res://assets/ui/mobile/button_smoked_alloy.svg")
+const BUTTON_POWER := preload("res://assets/ui/mobile/button_power_alloy.svg")
+const BUTTON_VEIL := preload("res://assets/ui/mobile/button_veil_crystal.svg")
 
 ## Dedos segurando cada ação (entre todos os botões de toque).
 static var _held_by_action: Dictionary = {}
@@ -172,17 +174,24 @@ func _draw() -> void:
 	var center := size * 0.5
 	var is_down := _touch_index != -1 or _crouch_selected
 	var empty_ability := _cooldown != null and _cooldown.is_empty()
-	var ring := Color(1, 1, 1, 0.23 if empty_ability else 0.65)
-	var fill := Color(0.12, 0.12, 0.14, 0.34)
-	if _cooldown != null and not empty_ability:
-		fill = Color(0.17, 0.43, 0.55, 0.67) if glyph == TouchGlyphs.VEIL else Color(0.89, 0.39, 0.10, 0.65)
-	draw_circle(center, button_radius, Color(accent, 0.50) if is_down else fill)
-	draw_arc(center, button_radius - 1.0, 0, TAU, 56, ring, 1.5, true)
+	var skin := BUTTON_ALLOY
+	if glyph == TouchGlyphs.VEIL:
+		skin = BUTTON_VEIL
+	elif action == InputActions.PULSE_GRENADE or ability_slot > 0:
+		skin = BUTTON_POWER
+	var surface := Rect2(center - Vector2.ONE * button_radius, Vector2.ONE * button_radius * 2.0)
+	var tint := Color(0.67, 0.73, 0.86, 0.80) if empty_ability else Color.WHITE
+	if is_down:
+		tint = Color(0.71, 0.87, 1.0)
+	draw_texture_rect(skin, surface, false, tint)
+	if is_down:
+		draw_circle(center, button_radius * 0.70, Color(accent, 0.21), true, -1.0, true)
 	var content_alpha := 0.35 if empty_ability else 1.0
 	var show_caption := button_radius >= CAPTION_MIN_RADIUS or action in [InputActions.WEAPON_GESTURE, InputActions.MELEE, InputActions.PULSE_GRENADE, InputActions.ABILITY_1]
-	var has_caption := show_caption and not label_text.is_empty() and not glyph.is_empty()
+	# Os maiores controles se leem pela silhueta, sem repetir rótulos.
+	var has_caption := show_caption and (ability_slot > 0 or action == InputActions.PULSE_GRENADE) 		and not label_text.is_empty() and not glyph.is_empty()
 	var glyph_center := center - Vector2(0.0, button_radius * 0.14) if has_caption else center
-	var glyph_size := button_radius * (0.42 if has_caption else 0.5)
+	var glyph_size := button_radius * (0.43 if has_caption else 0.60)
 	if _cooldown != null and _cooldown.icon != null and glyph != TouchGlyphs.VEIL:
 		var icon_size := Vector2.ONE * glyph_size * 2.0
 		draw_texture_rect(_cooldown.icon, Rect2(glyph_center - icon_size * 0.5, icon_size), false, Color(1, 1, 1, content_alpha))

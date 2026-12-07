@@ -69,6 +69,13 @@ var _loadout_notice_tween: Tween
 @onready var _health_label: Label = %HealthLabel
 var _combat_layout_pending := false
 
+const MOBILE_VITALS := preload("res://ui/hud/mobile_vitals.gd")
+var _mobile_layout := false
+var _mobile_vitals: Control
+var _mobile_profile: PanelContainer
+var _mobile_helmet: HudPortrait
+@onready var _radar: Control = %Radar
+@onready var _recon: Control = %TopLeft
 @onready var _combat_stack: VBoxContainer = %CombatStack
 @onready var _power_strip: Control = %PowerStrip
 @onready var _magazine_count: Label = %MagazineCount
@@ -120,6 +127,33 @@ var _combat_layout_pending := false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_styles()
+	_mobile_vitals = MOBILE_VITALS.new()
+	_mobile_vitals.name = "MobileVitals"
+	_mobile_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	%Layout.add_child(_mobile_vitals)
+	_mobile_vitals.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_mobile_vitals.offset_left = -172.0
+	_mobile_vitals.offset_right = 172.0
+	_mobile_vitals.offset_top = -48.0
+	_mobile_vitals.offset_bottom = -17.0
+	_mobile_vitals.hide()
+	_mobile_profile = PanelContainer.new()
+	_mobile_profile.name = "MobileProfile"
+	_mobile_profile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mobile_profile.size = Vector2(58, 58)
+	var bevel := StyleBoxFlat.new()
+	bevel.draw_center = false
+	bevel.border_color = Color(.58,.69,.96,.83)
+	bevel.set_border_width_all(2)
+	bevel.content_margin_left = 3
+	bevel.content_margin_right = 3
+	bevel.content_margin_top = 3
+	bevel.content_margin_bottom = 3
+	_mobile_profile.add_theme_stylebox_override(&"panel", bevel)
+	_mobile_helmet = HudPortrait.new()
+	_mobile_profile.add_child(_mobile_helmet)
+	%Layout.add_child(_mobile_profile)
+	_mobile_profile.hide()
 	_build_loadout_notice()
 	_target_panel.visible = false
 	_reload_bar.visible = false
@@ -172,6 +206,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_player):
 		var energy := clampf(_player.super_energy(), 0.0, 1.0)
 		_super_bar.value = energy
+		if _mobile_layout and is_instance_valid(_health):
+			_mobile_vitals.set_values(_health.current_health, _health.max_health, energy, _player.is_cloaked())
 		var readout := "ATIVO" if _player.is_cloaked() else (
 			"PRONTO" if is_equal_approx(energy, 1.0) else str(mini(99, floori(energy * 100.0))) + "%")
 		if _super_readout.text != readout:
@@ -233,6 +269,7 @@ func _layout_combat_stack() -> void:
 	# Em mobile, a munição é o próprio botão de troca e o cooldown
 	# aparece no botão de cada poder. Não duplique as informações.
 	_combat_stack.visible = not show_touch
+	_apply_mobile_layout(show_touch)
 	_fit_recon_stack(_touch_control_rects())
 	if show_touch:
 		return
@@ -242,13 +279,41 @@ func _layout_combat_stack() -> void:
 	_combat_stack.size = board
 
 
+func _apply_mobile_layout(touch: bool) -> void:
+	if _mobile_layout == touch:
+		return
+	_mobile_layout = touch
+	_mobile_vitals.visible = touch
+	_mobile_profile.visible = touch
+	if touch:
+		var layout: Control = %Layout
+		_radar.reparent(layout, false)
+		_radar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		_radar.offset_left = -156.0
+		_radar.offset_right = -24.0
+		_radar.offset_top = 5.0
+		_radar.offset_bottom = 137.0
+		_recon.offset_top = 96.0
+	else:
+		_radar.reparent(_recon, false)
+		_recon.move_child(_radar, 0)
+		_recon.offset_top = 0.0
+	# Mensagem transitória de interação, à esquerda do arco de habilidades.
+	_interact_prompt.offset_left = -198.0 if touch else -170.0
+	_interact_prompt.offset_right = 98.0 if touch else 170.0
+	var shield := %HealthPanel as Control
+	shield.visible = not touch and _health_bar.value < _health_bar.max_value
+
+
 ## Preserve the radar-above-objective pairing even with enlarged touch buttons.
 ## It is the HUD that gives way, never the editor's touch targets.
 func _fit_recon_stack(blocked: Array[Rect2]) -> void:
 	var stack := %TopLeft as Control
 	var radar := %Radar as Control
 	var top := stack.global_position
-	var rects: Array[Rect2] = [Rect2(radar.position, radar.size)]
+	var rects: Array[Rect2] = []
+	if not _mobile_layout:
+		rects.append(Rect2(radar.position, radar.size))
 	if _objective_panel.is_visible_in_tree():
 		rects.append(Rect2(_objective_panel.position, _objective_panel.size))
 	var best_cost := INF
@@ -397,10 +462,11 @@ func _on_health_changed(current: float, maximum: float) -> void:
 	_health_bar.value = current
 	_health_label.text = "%d / %d" % [ceili(current), ceili(maximum)]
 	# A vida emerge ao sofrer dano e limpa o topo quando volta ao máximo.
-	(%HealthPanel as Control).visible = current < maximum
+	(%HealthPanel as Control).visible = not _mobile_layout and current < maximum
 	var is_low := maximum > 0.0 and current / maximum <= LOW_HEALTH_FRACTION
 	_health_bar.self_modulate = HEALTH_LOW_COLOR if is_low else HEALTH_COLOR
 	_portrait.alert = 1.0 if is_low else 0.0
+	_mobile_helmet.alert = _portrait.alert
 
 
 func _on_player_damaged(info: DamageInfo, _applied: float) -> void:

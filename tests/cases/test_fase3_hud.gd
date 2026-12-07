@@ -104,7 +104,6 @@ func _show_everything(hud: GameplayHud, touch: TouchControls) -> void:
 	EventBus.mission_started.emit(&"assault_zenith_core")
 	EventBus.mission_objective_updated.emit(&"assault_zenith_core", 0, "Elimine os rastreadores da praça central", 3, 8)
 	EventBus.boss_encounter_started.emit(&"warden_colossus", "Colosso Guardião")
-	(hud.get_node("%HealthPanel") as Control).show()
 	(hud.get_node("%TargetPanel") as Control).visible = true
 	(hud.get_node("%InteractPrompt") as Control).visible = true
 
@@ -116,10 +115,13 @@ func _hide_everything() -> void:
 
 func _hud_panels(hud: GameplayHud) -> Dictionary:
 	var panels := {}
-	for node_name: String in ["Radar", "ObjectivePanel", "BossPanel", "TargetPanel", "CombatStack", "HealthPanel", "InteractPrompt"]:
+	for node_name: String in ["Radar", "ObjectivePanel", "BossPanel", "TargetPanel", "CombatStack", "InteractPrompt"]:
 		var control := hud.get_node("%" + node_name) as Control
 		if control.is_visible_in_tree():
 			panels[node_name] = _rect_of(control)
+	var vitals := hud.get_node("%Layout/MobileVitals") as Control
+	if vitals.is_visible_in_tree():
+		panels["MobileVitals"] = _rect_of(vitals)
 	return panels
 
 

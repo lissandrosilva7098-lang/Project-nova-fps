@@ -31,8 +31,8 @@ func _ready() -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.material = silhouette
-		icon.position = Vector2(13.0, INSIDE + i * ROW_HEIGHT + 4.0)
-		icon.size = Vector2(69.0, ROW_HEIGHT - 8.0)
+		icon.position = Vector2(118.0, INSIDE + i * ROW_HEIGHT + 4.0)
+		icon.size = Vector2(58.0, ROW_HEIGHT - 8.0)
 		icon.hide()
 		add_child(icon)
 		_icons.append(icon)
@@ -139,29 +139,33 @@ func _draw() -> void:
 	var h := minf(size.y, _panel_height())
 	if w < 95.0 or h < 10.0 or _defs.is_empty():
 		return
-	var shell := PackedVector2Array([Vector2(8,1), Vector2(w-1,1), Vector2(w-1,h-8),
-		Vector2(w-8,h-1), Vector2(1,h-1), Vector2(1,8)])
-	draw_colored_polygon(shell, Color(0.13,0.32,0.40,0.86) if is_held() else Color(0.035,0.075,0.115,0.80))
-	draw_polyline(HudStyle.closed(shell), Color(ICE, 0.68), 1.0, true)
 	var font := get_theme_default_font()
 	for i in _defs.size():
 		var item := _defs[i]
 		var picked := item == _active
 		var y := INSIDE + ROW_HEIGHT * i
 		var tint := Color.WHITE if picked else INACTIVE
-		if i > 0:
-			draw_line(Vector2(9,y), Vector2(w-9,y), Color(ICE, 0.24), 1.0, true)
+		var edge := Color(0.91,0.96,1.0,.94) if picked else Color(0.72,0.62,0.94,.69)
+		var plate := PackedVector2Array([Vector2(15,y+1), Vector2(w-1,y+1),
+			Vector2(w-12,y+ROW_HEIGHT-2), Vector2(1,y+ROW_HEIGHT-2)])
+		var fill := Color(0.038,0.065,0.103,.93) if picked else Color(.022,.038,.079,.86)
+		if is_held():
+			fill = fill.lightened(.13)
+		draw_colored_polygon(plate, fill)
+		draw_polyline(HudStyle.closed(plate), Color(edge,.6), 1.0, true)
+		draw_line(plate[1], plate[2], edge, 2.7 if picked else 1.65, true)
 		if picked:
-			draw_line(Vector2(4,y+5), Vector2(4,y+ROW_HEIGHT-5), ICE, 2.4, true)
+			draw_line(plate[2], plate[3], Color(edge,.86), 1.55, true)
 		var count := "–" if item.is_melee() else str(_ammo[i].x)
-		var num_pos := Vector2(w-67.0,y+26.0)
+		var num_pos := Vector2(61.0,y+26.0)
 		var big := 25 if picked else 21
 		num_pos.x -= font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
 		var mag_tint := HudStyle.DANGER if picked and not item.is_melee() and _ammo[i].x <= 0 else tint
 		draw_string(font, num_pos, count, HORIZONTAL_ALIGNMENT_LEFT, -1, big, mag_tint)
 		if not item.is_melee():
 			var reserve := str(_ammo[i].y)
-			var right := w-14.0-font.get_string_size(reserve,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+			var right := 109.0-font.get_string_size(reserve,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+			draw_string(font, Vector2(67.0,y+25.0), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(tint,.55))
 			draw_string(font, Vector2(right,y+25.0), reserve, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, tint)
 		if picked and _reload_step >= 0:
 			draw_line(Vector2(8,y+ROW_HEIGHT-2.0), Vector2(lerpf(8.0,w-9.0,_reload_step/100.0),y+ROW_HEIGHT-2.0),

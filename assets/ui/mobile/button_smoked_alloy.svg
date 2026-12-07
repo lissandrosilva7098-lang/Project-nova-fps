@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+ <linearGradient id="metal" x2=".22" y2="1" gradientUnits="objectBoundingBox">
+  <stop stop-color="#36445a"/><stop offset=".43" stop-color="#1b2538"/><stop offset="1" stop-color="#0a101b"/>
+ </linearGradient>
+ <linearGradient id="edge" x2=".25" y2="1" gradientUnits="objectBoundingBox">
+  <stop stop-color="#e4efff" stop-opacity=".82"/><stop offset=".5" stop-color="#8c9bb8" stop-opacity=".71"/><stop offset="1" stop-color="#414f66"/>
+ </linearGradient>
+ <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 2h6" stroke="#abc9ed" stroke-opacity=".09"/></pattern>
+</defs>
+<circle cx="128" cy="129" r="123" fill="#01040d" fill-opacity=".56"/>
+<circle cx="128" cy="128" r="118" fill="url(#metal)" fill-opacity=".96" stroke="url(#edge)" stroke-width="3"/>
+<circle cx="128" cy="128" r="112" fill="url(#grain)" stroke="#0a101c" stroke-width="3"/>
+<circle cx="128" cy="128" r="104" fill="none" stroke="#abb9d0" stroke-opacity=".21" stroke-width="2"/>
+<path d="M25 93a109 109 0 0 1 134-68 M230 162a108 108 0 0 1-106 74" fill="none" stroke="#e1edff" stroke-opacity=".35" stroke-width="2.2"/>
+<path d="M12 113l7 15-7 15m232-30-7 15 7 15" fill="#9cafd0" opacity=".42"/>
+</svg>

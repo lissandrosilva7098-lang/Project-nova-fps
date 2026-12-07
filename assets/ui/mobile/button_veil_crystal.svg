@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+ <linearGradient id="a" x2=".2" y2="1" gradientUnits="objectBoundingBox">
+  <stop stop-color="#8fcaf9"/><stop offset=".40" stop-color="#355a91"/><stop offset="1" stop-color="#231e52"/>
+ </linearGradient>
+ <linearGradient id="r" x2=".6" y2="1" gradientUnits="objectBoundingBox">
+  <stop stop-color="#ddfcff"/><stop offset=".52" stop-color="#94c8ff"/><stop offset="1" stop-color="#947af9"/>
+ </linearGradient>
+ <radialGradient id="halo"><stop offset=".42" stop-color="#879cff" stop-opacity=".36"/><stop offset="1" stop-color="#7faaff" stop-opacity="0"/></radialGradient>
+ <pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1 1h4" stroke="#d8eaff" stroke-opacity=".16"/></pattern>
+</defs>
+<circle cx="128" cy="128" r="128" fill="url(#halo)"/>
+<path d="M128 10 246 128 128 246 10 128z" fill="#10152c" fill-opacity=".93" stroke="#8d9df3" stroke-width="3"/>
+<path d="M128 20 236 128 128 236 20 128z" fill="none" stroke="#bddcfc" stroke-opacity=".50" stroke-width="2"/>
+<path d="M128 29 227 128 128 227 29 128z" fill="url(#a)" stroke="url(#r)" stroke-width="4"/>
+<path d="M128 35 221 128 128 221 35 128z" fill="url(#grain)"/>
+<path d="M128 38 216 128 128 218 40 128z" fill="none" stroke="#171d47" stroke-opacity=".46" stroke-width="4"/>
+</svg>
