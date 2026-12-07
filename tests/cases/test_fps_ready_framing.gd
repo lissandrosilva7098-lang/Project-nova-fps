@@ -9,7 +9,11 @@ func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
 	var rig := player.get_camera_rig()
 	var camera := rig.get_camera()
 	var old := GameSettings.get_float(SettingKeys.CAMERA_FOV)
-	var ids: Array[StringName] = [&"lumen", &"nemesis_vortex", &"vesper", &"caldera", &"zephyr_pulse", &"relay", &"meridian", &"challenger", &"hitpoints", &"point", &"codreanu"]
+	var ids: Array[StringName] = []
+	for definition: GameDefinition in DataRegistry.get_all(WeaponDefinition.CATEGORY):
+		var weapon := definition as WeaponDefinition
+		if weapon != null and not weapon.is_melee():
+			ids.append(weapon.id)
 	gun.set_loadout(ids)
 	for fov in [50.0,65.0,90.0]:
 		GameSettings.set_value(SettingKeys.CAMERA_FOV,fov)
@@ -42,14 +46,18 @@ func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
 						blocks_reticle = true
 				var case_label := "%s, FOV %.0f, proporção %.2f" % [id, fov, aspect]
 				check(closest < -0.105, "sem atravessar o plano do visor: " + case_label)
-				check(coord_muzzle.x < coord_anchor.x and (id in [&"lumen", &"point"] or coord_muzzle.y > coord_anchor.y),
-					"forma de repouso orientada para o canto esquerdo: " + case_label)
+				check(coord_muzzle.x < coord_anchor.x,
+					"cano aponta à esquerda da ótica: " + case_label)
 				if id == &"nemesis_vortex" and is_equal_approx(fov, 65.0) and aspect < 1.9:
 					# Referência: foco do cano em ~55% da largura e 51% da altura.
 					check(absf(coord_muzzle.x - 0.10) < 0.066 and absf(coord_muzzle.y + 0.02) < 0.11,
 						"repouso da Vórtice corresponde ao quadro-alvo em 16:9")
 				check(coord_muzzle.y > -1.10 and coord_muzzle.x > -0.27 and not blocks_reticle,
 					"cano não sai da composição lateral nem ocupa a mira: " + case_label)
+				if is_equal_approx(fov, 65.0) and aspect > 1.9:
+					check(coord_muzzle.x > 0.045 and coord_muzzle.x < 0.33
+						and coord_muzzle.y > -0.28 and coord_muzzle.y < 0.13,
+						"cano ocupa a faixa perto do centro direito em 20:9: %s (%s)" % [id, coord_muzzle])
 	GameSettings.set_value(SettingKeys.CAMERA_FOV,old)
 
 

@@ -876,6 +876,8 @@ static func _dominant_contact_clearance(weapon_id: StringName) -> Vector3:
 			return Vector3(0.009, -0.017, -0.007)
 		&"relay":
 			return Vector3(0.015, -0.016, 0.007)
+		&"quaternius_indice":
+			return Vector3(0.033, -0.024, 0.019)
 		_:
 			return Vector3(0.013, -0.004, 0.002)
 
@@ -895,11 +897,19 @@ static func _dominant_grip_rotation(weapon_id: StringName) -> Basis:
 			degrees = Vector3(-16.0, 16.0, 17.0)
 		&"relay":
 			degrees = Vector3(0.0, -15.0, 20.0)
+		&"quaternius_indice":
+			degrees.z = 12.0
 	return Basis(Vector3.BACK, deg_to_rad(degrees.z)) * Basis(Vector3.UP, deg_to_rad(degrees.y)) * Basis(Vector3.RIGHT, deg_to_rad(degrees.x))
 
 
 static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 	match weapon_id:
+		&"challenger":
+			# Assenta a palma sob o guarda-mão da carabina, mais perto
+			# do corpo. A manga entra pela borda de baixo com o cotovelo dobrado.
+			return Vector3(-0.019, -0.050, 0.076)
+		&"quaternius_vertice":
+			return Vector3(-0.027, -0.038, 0.052)
 		&"lumen":
 			return Vector3(-0.030, 0.003, 0.009)
 		&"vesper":
@@ -920,6 +930,10 @@ static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 
 static func _support_grip_angles(weapon_id: StringName) -> Vector3:
 	match weapon_id:
+		&"challenger":
+			return Vector3(-9.0, -8.0, -4.0)
+		&"quaternius_vertice":
+			return Vector3(-12.0, -7.0, -4.0)
 		&"nemesis_vortex":
 			return Vector3(-11.0, 0.0, 0.0)
 		&"meridian":
