@@ -1,7 +1,6 @@
 extends Area3D
 
 @export var ammo_kind: WeaponDefinition.AmmoKind = WeaponDefinition.AmmoKind.HEAVY
-var lifetime := 45.0
 
 
 func _ready() -> void:
@@ -20,10 +19,6 @@ func _ready() -> void:
 			mesh.material_override = glow
 
 func _physics_process(delta: float) -> void:
-	lifetime -= delta
-	if lifetime <= 0.0:
-		queue_free()
-		return
 	rotate_y(delta)
 	for body: Node3D in get_overlapping_bodies():
 		if body is Player and not body.is_dead() and body.get_weapon().collect_magazine(ammo_kind):

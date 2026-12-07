@@ -328,6 +328,34 @@ func handle_enemy_defeated(enemy_id: StringName, position: Vector3, is_boss: boo
 	return actual
 
 
+## Coleta de inimigo em jogo. Retorna quantas unidades do chão foram
+## consumidas por posse ou por conversão integral. O resto fica coletável.
+func collect_ground_loot(item_id: StringName, amount: int, position: Vector3) -> int:
+	var item := catalog.get_item(item_id)
+	if item == null or amount <= 0:
+		return 0
+	var added := inventory.add_item(item_id, amount)
+	var consumed := added
+	var actual: Array[Dictionary] = []
+	if added > 0:
+		actual.append({LootService.KEY_ITEM_ID: item_id, LootService.KEY_AMOUNT: added})
+	if consumed < amount and item_id != SALVAGE_ITEM_ID:
+		var rarity := catalog.get_rarity(item.rarity)
+		var ratio := rarity.duplicate_salvage if rarity != null else 1
+		if ratio > 0:
+			var possible := inventory.get_addable_amount(SALVAGE_ITEM_ID, (amount - consumed) * ratio, true)
+			@warning_ignore("integer_division")
+			var units: int = possible / ratio
+			if units > 0:
+				var salvage := inventory.add_item(SALVAGE_ITEM_ID, units * ratio, true)
+				consumed += units
+				actual.append({LootService.KEY_ITEM_ID: SALVAGE_ITEM_ID, LootService.KEY_AMOUNT: salvage})
+	if consumed > 0:
+		_save_if_active()
+		loot_granted.emit(actual, position)
+	return consumed
+
+
 ## Descarta itens do inventário. Equipamento em uso não sai.
 func discard_item(item_id: StringName, amount: int = 1) -> int:
 	if loadout.is_equipped(item_id):
@@ -420,12 +448,17 @@ func _on_registry_reloaded(_total: int) -> void:
 
 
 func _on_enemy_defeated(enemy_id: StringName, position: Vector3, is_boss: bool) -> void:
-	var actual := handle_enemy_defeated(enemy_id, position, is_boss)
 	var world := get_tree().current_scene as Node3D
 	if world == null:
+		handle_enemy_defeated(enemy_id, position, is_boss)
 		return
-	if not actual.is_empty():
-		LootDropDisplay.present.call_deferred(world, position, actual, catalog)
+	# XP continua sendo recompensa da derrota; itens só entram no inventário
+	# quando o personagem alcança o saque físico no mapa.
+	var rolled := loot.roll_for_enemy(enemy_id, is_boss, progression.get_level(), inventory)
+	progression.add_xp(loot.get_xp_reward(enemy_id, is_boss))
+	_save_if_active()
+	if not rolled.is_empty():
+		LootDropDisplay.present.call_deferred(world, position, rolled, self)
 	var table := loot.get_table_for_enemy(enemy_id, is_boss)
 	var elite := table != null and table.id != LootService.DEFAULT_ENEMY_TABLE
 	var ammo_kind := LootService.ammo_kind_for_roll(_ammo_rng.randf(), elite, is_boss)

@@ -1,27 +1,27 @@
 class_name LootDropDisplay
-extends Node3D
-## Mostra equipamento/material que acabou de entrar e ser salvo no inventário.
-## É confirmação visual do saque, não uma segunda entrega a ser perdida na viagem.
-## A munição usa seu próprio Area3D, com coleta pela reserva da arma.
+extends Area3D
+## Saque físico: mostra o que ainda está no chão, não uma confirmação antiga.
+## Não expira nem ocupa o foco de interação usado por baús e terminais.
 
-const GROUP := &"confirmed_loot_display"
-const MAX_VISIBLE := 14
-const DISPLAY_SECONDS := 18.0
+const GROUP := &"ground_loot"
+const REACH := 0.93
+const RETRY_SECONDS := 0.18
 
 var _definition: ItemDefinition
 var _rarity_name: String
 var _tint := Color.WHITE
 var _amount: int
-var _remaining := DISPLAY_SECONDS
+var _wallet: PlayerDataService
+var _label: Label3D
+var _retry := 0.0
 
 
-static func present(world: Node3D, source_position: Vector3, grants: Array[Dictionary], catalog: ItemCatalog) -> void:
-	if not is_instance_valid(world) or not world.is_inside_tree() or world.is_queued_for_deletion():
+static func present(world: Node3D, source_position: Vector3, grants: Array[Dictionary],
+		wallet: PlayerDataService) -> void:
+	if not is_instance_valid(world) or not world.is_inside_tree() or world.is_queued_for_deletion() \
+			or not is_instance_valid(wallet):
 		return
-	var existing := world.get_tree().get_nodes_in_group(GROUP)
-	var count := maxi(0, grants.size() + existing.size() - MAX_VISIBLE)
-	for i in mini(count, existing.size()):
-		existing[i].queue_free()
+	var catalog := wallet.catalog
 	var index := 0
 	for entry: Dictionary in grants:
 		var id: StringName = entry.get(LootService.KEY_ITEM_ID, &"")
@@ -33,12 +33,21 @@ static func present(world: Node3D, source_position: Vector3, grants: Array[Dicti
 		display.name = "Loot_%s" % id
 		display._definition = item
 		display._amount = amount
+		display._wallet = wallet
 		var rarity := catalog.get_rarity(item.rarity)
 		display._rarity_name = rarity.display_name if rarity != null else ""
 		display._tint = catalog.get_rarity_color(item.rarity)
 		# Separa as peças da munição, que nasce no centro do inimigo.
 		var offset := Vector3((0.68 + 0.5 * floorf(index * 0.5)) * (1 if index % 2 == 0 else -1), 0.55, 0.0)
-		display.position = world.to_local(source_position + offset)
+		var spot := source_position + offset
+		# Não enterra o pickup quando o inimigo cai numa encosta, nem o
+		# arremessa para outro andar: a sonda cobre apenas o degrau imediato.
+		var down := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 0.58,
+			spot - Vector3.UP * 1.32, PhysicsLayers.WORLD)
+		var hit := world.get_world_3d().direct_space_state.intersect_ray(down)
+		if not hit.is_empty() and (hit["normal"] as Vector3).y > 0.45:
+			spot.y = float((hit["position"] as Vector3).y) + 0.48
+		display.position = world.to_local(spot)
 		world.add_child(display, true)
 		index += 1
 
@@ -48,6 +57,16 @@ func _ready() -> void:
 		queue_free()
 		return
 	add_to_group(GROUP)
+	collision_layer = 0
+	collision_mask = PhysicsLayers.PLAYER
+	monitorable = false
+	var sphere := SphereShape3D.new()
+	sphere.radius = REACH
+	var reach := CollisionShape3D.new()
+	reach.shape = sphere
+	add_child(reach)
+	body_entered.connect(_start_collecting)
+	set_physics_process(false)
 	var label := Label3D.new()
 	label.name = "LootName"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -58,11 +77,9 @@ func _ready() -> void:
 	label.outline_modulate = Color("#080d16")
 	label.modulate = _tint.lightened(0.27)
 	label.visibility_range_end = 16.0
-	var category := "ARMA" if _definition.is_weapon() else ("ARMADURA" if _definition.is_armor() else "MATERIAL")
-	var amount := " ×%d" % _amount if _amount > 1 else ""
-	var rarity := " · " + _rarity_name.to_upper() if not _rarity_name.is_empty() else ""
-	label.text = "%s · %s%s\nNO INVENTÁRIO%s" % [category, _definition.display_name, amount, rarity]
+	_label = label
 	add_child(label)
+	_update_label()
 	var stand := TorusMesh.new()
 	stand.inner_radius = 0.21
 	stand.outer_radius = 0.25
@@ -74,10 +91,47 @@ func _ready() -> void:
 	_add_category_marker()
 
 
-func _process(delta: float) -> void:
-	_remaining -= delta
-	if _remaining <= 0.0:
-		queue_free()
+func _start_collecting(body: Node3D) -> void:
+	if body is Player:
+		_retry = 0.0
+		set_physics_process(true)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_wallet) or is_queued_for_deletion():
+		set_physics_process(false)
+		return
+	var overlaps := get_overlapping_bodies()
+	if overlaps.is_empty():
+		set_physics_process(false)
+		return
+	_retry -= delta
+	if _retry > 0.0:
+		return
+	_retry = RETRY_SECONDS
+	for body: Node3D in overlaps:
+		var pilot := body as Player
+		if pilot == null or pilot.is_dead():
+			continue
+		# Atravessar o raio debaixo de uma parede/piso não pega o saque.
+		var ray := PhysicsRayQueryParameters3D.create(pilot.global_position + Vector3.UP * 0.65,
+			global_position, PhysicsLayers.WORLD, [pilot.get_rid()])
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		var accepted := _wallet.collect_ground_loot(_definition.id, _amount, global_position)
+		if accepted <= 0:
+			continue
+		_amount -= accepted
+		if _amount <= 0:
+			queue_free()
+			return
+		_update_label()
+
+
+func _update_label() -> void:
+	var category := "ARMA" if _definition.is_weapon() else ("ARMADURA" if _definition.is_armor() else "MATERIAL")
+	var rarity := " · " + _rarity_name.to_upper() if not _rarity_name.is_empty() else ""
+	_label.text = "%s · %s ×%d%s" % [category, _definition.display_name, _amount, rarity]
 
 
 func _add_weapon() -> bool:
