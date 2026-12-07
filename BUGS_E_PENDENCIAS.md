@@ -1,5 +1,7 @@
 # Bugs e pendências — Projeto NOVA
 
+> **Atualização 07/12/2026 (0.3.48, em validação):** a suíte completa segue sem validação conclusiva. Falhas conhecidas da rodada ampla: orçamento do lobby (142 malhas e 218.594 triângulos, acima das metas de 110 e 175.000), orçamento do protagonista, iluminação e divergências antigas de validação; a rodada também atingiu o limite de 600 s. Os workflows de CI ainda não incluem a branch `atelier/nova-0.3.48-gravidade` nem a do PR #1, que não tem check runs. Os números antigos de lobby citados abaixo (101 objetos, 147 mil triângulos) estão desatualizados.
+
 > Atualizado pelo coordenador a cada integração. Estados: **Aberto**, **Em correção**, **Mitigado**, **Corrigido (aguarda aparelho)**, **Corrigido**, **Decisão do dono**. Prioridade: P1 (bloqueia jogar) · P2 (atrapalha) · P3 (acabamento).
 
 ## 1. Dependem de teste físico no RedMagic 11 Pro Plus

@@ -1,3 +1,22 @@
+# STATUS ATUAL — Projeto NOVA · 0.3.48 (em validação) — 07/12/2026
+
+**Branch de trabalho:** `atelier/nova-0.3.48-gravidade` (commit `dd9c048`). A branch padrão do repositório (`ccr-8c2eba1e-5sc3c5`) ainda está na 0.3.36; não use o README dela como referência de estado.
+
+**O que entrou desde a 0.3.46:** Poço Gravitacional (slot 2, HUD/toque, dano periódico, cobertura, trava de movimento e VFX), escala de combatentes com o jogador, menu Atividades em tela cheia com cenários reais e fundo Entre Mundos, carregamento de texturas da Estação Limiar em segundo plano e preparação de Terra/Marte durante o voo orbital. Detalhes em `CHANGELOG.md`, `HANDOFF.md` e `TEST_REPORT.md`.
+
+**Em rascunho, fora desta branch:** PR #1 ajusta o enquadramento dos punhos e a recarga das 18 armas de fogo. Testes dedicados locais: 28 aprovados, 1.490 verificações. Ainda não foi integrado.
+
+**Validação — não declarar verde:**
+- A suíte completa segue sem validação conclusiva. Na rodada ampla da 0.3.46 ela atingiu o limite de 600 s e apontou orçamento do lobby e do protagonista, iluminação e divergências antigas de validação. O lobby segue em 142 malhas e 218.594 triângulos, acima das metas de 110 e 175.000 (limites não alterados).
+- Os workflows de CI ainda não incluem esta branch nem a branch do PR #1 nos gatilhos, e vários commits recentes foram `[skip ci]`; o PR #1 não tem check runs. Sem CI conclusivo, o estado é **em validação**, não validado.
+- Teste físico pendente no RedMagic 11 Pro+: FPS sustentado, aquecimento, toque, visual, Machenike G5 Pro e mouse/DeskPad com monitor externo. Simulação em computador não substitui o aparelho.
+
+**Próxima tarefa exata:** rodar a suíte completa em blocos na base 0.3.48 e no PR #1 para isolar as falhas restantes, incluir as branches atuais nos gatilhos de CI e executar o roteiro físico do RedMagic registrado em `TEST_REPORT.md`.
+
+---
+
+> As seções abaixo são históricas (entrega 0.3.5 e início da Fase 3) e não descrevem o estado atual.
+
 # Entrega validada em CI — NOVA 0.3.5 — 29/11/2026
 
 Responsável: ChatGPT. Commit de código/build: a57462a4dbe0a2305ea4a21bf6217f3413a36b0d. Branch: ccr-8c2eba1e-5sc3c5.

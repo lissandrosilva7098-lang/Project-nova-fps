@@ -1,3 +1,13 @@
+## Atual · NOVA 0.3.48 (em validação) — 07/12/2026
+
+- [ ] Rodar a suíte completa em blocos na branch `atelier/nova-0.3.48-gravidade` e no PR #1, isolando as falhas de orçamento do lobby/protagonista, iluminação e divergências antigas de validação.
+- [ ] Incluir `atelier/nova-0.3.48-gravidade` e `chatgpt/enquadramento-armas-fps` nos gatilhos dos workflows de CI (hoje o PR #1 não tem check runs).
+- [ ] Revisar e integrar o PR #1 (enquadramento das 18 armas de fogo), ainda em rascunho.
+- [ ] Teste físico no RedMagic 11 Pro+: FPS sustentado, aquecimento, toque, Machenike G5 Pro e mouse/DeskPad com monitor externo.
+- [ ] Definir a integração da 0.3.48 na branch padrão, que ainda está na 0.3.36.
+
+---
+
 ## Próximos testes no RedMagic · NOVA 0.3.35
 
 - [x] Publicar o [APK cumulativo assinado](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-d6cc34c7d357/projeto-nova-debug.apk) com editor de HUD, Coletor, ajustes de monitor/Ultra e correções de controle, arte e terreno.

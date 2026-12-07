@@ -1,3 +1,13 @@
+## 0.3.48 · Em validação — Poço Gravitacional e Atividades
+
+- Poço Gravitacional integrado: slot 2, HUD e toque, dano periódico, cobertura, trava de movimento, VFX de mundo e de tela, documentação e testes.
+- Combatentes escalam com o jogador; ajustes de tiro e magia.
+- Menu Atividades em tela cheia, ilustrado com cenários reais do NOVA e fundo Entre Mundos.
+- Desempenho: texturas da Estação Limiar carregam em segundo plano; Terra e Marte preparam a superfície durante o voo orbital, preservando a montagem direta das patrulhas planetárias.
+- Medições da Limiar e roteiro de teste no RedMagic registrados em `TEST_REPORT.md`; pacote correto da prévia Android documentado em `HANDOFF.md`.
+- Validação pendente: vários commits desta etapa foram marcados `[skip ci]` e a branch ainda não está nos gatilhos dos workflows, portanto não há CI conclusivo da 0.3.48 nem teste físico registrado. O ajuste de enquadramento das 18 armas de fogo está separado, em rascunho, no PR #1.
+- Não há entrada 0.3.47 registrada neste changelog.
+
 ## 0.3.46 · Em validação — Missões independentes e DeskPad
 
 - Acervo de instalações distribuído em missões próprias: APOLLO, MegaKit, Kenney, Niko e Viktor, sem espalhar todas as estruturas nos mundos abertos. Polyy acrescenta hostis e civis distintos; Lucerna acrescenta vegetação nativa e céu de alta resolução.

@@ -2,6 +2,8 @@
 
 Looter-shooter offline de ficção científica, para Android, feito em **Godot 4.7** (GDScript).
 
+**Versão mais recente:** prévia **0.3.48** (07/12/2026), em validação, na branch `atelier/nova-0.3.48-gravidade`. A branch padrão do repositório ainda está na 0.3.36. Estado e pendências em [STATUS_ATUAL.md](STATUS_ATUAL.md); histórico de versões em [CHANGELOG.md](CHANGELOG.md).
+
 ## Como abrir uma cópia nova
 
 1. Use a mesma versão do Godot para o editor e para os templates Android.
@@ -19,7 +21,7 @@ Looter-shooter offline de ficção científica, para Android, feito em **Godot 4
 Veja [os pacotes e as missões](docs/entregas/PACKS_POR_MISSAO_046.md), [os créditos](ASSET_CREDITS.md) e o [handoff](HANDOFF.md). O teste físico do mouse no DeskPad e da qualidade visual no RedMagic continua necessário.
 
 ## Onde está cada coisa
-Veja `docs/ARQUITETURA.md`. Resumo das pastas: `core/` (serviços globais), `save_system/`, `audio/`, `ui/`, `player/`, `camera/`, `world/`, `resources/definitions/` (dados), e as pastas de módulos futuros (`combat/`, `weapons/`, `abilities/`, `enemies/`, `missions/`, `inventory/`, `equipment/`, `progression/`).
+Veja `docs/ARQUITETURA.md`. Resumo das pastas: `core/` (serviços globais), `save_system/`, `audio/`, `ui/`, `player/`, `camera/`, `world/`, `resources/definitions/` (dados), e os módulos de jogo (`combat/`, `weapons/`, `abilities/`, `enemies/`, `missions/`, `inventory/`, `equipment/`, `progression/`).
 
 ## Documentação
 - `docs/ARQUITETURA.md` — módulos, serviços e fluxos
@@ -28,7 +30,11 @@ Veja `docs/ARQUITETURA.md`. Resumo das pastas: `core/` (serviços globais), `sav
 - `docs/GUIA_DE_EXTENSAO.md` — como acrescentar conteúdo sem mexer no núcleo
 - `docs/CONVENCOES.md` — nomes e estilo
 - `docs/DIRETRIZES_PERMANENTES.md` — regras sobre recursos externos e ambiente de trabalho
-- `docs/FASE02.md` — primeira versão jogável: o que existe, como estender, limitações
+- `STATUS_ATUAL.md` — versão, branch e pendências atuais
+- `CHANGELOG.md` — histórico de versões
+- `TASKS.md` — próximos testes e tarefas
+- `BUGS_E_PENDENCIAS.md` — bugs e pendências conhecidos
+- `docs/FASE02.md` — histórico: primeira versão jogável
 - `docs/VALIDACAO_AUTOMATICA.md` — workflow do GitHub Actions e testes
 - `docs/EXPORTACAO_ANDROID.md` — APK de debug pelo GitHub Actions e como instalar
 - `docs/ROADMAP.md` — pendências para as próximas fases
