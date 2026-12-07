@@ -45,6 +45,17 @@ const IDLE_EYE_ENERGY := 1.2
 const WINDUP_EYE_ENERGY := 7.0
 const _TAG := "Enemy"
 const TARGET_MEMORY_SECONDS := 3.6
+const ZENITH_CONTACT_SECONDS := 9.0
+# Floors are already correct for the capsule; these variants' own animated
+# feet/lowest parts extend below their authored origins. Keep the collider
+# unchanged, calibrating only the visible model by clip.
+const VISUAL_FOOT_CLEARANCE := {
+	&"crawler": {&"default": 0.028},
+	&"cyclop": {&"default": 0.086, &"walk": 0.106, &"run": 0.096, &"attack": 0.139},
+	&"scolitex": {&"default": 0.017, &"walk": 0.0, &"run": 0.068},
+	&"wolf": {&"default": 0.0, &"walk": 0.146, &"run": 0.146, &"attack": 0.041},
+}
+const ZenithRoutes := preload("res://world/arena/zenith_enemy_routes.gd")
 const MAX_ATTACK_ELEVATION := 0.75
 const Traversal := preload("res://enemies/enemy_traversal.gd")
 const NATIVE_MODELS := {
@@ -63,6 +74,7 @@ var target: Node3D = null
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _stride_phase := 0.0
+var _visual_clearance := 0.0
 var _has_aurora_rig_motion := false
 var _native_motion := false
 var _native_material: StandardMaterial3D
@@ -76,6 +88,8 @@ var _has_line_of_sight: bool = false
 var _attack_elapsed: float = 0.0
 var _attack_struck: bool = false
 var _traversal := Traversal.new()
+var _zenith_routes := ZenithRoutes.new()
+var _in_zenith := false
 var _last_contact := Vector3.ZERO
 var _contact_time := 0.0
 var _move_heading := Vector3.ZERO
@@ -128,6 +142,9 @@ func _ready() -> void:
 	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.PLAYER
 	_ray_query.collision_mask = PhysicsLayers.WORLD
 	_traversal.configure(PhysicsLayers.WORLD)
+	var zenith := ZenithRoutes.locate(self)
+	_in_zenith = zenith != null
+	_zenith_routes.bind(zenith)
 	rng.randomize()
 	_home = global_position
 	_health.damaged.connect(_on_damaged)
@@ -154,6 +171,8 @@ func _ready() -> void:
 		_set_eye_energy(IDLE_EYE_ENERGY)
 	_idle_timer = definition.patrol_wait_seconds * rng.randf()
 	_update_animation()
+	_visual_clearance = _visual_floor_offset()
+	_visual.position.y = _visual_clearance
 
 
 func _physics_process(delta: float) -> void:
@@ -191,15 +210,27 @@ func _physics_process(delta: float) -> void:
 		return
 	_traversal.try_step(self, _move_heading)
 	move_and_slide()
+	_visual_clearance = lerpf(_visual_clearance, _visual_floor_offset(), 1.0 - exp(-17.0 * delta))
+	_visual.position.y = _visual_clearance
 	if _has_aurora_rig_motion or _native_motion:
 		_update_rigged_gait_speed()
 	elif enemy_id != &"crawler" and _visual.material == null:
 		var speed := Vector2(velocity.x, velocity.z).length()
 		_stride_phase = fmod(_stride_phase + delta * (2.0 + 2.2 * speed), TAU)
 		var stride := minf(speed / definition.move_speed, 1.0)
-		_visual.position.y = absf(sin(_stride_phase)) * (0.011 + 0.058 * stride)
+		# Lobo already puts its weight into the imported rigid-leg gait;
+		# a second procedural bob would visibly float the corrected paws.
+		if enemy_id != &"wolf" or _visual.get_current_animation() not in [&"walk", &"run"]:
+			_visual.position.y += absf(sin(_stride_phase)) * (0.011 + 0.058 * stride)
 		_visual.rotation.z = sin(_stride_phase) * 0.035 * stride
 		_visual.rotation.x = -0.12 * sin(PI * clampf(_attack_elapsed / maxf(definition.attack_windup_seconds, 0.01), 0.0, 1.0)) if state == State.ATTACK else 0.0
+
+
+func _visual_floor_offset() -> float:
+	if not VISUAL_FOOT_CLEARANCE.has(enemy_id):
+		return 0.0
+	var by_clip: Dictionary = VISUAL_FOOT_CLEARANCE[enemy_id]
+	return float(by_clip.get(_visual.get_current_animation(), by_clip[&"default"]))
 
 
 ## Aplica uma definição (vida, cores e comportamento).
@@ -310,7 +341,7 @@ func _can_detect_target() -> bool:
 
 func _remember_target() -> void:
 	_last_contact = target.global_position
-	_contact_time = TARGET_MEMORY_SECONDS
+	_contact_time = ZENITH_CONTACT_SECONDS if _in_zenith else TARGET_MEMORY_SECONDS
 
 
 func _can_reach_target(strike_range: float) -> bool:
@@ -483,7 +514,8 @@ func _pick_patrol_point() -> void:
 func _move_toward(point: Vector3, speed: float, delta: float) -> void:
 	var direction := point - global_position
 	direction.y = 0.0
-	direction = _traversal.steer(self, direction.normalized(), delta)
+	var path_heading := _zenith_routes.heading(self, point, delta)
+	direction = _traversal.steer(self, direction.normalized(), delta) if path_heading == Vector3.INF else path_heading
 	_move_heading = direction
 	velocity.x = move_toward(velocity.x, direction.x * speed, ACCELERATION * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, ACCELERATION * delta)
