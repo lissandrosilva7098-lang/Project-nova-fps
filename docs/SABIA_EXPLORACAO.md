@@ -12,7 +12,7 @@ A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em jan
 
 ## Cabine e motorista
 
-O volante está dentro do espaço entre o painel e o banco, preso a uma coluna fixa. O aro gira, e cada mão em primeira pessoa segue um ponto de contato no próprio aro. Ao embarcar, o olhar assume a altura do assento; ao sair, a câmera e o estado do personagem a pé são restaurados.
+O volante está dentro do espaço entre o painel e o banco, preso a uma coluna fixa. O aro gira, e cada mão em primeira pessoa segue um ponto de contato no próprio aro. Ao embarcar, o olhar assume a altura do assento e acompanha a inclinação da cabine nas rampas sem perder o enquadramento do volante. Ao sair, a câmera e a postura a pé são restauradas.
 
 A pose externa usa o esqueleto do protagonista já presente no jogo. Pelve ancorada no banco, joelhos dobrados, pés junto aos pedais e braços voltados para o volante. A câmera jogável continua em primeira pessoa e não desenha o corpo externo sobre as mãos. Não há câmera em terceira pessoa na navegação do Sabiá; a captura externa é só para inspeção.
 

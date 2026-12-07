@@ -38,7 +38,10 @@ const RoverSites := preload("res://world/vehicle/exploration_rover_sites.gd")
 const ROVER_FREE_LOOK := deg_to_rad(72.0)
 const RoverSeatedBody := preload("res://player/components/rover_seated_body.gd")
 const ROVER_EYE_OFFSET := -0.16
-const ROVER_PITCH_DEGREES := -12.0
+const ROVER_PITCH_DEGREES := -15.0
+## Virtual player origin below/just ahead of the hip. The walking eye-height
+## profile measures from that origin even when the cockpit leans with the road.
+const ROVER_ORIGIN_FROM_HIP := Vector3(0.0, -0.70, -0.065)
 const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
 ## Altura abaixo da qual o personagem é devolvido ao ponto de surgimento.
@@ -797,8 +800,16 @@ func _advance_rover(delta: float) -> void:
 
 
 func _sync_rover_seat(rover: ExplorationRover) -> void:
-	global_position = rover.seat_position()
-	global_rotation = Vector3(0.0, rover.global_rotation.y + _rover_look_yaw, 0.0)
+	var seat := rover.get_driver_hip()
+	if seat == null:
+		global_position = rover.seat_position()
+		global_rotation = Vector3(0.0, rover.global_rotation.y + _rover_look_yaw, 0.0)
+		return
+	# The chair, dashboard and steering wheel all follow the sprung shell.
+	# The eye and free-look axes must follow that same frame on slopes.
+	var cockpit := seat.global_transform.orthonormalized()
+	global_transform = Transform3D(cockpit.basis * Basis(Vector3.UP, _rover_look_yaw),
+		cockpit * ROVER_ORIGIN_FROM_HIP)
 
 
 func _update_seated_appearance(rover: ExplorationRover) -> void:
@@ -810,6 +821,8 @@ func _release_rover(despawn: bool) -> void:
 	var rover := get_exploration_vehicle()
 	if _riding_rover:
 		_riding_rover = false
+		var camera_back := global_basis.z
+		global_rotation = Vector3(0.0, atan2(camera_back.x, camera_back.z), 0.0)
 		collision_mask = _walking_collision_mask
 		_rover_body.end()
 		if is_instance_valid(_fp_arms):

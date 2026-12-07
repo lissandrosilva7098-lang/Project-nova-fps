@@ -39,7 +39,18 @@ func test_sabia_seated_body_fits_the_cabin_and_restores_the_walking_view() -> vo
 		check(knee.z < 0.35 and foot.y < knee.y and foot.y > 0.15, "%s: perna dobrada no espaço dos pedais" % side)
 		var wrist := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("hand." + side)).origin)
 		check(grips[i] != null and wrist.distance_to(grips[i].global_position) < 0.30, "%s: braço alcança o volante" % side)
+	if seat != null and grips[0] != null and grips[1] != null:
+		var center := (grips[0].global_position + grips[1].global_position) * 0.5
+		var before := camera.to_local(center)
+		var cockpit := seat.get_parent().get_parent() as Node3D
+		cockpit.rotation.x += 0.25
+		cockpit.rotation.z += 0.19
+		actor.call(&"_sync_rover_seat", rover)
+		center = (grips[0].global_position + grips[1].global_position) * 0.5
+		check(before.distance_to(camera.to_local(center)) < 0.025,
+			"as rampas não deslocam o volante em relação aos olhos do piloto")
 	check(actor.leave_exploration_vehicle(), "desembarca em piso livre")
+	check(actor.global_basis.y.distance_to(Vector3.UP) < 0.001, "desembarca de pé após a inclinação da cabine")
 	await wait_physics_frames(3)
 	check_eq(camera.cull_mask, initial_mask, "restaura máscara da câmera ao sair")
 	check_eq(body.transform, body_transform, "pose sentada não desloca corpo a pé")
