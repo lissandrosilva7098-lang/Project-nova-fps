@@ -180,7 +180,7 @@ func quit_game() -> void:
 # --- Pausa -----------------------------------------------------------------
 
 func is_in_gameplay() -> bool:
-	return state == GameState.Id.GAMEPLAY or state == GameState.Id.PAUSED
+	return state in [GameState.Id.GAMEPLAY, GameState.Id.PAUSED, GameState.Id.CINEMATIC]
 
 
 ## Pausa (se estiver jogando) e pede ao menu de pausa que abra as opções.
@@ -205,6 +205,26 @@ func set_paused(should_pause: bool) -> void:
 	elif not should_pause and state == GameState.Id.PAUSED:
 		get_tree().paused = false
 		_set_state(GameState.Id.GAMEPLAY)
+
+
+## Reserva o mundo para uma sequência, sem emitir o estado público de pausa.
+func begin_cinematic() -> bool:
+	if state != GameState.Id.GAMEPLAY:
+		return false
+	InputService.release_gameplay_actions()
+	InputService.clear_look_delta()
+	get_tree().paused = true
+	_set_state(GameState.Id.CINEMATIC)
+	return true
+
+
+func end_cinematic() -> void:
+	if state != GameState.Id.CINEMATIC:
+		return
+	InputService.release_gameplay_actions()
+	InputService.clear_look_delta()
+	get_tree().paused = false
+	_set_state(GameState.Id.GAMEPLAY)
 
 
 # --- Botão "voltar" --------------------------------------------------------

@@ -145,3 +145,7 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 escaneado e [Fabric038](https://ambientcg.com/view?id=Fabric038) da ambientCG
 ([CC0](https://docs.ambientcg.com/license/)), extraídos dos pacotes 2K oficiais
 para mapas 1K. [SHA-256 e processo](assets/thirdparty/nova_gloves/ATTRIBUTION.md).
+
+### Vista orbital da Terra
+
+- **Blue Marble: Next Generation / Equirectangular Projected Earth for “LARGEST”** (`assets/textures/travel/earth_blue_marble.webp`). Mapa do [NASA Scientific Visualization Studio](https://science.nasa.gov/svs/equirectangular-projected-earth-for-largest-2/), visualização de Greg Shirah (NASA/GSFC), dados Blue Marble de Reto Stöckli (NASA/GSFC) e composição de nuvens do Climate Prediction Center. A imagem original `flat_earth03.jpg` (2048 × 1024) foi convertida para WebP. Uso segundo as [orientações do NASA SVS](https://science.nasa.gov/svs/svs-help/); sem logotipos ou sugestão de endosso. Projeção esférica, iluminação e movimento feitos no NOVA.

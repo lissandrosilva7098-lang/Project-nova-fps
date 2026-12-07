@@ -17,6 +17,8 @@ enum Id {
 	GAMEPLAY,
 	## Jogo pausado (árvore de cena pausada).
 	PAUSED,
+	## Mundo e entrada congelados sem abrir menu de pausa (embarque e roteiro).
+	CINEMATIC,
 }
 
 

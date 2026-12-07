@@ -38,7 +38,7 @@ func get_visible_entries() -> Array[Dictionary]:
 
 func _collect() -> void:
 	_entries.clear()
-	if not visible:
+	if not visible or GameManager.state == GameState.Id.CINEMATIC:
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:

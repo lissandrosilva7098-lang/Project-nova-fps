@@ -266,8 +266,20 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	_activate_scene(packed, scene_id, params)
 	await get_tree().process_frame
 	EventBus.scene_change_finished.emit(scene_id)
-	# Arrival gets its camera on the deferred call before the space curtain is removed.
+	# Arrival owns its camera by now. Fade the actual orbital image into
+	# the first landing shot; never expose a generic loading frame.
 	await get_tree().process_frame
-	await get_tree().process_frame
-	curtain.queue_free()
+	if is_instance_valid(curtain):
+		var dissolve := get_tree().create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		var count := 0
+		for layer in curtain.get_children():
+			if layer is CanvasItem:
+				count += 1
+				dissolve.tween_property(layer, ^"modulate:a", 0.0, 0.48)
+		if count > 0:
+			await dissolve.finished
+		else:
+			dissolve.kill()
+		curtain.queue_free()
 	_is_changing = false
+

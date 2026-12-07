@@ -17,15 +17,32 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 	add_node(presenter)
 	SceneManager.set_transition_presenter(presenter)
 	var saved := LobbyTestSupport.backup()
+	# The headless renderer can resolve the hub's shader includes only after
+	# a main-thread load. Keep the real scene cached; the route still runs
+	# through the console, the threaded flight curtain and the scene manager.
+	var hub_resource := load("res://world/hub/hub_orion.tscn") as PackedScene
+	check(hub_resource != null, "Bastião original disponível para teste")
+	var during_flight: Array[int] = []
+	var on_state := func(_previous: int, next: int) -> void:
+		during_flight.append(next)
+	EventBus.game_state_changed.connect(on_state)
 	SceneManager.change_scene(SceneIds.LOBBY, {&"skip_arrival": true, &"spawn_id": &"orion_hangar"})
 	if await _await_landing(SceneIds.LOBBY):
 		var hub := tree.current_scene as HubWorld
 		_check_ship_finish(hub, true)
 		check_near(hub.player.global_position.distance_to((hub.get_node("HangarTravelSpawn") as Marker3D).global_position), 0.0, 1.2,
 			"o spawn de viagem no Bastião fica no hangar")
+		during_flight.clear()
 		if await _fly_from(hub, &"earth_frontier"):
 			if await _await_landing(&"earth_frontier"):
+				check(not during_flight.has(GameState.Id.PAUSED), "embarque e pouso nunca entram no menu de pausa")
+				check(during_flight.count(GameState.Id.CINEMATIC) == 2, "saída e chegada congelam o mundo sem pausar o menu")
 				var earth := tree.current_scene as WorldRoot
+				var pause := earth.find_child("PauseMenu", true, false) as Control
+				check(pause != null and not pause.is_visible_in_tree(), "pouso entrega o HUD sem menu na tela")
+				GameManager.toggle_pause()
+				check(pause != null and pause.is_visible_in_tree(), "pausa solicitada continua funcionando após o pouso")
+				GameManager.toggle_pause()
 				_check_ship_finish(earth, false)
 				var anchor := _spawn(earth, &"earth_landfall")
 				check(anchor != null and earth.player.global_position.distance_to(anchor.global_position) < 4.0,
@@ -39,14 +56,17 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 					check(tree.paused and GameManager.state == GameState.Id.PAUSED, "mapa pausa o jogador real")
 					atlas.call("_close")
 					check(not tree.paused and GameManager.state == GameState.Id.GAMEPLAY, "voltar ao mapa devolve o controle")
+				during_flight.clear()
 				if await _fly_from(earth, &"hub_orion"):
 					if await _await_landing(SceneIds.LOBBY):
+						check(not during_flight.has(GameState.Id.PAUSED), "retorno também não abre a pausa")
 						hub = tree.current_scene as HubWorld
 						anchor = _spawn(hub, &"orion_hangar")
 						check(anchor != null and hub.player.global_position.distance_to(anchor.global_position) < 4.0,
 							"a volta realmente desembarca no hangar oeste do Bastião")
 	check_eq(presenter.cover_count, 1, "somente entrada normal exibe a tela genérica")
 	check_eq(presenter.reveal_count, 1, "os dois voos revelam o destino sem a tela genérica")
+	EventBus.game_state_changed.disconnect(on_state)
 	SceneManager.set_transition_presenter(previous_presenter)
 	LobbyTestSupport.leave_current_scene(tree)
 	LobbyTestSupport.restore(saved)
@@ -84,7 +104,10 @@ func _fly_from(world: WorldRoot, destination: StringName) -> bool:
 	event.action = InputActions.INTERACT
 	Input.parse_input_event(event)
 	var panel := flight.get("_panel") as NovaNavigationPanel
-	check(panel != null and tree.paused, "Interagir abre a carta e bloqueia movimento/combate")
+	check(panel != null and tree.paused and GameManager.state == GameState.Id.CINEMATIC,
+		"Interagir abre a carta e bloqueia o mundo sem estado de pausa")
+	GameManager.toggle_pause()
+	check(GameManager.state == GameState.Id.CINEMATIC, "pausa manual não interrompe a carta")
 	if panel == null:
 		return false
 	var confirm := panel.find_child("ConfirmFlight", true, false) as Button

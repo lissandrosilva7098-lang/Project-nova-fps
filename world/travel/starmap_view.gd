@@ -8,22 +8,59 @@ var origin: TravelPortDefinition
 var flight := -1.0
 var cinematic := false
 var use_mesh := false
+const EARTH_ORBIT := preload("res://world/travel/earth_orbit.gdshader")
+const EARTH_MAP := preload("res://assets/textures/travel/earth_blue_marble.webp")
+
+var _globe: ColorRect
+var _surface: ShaderMaterial
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if cinematic and active != null and active.id == &"earth_frontier":
+		_globe = ColorRect.new()
+		_globe.name = "OrbitalEarth"
+		_globe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_surface = ShaderMaterial.new()
+		_surface.shader = EARTH_ORBIT
+		_surface.set_shader_parameter(&"blue_marble", EARTH_MAP)
+		_globe.material = _surface
+		add_child(_globe)
+		resized.connect(_place_globe)
+		_place_globe()
+
+
+func set_flight_progress(value: float) -> void:
+	flight = clampf(value, 0.0, 1.0)
+	_place_globe()
+	queue_redraw()
+
+
+func _place_globe() -> void:
+	if not is_instance_valid(_globe):
+		return
+	var reveal := smoothstep(0.04, 0.40, flight)
+	var approach := smoothstep(0.33, 1.0, flight)
+	var radius := size.y * (0.011 + 0.16 * reveal + 0.30 * approach)
+	var center := size * Vector2(0.77 - 0.12 * approach, 0.34 + 0.17 * approach)
+	_globe.size = Vector2.ONE * (radius * 2.0 / 0.90)
+	_globe.position = center - _globe.size * 0.5
+	_globe.modulate.a = smoothstep(0.054, 0.20, flight)
+	_surface.set_shader_parameter(&"longitude", 0.36 + 0.052 * flight)
+
 
 func _draw() -> void:
 	if size.x < 4.0 or size.y < 4.0:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#07131f"))
-	var grid := Color(0.45, 0.72, 0.82, 0.095)
-	var stride := maxf(23.0, size.x / 24.0)
-	for i in range(1, ceili(size.x / stride)):
-		var x := float(i) * stride
-		draw_line(Vector2(x, 0), Vector2(x, size.y), grid)
-	for i in range(1, ceili(size.y / stride)):
-		var y := float(i) * stride
-		draw_line(Vector2(0, y), Vector2(size.x, y), grid)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#020712") if cinematic else Color("#07131f"))
+	if not cinematic:
+		var grid := Color(0.45, 0.72, 0.82, 0.095)
+		var stride := maxf(23.0, size.x / 24.0)
+		for i in range(1, ceili(size.x / stride)):
+			var x := float(i) * stride
+			draw_line(Vector2(x, 0), Vector2(x, size.y), grid)
+		for i in range(1, ceili(size.y / stride)):
+			var y := float(i) * stride
+			draw_line(Vector2(0, y), Vector2(size.x, y), grid)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 350711
 	for i in range(92):
@@ -31,8 +68,10 @@ func _draw() -> void:
 		var brightness := rng.randf_range(0.22, 0.68)
 		var radius := rng.randf_range(0.55, 1.6)
 		if cinematic:
-			point.x = fposmod(point.x - flight * size.x * maxf(0.18, brightness), size.x)
-			draw_line(point, point + Vector2(16.0 * brightness * sin(PI * flight), 0.0), Color(0.6, 0.85, 1.0, brightness))
+			point.x = fposmod(point.x - flight * size.x * (0.02 + brightness * 0.18), size.x)
+			point.y = fposmod(point.y + flight * size.y * brightness * 0.038, size.y)
+			var trace := smoothstep(0.03, 0.30, flight) * (1.0 - smoothstep(0.31, 0.68, flight))
+			draw_line(point, point + Vector2(22.0, -3.0) * brightness * trace, Color(0.6, 0.85, 1.0, brightness * trace))
 		draw_circle(point, radius, Color(0.64, 0.83, 0.91, brightness), true, -1.0, true)
 	if cinematic:
 		_draw_flight()
@@ -63,7 +102,8 @@ func _draw_flight() -> void:
 	var end := size * Vector2(0.73, 0.45)
 	var scale_factor := clampf(smoothstep(0.16, 0.9, flight), 0.0, 1.0)
 	var planet_radius := minf(size.x, size.y) * lerpf(0.024, 0.32, scale_factor)
-	_draw_body(end, planet_radius, active.tint, active.surface_tint, active.id == &"earth_frontier")
+	if _globe == null:
+		_draw_body(end, planet_radius, active.tint, active.surface_tint, active.id == &"earth_frontier")
 	if use_mesh:
 		return
 	var ship := size * Vector2(0.2 + 0.47 * flight, 0.63 - 0.18 * flight)

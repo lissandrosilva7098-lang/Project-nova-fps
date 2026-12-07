@@ -23,6 +23,8 @@ var _label: Label
 var _in_flight := false
 var _warm_id: StringName
 var _space_ship: Node3D
+var _hidden_hud: Array[CanvasLayer] = []
+var _owns_cinematic := false
 
 static func install(world: WorldRoot, pad: Transform3D, port_id: StringName,
 		parked: MeshInstance3D = null, glow: MeshInstance3D = null) -> PlanetTravel:
@@ -48,6 +50,7 @@ func _exit_tree() -> void:
 	_discard_warmup()
 	GameManager.remove_back_handler(_cancel_panel)
 	GameManager.remove_back_handler(_ignore_back)
+	_end_flight_lock()
 
 func _build_pad() -> void:
 	_ship = Node3D.new()
@@ -132,15 +135,15 @@ func _open_navigation(by: Node) -> void:
 		SceneManager.warm_flight_scene(_warm_id)
 	_panel.canceled.connect(_cancel_panel)
 	_panel.confirmed.connect(_confirm_departure)
-	GameManager.set_paused(true)
+	_begin_flight_lock()
 	GameManager.push_back_handler(_cancel_panel)
 	add_child(_panel)
 
 func _cancel_panel() -> void:
 	_close_panel()
 	_discard_warmup()
-	if not _in_flight and GameManager.state == GameState.Id.PAUSED:
-		GameManager.set_paused(false)
+	if not _in_flight:
+		_end_flight_lock()
 	InputService.clear_look_delta()
 
 func _close_panel() -> void:
@@ -217,18 +220,28 @@ func _cross_space(port: TravelPortDefinition) -> void:
 	if space.use_mesh:
 		hull_window = _make_space_ship()
 		_overlay.move_child(hull_window, 1)
+	space.modulate.a = 0.0
+	if is_instance_valid(hull_window):
+		hull_window.modulate.a = 0.0
 	_set_caption("03   /   TRÂNSITO ORBITAL", "Trajetória para " + port.display_name)
 	var tween := create_tween()
+	var approach := [false]
 	tween.tween_method(func(value: float) -> void:
-		space.flight = value
-		space.queue_redraw()
+		space.set_flight_progress(value)
+		space.modulate.a = smoothstep(0.0, 0.12, value)
 		if is_instance_valid(hull_window):
-			hull_window.position = space.size * Vector2(0.18 + value * 0.46, 0.62 - value * 0.18) - hull_window.size * 0.5
-			_space_ship.rotation = Vector3(-0.1 - value * 0.16, -0.86 + sin(value * PI) * 0.33, 0.31 * sin(TAU * value))
-			_space_ship.scale = Vector3.ONE * lerpf(1.0, 0.42, value)
-		if value > 0.72:
+			# Passa perto da lente, inclina para a nova órbita e some junto
+			# ao limbo antes do corte para a aproximação no solo.
+			var bend := sin(PI * value)
+			var path := Vector2(0.17 + value * 0.32, 0.76 - 0.28 * value - bend * 0.079)
+			hull_window.position = space.size * path - hull_window.size * 0.5
+			hull_window.modulate.a = smoothstep(0.02, 0.14, value) * (1.0 - smoothstep(0.88, 1.0, value))
+			_space_ship.rotation = Vector3(-0.22 - value * 0.17, -0.98 + bend * 0.36, -0.40 * bend)
+			_space_ship.scale = Vector3.ONE * lerpf(1.18, 0.29, smoothstep(0.06, 0.96, value))
+		if value > 0.65 and not approach[0]:
+			approach[0] = true
 			_set_caption("04   /   APROXIMAÇÃO", port.region),
-		0.0, 1.0, 3.35)
+		0.0, 1.0, 3.65)
 	await tween.finished
 
 func _make_space_ship() -> SubViewportContainer:
@@ -279,13 +292,13 @@ func _discard_warmup() -> void:
 func _on_scene_ready(scene_id: StringName) -> void:
 	if scene_id != _origin.scene_id or SceneManager.get_scene_param(PARAM_FLIGHT, &"") != _origin.id:
 		return
-	_play_arrival.call_deferred()
+	_play_arrival()
 
 func _play_arrival() -> void:
 	if not is_inside_tree() or _in_flight or not is_instance_valid(_world.player):
 		return
 	_in_flight = true
-	GameManager.set_paused(true)
+	_begin_flight_lock()
 	GameManager.push_back_handler(_ignore_back)
 	_set_player_hidden(true)
 	_show_ship_copy()
@@ -293,7 +306,7 @@ func _play_arrival() -> void:
 	high.origin = _ship_home * Vector3(-16.0, 16.0, -32.0)
 	_ship.global_transform = high
 	_setup_caption("05   /   POUSO", _origin.display_name + " • " + _origin.region)
-	var view_from := _ship_home * Vector3(9.0, 5.0, 12.0)
+	var view_from := _ship_home * Vector3(12.5, 7.3, 12.5)
 	_set_camera(_shot(view_from, high.origin))
 	var landing := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	landing.tween_method(_landing_shot, 0.0, 1.0, 2.35)
@@ -311,8 +324,9 @@ func _landing_shot(t: float) -> void:
 	pose.origin = _ship_home * Vector3(-16.0 * turn, 16.0 * turn, -32.0 * (1.0 - t))
 	pose.basis = _ship_home.basis * Basis.from_euler(Vector3(-0.12 * turn, -0.38 * turn, 0.23 * sin(PI * t)))
 	_ship.global_transform = pose
-	var from := _ship_home * Vector3(9.0 + 4.0 * t, 5.0 + 1.6 * turn, 12.0 - 5.0 * t)
+	var from := _ship_home * Vector3(12.5 + 2.0 * sin(PI * t), 4.2 + 3.1 * turn, 12.5 - 6.0 * t)
 	_camera.global_transform = _shot(from, pose.origin + Vector3.UP)
+	_camera.fov = lerpf(65.0, 58.0, smoothstep(0.08, 0.95, t))
 
 func _restore_controls() -> void:
 	_world.player.get_camera_rig().get_camera().make_current()
@@ -325,9 +339,26 @@ func _restore_controls() -> void:
 	_show_parked_ship()
 	_in_flight = false
 	GameManager.remove_back_handler(_ignore_back)
-	if GameManager.state == GameState.Id.PAUSED:
-		GameManager.set_paused(false)
+	_end_flight_lock()
 	InputService.clear_look_delta()
+
+func _begin_flight_lock() -> void:
+	_owns_cinematic = GameManager.begin_cinematic()
+	for layer in get_tree().get_nodes_in_group(&"capture_ui"):
+		if layer is CanvasLayer and _world.is_ancestor_of(layer) and layer.visible:
+			_hidden_hud.append(layer)
+			layer.hide()
+
+
+func _end_flight_lock() -> void:
+	for layer: CanvasLayer in _hidden_hud:
+		if is_instance_valid(layer):
+			layer.show()
+	_hidden_hud.clear()
+	if _owns_cinematic:
+		_owns_cinematic = false
+		GameManager.end_cinematic()
+
 
 func _input(event: InputEvent) -> void:
 	if _in_flight and (event.is_pressed() or event is InputEventMouseMotion or event is InputEventScreenDrag):

@@ -376,7 +376,7 @@ func _on_visibility_requested(_is_shown: bool) -> void:
 
 
 func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
-	_is_paused = new_state == GameState.Id.PAUSED
+	_is_paused = new_state in [GameState.Id.PAUSED, GameState.Id.CINEMATIC, GameState.Id.LOADING]
 	_refresh()
 
 
