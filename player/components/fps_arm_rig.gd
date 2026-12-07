@@ -6,6 +6,7 @@ extends Node3D
 ## controla a arma: a recarga visual não consegue inventar outro relógio.
 
 const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
+const CHALLENGER_ID := &"challenger"
 const VORTEX_ID := &"nemesis_vortex"
 # O visual pertence ao personagem, não à definição da arma. Os nomes Pilot*
 # são identificadores do GLB aprovado, usados por todas as poses do rig.
@@ -94,6 +95,7 @@ const LUMEN_CELL_FOLD := {&"middle.01.L": -10.0, &"middle.02.L": -9.0, &"ring.01
 # Palma apoiada na superfície externa do guarda-mão. Os pontos do polegar
 # vêm da lateral real das malhas, em espaço visual e sem mover a arma ou a mira.
 const FOREGRIP_THUMB_LANDINGS := {
+	CHALLENGER_ID: Vector3(-0.052, 0.074, -0.278),
 	&"caldera": Vector3(-0.061, -0.037, -0.390),
 	&"vesper": Vector3(-0.044, -0.025, -0.288),
 	&"relay": Vector3(-0.049, -0.028, -0.286),
@@ -118,6 +120,10 @@ const GRIP_FINGER_OPEN := {
 
 # Da passada para a parada, a manga não deve aparecer de repente no meio da tela.
 const RUN_ANCHOR_RESPONSE := 18.0
+# Frações do clipe nas quais começa/termina a transferência do apoio.
+# O gesto central da troca de carregador não é retocado por esta transição.
+const CHALLENGER_RELOAD_IN := 0.12
+const CHALLENGER_RELOAD_OUT := 0.84
 
 # Pilot glove local rotations, fitted against the Sabiá rim's real skinned
 # leather surfaces. Preset applies only on the driver's wheel; hand scale and
@@ -188,6 +194,9 @@ var _left_fit_offset := Vector3.ZERO
 var _left_fit_angles := Vector3.ZERO
 var _support_thumb: Array[int] = []
 var _dominant_thumb := -1
+var _dominant_thumb_tip := -1
+var _support_index := Vector3i(-1, -1, -1)
+var _support_grip_weight := 0.0
 var _thumb_base_before_pose := Vector3.ZERO
 var _has_thumb_pose := false
 var _mag_contact_weight := 0.0
@@ -260,6 +269,9 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_lower_r = _skeleton.find_bone(&"forearm.R")
 	_hand_r = _skeleton.find_bone(&"hand.R")
 	_dominant_thumb = _skeleton.find_bone(&"thumb.01.R")
+	_dominant_thumb_tip = _skeleton.find_bone(&"thumb.02.R")
+	_support_index = Vector3i(_skeleton.find_bone(&"index.01.L"),
+		_skeleton.find_bone(&"index.02.L"), _skeleton.find_bone(&"index.03.L"))
 	if mini(_upper_l, mini(_lower_l, _hand_l)) >= 0:
 		_support_bones = [_upper_l, _lower_l, _hand_l]
 	if mini(_upper_r, mini(_lower_r, _hand_r)) >= 0:
@@ -306,6 +318,11 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		mesh.layers = 1 << 2
 		# A topologia dos dedos e da manga não deve trocar a centímetros da câmera.
 		mesh.lod_bias = 64.0
+		# As pontas da malha do GLB são estáticas, mas o carregador leva
+		# o braço para fora do volume de repouso. Não deixe o culling da
+		# malha inteira apagar o antebraço enquanto o punho ainda está visível.
+		if mesh.skin != null and CHARACTER_ARM_MATERIALS.has(mesh.name):
+			mesh.custom_aabb = mesh.get_aabb().grow(0.72)
 		if mesh.name in LEGACY_ARM_PARTS:
 			mesh.hide()
 		elif CHARACTER_ARM_MATERIALS.has(mesh.name):
@@ -589,6 +606,11 @@ func _process(delta: float) -> void:
 	elif _weapon.is_reloading():
 		clip = RELOAD
 		time = _weapon.get_reload_progress()
+		if _weapon.definition.id == CHALLENGER_ID:
+			# Mesma fase sub-tick usada pela animação do carregador.
+			var tick := 1.0 / float(Engine.physics_ticks_per_second)
+			time = clampf(time + Engine.get_physics_interpolation_fraction() * tick \
+				/ maxf(_weapon.definition.reload_seconds, 0.01), 0.0, 1.0)
 	elif _fire_age < 0.19:
 		clip = FIRE
 		time = _fire_age / 0.19
@@ -758,11 +780,19 @@ func _sample(clip: StringName, phase: float) -> void:
 	if _has_thumb_pose and _dominant_thumb >= 0:
 		_skeleton.set_bone_pose_position(_dominant_thumb, _thumb_base_before_pose)
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
-	if _animation.current_animation != name_to_play:
-		_animation.play(name_to_play)
-		_animation.advance(0.0)
-	var length := _animation.get_animation(name_to_play).length
-	_animation.seek(clampf(phase, 0.0, 0.999) * length, true)
+	var reload_weight := _challenger_reload_blend(clip, phase)
+	var ready_poses: Array[Transform3D] = []
+	if reload_weight < 1.0:
+		_seek_pose(IDLE, _phase)
+		for bone in _skeleton.get_bone_count():
+			ready_poses.append(_skeleton.get_bone_pose(bone))
+	_seek_pose(name_to_play, phase)
+	if not ready_poses.is_empty():
+		for bone in _skeleton.get_bone_count():
+			var ready := ready_poses[bone]
+			var reload := _skeleton.get_bone_pose(bone)
+			var pose := ready.interpolate_with(reload, reload_weight)
+			_skeleton.set_bone_pose(bone, pose)
 	if _upper_l >= 0:
 		_left_shoulder_before_pose = _skeleton.get_bone_pose_position(_upper_l)
 		_has_authored_left_shoulder = true
@@ -774,6 +804,20 @@ func _sample(clip: StringName, phase: float) -> void:
 		_has_thumb_pose = true
 	for bone: int in _support_bones:
 		_uncorrected_support.append(_skeleton.get_bone_pose_rotation(bone))
+
+
+func _seek_pose(name_to_play: StringName, phase: float) -> void:
+	if _animation.current_animation != name_to_play:
+		_animation.play(name_to_play)
+		_animation.advance(0.0)
+	var length := _animation.get_animation(name_to_play).length
+	_animation.seek(clampf(phase, 0.0, 0.999) * length, true)
+
+
+func _challenger_reload_blend(clip: StringName, phase: float) -> float:
+	if clip != RELOAD or _weapon.definition.id != CHALLENGER_ID:
+		return 1.0
+	return smoothstep(0.0, CHALLENGER_RELOAD_IN, phase) * (1.0 - smoothstep(CHALLENGER_RELOAD_OUT, 1.0, phase))
 
 
 func _fit_to(target: Node3D, grip: Vector3, fit: Basis, clip: StringName, phase: float) -> void:
@@ -796,6 +840,8 @@ func _fit_to(target: Node3D, grip: Vector3, fit: Basis, clip: StringName, phase:
 	# Apresente o braço a partir da lateral do corpo também ao andar/parado.
 	# A mão continua resolvida pelo encaixe da arma; não mova o ponto de mira.
 	var rest_anchor := 0.46 if hip and (clip == IDLE or clip == SPRINT or clip == FIRE) else 0.0
+	if hip and clip == RELOAD and _weapon.definition.id == CHALLENGER_ID:
+		rest_anchor = 0.46 * (1.0 - _challenger_reload_blend(clip, phase))
 	var torso_weight := _run_anchor + (1.0 - _run_anchor) * rest_anchor
 	if torso_weight > 0.002:
 		var torso_offset := Vector3(0.018 * (1.0 - _run_anchor), -0.018, 0.018)
@@ -847,10 +893,13 @@ func _lower_dominant_shoulder(camera_pivot: Node3D, target: Vector3, weight: flo
 	var wrist := _skeleton.get_bone_global_pose(_hand_r).origin
 	var reach := shoulder.distance_to(elbow) + elbow.distance_to(wrist)
 	var shift := camera_space * Vector3(0.019, -0.242 if _is_sidearm else -0.152, 0.113) * weight
-	for _i in 5:
-		if (shoulder + shift).distance_to(target) <= reach - 0.026:
-			break
-		shift *= 0.60
+	if _weapon.definition.id == CHALLENGER_ID:
+		shift = _limit_shoulder_shift(shoulder - target, shift, reach - 0.026)
+	else:
+		for _i in 5:
+			if (shoulder + shift).distance_to(target) <= reach - 0.026:
+				break
+			shift *= 0.60
 	var parent_index := _skeleton.get_bone_parent(_upper_r)
 	var parent_basis := _skeleton.get_bone_global_pose(parent_index).basis.orthonormalized() if parent_index >= 0 else Basis.IDENTITY
 	_skeleton.set_bone_pose_position(_upper_r, _right_shoulder_before_pose + parent_basis.transposed() * shift)
@@ -984,8 +1033,22 @@ func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 		_fold_once(_cell_bones_left[i], _cell_bends_left[i] * _mag_contact_weight * (1.0 - exit_weight * 0.70))
 	var lift_thumb := smoothstep(0.06, 0.17, phase) * (1.0 - smoothstep(0.26, 0.37, phase)) if clip == RELOAD else 0.0
 	_set_dominant_thumb_clearance(support_release, lift_thumb)
+	if _weapon.definition.id == CHALLENGER_ID:
+		_set_challenger_support_index()
 	if _lumen_wrap_weight > 0.01:
 		_finish_lumen_wrap()
+
+
+func _set_challenger_support_index() -> void:
+	var fit := _support_grip_weight
+	if fit <= 0.001 or mini(_support_index.x, mini(_support_index.y, _support_index.z)) < 0:
+		return
+	var to_skeleton := _skeleton.global_transform.affine_inverse() * _model.global_transform
+	# The index starts on the near side of the foregrip. Its three
+	# phalanges curl around this rim, not through the metal to the far side.
+	_point_grip_joint(_support_index.x, to_skeleton * Vector3(-0.050, 0.025, -0.369), fit, deg_to_rad(65.0))
+	_point_grip_joint(_support_index.y, to_skeleton * Vector3(-0.059, 0.052, -0.366), fit, deg_to_rad(78.0))
+	_point_grip_joint(_support_index.z, to_skeleton * Vector3(-0.055, 0.075, -0.354), fit, deg_to_rad(80.0))
 
 
 func _fold_once(bone: int, radians: float) -> void:
@@ -1005,6 +1068,8 @@ func _set_dominant_thumb_clearance(reload_weight: float, lift: float) -> void:
 			offset += Vector3(0.006, 0.0, -0.008) * lift
 		&"nemesis_vortex":
 			offset = Vector3(0.008, 0.0, 0.003)
+		CHALLENGER_ID:
+			offset = Vector3(0.019, -0.003, 0.004)
 	if offset.is_zero_approx():
 		return
 	var parent := _skeleton.get_bone_parent(_dominant_thumb)
@@ -1020,11 +1085,19 @@ func _set_dominant_thumb_clearance(reload_weight: float, lift: float) -> void:
 		var pose := _skeleton.get_bone_global_pose(_dominant_thumb)
 		var roll := Basis(yaw_axis.normalized(), deg_to_rad(-40.0))
 		_set_support_rotation(_dominant_thumb, roll * pose.basis)
+	elif _weapon.definition.id == CHALLENGER_ID and _dominant_thumb_tip >= 0:
+		# O polegar não cruza a caixa. Apoia-se do mesmo lado da mão,
+		# do recuo à recarga, enquanto a palma continua no cabo.
+		var hinge := _skeleton.to_local(_model.to_global(Vector3(0.054, 0.049, 0.017)))
+		var pad := _skeleton.to_local(_model.to_global(Vector3(0.047, 0.068, -0.029)))
+		_point_grip_joint(_dominant_thumb, hinge, 1.0, deg_to_rad(105.0))
+		_point_grip_joint(_dominant_thumb_tip, pad, 1.0, deg_to_rad(80.0))
 
 
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
 	_mag_contact_weight = 0.0
+	_support_grip_weight = 0.0
 	_lumen_wrap_weight = 0.0
 	if _upper_l < 0 or _lower_l < 0 or _hand_l < 0 or _left_grip == null:
 		return
@@ -1042,14 +1115,29 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var insert_at := _weapon.definition.reload_insert_fraction
 		var insert_from := maxf(insert_at - WeaponModelAnimator.INSERT_SPAN, WeaponModelAnimator.EJECT_END)
 		var first := smoothstep(0.02, 0.11, phase) * (1.0 - smoothstep(0.17, 0.31, phase))
+		if _weapon.definition.id == CHALLENGER_ID:
+			first = smoothstep(0.025, 0.16, phase) * (1.0 - smoothstep(0.18, 0.31, phase))
 		var second := smoothstep(insert_from - 0.045, insert_from + 0.075, phase) * (1.0 - smoothstep(insert_at + 0.018, minf(0.98, insert_at + 0.25), phase))
 		magazine_weight = maxf(first, second)
 		_mag_contact_weight = magazine_weight
 		release = smoothstep(0.08, 0.20, phase) * (1.0 - smoothstep(insert_at + 0.035, 0.96, phase))
 		compact_weight *= 1.0 - maxf(release, magazine_weight)
 		var authored_palm := _skeleton.to_global(_skeleton.get_bone_global_pose(_hand_l) * LEFT_PALM)
+		if _weapon.definition.id == CHALLENGER_ID:
+			# Corredor de passagem da luva pela esquerda, sem puxá-la
+			# para trás do olho entre o carregador velho e o novo.
+			var reach_down := smoothstep(0.23, 0.39, phase) * (1.0 - smoothstep(0.50, 0.66, phase))
+			authored_palm = _model.to_global(Vector3(-0.105, -0.21 - 0.075 * reach_down, 0.12))
 		target = target.lerp(authored_palm, release)
 		if _magazine != null:
+			if _weapon.definition.id == CHALLENGER_ID:
+				# O carregador é invisível e muda de ângulo entre largada e
+				# inserção. Passe pelo gesto livre antes de voltar a segui-lo.
+				var pickup := smoothstep(insert_from, insert_from + 0.07, phase)
+				var let_go := 1.0 - smoothstep(WeaponModelAnimator.EJECT_END - 0.06,
+					WeaponModelAnimator.EJECT_END, phase)
+				magazine_weight = maxf(first * let_go, second * pickup)
+				_mag_contact_weight = magazine_weight
 			target = target.lerp(_magazine.to_global(_magazine_contact), magazine_weight)
 			if _is_sidearm:
 				# Desvie pela face livre antes de recolher o punho; não atravesse
@@ -1103,17 +1191,20 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	var is_vortex := _weapon.definition.id == VORTEX_ID
 	var has_landing := FOREGRIP_THUMB_LANDINGS.has(_weapon.definition.id)
 	var hold := influence * (1.0 - maxf(release, magazine_weight))
-	var flex_limit := 24.0 if is_vortex else lerpf(49.0, 43.0, hold) if has_landing else 49.0
-	var twist_limit := deg_to_rad(26.0) if is_vortex else lerpf(PI, deg_to_rad(32.0), hold) if has_landing else PI
-	var elbow_bias := Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0) \
+	_support_grip_weight = hold
+	var calibrated_wrap := has_landing and _weapon.definition.id != CHALLENGER_ID
+	var flex_limit := 24.0 if is_vortex else lerpf(49.0, 43.0, hold) if calibrated_wrap else 49.0
+	var twist_limit := deg_to_rad(26.0) if is_vortex else lerpf(PI, deg_to_rad(32.0), hold) if calibrated_wrap else PI
+	var elbow_bias := Vector3(-0.38, -1.00, 0.09) * (1.0 - 0.38 * _challenger_reload_blend(clip, phase) if clip == RELOAD else 1.0) \
 		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor
-	if _weapon.definition.id == &"challenger" and not _rig.is_aiming() and clip != RELOAD and clip != EQUIP:
+	if _weapon.definition.id == CHALLENGER_ID and not _rig.is_aiming() and clip != EQUIP:
 		# Orienta o antebraço de apoio em profundidade, rumo ao jogador,
 		# em vez de desenhar toda a manga no plano da tela. O alvo da
 		# palma, os comprimentos e o movimento da arma ficam iguais.
 		var eye := (get_parent() as Node3D).global_basis.orthonormalized()
 		var view_space := _skeleton.global_basis.orthonormalized().inverse() * eye
-		elbow_bias += view_space * Vector3(0.09, -0.28, 0.43) * (1.0 - _run_anchor * 0.80)
+		var relaxed := 1.0 - _challenger_reload_blend(clip, phase) if clip == RELOAD else 1.0
+		elbow_bias += view_space * Vector3(0.09, -0.28, 0.43) * (1.0 - _run_anchor * 0.80) * relaxed
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
 		influence, elbow_bias, deg_to_rad(flex_limit), twist_limit)
 	if has_landing and hold > 0.01 and _support_thumb.size() == 2:
@@ -1188,9 +1279,9 @@ func _finish_lumen_wrap() -> void:
 		var chain := _lumen_wrap_chains[i]
 		var base := inv * _skeleton.get_bone_global_pose(chain.x).origin
 		var y := base.y
-		_point_lumen_joint(chain.x, xf * Vector3(left - 0.014, y, front + 0.003 + 0.006 * i), weight, deg_to_rad(92.0))
-		_point_lumen_joint(chain.y, xf * Vector3(left - 0.008, y - 0.002, front - 0.024 + 0.003 * i), weight, deg_to_rad(80.0))
-		_point_lumen_joint(chain.z, xf * Vector3(left + 0.027 - i * 0.003, y - 0.003, front - 0.021 + 0.002 * i), weight, deg_to_rad(80.0))
+		_point_grip_joint(chain.x, xf * Vector3(left - 0.014, y, front + 0.003 + 0.006 * i), weight, deg_to_rad(92.0))
+		_point_grip_joint(chain.y, xf * Vector3(left - 0.008, y - 0.002, front - 0.024 + 0.003 * i), weight, deg_to_rad(80.0))
+		_point_grip_joint(chain.z, xf * Vector3(left + 0.027 - i * 0.003, y - 0.003, front - 0.021 + 0.002 * i), weight, deg_to_rad(80.0))
 
 	if _support_thumb.size() != 2:
 		return
@@ -1198,7 +1289,7 @@ func _finish_lumen_wrap() -> void:
 	_fit_lumen_thumb(xf * _lumen_thumb_pad, hinge_hint, weight)
 
 
-func _point_lumen_joint(bone: int, target: Vector3, weight: float, max_bend: float) -> void:
+func _point_grip_joint(bone: int, target: Vector3, weight: float, max_bend: float) -> void:
 	var joint := _skeleton.get_bone_global_pose(bone)
 	var delta := target - joint.origin
 	if delta.length_squared() < 0.000001:
@@ -1223,8 +1314,8 @@ func _fit_lumen_thumb(contact: Vector3, hinge_hint: Vector3, weight: float) -> v
 	var along := (near * near - far * far + reach * reach) / (2.0 * reach)
 	var side := (hinge_hint - axis * hinge_hint.dot(axis)).normalized()
 	var hinge := a + axis * along + side * sqrt(maxf(near * near - along * along, 0.0))
-	_point_lumen_joint(root, hinge, weight, deg_to_rad(110.0))
-	_point_lumen_joint(middle, contact, weight, deg_to_rad(85.0))
+	_point_grip_joint(root, hinge, weight, deg_to_rad(110.0))
+	_point_grip_joint(middle, contact, weight, deg_to_rad(85.0))
 
 
 static func _compact_magazine_escape(phase: float, insert_at: float) -> float:
@@ -1266,19 +1357,38 @@ func _tuck_support_elbow(clip: StringName, phase: float, target_world: Vector3) 
 	var camera_basis := (get_parent() as Node3D).global_basis.orthonormalized()
 	var slot := Vector3(-0.024, -0.15 if _is_sidearm else -0.24, 0.115) * tuck
 	if clip == RELOAD:
-		slot.x += 0.026 * tuck
-		slot.y -= 0.03 * tuck
+		var reload_mix := _challenger_reload_blend(clip, phase)
+		slot.x += 0.026 * tuck * reload_mix
+		slot.y -= 0.03 * tuck * reload_mix
 	var skeleton_delta := _skeleton.global_basis.inverse() * (camera_basis * slot)
 	var shoulder := _skeleton.get_bone_global_pose(_upper_l).origin
 	var elbow := _skeleton.get_bone_global_pose(_lower_l).origin
 	var wrist := _skeleton.get_bone_global_pose(_hand_l).origin
 	var reach := shoulder.distance_to(elbow) + elbow.distance_to(wrist)
 	var target := _skeleton.to_local(target_world)
-	for _i in 4:
-		if (shoulder + skeleton_delta).distance_to(target) <= reach - 0.028:
-			break
-		skeleton_delta *= 0.60
+	if _weapon.definition.id == CHALLENGER_ID:
+		skeleton_delta = _limit_shoulder_shift(shoulder - target, skeleton_delta, reach - 0.028)
+	else:
+		for _i in 4:
+			if (shoulder + skeleton_delta).distance_to(target) <= reach - 0.028:
+				break
+			skeleton_delta *= 0.60
 	_skeleton.set_bone_pose_position(_upper_l, _left_shoulder_before_pose + parent_basis.transposed() * skeleton_delta)
+
+
+## Encurta a correção de ombro pelo limite geométrico de alcance. Não
+## troca de tamanho em degraus quando a mão cruza o limite entre dois quadros.
+static func _limit_shoulder_shift(from_target: Vector3, shift: Vector3, reach: float) -> Vector3:
+	if (from_target + shift).length_squared() <= reach * reach:
+		return shift
+	var along := shift.length()
+	if along < 0.0001:
+		return shift
+	var direction := shift / along
+	var slope := from_target.dot(direction)
+	var discriminant := slope * slope + reach * reach - from_target.length_squared()
+	var allowed := maxf(0.0, -slope + sqrt(maxf(discriminant, 0.0)))
+	return direction * minf(allowed, along)
 
 
 func _clear_blade_ribbon() -> void:

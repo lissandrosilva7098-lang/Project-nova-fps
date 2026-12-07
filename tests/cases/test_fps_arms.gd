@@ -114,6 +114,92 @@ func test_challenger_support_sleeve_leaves_the_frame_without_losing_the_grip() -
 	GameSettings.set_value(SettingKeys.CAMERA_FOV, previous_fov)
 
 
+func test_challenger_reload_support_has_no_pose_cut_or_thumb_penetration() -> void:
+	var player := await _spawn()
+	var weapon := player.get_weapon()
+	var rig := player.get_camera_rig()
+	rig.set_preview_perspective(CameraRig.Perspective.FIRST_PERSON)
+	weapon.set_loadout([&"challenger"])
+	check(weapon.equip_by_id(&"challenger"), "Challenger equipada para verificar a recarga completa")
+	await wait_physics_frames(30)
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var receiver := weapon.get_view_model().find_child("Receiver", true, false) as MeshInstance3D
+	if receiver == null or receiver.mesh == null:
+		check(false, "a verificação precisa da malha real da Challenger")
+		return
+	var faces := receiver.mesh.get_faces()
+	var bones: Array[int] = []
+	for bone: StringName in [&"upperarm.L", &"forearm.L", &"hand.L"]:
+		bones.append(skeleton.find_bone(bone))
+	var previous := PackedVector3Array()
+	var previous_phase := 0.0
+	var peak := Vector3.ZERO
+	var thumb_base := skeleton.find_bone(&"thumb.01.R")
+	var thumb_tip := skeleton.find_bone(&"thumb.02.R")
+	var gap := _challenger_thumb_gap(receiver, skeleton, faces, thumb_base, thumb_tip)
+	check(gap > 0.002 and gap < 0.035, "polegar no lado de fora e junto à carcaça em repouso: %.3f m" % gap)
+
+	var rounds := weapon.magazine
+	weapon.set_trigger(true)
+	await wait_physics_frames(2)
+	weapon.set_trigger(false)
+	check_eq(weapon.magazine, rounds - 1, "dispara antes de verificar a recarga")
+	await wait_physics_frames(26)
+	check(weapon.request_reload(), "carregador real vai ser trocado")
+	var all_visible := true
+	var checked_samples := 0
+	for frame in ceili(weapon.definition.reload_seconds * Engine.physics_ticks_per_second) + 6:
+		await wait_physics_frames(1)
+		all_visible = all_visible and arms.is_visible_in_tree()
+		var points := PackedVector3Array()
+		for b in bones:
+			points.append(weapon.get_view_model().to_local(skeleton.to_global(skeleton.get_bone_global_pose(b).origin)))
+		var sampled_phase := arms.get_clip_position() / 1.8 if arms.get_clip() == &"fp_reload" else (0.0 if frame < 10 else 1.0)
+		# Loaded render loops can run once for two physics ticks. Normalize
+		# time between actual sampled poses instead of calling it a jump.
+		var elapsed_ticks := maxf(1.0, (sampled_phase - previous_phase) * weapon.definition.reload_seconds * Engine.physics_ticks_per_second)
+		if not previous.is_empty():
+			for i in points.size():
+				peak[i] = maxf(peak[i], points[i].distance_to(previous[i]) / elapsed_ticks)
+		previous = points
+		previous_phase = sampled_phase
+		if frame % 8 == 0:
+			gap = minf(gap, _challenger_thumb_gap(receiver, skeleton, faces, thumb_base, thumb_tip))
+			checked_samples += 1
+	check(peak.x < 0.075 and peak.y < 0.095 and peak.z < 0.083,
+		"ombro, cotovelo e pulso não saltam entre quadros na recarga: %s" % peak)
+	check(all_visible, "a recarga não alterna a visibilidade do rig")
+	check(checked_samples >= 12 and gap > 0.002, "polegar fica fora da carcaça também na recarga: %.3f m" % gap)
+	check_eq(weapon.magazine, rounds, "enchimento do carregador inalterado")
+	check_eq(arms.get_clip(), &"fp_idle", "a recarga retorna a repouso")
+
+
+func _challenger_thumb_gap(receiver: MeshInstance3D, sk: Skeleton3D, faces: PackedVector3Array,
+		root_bone: int, distal_bone: int) -> float:
+	var to_mesh := receiver.global_transform.affine_inverse() * sk.global_transform
+	var root_point := to_mesh * sk.get_bone_global_pose(root_bone).origin
+	var distal := sk.get_bone_global_pose(distal_bone)
+	var hinge := to_mesh * distal.origin
+	var pad := to_mesh * (distal * Vector3(0.0, 0.022, 0.0))
+	var nearest := INF
+	for point: Vector3 in [root_point, root_point.lerp(hinge, 0.5), hinge, hinge.lerp(pad, 0.5), pad]:
+		# Compare a face direita medida por raio, não a caixa envolvente
+		# do modelo: a mão pode naturalmente passar por baixo da carcaça.
+		var surface := -INF
+		var ray_from := Vector3(0.20, point.y, point.z)
+		for i in range(0, faces.size(), 3):
+			if point.z < minf(faces[i].z, minf(faces[i + 1].z, faces[i + 2].z)) or \
+					point.z > maxf(faces[i].z, maxf(faces[i + 1].z, faces[i + 2].z)):
+				continue
+			var hit: Variant = Geometry3D.ray_intersects_triangle(ray_from, Vector3.LEFT, faces[i], faces[i + 1], faces[i + 2])
+			if hit is Vector3:
+				surface = maxf(surface, hit.x)
+		if surface > -INF:
+			nearest = minf(nearest, point.x - surface)
+	return nearest
+
+
 func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots() -> void:
 	var player := await _spawn()
 	player.place_at_spawn(Transform3D(Basis(Vector3.UP, 1.1), Vector3(126.0, 10.0, -30.0)))
