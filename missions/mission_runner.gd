@@ -159,6 +159,15 @@ func get_current_objective() -> ObjectiveDefinition:
 	return mission.get_objective(current_index)
 
 
+## Trocando de etapa, não volte a mostrar o alvo que acabou de ser concluído.
+func has_active_navigation_objective() -> bool:
+	return is_running() and _objective_active
+
+
+func has_activated_navigation_target(id: StringName) -> bool:
+	return _activated.has(id)
+
+
 func get_goal() -> int:
 	var objective := get_current_objective()
 	return objective.get_goal() if objective != null else 0

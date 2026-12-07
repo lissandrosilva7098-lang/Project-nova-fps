@@ -1,22 +1,20 @@
 class_name LobbyStyle
 extends RefCounted
-## Identidade visual da interface do lobby (Bastião Órion): vidro escuro azulado,
-## filetes ciano e destaques dourados (zonas frias/quentes do cenário). Reaproveita
-## `HudStyle` e as fontes da tela de entrada.
+## Superfície OLED comum dos menus, mantendo as categorias e alertas semânticos.
 
 const GOLD := Color(1.0, 0.74, 0.32)
 const GOLD_DIM := Color(0.86, 0.66, 0.36, 0.8)
 const ICE := Color(0.55, 0.82, 1.0)
-const TEXT := Color(0.93, 0.96, 1.0)
-const MUTED := Color(0.64, 0.71, 0.82)
-const GLASS := Color(0.02, 0.035, 0.07, 0.72)
-const GLASS_STRONG := Color(0.015, 0.025, 0.055, 0.94)
+const TEXT := MenuPalette.TEXT
+const MUTED := MenuPalette.MUTED
+const GLASS := MenuPalette.SURFACE
+const GLASS_STRONG := MenuPalette.BLACK
 const FONT_MEDIUM := preload("res://ui/title/title_font_medium.tres")
 const FONT_LIGHT := preload("res://ui/title/title_font_light.tres")
 
 
 static func glass_panel(border: Color = ICE, strong: bool = false, margin_h: float = 16.0, margin_v: float = 10.0) -> StyleBoxFlat:
-	return HudStyle.panel(border, GLASS_STRONG if strong else GLASS, HudStyle.CHAMFER, margin_h, margin_v)
+	return HudStyle.panel(MenuPalette.EDGE.lerp(border, 0.15), GLASS_STRONG if strong else GLASS, HudStyle.CHAMFER, margin_h, margin_v)
 
 
 static func label(text: String, size: int, tint: Color = TEXT, font: Font = null) -> Label:
@@ -31,15 +29,14 @@ static func label(text: String, size: int, tint: Color = TEXT, font: Font = null
 	return node
 
 
-## Botão do lobby: vidro, filete à esquerda e foco dourado bem visível (controle e teclado).
+## Botão OLED; filete cinza e foco legível para controle e teclado.
 static func style_button(button: Button, accent: Color = ICE, font_size: int = 20) -> void:
-	var normal := HudStyle.panel(accent, Color(0.03, 0.05, 0.1, 0.78), 6, 14.0, 8.0)
-	var hover := HudStyle.panel(accent, Color(0.06, 0.1, 0.18, 0.9), 6, 14.0, 8.0)
-	hover.border_color = Color(accent, 0.8)
-	var pressed := HudStyle.panel(GOLD, Color(0.12, 0.09, 0.04, 0.92), 6, 14.0, 8.0)
+	var normal := HudStyle.panel(MenuPalette.EDGE.lerp(accent, 0.16), MenuPalette.SURFACE, 6, 14.0, 8.0)
+	var hover := HudStyle.panel(MenuPalette.MUTED, MenuPalette.HOVER, 6, 14.0, 8.0)
+	var pressed := HudStyle.panel(MenuPalette.MUTED, MenuPalette.PRESSED, 6, 14.0, 8.0)
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
-	focus.border_color = GOLD
+	focus.border_color = MenuPalette.MUTED
 	focus.set_border_width_all(2)
 	focus.corner_detail = 1
 	focus.corner_radius_top_left = 6
@@ -57,9 +54,9 @@ static func style_button(button: Button, accent: Color = ICE, font_size: int = 2
 	button.add_theme_font_size_override(&"font_size", font_size)
 	button.add_theme_font_override(&"font", FONT_MEDIUM)
 	button.add_theme_color_override(&"font_color", TEXT)
-	button.add_theme_color_override(&"font_focus_color", GOLD)
+	button.add_theme_color_override(&"font_focus_color", TEXT)
 	button.add_theme_color_override(&"font_hover_color", Color.WHITE)
-	button.add_theme_color_override(&"font_pressed_color", GOLD)
+	button.add_theme_color_override(&"font_pressed_color", TEXT)
 
 
 static func button(text: String, accent: Color = ICE, font_size: int = 20) -> Button:
@@ -84,9 +81,9 @@ static func style_arsenal_button(button: Button, accent: Color, filled: bool = f
 		var style := StyleBoxFlat.new()
 		var selected := state in [&"pressed", &"hover_pressed"]
 		var hot := state == &"hover" or selected
-		style.bg_color = Color(0.78, 0.74, 0.67, 0.085 if hot else (0.045 if filled else 0.0))
+		style.bg_color = MenuPalette.HOVER if hot else (MenuPalette.SURFACE if filled else Color.TRANSPARENT)
 		style.border_width_bottom = 2 if selected else 1
-		style.border_color = Color(accent, 0.92 if selected else (0.53 if hot else 0.31))
+		style.border_color = MenuPalette.MUTED.lerp(accent, 0.15) if selected else MenuPalette.EDGE
 		style.content_margin_left = 10.0
 		style.content_margin_right = 10.0
 		style.content_margin_top = 4.0
@@ -95,9 +92,9 @@ static func style_arsenal_button(button: Button, accent: Color, filled: bool = f
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.set_border_width_all(1)
-	focus.border_color = Color("#ecd4a7")
+	focus.border_color = MenuPalette.MUTED
 	button.add_theme_stylebox_override(&"focus", focus)
-	button.add_theme_color_override(&"font_color", Color("#efebe2"))
-	button.add_theme_color_override(&"font_focus_color", Color("#ffe5af"))
-	button.add_theme_color_override(&"font_pressed_color", Color("#efdcac"))
-	button.add_theme_color_override(&"font_disabled_color", Color("#928f89"))
+	button.add_theme_color_override(&"font_color", MenuPalette.TEXT)
+	button.add_theme_color_override(&"font_focus_color", MenuPalette.TEXT)
+	button.add_theme_color_override(&"font_pressed_color", MenuPalette.TEXT)
+	button.add_theme_color_override(&"font_disabled_color", Color("#929292"))

@@ -1,8 +1,8 @@
 @tool
 extends Control
 ## Purely decorative silk-screen field mark. No extra nodes or input targets.
-const FRAME := Color(0.88, 0.89, 0.80, 0.28)
-const TRACE := Color(0.76, 0.79, 0.65, 0.57)
+const FRAME := Color(0.75, 0.75, 0.75, 0.28)
+const TRACE := Color(0.76, 0.76, 0.76, 0.57)
 
 
 func _ready() -> void:

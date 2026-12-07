@@ -160,6 +160,11 @@ func _ready() -> void:
 	%Layout.add_child(_mobile_profile)
 	_mobile_profile.hide()
 	_build_loadout_notice()
+	var bearing := preload("res://ui/hud/objective_bearing.gd").new() as Control
+	bearing.name = &"ObjectiveBearing"
+	bearing.custom_minimum_size = Vector2(266.0, 32.0)
+	bearing.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	%TopCenter.add_child(bearing)
 	_target_panel.visible = false
 	_reload_bar.visible = false
 	_death_label.visible = false

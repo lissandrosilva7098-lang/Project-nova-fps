@@ -77,7 +77,7 @@ static func build(id: StringName, tree: SceneTree, context: Dictionary = {}) -> 
 		var quote := LobbyStyle.label("%s: “%s”" % [npc.display_name, npc.greeting], 18, npc.accent)
 		quote.name = "Greeting"
 		quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		quote.custom_minimum_size = Vector2(820, 0)
+		quote.custom_minimum_size = Vector2(0 if id == ACTIVITIES else 820, 0)
 		panel.get_content().add_child(quote)
 		panel.get_content().move_child(quote, 0)
 	return panel
@@ -252,42 +252,10 @@ static func _build_map(panel: LobbyPanel, tree: SceneTree) -> void:
 
 
 static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ACTIVITIES, title_of(ACTIVITIES), "Operações disponíveis a partir da Estação Limiar", ICONS[ACTIVITIES])
-	var level := data.get_level() if data != null else 1
-	var missions := DataRegistry.get_all(MissionDefinition.CATEGORY)
-	panel.add_section("Missões")
-	for definition: GameDefinition in missions:
-		var mission := definition as MissionDefinition
-		if mission == null or not DataRegistry.has_definition(SceneDefinition.CATEGORY, mission.scene_id):
-			continue
-		if mission is EarthActivityDefinition and (mission as EarthActivityDefinition).cache_pickup:
-			continue
-		var rewards := "Recompensa: %d XP" % mission.reward_xp
-		if not mission.reward_items.is_empty():
-			var names := PackedStringArray()
-			for item_id: StringName in mission.reward_items:
-				names.append(item_name(data, item_id))
-			rewards += " · " + ", ".join(names)
-		panel.add_row(mission.display_name, "Nível %d" % mission.recommended_level,
-			LobbyStyle.GOLD if level >= mission.recommended_level else HudStyle.WARNING,
-			"%s\n%d objetivos · %s" % [mission.description, mission.get_objective_count(), rewards])
-		if mission.id == &"earth_cobalto_echo":
-			# Esta missão começa no terminal físico, não ao carregar a Terra.
-			panel.add_text("Inicie na Estação Cobalto, na Terra. Use a nave para chegar à Trilha da Neblina.", LobbyStyle.MUTED, 16)
-			continue
-		if mission.id == &"collector_calibration":
-			panel.add_text("Complete Eco da Várzea e use o elevador do Coletor na Terra.", LobbyStyle.MUTED, 16)
-			continue
-		if mission.scene_id == &"estacao_aurora":
-			panel.add_text("Na Terra, siga pelo ramal a leste do Arquivo e use a eclusa A–07. As missões começam nos terminais da estação.", LobbyStyle.MUTED, 16)
-			continue
-		var scene_id := mission.scene_id
-		var start := panel.add_content_button("Iniciar: %s" % mission.display_name, func() -> void: start_activity(scene_id))
-		start.name = "Start_%s" % mission.id
-	panel.add_section("Treino")
-	panel.add_row("Arena Zênite", "Livre", LobbyStyle.ICE, "Campo de testes de movimento, câmera e combate (inimigos que reaparecem).")
-	var training := panel.add_content_button("Ir para a Arena Zênite", func() -> void: start_activity(TRAINING_SCENE_ID), LobbyStyle.ICE)
-	training.name = "Start_training"
+	panel.setup(ACTIVITIES, title_of(ACTIVITIES), "Operações da Estação Limiar", ICONS[ACTIVITIES])
+	var dossier := preload("res://ui/lobby/lobby_activities.gd").new()
+	panel.add_custom(dossier)
+	dossier.setup(panel, data, start_activity, TRAINING_SCENE_ID)
 
 
 ## Sai do lobby para uma atividade (salva antes; o `GameManager` despausa na troca).

@@ -31,7 +31,7 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 	panel_id = id
 	name = "Panel_%s" % id
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.01, 0.03, 0.62)
+	dim.color = MenuPalette.BLACK
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var safe := SafeAreaContainer.new()
@@ -51,7 +51,7 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 	column.add_child(header)
 	var badge := LobbyIcon.new()
 	badge.icon = icon
-	badge.tint = LobbyStyle.GOLD
+	badge.follow_menu_accent = true
 	badge.custom_minimum_size = Vector2(44, 44)
 	header.add_child(badge)
 	var titles := VBoxContainer.new()
@@ -65,7 +65,7 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 		sub.name = "Subtitle"
 		titles.add_child(sub)
 	var line := ColorRect.new()
-	line.color = Color(LobbyStyle.GOLD, 0.55)
+	line.color = MenuPalette.EDGE
 	line.custom_minimum_size = Vector2(0, 2)
 	column.add_child(line)
 	var scroll := ScrollContainer.new()
@@ -148,7 +148,7 @@ func add_row(name_text: String, value_text: String, value_color: Color = LobbySt
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override(&"panel", HudStyle.panel(LobbyStyle.ICE, Color(0.04, 0.07, 0.12, 0.7), 4, 12.0, 6.0))
+	box.add_theme_stylebox_override(&"panel", HudStyle.panel(MenuPalette.EDGE, MenuPalette.SURFACE, 4, 12.0, 6.0))
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(row)
 	var left := VBoxContainer.new()

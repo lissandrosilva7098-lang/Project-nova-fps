@@ -16,6 +16,14 @@ const SHARD := &"shard"
 const VEIL := &"veil"
 const COMPANION := &"companion"
 const EMBLEM := &"emblem"
+const SETTINGS := &"settings"
+const PLAY := &"play"
+const RETURN := &"return"
+const INFO := &"info"
+const CAPTURE := &"capture"
+
+## Só símbolos de menus usam a escolha do jogador; marcadores e habilidades mantêm sua cor.
+@export var follow_menu_accent := false
 
 @export var icon: StringName = CHARACTER:
 	set(value):
@@ -30,6 +38,17 @@ const EMBLEM := &"emblem"
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(32, 32)
+
+
+func _ready() -> void:
+	if not Engine.is_editor_hint() and follow_menu_accent:
+		tint = MenuPalette.accent()
+		GameSettings.setting_changed.connect(_on_menu_setting_changed)
+
+
+func _on_menu_setting_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.INTERFACE_ICON_ACCENT:
+		tint = MenuPalette.accent()
 
 
 func _draw() -> void:
@@ -67,6 +86,28 @@ func _draw() -> void:
 		MENU:
 			for k in 3:
 				draw_rect(Rect2(o + Vector2(0.16, 0.24 + k * 0.22) * s, Vector2(0.68, 0.09) * s), tint)
+		PLAY:
+			_poly(o, s, [Vector2(0.29, 0.14), Vector2(0.84, 0.50), Vector2(0.29, 0.86)], true, w)
+		RETURN:
+			draw_polyline(PackedVector2Array([o + Vector2(0.48, 0.19) * s,
+				o + Vector2(0.15, 0.5) * s, o + Vector2(0.48, 0.81) * s]), tint, w, true)
+			draw_line(o + Vector2(0.20, 0.5) * s, o + Vector2(0.85, 0.5) * s, tint, w, true)
+		SETTINGS:
+			var teeth := PackedVector2Array()
+			for i: int in range(32):
+				var angle := TAU * float(i) / 32.0
+				var r := 0.42 if i % 4 in [1, 2] else 0.34
+				teeth.append(o + (Vector2.ONE * 0.5 + Vector2.from_angle(angle) * r) * s)
+			teeth.append(teeth[0])
+			draw_polyline(teeth, tint, w * 0.75, true)
+			draw_arc(o + Vector2.ONE * s * 0.5, 0.15 * s, 0.0, TAU, 24, tint, w * 0.75, true)
+		INFO:
+			draw_arc(o + Vector2.ONE * s * 0.5, 0.40 * s, 0.0, TAU, 32, tint, w, true)
+			draw_circle(o + Vector2(0.5, 0.34) * s, w * 0.53, tint)
+			draw_line(o + Vector2(0.5, 0.48) * s, o + Vector2(0.5, 0.70) * s, tint, w, true)
+		CAPTURE:
+			draw_rect(Rect2(o + Vector2(0.12, 0.26) * s, Vector2(0.76, 0.55) * s), tint, false, w)
+			draw_arc(o + Vector2(0.5, 0.53) * s, 0.16 * s, 0.0, TAU, 24, tint, w, true)
 		SHARD:
 			_poly(o, s, [Vector2(0.5, 0.04), Vector2(0.84, 0.4), Vector2(0.5, 0.96), Vector2(0.16, 0.4)])
 			_poly(o, s, [Vector2(0.5, 0.04), Vector2(0.84, 0.4), Vector2(0.5, 0.96), Vector2(0.16, 0.4)], true, maxf(1.0, w * 0.5),

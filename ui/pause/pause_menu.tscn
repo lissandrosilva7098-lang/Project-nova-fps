@@ -1,28 +1,24 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://ui/pause/pause_menu.gd" id="1_pause"]
 [ext_resource type="Script" path="res://ui/common/nova_button.gd" id="2_button"]
 [ext_resource type="Script" path="res://ui/common/safe_area_container.gd" id="3_safe"]
-[ext_resource type="Shader" path="res://ui/pause/pause_scrim.gdshader" id="4_scrim"]
 [ext_resource type="Script" path="res://ui/pause/pause_field_mark.gd" id="5_mark"]
 [ext_resource type="Texture2D" path="res://ui/pause/pause_symbols.svg" id="6_glyphs"]
 [ext_resource type="FontVariation" path="res://ui/title/title_font_medium.tres" id="7_medium"]
 [ext_resource type="FontVariation" path="res://ui/title/title_font_light.tres" id="8_light"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_scrim"]
-shader = ExtResource("4_scrim")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rail"]
 content_margin_left = 25.0
 content_margin_top = 21.0
 content_margin_right = 25.0
 content_margin_bottom = 14.0
-bg_color = Color(0.080, 0.083, 0.073, 0.965)
+bg_color = Color(0, 0, 0, 1)
 border_width_left = 2
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.52, 0.56, 0.42, 0.53)
+border_color = Color(0.3, 0.3, 0.3, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
@@ -76,7 +72,7 @@ grow_vertical = 2
 script = ExtResource("1_pause")
 
 [node name="Dim" type="ColorRect" parent="."]
-material = SubResource("ShaderMaterial_scrim")
+color = Color(0, 0, 0, 1)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -114,14 +110,14 @@ theme_override_constants/separation = 5
 [node name="Brand" type="Label" parent="Center/Frame/Panel/Root"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("7_medium")
-theme_override_colors/font_color = Color(0.75, 0.79, 0.62, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "N O V A   /   C O M A N D O   D E   C A M P O"
 
 [node name="Title" type="Label" parent="Center/Frame/Panel/Root"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("8_light")
-theme_override_colors/font_color = Color(0.94, 0.94, 0.88, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 47
 text = "Pausa"
 
@@ -129,12 +125,12 @@ text = "Pausa"
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.57, 0.59, 0.48, 0.42)
+color = Color(0.37, 0.37, 0.37, 1)
 
 [node name="Section" type="Label" parent="Center/Frame/Panel/Root"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("7_medium")
-theme_override_colors/font_color = Color(0.62, 0.66, 0.55, 1)
+theme_override_colors/font_color = Color(0.76, 0.76, 0.76, 1)
 theme_override_font_sizes/font_size = 12
 text = "O P E R A Ç Õ E S"
 
@@ -253,7 +249,7 @@ custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("7_medium")
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.83, 0.79, 0.59, 1)
+theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
 text_overrun_behavior = 3
 
 [node name="Stage" type="Control" parent="Center/Frame"]
@@ -281,7 +277,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_fonts/font = ExtResource("7_medium")
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.79, 0.82, 0.68, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "N O V A   /   O P E R A Ç Ã O"
 
 [node name="FieldLocation" type="Label" parent="Center/Frame/Stage/FieldCaption"]
@@ -289,7 +285,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_fonts/font = ExtResource("8_light")
 theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(0.95, 0.95, 0.88, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.035, 0.9)
 theme_override_constants/outline_size = 3
 text = "Operação em curso"
@@ -300,7 +296,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_fonts/font = ExtResource("7_medium")
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.86, 0.88, 0.80, 1)
+theme_override_colors/font_color = Color(0.76, 0.76, 0.76, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.035, 0.9)
 theme_override_constants/outline_size = 3
 text = "SESSÃO PAUSADA"

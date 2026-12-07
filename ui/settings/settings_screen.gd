@@ -14,6 +14,7 @@ const SECTION_NOTES := {
 	&"graphics": "Resolução, nitidez e desempenho",
 	&"audio": "Volumes e mixagem",
 	&"controls": "Sensibilidade, comandos e HUD de toque",
+	&"interface": "Personalização dos ícones, sem alterar o HUD de combate",
 	&"camera": "Campo de visão, conforto e perspectiva",
 	&"debug": "Ferramentas de diagnóstico",
 	&"credits": "Autoria e licenças dos recursos",
@@ -39,6 +40,15 @@ var _hud_editor: Control
 
 func _ready() -> void:
 	CONSOLE.apply_to(self)
+	var header := $SafeArea/Panel/Root/Header
+	var emblem := LobbyIcon.new()
+	emblem.name = "SettingsGlyph"
+	emblem.icon = LobbyIcon.SETTINGS
+	emblem.follow_menu_accent = true
+	emblem.custom_minimum_size = Vector2(42, 42)
+	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(emblem)
+	header.move_child(emblem, 0)
 	resized.connect(queue_redraw)
 	InputService.scheme_changed.connect(_update_input_note)
 	_update_input_note(InputService.current_scheme)
@@ -54,7 +64,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	# Marcações mecânicas estáticas: sem shader, texturas ou custo por quadro.
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.046, 0.043, 0.036, 0.91))
+	draw_rect(Rect2(Vector2.ZERO, size), MenuPalette.BLACK)
 	for x: int in range(42, int(size.x), 64):
 		draw_line(Vector2(x, 0.0), Vector2(x - 14.0, 14.0), CONSOLE.EDGE, 1.0)
 		draw_line(Vector2(x, size.y), Vector2(x + 14.0, size.y - 14.0), CONSOLE.EDGE, 1.0)
@@ -119,7 +129,7 @@ func _build_tabs() -> void:
 				_analog_note = Label.new()
 				_analog_note.text = "Esconder o desenho não desativa o movimento por toque."
 				_analog_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				_analog_note.add_theme_color_override(&"font_color", CONSOLE.COPPER)
+				_analog_note.add_theme_color_override(&"font_color", MenuPalette.TEXT)
 				list.add_child(_analog_note)
 	_add_credits_tab()
 	_tabs.tab_changed.connect(_on_tab_changed)
@@ -130,7 +140,7 @@ func _add_credits_tab() -> void:
 	var credits := VBoxContainer.new()
 	credits.name = &"AssetCredits"
 	credits.add_theme_constant_override(&"separation", 12)
-	var headline := LobbyStyle.label("CRÉDITOS E LICENÇAS", 23, CONSOLE.COPPER)
+	var headline := LobbyStyle.label("CRÉDITOS E LICENÇAS", 23, MenuPalette.TEXT)
 	credits.add_child(headline)
 	var body := RichTextLabel.new()
 	body.name = &"AssetCreditText"
@@ -219,6 +229,8 @@ func _on_reset_pressed() -> void:
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.INTERFACE_ICON_ACCENT:
+		CONSOLE.apply_to(self)
 	var row := _rows.get(key) as SettingRow
 	if row != null:
 		row.refresh()

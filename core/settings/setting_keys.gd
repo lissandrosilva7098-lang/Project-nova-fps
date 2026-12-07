@@ -23,6 +23,9 @@ const GRAPHICS_DRAW_DISTANCE := &"graphics/draw_distance"
 const GRAPHICS_UI_SCALE := &"graphics/ui_scale"
 const GRAPHICS_HUD_MARGIN := &"graphics/hud_margin"
 
+# --- Interface ---
+const INTERFACE_ICON_ACCENT := &"interface/icon_accent"
+
 # --- Áudio ---
 const AUDIO_MASTER_VOLUME := &"audio/master_volume"
 const AUDIO_MUSIC_VOLUME := &"audio/music_volume"

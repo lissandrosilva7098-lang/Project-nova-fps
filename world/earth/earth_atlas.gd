@@ -2,10 +2,12 @@ class_name NovaEarthAtlas
 extends CanvasLayer
 ## Cartografia local: exibe o relevo e a posição real, sem revelar os esconderijos.
 
-const ICE := Color("#74d8ef")
+const ICE := Color("#d9d4be")
+const PALETTE := preload("res://ui/common/menu_palette.gd")
+const LINE_ART := preload("res://world/earth/atlas_relief.gd")
+const NAV := preload("res://missions/mission_navigation.gd")
 const ROAD_TINT := Color("#d2ac77")
-const MAP_LIMIT := 144.0
-const GRID := 28
+const MAP_EXTENT := Rect2(-144.0, -144.0, 288.0, 288.0)
 const LANDMARKS := {
 	&"landing": "Campo de pouso",
 	&"mirante_s17": "Mirante S-17",
@@ -13,8 +15,9 @@ const LANDMARKS := {
 	&"relay": "Relé Norte",
 	&"lab_surface": "Arquivo",
 	&"aurora_access": "Estação Aurora",
+	&"cobalto": "Cobalto",
 }
-const HELP := "Planícies de Vidro · trilhas em azul, estrada antiga em dourado. Os pontos secretos não aparecem no mapa."
+const HELP := "Planícies de Vidro  /  Curvas de nível e rotas da superfície. Esconderijos não são exibidos."
 
 var _profile: Dictionary
 var _panel: Control
@@ -47,7 +50,7 @@ func _ready() -> void:
 	_panel = backdrop
 	root.add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color("#081019f5")
+	backdrop.color = PALETTE.BLACK
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.hide()
 
@@ -62,11 +65,10 @@ func _ready() -> void:
 
 	var bar := HBoxContainer.new()
 	layout.add_child(bar)
-	var accent: Color = _profile.get("accent", ICE)
-	var title := LobbyStyle.label(String(_profile.get("title", "TERRA / MAPA DE EXPLORAÇÃO")), 25, accent)
+	var title := LobbyStyle.label(String(_profile.get("title", "TERRA / PLANÍCIES DE VIDRO")), 25, Color("#efeee6"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(title)
-	var close := LobbyStyle.button("VOLTAR", accent, 18)
+	var close := LobbyStyle.button("VOLTAR", PALETTE.accent(), 18)
 	close.custom_minimum_size = Vector2(120, 42)
 	bar.add_child(close)
 	# Um único controle no atlas: a navegação não deve vazar para o menu atrás dele.
@@ -83,7 +85,7 @@ func _ready() -> void:
 	_plot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(_plot)
 
-	var help := LobbyStyle.label(String(_profile.get("help", HELP)), 16, Color("#a9b8c4"))
+	var help := LobbyStyle.label(String(_profile.get("help", HELP)), 16, Color("#b0aea7"))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(help)
 
@@ -121,6 +123,7 @@ func _show_atlas() -> void:
 	_active = true
 	GameManager.push_back_handler(_close)
 	_panel.show()
+	_plot.begin_relief()
 	if InputService.current_scheme != InputService.Scheme.TOUCH:
 		_close_button.grab_focus()
 	_plot.queue_redraw()
@@ -150,68 +153,195 @@ func _exit_tree() -> void:
 
 
 class AtlasPlot extends Control:
+	const PAPER := Color("#f2eee5")
+	const MUTED := Color("#b7b4a8")
+	const CARBON := Color("#111315")
+	const PORTION := Color("#afaaa2")
+	const PLOT_MARGIN := 22.0
+
 	var _world: WorldRoot
 	var _routes: Array
-	var _heights := PackedFloat32Array()
+	var _relief: LINE_ART
 	var _points: Dictionary = {}
 	var _names: Dictionary
 	var _accent: Color
-	var _shadow: Color
-	var _highland: Color
-	var _limit: float
-	var _center: Vector2
+	var _contour_step: float
+	var _bounds: Rect2
+	var _chart_box := Rect2()
+	var _minor_screen := PackedVector2Array()
+	var _major_screen := PackedVector2Array()
 
 	func configure(world: WorldRoot, routes: Array, profile: Dictionary) -> void:
 		_world = world
 		_routes = routes
 		_names = profile.get("landmarks", LANDMARKS)
 		_accent = profile.get("accent", ICE)
-		_shadow = profile.get("shadow", Color("#163847"))
-		_highland = profile.get("highland", Color("#6b8777"))
-		_limit = profile.get("limit", MAP_LIMIT)
-		_center = profile.get("center", Vector2.ZERO)
+		_bounds = profile.get("bounds", MAP_EXTENT)
+		_contour_step = float(profile.get("contour_step", 3.0))
 		var sample: Callable = profile.get("height", func(p: Vector2) -> float: return float(world.call(&"ground_height", p)))
-		for z in GRID:
-			for x in GRID:
-				var p := (Vector2(x, z) / GRID * 2.0 - Vector2.ONE) * _limit + _center
-				_heights.append(float(sample.call(p)))
+		_relief = LINE_ART.new()
+		_relief.configure(_bounds, sample, profile.get("shadow", Color("#16231e")),
+			profile.get("highland", Color("#9eac86")), _contour_step)
 		for id: StringName in _names:
 			var marker := world.call(&"get_anchor", id) as Marker3D
 			if marker != null:
-				_points[id] = Vector2(marker.position.x, marker.position.z)
+				_points[id] = _local_point(marker.global_position)
+		set_process(false)
+		queue_redraw()
+
+	func begin_relief() -> void:
+		if _relief != null and _relief.terrain == null:
+			set_process(true)
+
+	func _process(_delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		if _relief.advance():
+			set_process(false)
+			_chart_box = Rect2()
+			queue_redraw()
 
 	func _draw() -> void:
-		if _heights.size() != GRID * GRID:
+		if _relief == null:
 			return
-		var side := maxf(16.0, minf(size.x - 32.0, size.y - 15.0))
+		var side := maxf(16.0, minf(size.x - PLOT_MARGIN * 2.0, size.y - PLOT_MARGIN * 2.0))
 		var box := Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
-		var pitch := side / GRID
-		for z in GRID:
-			for x in GRID:
-				var elevation := _heights[z * GRID + x]
-				var tint := _shadow.lerp(_highland, clampf((elevation + 5.0) / 32.0, 0.0, 1.0))
-				draw_rect(Rect2(box.position + Vector2(x, z) * pitch, Vector2.ONE * (pitch + 0.35)), tint)
-		draw_rect(box, _accent, false, 1.5)
+		draw_rect(box.grow(7.0), Color("#151718"))
+		draw_rect(box, CARBON)
+		if _relief.terrain != null:
+			var map_transform := Transform2D(Vector2(box.size.x, 0.0), Vector2(0.0, box.size.y), box.position)
+			draw_mesh(_relief.terrain, null, map_transform)
+			if _chart_box != box:
+				_chart_box = box
+				_minor_screen = _screen_segments(_relief.minor, box)
+				_major_screen = _screen_segments(_relief.major, box)
+			if not _minor_screen.is_empty():
+				draw_multiline(_minor_screen, Color(_accent, 0.25), 0.8, true)
+			if not _major_screen.is_empty():
+				draw_multiline(_major_screen, Color(_accent, 0.46), 1.1, true)
+		_draw_coordinates(box)
 		for j in _routes.size():
 			var route: Array = _routes[j]
-			for i in range(1, route.size()):
-				draw_line(_point(box, route[i - 1]), _point(box, route[i]), ROAD_TINT if j == 0 else _accent * 0.72, 2.0, true)
-		var font := get_theme_default_font()
-		draw_string(font, box.position + Vector2(8, 20), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, _accent)
-		for id: StringName in _points:
-			var p := _point(box, _points[id])
-			draw_circle(p, 4.5, ROAD_TINT)
-			var label_text := str(_names.get(id, ""))
-			var label_size := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14)
-			var label_pos := p + Vector2(7, -4)
-			label_pos.x = clampf(label_pos.x, box.position.x, box.end.x - label_size.x)
-			draw_string(font, label_pos + Vector2(1, 1), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#061018"))
-			draw_string(font, label_pos, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f2f2dc"))
+			var path := PackedVector2Array()
+			for world_point: Vector2 in route:
+				path.append(map_point(box, world_point))
+			if path.size() >= 2:
+				draw_polyline(path, Color(0.04, 0.04, 0.05, 0.72), 5.3 if j == 0 else 4.3, true)
+				draw_polyline(path, ROAD_TINT if j == 0 else Color(_accent, 0.93), 2.6 if j == 0 else 1.9, true)
+		_draw_landmarks(box)
 		if is_instance_valid(_world.player):
-			var local := _world.to_local(_world.player.global_position)
-			var p := _point(box, Vector2(local.x, local.z))
-			draw_circle(p, 7.0, _accent, false, 2.0, true)
-			draw_circle(p, 3.0, Color.WHITE)
+			_draw_player(box, _world.player)
+			var active := NAV.current(_world.player, _world)
+			if not active.is_empty():
+				_draw_objective(box, active, _world.player)
+			_draw_legend(box, active)
 
-	func _point(box: Rect2, point: Vector2) -> Vector2:
-		return box.position + ((point - _center).clamp(Vector2.ONE * -_limit, Vector2.ONE * _limit) / (_limit * 2.0) + Vector2.ONE * 0.5) * box.size
+	func _draw_coordinates(box: Rect2) -> void:
+		var font := get_theme_default_font()
+		for i in range(1, 8):
+			var fraction := float(i) / 8.0
+			var x := box.position.x + box.size.x * fraction
+			var y := box.position.y + box.size.y * fraction
+			draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), Color(0.94, 0.9, 0.82, 0.10), 0.7)
+			draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y), Color(0.94, 0.9, 0.82, 0.10), 0.7)
+			draw_string(font, Vector2(x - 5.0, box.position.y - 6.0), String.chr(65 + i - 1),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, MUTED)
+			draw_string(font, Vector2(box.position.x - 16.0, y + 4.0), str(i),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, MUTED)
+		draw_rect(box, Color(PORTION, 0.62), false, 1.0)
+		var compass := box.position + Vector2(21.0, 35.0)
+		draw_colored_polygon(PackedVector2Array([compass + Vector2(0, -9), compass + Vector2(-5, 6),
+			compass + Vector2(0, 2), compass + Vector2(5, 6)]), PAPER)
+		_ink(font, compass + Vector2(-5, -13), "N", 14, PAPER)
+		var ruler := Vector2(box.end.x - 12.0, box.end.y - 14.0)
+		var length := 50.0 * box.size.x / _bounds.size.x
+		var start := ruler - Vector2(length, 0.0)
+		draw_polyline(PackedVector2Array([start - Vector2(0, 4), start, ruler, ruler - Vector2(0, 4)]), PAPER, 1.3, true)
+		_ink(font, start + Vector2(0, -6), "50 m", 12, PAPER)
+
+	func _draw_landmarks(box: Rect2) -> void:
+		var font := get_theme_default_font()
+		var occupied: Array[Rect2] = []
+		for id: StringName in _points:
+			var p := map_point(box, _points[id])
+			var mark := PackedVector2Array([p + Vector2(0, -4), p + Vector2(4, 0), p + Vector2(0, 4),
+				p + Vector2(-4, 0), p + Vector2(0, -4)])
+			draw_polyline(mark, CARBON, 4.3, true)
+			draw_polyline(mark, PAPER, 1.3, true)
+			var title := String(_names.get(id, ""))
+			var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var label_pos := p + Vector2(9.0, -5.0)
+			for displacement: float in [0.0, 15.0, -15.0, 30.0, -30.0]:
+				var x := clampf(p.x + 9.0, box.position.x + 8.0, box.end.x - width - 7.0)
+				var y := clampf(p.y - 5.0 + displacement, box.position.y + 17.0, box.end.y - 9.0)
+				var candidate := Rect2(x - 2.0, y - 13.0, width + 4.0, 17.0)
+				label_pos = Vector2(x, y)
+				var overlaps := false
+				for rect: Rect2 in occupied:
+					if rect.intersects(candidate):
+						overlaps = true
+						break
+				if not overlaps:
+					occupied.append(candidate)
+					break
+			_ink(font, label_pos, title, 15, PAPER)
+
+	func _draw_player(box: Rect2, player: Player) -> void:
+		var p := map_point(box, _local_point(player.global_position))
+		var facing := _world.global_basis.inverse() * -player.global_basis.z
+		var rotation := atan2(facing.x, -facing.z)
+		draw_circle(p, 12.0, Color("#0d1112b8"), true, -1.0, true)
+		draw_circle(p, 11.5, Color("#ede9d992"), false, 1.05, true)
+		var tri := PackedVector2Array()
+		for vertex: Vector2 in [Vector2(0, -8), Vector2(5.5, 5), Vector2(0, 3), Vector2(-5.5, 5)]:
+			tri.append(p + vertex.rotated(rotation))
+		draw_colored_polygon(tri, PAPER)
+
+	func _draw_objective(box: Rect2, active: Dictionary, player: Player) -> void:
+		var position: Vector3 = active["position"]
+		var p := map_point(box, _local_point(position))
+		var badge := PackedVector2Array([p + Vector2(0, -10), p + Vector2(10, 0),
+			p + Vector2(0, 10), p + Vector2(-10, 0), p + Vector2(0, -10)])
+		draw_circle(p, 14.0, Color("#15161adc"), true, -1.0, true)
+		draw_polyline(badge, PALETTE.accent(), 2.3, true)
+		draw_circle(p, 2.6, PALETTE.accent(), true, -1.0, true)
+		var meters := "%d m" % roundi(position.distance_to(player.global_position))
+		var _font := get_theme_default_font()
+		_ink(_font, p + Vector2(-12, 27), meters, 14, PAPER)
+
+	func _draw_legend(box: Rect2, active: Dictionary) -> void:
+		var start := Vector2(box.end.x + 29.0, box.position.y + 26.0)
+		if size.x - start.x < 166.0:
+			return
+		var font := get_theme_default_font()
+		draw_line(start, start + Vector2(35, 0), PALETTE.accent(), 2.7, true)
+		draw_string(font, start + Vector2(0, 24), "CARTOGRAFIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER)
+		draw_string(font, start + Vector2(0, 46), "NORTE VERDADEIRO", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, MUTED)
+		draw_string(font, start + Vector2(0, 91), "MARCADOR ATIVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+		# A área reduzida usa a legenda do rodapé.
+		var text := "Sem missão neste setor" if active.is_empty() else String(active["action"])
+		draw_string(font, start + Vector2(0, 112), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - start.x - 4.0, 13, MUTED)
+		draw_line(start + Vector2(0, 146), start + Vector2(21, 146), ROAD_TINT, 2.0, true)
+		draw_string(font, start + Vector2(30, 150), "Rota principal", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+		draw_line(start + Vector2(0, 166), start + Vector2(21, 166), _accent, 2.0, true)
+		draw_string(font, start + Vector2(30, 170), "Trilhas", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+		draw_string(font, start + Vector2(0, 196), "Curvas: %d m" % roundi(_contour_step), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, MUTED)
+
+	func _ink(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, CARBON)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+	func _screen_segments(segments: PackedVector2Array, box: Rect2) -> PackedVector2Array:
+		var result := PackedVector2Array()
+		result.resize(segments.size())
+		for j in segments.size():
+			result[j] = box.position + segments[j] * box.size
+		return result
+
+	func _local_point(position: Vector3) -> Vector2:
+		var local := _world.to_local(position)
+		return Vector2(local.x, local.z)
+
+	func map_point(box: Rect2, point: Vector2) -> Vector2:
+		var normalized := (point - _bounds.position) / _bounds.size
+		return box.position + normalized.clamp(Vector2.ZERO, Vector2.ONE) * box.size

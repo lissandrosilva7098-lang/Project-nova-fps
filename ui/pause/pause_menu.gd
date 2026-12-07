@@ -9,10 +9,7 @@ const _SETTINGS_SCENE := preload("res://ui/settings/settings_screen.tscn")
 const _SAVED_TEXT := "Progresso salvo."
 const _SAVE_FAILED_TEXT := "Não foi possível salvar."
 const _VEHICLE_FAILED_TEXT := "Sem espaço seguro. Tente em terreno aberto."
-const _IVORY := Color("#f1f1e7")
-const _SECONDARY := Color("#d3d5c5")
-const _ACTIVE := Color("#d9dfb3")
-const _HIGHLIGHT_VEHICLE := Color("#e6bf84")
+const _IVORY := MenuPalette.TEXT
 const _STAGE_MIN_WIDTH := 940.0
 
 var _settings_screen: Control = null
@@ -40,6 +37,7 @@ var _concealed: Dictionary = {}
 func _ready() -> void:
 	visible = false
 	_install_field_styles()
+	GameSettings.setting_changed.connect(_on_menu_palette_changed)
 	resized.connect(_layout_field)
 	_layout_field()
 	_resume_button.pressed.connect(_on_resume_pressed)
@@ -128,19 +126,22 @@ func _update_field_copy(driver: Player) -> void:
 		_field_notes.text = "SESSÃO PAUSADA"
 
 
+func _on_menu_palette_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.INTERFACE_ICON_ACCENT:
+		_install_field_styles()
+
+
 func _install_field_styles() -> void:
 	var actions: Array[Button] = [_resume_button, _settings_button, _map_button,
 		_vehicle_button, _arsenal_button, _capture_button, _save_button, _lobby_button]
 	for button: Button in actions:
-		var accent := _HIGHLIGHT_VEHICLE if button == _vehicle_button else _ACTIVE
-		var tint := accent if button in [_resume_button, _vehicle_button] else _SECONDARY
-		var normal := Color(0.18, 0.19, 0.138, 0.92) if button == _resume_button else Color(0.113, 0.118, 0.103, 0.87)
-		if button == _vehicle_button:
-			normal = Color(0.19, 0.158, 0.106, 0.93)
+		var accent := MenuPalette.accent()
+		var tint := MenuPalette.MUTED
+		var normal := MenuPalette.SURFACE if button in [_resume_button, _vehicle_button] else MenuPalette.BLACK
 		button.add_theme_stylebox_override(&"normal", _field_button(normal, tint.darkened(0.54), 2 if button in [_resume_button, _vehicle_button] else 1))
-		button.add_theme_stylebox_override(&"hover", _field_button(normal.lightened(0.085), accent, 3))
-		button.add_theme_stylebox_override(&"pressed", _field_button(normal.lightened(0.15), tint, 3))
-		var focus := _field_button(Color.TRANSPARENT, accent, 2)
+		button.add_theme_stylebox_override(&"hover", _field_button(MenuPalette.HOVER, tint, 3))
+		button.add_theme_stylebox_override(&"pressed", _field_button(MenuPalette.PRESSED, tint, 3))
+		var focus := _field_button(Color.TRANSPARENT, tint, 2)
 		focus.draw_center = false
 		focus.set_border_width_all(1)
 		focus.border_width_left = 3
@@ -149,10 +150,7 @@ func _install_field_styles() -> void:
 		button.add_theme_color_override(&"font_hover_color", _IVORY)
 		button.add_theme_color_override(&"font_pressed_color", _IVORY)
 		button.add_theme_color_override(&"font_focus_color", _IVORY)
-		button.add_theme_color_override(&"icon_normal_color", tint)
-		button.add_theme_color_override(&"icon_hover_color", accent)
-		button.add_theme_color_override(&"icon_pressed_color", accent)
-		button.add_theme_color_override(&"icon_focus_color", accent)
+		MenuPalette.style_icon(button, accent)
 	_vehicle_button.tooltip_text = "Chama o NVR-04 Sabiá até um local seguro por perto."
 
 

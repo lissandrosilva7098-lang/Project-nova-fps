@@ -194,6 +194,7 @@ func _install_relay() -> void:
 	add_child(_relay)
 	_relay_switch = Interactable.new()
 	_relay_switch.interaction_id = &"earth_relay_destroyed"
+	_relay_switch.set_meta(&"objective_navigation_proxy", _relay)
 	_relay_switch.enabled = false
 	_relay_switch.hide()
 	add_child(_relay_switch)

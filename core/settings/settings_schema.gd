@@ -13,13 +13,14 @@ extends RefCounted
 const CUSTOM_PRESET := "custom"
 
 ## Ordem das abas no menu de configurações.
-const SECTION_ORDER := [&"graphics", &"audio", &"controls", &"camera", &"debug"]
+const SECTION_ORDER := [&"graphics", &"audio", &"controls", &"camera", &"interface", &"debug"]
 
 const SECTION_TITLES := {
 	&"graphics": "Gráficos",
 	&"audio": "Áudio",
 	&"controls": "Controles",
 	&"camera": "Câmera",
+	&"interface": "Interface",
 	&"debug": "Depuração",
 }
 
@@ -148,6 +149,17 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		]))
 	specs.append(SettingSpec.create_float(SettingKeys.CAMERA_FOV,
 		"Campo de visão (vertical)", 65.0, 50.0, 90.0, 1.0))
+
+	# --- Interface ---
+	specs.append(SettingSpec.create_option(SettingKeys.INTERFACE_ICON_ACCENT,
+		"Cor dos ícones dos menus", "red", [
+			{"value": "red", "label": "Vermelho"},
+			{"value": "cyan", "label": "Ciano"},
+			{"value": "green", "label": "Verde"},
+			{"value": "purple", "label": "Roxo"},
+			{"value": "amber", "label": "Âmbar"},
+			{"value": "white", "label": "Branco"},
+		]))
 
 	# --- Depuração ---
 	specs.append(SettingSpec.create_bool(SettingKeys.DEBUG_PERFORMANCE_OVERLAY,

@@ -21,6 +21,15 @@ const SETTINGS_SCENE := preload("res://ui/settings/settings_screen.tscn")
 const NEW_GAME_WARNING := "Isto APAGA todo o progresso deste perfil: nível, experiência, inventário e equipamento.\nNão dá para desfazer."
 const NEW_GAME_FINAL := "Última confirmação: apagar o progresso e recomeçar do zero?"
 const QUIT_TEXT := "Sair do jogo? O progresso é salvo antes de fechar."
+const MENU_GLYPHS := {
+	&"ResumeButton": LobbyIcon.PLAY,
+	&"ActivitiesButton": LobbyIcon.ACTIVITIES,
+	&"SettingsButton": LobbyIcon.SETTINGS,
+	&"CaptureButton": LobbyIcon.CAPTURE,
+	&"InfoButton": LobbyIcon.INFO,
+	&"NewGameButton": LobbyIcon.PLAY,
+	&"QuitButton": LobbyIcon.RETURN,
+}
 
 var _settings_screen: Control = null
 var _dialog: Control = null
@@ -41,7 +50,7 @@ func _init() -> void:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.01, 0.03, 0.55)
+	dim.color = MenuPalette.BLACK
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var safe := SafeAreaContainer.new()
@@ -64,7 +73,7 @@ func _build() -> void:
 	column.add_child(head)
 	var emblem := LobbyIcon.new()
 	emblem.icon = LobbyIcon.EMBLEM
-	emblem.tint = LobbyStyle.GOLD
+	emblem.follow_menu_accent = true
 	emblem.custom_minimum_size = Vector2(40, 40)
 	head.add_child(emblem)
 	var titles := VBoxContainer.new()
@@ -73,7 +82,7 @@ func _build() -> void:
 	titles.add_child(LobbyStyle.label("ESTAÇÃO LIMIAR", 26, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM))
 	titles.add_child(LobbyStyle.label("Menu", 16, LobbyStyle.MUTED))
 	var line := ColorRect.new()
-	line.color = Color(LobbyStyle.GOLD, 0.5)
+	line.color = MenuPalette.EDGE
 	line.custom_minimum_size = Vector2(0, 2)
 	column.add_child(line)
 	_list = VBoxContainer.new()
@@ -102,11 +111,34 @@ func _add(node_name: StringName, text: String, on_pressed: Callable, accent: Col
 	var button := LobbyStyle.button(text, accent, 20)
 	button.name = node_name
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var symbol := _menu_glyph(node_name)
+	var icon := LobbyIcon.new()
+	icon.icon = symbol
+	icon.follow_menu_accent = true
+	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	icon.offset_left = 12
+	icon.offset_top = -16
+	icon.offset_right = 44
+	icon.offset_bottom = 16
+	button.add_child(icon)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var plate := button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		plate.content_margin_left = 55.0
+		button.add_theme_stylebox_override(state, plate)
 	button.custom_minimum_size = Vector2(350, 42)
 	button.pressed.connect(on_pressed)
 	_list.add_child(button)
 	_buttons[node_name] = button
 	return button
+
+
+func _menu_glyph(node_name: StringName) -> StringName:
+	if MENU_GLYPHS.has(node_name):
+		return MENU_GLYPHS[node_name]
+	for panel: StringName in LobbyPanels.BAR_ORDER:
+		if node_name == StringName("%sButton" % String(panel).capitalize().replace(" ", "")):
+			return LobbyPanels.ICONS[panel]
+	return LobbyIcon.MENU
 
 
 func _on_capture_pressed() -> void:
@@ -221,7 +253,7 @@ func _open_dialog(dialog_name: StringName, text: String, confirm_text: String, o
 	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.0, 0.0, 0.6)
+	dim.color = Color(0, 0, 0, 0.74)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.add_child(dim)
 	var center := CenterContainer.new()

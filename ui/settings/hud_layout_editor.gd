@@ -17,7 +17,7 @@ const NUDGE_FRACTION := 0.015
 const BASE_VIEW := Vector2(1280.0, 720.0)
 const CONSOLE = preload("res://ui/settings/settings_console_style.gd")
 const ICE := CONSOLE.TEXT
-const GOLD := Color("#e6b77e")
+const GOLD := MenuPalette.TEXT
 
 var _draft: Dictionary = {}
 var _draft_stick_visible := true
@@ -440,10 +440,10 @@ class PreviewGrid extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), CONSOLE.SURFACE)
 		for row: int in range(1, 8):
 			var y := size.y * float(row) / 8.0
-			draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.81, 0.73, 0.6, 0.18))
+			draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.73, 0.73, 0.73, 0.18))
 		for col: int in range(1, 12):
 			var x := size.x * float(col) / 12.0
-			draw_line(Vector2(x, 0), Vector2(x, size.y), Color(0.81, 0.73, 0.6, 0.18))
+			draw_line(Vector2(x, 0), Vector2(x, size.y), Color(0.73, 0.73, 0.73, 0.18))
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), CONSOLE.EDGE, false, 3.0)
 
 
@@ -455,4 +455,4 @@ class SelectionOutline extends Control:
 
 	func _draw() -> void:
 		if selected.has_area():
-			draw_rect(selected.grow(5.0), Color("#f5c47e"), false, 4.0, true)
+			draw_rect(selected.grow(5.0), MenuPalette.accent(), false, 4.0, true)

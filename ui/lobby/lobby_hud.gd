@@ -406,7 +406,7 @@ func _build_top_right() -> void:
 	_menu_button.pressed.connect(open_menu)
 	var glyph := LobbyIcon.new()
 	glyph.icon = LobbyIcon.MENU
-	glyph.tint = LobbyStyle.GOLD
+	glyph.follow_menu_accent = true
 	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glyph.offset_left = 12
 	glyph.offset_right = -12
@@ -444,7 +444,7 @@ func _build_bottom() -> void:
 	_activities_button.pressed.connect(func() -> void: open_panel(LobbyPanels.ACTIVITIES))
 	var icon := LobbyIcon.new()
 	icon.icon = LobbyIcon.ACTIVITIES
-	icon.tint = LobbyStyle.GOLD
+	icon.follow_menu_accent = true
 	icon.position = Vector2(12, 14)
 	icon.size = Vector2(30, 30)
 	_activities_button.add_child(icon)
@@ -468,7 +468,7 @@ func _bar_button(id: StringName, text: String, icon_id: StringName, accent: Colo
 	button.add_child(column)
 	var icon := LobbyIcon.new()
 	icon.icon = icon_id
-	icon.tint = LobbyStyle.TEXT
+	icon.follow_menu_accent = true
 	icon.custom_minimum_size = Vector2(30, 30)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(icon)

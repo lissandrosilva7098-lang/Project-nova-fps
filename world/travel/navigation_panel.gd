@@ -5,8 +5,7 @@ extends CanvasLayer
 signal canceled
 signal confirmed(port: TravelPortDefinition)
 
-const ACCENT := Color("#efcb84")
-const SUBTEXT := Color("#b6aea1")
+const SUBTEXT := MenuPalette.MUTED
 
 var _origin: TravelPortDefinition
 var _ports: Array[TravelPortDefinition] = []
@@ -26,7 +25,7 @@ func _ready() -> void:
 	layer = 80
 	var shade := ColorRect.new()
 	add_child(shade)
-	shade.color = Color(0.027, 0.025, 0.023, 0.985)
+	shade.color = MenuPalette.BLACK
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := MarginContainer.new()
 	shade.add_child(frame)
@@ -36,10 +35,18 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	frame.add_child(column)
 	column.add_theme_constant_override(&"separation", 12)
-	column.add_child(_label("NOVA   /   CONTROLE ORBITAL", 17, ACCENT))
+	var banner := HBoxContainer.new()
+	banner.add_theme_constant_override(&"separation", 10)
+	var symbol := LobbyIcon.new()
+	symbol.icon = LobbyIcon.MAP
+	symbol.follow_menu_accent = true
+	symbol.custom_minimum_size = Vector2(26.0, 26.0)
+	banner.add_child(symbol)
+	banner.add_child(_label("NOVA   /   CONTROLE ORBITAL", 17, MenuPalette.TEXT))
+	column.add_child(banner)
 	var title := HBoxContainer.new()
 	column.add_child(title)
-	var heading := _label("Carta de navegação", 33, Color("#f4eee3"))
+	var heading := _label("Carta de navegação", 33, MenuPalette.TEXT)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(heading)
 	var close := _button("Voltar")
@@ -58,7 +65,7 @@ func _ready() -> void:
 	var card := PanelContainer.new()
 	card.custom_minimum_size.x = 335.0
 	content.add_child(card)
-	var skin := _skin(Color("#1d1b19"), Color("#625543"), 17)
+	var skin := _skin(MenuPalette.BLACK, MenuPalette.EDGE, 17)
 	card.add_theme_stylebox_override(&"panel", skin)
 	var route := VBoxContainer.new()
 	route.add_theme_constant_override(&"separation", 9)
@@ -75,7 +82,7 @@ func _ready() -> void:
 			_first_button = chip
 	var rule := HSeparator.new()
 	route.add_child(rule)
-	_destination_name = _label("Selecione um destino", 21, ACCENT)
+	_destination_name = _label("Selecione um destino", 21, MenuPalette.TEXT)
 	_destination_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	route.add_child(_destination_name)
 	_info = _label("Selecione uma rota para ver os detalhes do pouso.", 17, SUBTEXT)
@@ -98,7 +105,7 @@ func _ready() -> void:
 func _select(port: TravelPortDefinition) -> void:
 	_selected = port
 	_destination_name.text = port.display_name + "\n" + port.region
-	_destination_name.add_theme_color_override(&"font_color", port.tint)
+	_destination_name.add_theme_color_override(&"font_color", MenuPalette.TEXT)
 	_info.text = port.description
 	_confirm.disabled = false
 	_confirm.grab_focus()
@@ -121,12 +128,14 @@ static func _button(value: String) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size.y = 43
-	button.add_theme_stylebox_override(&"normal", _skin(Color("#2a2724"), Color("#655645"), 9))
-	button.add_theme_stylebox_override(&"hover", _skin(Color("#3a3329"), ACCENT, 9))
-	button.add_theme_stylebox_override(&"pressed", _skin(Color("#4b3c28"), ACCENT, 9))
-	button.add_theme_stylebox_override(&"focus", _skin(Color(0, 0, 0, 0), ACCENT, 9))
-	button.add_theme_stylebox_override(&"disabled", _skin(Color("#21201f"), Color("#423e36"), 9))
+	button.add_theme_stylebox_override(&"normal", _skin(MenuPalette.SURFACE, MenuPalette.EDGE, 9))
+	button.add_theme_stylebox_override(&"hover", _skin(MenuPalette.HOVER, MenuPalette.MUTED, 9))
+	button.add_theme_stylebox_override(&"pressed", _skin(MenuPalette.PRESSED, MenuPalette.MUTED, 9))
+	button.add_theme_stylebox_override(&"focus", _skin(Color.TRANSPARENT, MenuPalette.TEXT, 9))
+	button.add_theme_stylebox_override(&"disabled", _skin(MenuPalette.BLACK, MenuPalette.EDGE, 9))
 	button.add_theme_font_size_override(&"font_size", 18)
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
+		button.add_theme_color_override(state, MenuPalette.TEXT)
 	return button
 
 static func _skin(bg: Color, line: Color, padding: int) -> StyleBoxFlat:
