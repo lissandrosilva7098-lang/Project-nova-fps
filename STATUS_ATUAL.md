@@ -53,3 +53,9 @@ Estratégia nova (pedido do dono): no máximo 2 agentes ao mesmo tempo, integrar
 - **Pré-lançamento `nova-v0.3.3-lobby-visual` PUBLICADO** (Pre-release, commit `ebb322a`, APK 85 MB + SHA256SUMS; L2 + protagonista v3.1): https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-v0.3.3-lobby-visual — validação #72 verde; suíte 383/0/4439 sem erros do motor. Não testado no aparelho.
 - **Em andamento (2 agentes):** C1 painéis completos do lobby (gameplay-combate, `.claude/worktrees/agent-a73422afa1cf1f3b4`) · A6 modelos próprios de NPCs (Iara Vex, Brann-7, Oren Sael), figurantes e naves (arte-3d-assets, worktree próprio).
 - Depois: integrar A3c e C1 → suíte → pré-lançamento `nova-v0.3.3-*`; pedidos à arte: modelos de NPC/figurantes e naves (B20); bloco 4 (G1/G2).
+
+## Checkpoint 2026-12-07 — fase de identidade visual (salva, NÃO integrada)
+- Proposta e auditoria em `docs/VISUAL/` (bíblia visual, referências, licenças, texturas, orçamento mobile, plano por etapas). Nada foi integrado ao jogo; o dono não aprovou ainda.
+- Pelo dono: **não publicar APK/Release agora** (há outras alterações dele). Últimos pré-lançamentos: `nova-v0.3.3-lobby-visual`. O commit `c16b945` mudou o workflow para anexar o ZIP do projeto à Release; ainda não rodou de verdade.
+- Interrompidos pelo limite de uso (volta 03/12): agente do Ultra (proposta incompleta) e da correção de materiais da arena (trabalho só em cópia temporária fora do repositório, pode ter se perdido). Também C1 (painéis do lobby, worktree local `.claude/worktrees/agent-a73422afa1cf1f3b4`, commits `234a011`,`d038440` NÃO enviados) e A6 (NPCs/naves, sem commits). Pausados por ordem do dono até concluir a fase visual.
+- Pendências do dono: aprovar a bíblia e a ordem das etapas; procedência do APOLLO; origem/licença dos 2 FBX e das texturas de estação; retirar Starter Kit e Vefects do rascunho do Release; liberar rede (ambientcg, polyhaven, quaternius, rbgamedesign).
