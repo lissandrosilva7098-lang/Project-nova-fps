@@ -61,7 +61,7 @@ func _run() -> void:
 		var flash := MeshInstance3D.new()
 		flash.visible = false
 		muzzle.add_child(flash)
-		ShotEffects.add_muzzle_layers(flash, row[1], 0.2)
+		ShotEffects.add_muzzle_layers(flash, row[1], 0.2, StringName(id))
 		for _i in 12:
 			await process_frame
 		var hit := Vector3(-0.34, 0.14, -3.99)

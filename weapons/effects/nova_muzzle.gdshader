@@ -20,8 +20,13 @@ void fragment() {
 	vec3 outer = tint.rgb * (energy_profile ? 0.96 : 0.91);
 	vec3 white_core = energy_profile ? vec3(0.85, 0.92, 1.0) : vec3(1.0, 0.95, 0.83);
 	vec3 inner = mix(tint.rgb, white_core, energy_profile ? 0.62 : 0.81);
-	// The sprite fades at the aft edge; visually only the core begins at the tip.
-	float tail_cap = jet ? 1.0 - smoothstep(0.78, 1.0, UV.y) : 1.0;
+	// Feather both ends and the lateral edges so the two crossed cards
+	// read as a single volume, never as bright rectangles near the camera.
+	float lateral = 1.0 - smoothstep(0.27, 0.49, abs(UV.x - 0.5));
+	float axial = smoothstep(0.0, 0.24, UV.y) * (1.0 - smoothstep(0.66, 1.0, UV.y));
+	float jet_soft = lateral * axial;
+	float corona_soft = 1.0 - smoothstep(0.39, 0.64, length(UV - 0.5));
+	float feather = jet ? jet_soft : corona_soft;
 	ALBEDO = mix(outer, inner, core) * intensity;
-	ALPHA = mask * brightness * tail_cap * (0.55 + root * 0.35);
+	ALPHA = mask * brightness * feather * (0.55 + root * 0.35);
 }

@@ -8,7 +8,7 @@ const DAGGER_LIFE := 0.054
 const LIMIT := 7
 
 var _shape := ImmediateMesh.new()
-var _surface := StandardMaterial3D.new()
+var _surface := ShaderMaterial.new()
 var _inner := PackedVector3Array()
 var _outer := PackedVector3Array()
 var _ages := PackedFloat32Array()
@@ -20,11 +20,7 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layers = 1 << 2
 	extra_cull_margin = 0.10
-	_surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_surface.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_surface.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_surface.vertex_color_use_as_albedo = true
+	_surface.shader = preload("res://weapons/effects/nova_blade_ribbon.gdshader")
 	mesh = _shape
 	hide()
 
@@ -65,9 +61,10 @@ func sample(blade: Node3D, phase: float, dagger: bool, delta: float) -> void:
 	for interval in _ages.size():
 		var alpha := (1.0 - clampf(_ages[interval] / lifetime, 0.0, 1.0)) ** 1.55
 		alpha *= float(interval + 1) / float(_ages.size())
-		_shape.surface_set_color(Color(tint, 0.0))
+		_shape.surface_set_color(Color(tint, alpha * (0.38 if dagger else 0.44)))
+		_shape.surface_set_uv(Vector2.ZERO)
 		_shape.surface_add_vertex(_inner[interval] - origin)
-		_shape.surface_set_color(Color(tint, alpha * (0.26 if dagger else 0.30)))
+		_shape.surface_set_uv(Vector2(1.0, 0.0))
 		_shape.surface_add_vertex(_outer[interval] - origin)
 	_shape.surface_end()
 	show()

@@ -760,7 +760,7 @@ func _style_muzzle_flash(flash_node: Node3D) -> void:
 	if source != null:
 		model_color = source.albedo_color
 	var color := definition.get_muzzle_flash_color(model_color)
-	ShotEffects.add_muzzle_layers(flash, color, MUZZLE_JET_LENGTH)
+	ShotEffects.add_muzzle_layers(flash, color, MUZZLE_JET_LENGTH, definition.id)
 
 
 func _clear_model() -> void:

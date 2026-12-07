@@ -200,3 +200,44 @@ func test_nova_contact_sparks_then_soft_dust_are_time_separated() -> void:
 	effects._process(0.2)
 	check_eq(_visible_haze(effects), 0, "poeira ausente após o seu tempo de vida")
 	check(not effects.is_processing(), "sem trabalho de efeito em repouso")
+
+
+func test_nova_energy_wave_reuses_contact_pool_and_has_a_distinct_burst() -> void:
+	var effects := ShotEffects.new()
+	add_node(effects)
+	var flash := MeshInstance3D.new()
+	add_node(flash)
+	ShotEffects.add_muzzle_layers(flash, Color("#ab64ff"), 0.20)
+	effects.prepare_shot_profile(flash)
+	effects.show_impact(Vector3.FORWARD * 5.0, Vector3.BACK, false, Color.CORNFLOWER_BLUE)
+	var contact := effects._impacts[0].material_override as ShaderMaterial
+	check(contact != null, "o contato usa um shader no próprio quad já reservado")
+	check(bool(contact.get_shader_parameter(&"energy_profile")), "pulso acompanha perfil energético")
+	check(not bool(contact.get_shader_parameter(&"living_target")), "pulso radial não mascara o contorno de um inimigo")
+	check_eq(effects.get_active_counts().y, 1, "onda + núcleo não exigem segundo cartão")
+	check_eq(_visible_haze(effects), 0, "energia não lança poeira balística")
+	var energy_spark := effects.get_spark_emitters()[0]
+	check(absf(energy_spark.gravity.y) < 2.0 and energy_spark.spread > 65.0, "energia paira e se dispersa")
+	effects._process(0.06)
+	check(float(contact.get_shader_parameter(&"phase")) > 0.45, "shader usa a duração do contato, não tempo global")
+	effects._process(0.06)
+	check_eq(effects.get_active_counts().y, 0, "o quadro do pulso não permanece depois do contato")
+	effects.prepare_shot_profile(null)
+	effects.show_impact(Vector3.FORWARD * 6.0, Vector3.BACK, false, Color.ORANGE)
+	var ballistic_spark := effects.get_spark_emitters()[2]
+	check(ballistic_spark.gravity.y < -6.0 and ballistic_spark.spread < 65.0, "metal cai e mantém cone menor")
+
+
+func test_nova_weapon_flashes_have_distinct_silhouettes() -> void:
+	var silhouettes := {}
+	for id in ShotEffects.MOTION_PROFILES:
+		var flash := MeshInstance3D.new()
+		add_node(flash)
+		ShotEffects.add_muzzle_layers(flash, Color.WHITE, 0.20, id)
+		var jet := flash.get_node(^"MuzzleJet") as MeshInstance3D
+		var size := (jet.mesh as QuadMesh).size
+		check(not silhouettes.has(size), "%s tem silhueta própria" % id)
+		silhouettes[size] = true
+		var cold: bool = id == &"zephyr_pulse" or id == &"nemesis_vortex"
+		check_eq(flash.get_meta(ShotEffects.META_ENERGY_PROFILE), cold,
+			"cor de material não troca energia por balística na definição conhecida")

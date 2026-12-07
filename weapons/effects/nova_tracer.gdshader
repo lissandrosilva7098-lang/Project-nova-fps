@@ -24,5 +24,8 @@ void fragment() {
 	vec3 white_core = energy_profile ? vec3(0.87, 0.93, 1.0) : vec3(1.0, 0.83, 0.59);
 	vec3 pale = mix(tint.rgb, white_core, energy_profile ? 0.52 : 0.73);
 	ALBEDO = mix(tint.rgb * 0.85, pale, profile);
-	ALPHA = profile * endpoint * power * 0.86;
+	// The incandescent head cools rapidly into a narrower secondary tail.
+	float tip = 1.0 - smoothstep(0.11, 0.48, behind);
+	float packet_fade = mix(0.66, 1.0, tip);
+	ALPHA = profile * endpoint * power * packet_fade * 0.86;
 }
