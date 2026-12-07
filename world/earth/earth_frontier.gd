@@ -1174,7 +1174,11 @@ func _scrub_mesh() -> Mesh:
 
 
 func _spawn_patrols() -> void:
-	await PATROL_ROSTER.install(_container("PatrulhasLocais"), _terrain_point, _flight_checkpoint)
+	var patrols := _container("PatrulhasLocais")
+	if _flight_setup_pending:
+		await PATROL_ROSTER.install_during_flight(patrols, _terrain_point, _flight_checkpoint)
+	else:
+		PATROL_ROSTER.install(patrols, _terrain_point)
 	# Batedores novos nos acessos da estação, sem entrar no refúgio seguro.
 	var scouts := _container("PatrulhaOculoCobalto")
 	const SCOUT := preload("res://enemies/terra_oculo/terra_oculo.tscn")

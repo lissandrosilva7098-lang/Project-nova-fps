@@ -3,6 +3,7 @@ extends RefCounted
 ## tabelas. Guardas pesados ficam apenas no fundo do mapa, longe do pouso.
 const ACTIVE_RADIUS := 38.0
 const PATROL_COUNT := 17
+const ENEMY_SCENE := preload("res://enemies/enemy.tscn")
 const ROSTER := {
 	&"EntradaFloresta": [
 		[Vector2(-38, 63), &"carapaca"], [Vector2(-35, 69), &"cyclop"],
@@ -40,17 +41,25 @@ static func model_paths() -> PackedStringArray:
 	return paths
 
 
-static func install(root: Node3D, terrain_point: Callable, checkpoint := Callable()) -> void:
-	var scene := preload("res://enemies/enemy.tscn")
+static func install(root: Node3D, terrain_point: Callable) -> void:
 	for squad: StringName in ROSTER:
 		var members: Array = ROSTER[squad]
 		for index: int in members.size():
-			var member: Array = members[index]
-			var enemy := scene.instantiate() as Enemy
-			enemy.name = "%s_%02d" % [squad, index + 1]
-			enemy.enemy_id = member[1]
-			enemy.simulation_radius = ACTIVE_RADIUS
-			enemy.position = terrain_point.call(member[0], 0.16)
-			root.add_child(enemy)
-			if checkpoint.is_valid():
-				await checkpoint.call()
+			_add_member(root, terrain_point, squad, index, members[index])
+
+
+static func install_during_flight(root: Node3D, terrain_point: Callable, checkpoint: Callable) -> void:
+	for squad: StringName in ROSTER:
+		var members: Array = ROSTER[squad]
+		for index: int in members.size():
+			_add_member(root, terrain_point, squad, index, members[index])
+			await checkpoint.call()
+
+
+static func _add_member(root: Node3D, terrain_point: Callable, squad: StringName, index: int, member: Array) -> void:
+	var enemy := ENEMY_SCENE.instantiate() as Enemy
+	enemy.name = "%s_%02d" % [squad, index + 1]
+	enemy.enemy_id = member[1]
+	enemy.simulation_radius = ACTIVE_RADIUS
+	enemy.position = terrain_point.call(member[0], 0.16)
+	root.add_child(enemy)

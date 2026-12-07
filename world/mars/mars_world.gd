@@ -94,12 +94,14 @@ func _ready() -> void:
 	if ship != null:
 		PlanetTravel.install(self, ship.global_transform, &"mars_cinder")
 	await _flight_checkpoint()
-	await ENCOUNTERS.mount(self, _flight_checkpoint)
-	resources.clear()
 	if _flight_setup_pending:
+		await ENCOUNTERS.mount_during_flight(self, _flight_checkpoint)
+		resources.clear()
 		process_mode = saved_process_mode
 		show()
 		_flight_setup_pending = false
+	else:
+		ENCOUNTERS.mount(self)
 
 func _container(label: StringName) -> Node3D:
 	var node := Node3D.new()

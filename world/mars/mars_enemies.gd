@@ -24,24 +24,40 @@ static func model_paths() -> PackedStringArray:
 	return paths
 
 
-static func mount(world: Node3D, checkpoint := Callable()) -> Node3D:
+static func mount(world: Node3D) -> Node3D:
 	if not world.has_method(&"surface_point"):
 		return null
 	var existing := world.get_node_or_null(^"PatrulhasMarcianas") as Node3D
 	if existing != null:
 		return existing
+	var roster := _create_roster(world)
+	for pair: Array in LOCATIONS:
+		_add_actor(world, roster, pair)
+	return roster
+
+
+static func mount_during_flight(world: Node3D, checkpoint: Callable) -> void:
+	if world.has_node(^"PatrulhasMarcianas"):
+		return
+	var roster := _create_roster(world)
+	for pair: Array in LOCATIONS:
+		_add_actor(world, roster, pair)
+		await checkpoint.call()
+
+
+static func _create_roster(world: Node3D) -> Node3D:
 	var roster := Node3D.new()
 	roster.name = &"PatrulhasMarcianas"
 	world.add_child(roster)
-	for pair: Array in LOCATIONS:
-		var actor := BODY.instantiate() as Enemy
-		actor.set_script(ACTOR)
-		actor.name = "Marciano_%s_%d" % [pair[0], roster.get_child_count() + 1]
-		actor.enemy_id = pair[0]
-		actor.simulation_radius = 40.0
-		var at: Vector3 = world.call(&"surface_point", pair[1], 0.25)
-		actor.position = roster.to_local(world.to_global(at))
-		roster.add_child(actor)
-		if checkpoint.is_valid():
-			await checkpoint.call()
 	return roster
+
+
+static func _add_actor(world: Node3D, roster: Node3D, pair: Array) -> void:
+	var actor := BODY.instantiate() as Enemy
+	actor.set_script(ACTOR)
+	actor.name = "Marciano_%s_%d" % [pair[0], roster.get_child_count() + 1]
+	actor.enemy_id = pair[0]
+	actor.simulation_radius = 40.0
+	var at: Vector3 = world.call(&"surface_point", pair[1], 0.25)
+	actor.position = roster.to_local(world.to_global(at))
+	roster.add_child(actor)
