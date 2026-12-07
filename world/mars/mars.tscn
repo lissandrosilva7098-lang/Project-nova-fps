@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://world/mars/mars_world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="3"]
 [ext_resource type="Script" path="res://world/spawn/spawn_point.gd" id="4"]
 [ext_resource type="Script" path="res://world/mars/mars_atlas.gd" id="5"]
+[ext_resource type="Script" path="res://audio/world_score.gd" id="WorldScore"]
 
 [node name="MarsCinder" type="Node3D" groups=["supports_exploration_rover"]]
 script = ExtResource("1")
@@ -20,3 +21,7 @@ is_default = true
 
 [node name="Cartography" type="Node" parent="."]
 script = ExtResource("5")
+
+[node name="WorldScore" type="Node" parent="."]
+script = ExtResource("WorldScore")
+profile = 2

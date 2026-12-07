@@ -1,4 +1,4 @@
-[gd_scene load_steps=240 format=3]
+[gd_scene load_steps=241 format=3]
 
 [ext_resource type="Script" path="res://world/hub/hub_world.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="r2"]
@@ -106,6 +106,7 @@
 [ext_resource type="Shader" path="res://world/hub/shaders/orion_vista_depth.gdshader" id="r_vista_depth"]
 
 [ext_resource type="PackedScene" path="res://world/hub/apollo/orion_maintenance_bay.tscn" id="apollo_maintenance"]
+[ext_resource type="Script" path="res://audio/world_score.gd" id="WorldScore"]
 
 [sub_resource type="ShaderMaterial" id="s1"]
 shader = ExtResource("r3")
@@ -3222,3 +3223,7 @@ max_distance = 65.0
 
 [node name="ApolloMaintenanceBay" parent="Geometry" instance=ExtResource("apollo_maintenance")]
 position = Vector3(14, 0, 12.45)
+
+[node name="WorldScore" type="Node" parent="."]
+script = ExtResource("WorldScore")
+profile = 0

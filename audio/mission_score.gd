@@ -11,7 +11,7 @@ const SILENT := 0.0001
 const MAX_VOLUME := 0.49
 const POLL_INTERVAL := 0.10
 
-enum Band { QUIET = -1, EXPLORATION = 0, COMBAT = 1 }
+enum Band { QUIET = -1, EXPLORATION = 0, COMBAT = 1, CITY = 2 }
 
 var _director: Node
 var _mission_id: StringName
@@ -32,21 +32,31 @@ static func mount(world: Node, director: Node, mission_id: StringName) -> Node:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	for path: String in [EXPLORE, BATTLE]:
+	for path: String in _track_paths():
 		var player := AudioStreamPlayer.new()
-		player.name = &"ExplorationMusic" if _voice.is_empty() else &"CombatMusic"
+		player.name = [&"ExplorationMusic", &"CombatMusic", &"CityMusic"][_voice.size()]
 		player.bus = MUSIC_BUS
 		player.volume_db = linear_to_db(SILENT)
-		if ResourceLoader.exists(path, "AudioStreamOggVorbis"):
-			var stream := load(path) as AudioStreamOggVorbis
-			# The actual imported loop is already configured; use a local
-			# resource as a safeguard against mutations by future scenes.
-			if stream != null:
-				var loop := stream.duplicate() as AudioStreamOggVorbis
-				loop.loop = true
-				player.stream = loop
+		_request_stream(path, player)
 		add_child(player)
 		_voice.append(player)
+
+
+func _track_paths() -> PackedStringArray:
+	return PackedStringArray([EXPLORE, BATTLE])
+
+
+func _request_stream(path: String, player: AudioStreamPlayer) -> void:
+	if ResourceLoader.exists(path, "AudioStreamOggVorbis"):
+		_assign_stream(load(path) as AudioStreamOggVorbis, player)
+
+
+func _assign_stream(stream: AudioStreamOggVorbis, player: AudioStreamPlayer) -> void:
+	if stream != null:
+		# Never change the loop of a stream shared with the ship cinematic.
+		var loop := stream.duplicate() as AudioStreamOggVorbis
+		loop.loop = true
+		player.stream = loop
 
 
 func get_band() -> Band:
@@ -79,9 +89,9 @@ func _choose_band() -> Band:
 
 
 func _play_band(next: Band) -> void:
-	if _band == next or _voice.size() != 2:
+	if _band == next or _voice.is_empty():
 		return
-	if next != Band.QUIET and _voice[int(next)].stream == null:
+	if next != Band.QUIET and (int(next) >= _voice.size() or _voice[int(next)].stream == null):
 		next = Band.EXPLORATION if _voice[0].stream != null else Band.QUIET
 		if _band == next:
 			return
@@ -98,9 +108,13 @@ func _play_band(next: Band) -> void:
 		var player := _voice[i]
 		if not player.playing:
 			continue
-		var end := MAX_VOLUME if i == int(_band) else SILENT
+		var end := _gain_for_band(_band) if i == int(_band) else SILENT
 		_fade.tween_method(_apply_gain.bind(player), db_to_linear(player.volume_db), end, FADE_SECONDS)
 	_fade.chain().tween_callback(_stop_inactive_voices)
+
+
+func _gain_for_band(_target: Band) -> float:
+	return MAX_VOLUME
 
 
 func _apply_gain(gain: float, voice: AudioStreamPlayer) -> void:

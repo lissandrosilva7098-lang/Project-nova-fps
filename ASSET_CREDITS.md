@@ -14,6 +14,11 @@
 
 **Electric City**, partes 1 e 2 (exploração e combate), de **Tsorthan Grove**: [arte original e downloads no OpenGameArt](https://opengameart.org/content/electric-city). O projeto conserva o crédito do autor e o [aviso CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) indicado na descrição original; a ficha atual também indica CC0. As gravações foram convertidas para Ogg Vorbis, com redução de volume na faixa de combate e transições feitas no Godot. Não usamos o pacote Medieval Fantasy Combat 1 como arquivo redistribuível.
 
+### Trilha dos mundos
+
+- A Estação Limiar e a zona urbana Helix recebem **Limiar Lights**. A Fronteira usa **Electric City** (exploração); a Bacia de Argyre, em Marte, usa **Red Horizon**. **Limiar Lights** e **Red Horizon** são composições sonoras originais da NOVA, sintetizadas localmente sem amostras externas. A fonte reproduzível está em `tools/assets/compose_world_ambient.py`. O trecho de Theodore Kerr continua reservado ao trânsito orbital.
+- A faixa de combate autorizada é **Electric City**, parte 2, já usada nas missões. As cenas de missão continuam com a própria mixagem. A transição é feita no jogo; as gravações não são distribuídas como biblioteca.
+
 ## Estação Aurora · peças modulares
 
 A Estação Aurora usa peças selecionadas do [Modular Sci-Fi MegaKit Standard](https://quaternius.com/packs/modularscifimegakit.html), de Quaternius, sob **CC0 1.0**. O arquivo de origem foi obtido no [upload do autor no OpenGameArt](https://opengameart.org/content/modular-sci-fi-megakit), com License_Standard.txt confirmado no ZIP. A montagem das salas, colisões, iluminação, placas da NOVA, acesso e missão são adaptações do projeto; o ZIP inteiro, as edições pagas e o APOLLO não foram incorporados nesta etapa. Ver [procedência do subset](assets/thirdparty/quaternius_megakit/ATTRIBUTION.md).

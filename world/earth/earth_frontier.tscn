@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://world/earth/earth_frontier.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://world/environment/environment_quality_adapter.gd" id="4"]
 
 [ext_resource type="Shader" path="res://world/earth/earth_sky.gdshader" id="5"]
+[ext_resource type="Script" path="res://audio/world_score.gd" id="WorldScore"]
 
 [sub_resource type="FastNoiseLite" id="CloudNoise"]
 seed = 46204
@@ -66,3 +67,7 @@ world_environment = NodePath("../Environment")
 supports_photo_sky = true
 allsky_ultra_photo = true
 
+
+[node name="WorldScore" type="Node" parent="."]
+script = ExtResource("WorldScore")
+profile = 1
