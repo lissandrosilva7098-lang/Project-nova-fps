@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+rarity = &"epic"
+slot = &"energy"
+weapon_id = &"quaternius_siroco"
+droppable = false
+id = &"quaternius_siroco"
+display_name = "Siroco Q-12"
+description = "Carabina compacta automática, rápida de perto. Usa munição especial."
+tags = Array[StringName]([&"weapon", &"quaternius"])

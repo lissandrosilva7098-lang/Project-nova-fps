@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2_sound"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2_sound")
+folder = "res://assets/audio/sfx/weapons/caldera"
+volume_offset_db = -1.4
+energy_layer_on_every_shot = true
+
+[resource]
+script = ExtResource("1_weapon")
+sound_set = SubResource("SoundSet")
+weapon_category = 3
+firearm_ammo = 1
+fire_mode = 0
+damage = 9.0
+fire_rate_rpm = 180.0
+pellets = 6
+spread_degrees = 4.2
+magazine_size = 7
+reserve_ammo = 32
+reload_seconds = 1.67
+range_meters = 26.0
+sight_color = Color(0.57, 1.0, 0.31, 1)
+tracer_color = Color(0.57, 1.0, 0.31, 1)
+muzzle_flash_color = Color(0.57, 1.0, 0.31, 1)
+fps_mesh_scale = 0.91
+fps_aim_clearance = 0.19
+model_scene_path = "res://weapons/models/quaternius/quaternius_pulsar.tscn"
+icon_path = "res://assets/ui/icons/weapon_quaternius_pulsar.png"
+id = &"quaternius_pulsar"
+display_name = "Pulsar Q-32"
+description = "Projetor de curto alcance que dispersa seis pulsos por disparo. Usa munição especial."
+tags = Array[StringName]([&"quaternius"])

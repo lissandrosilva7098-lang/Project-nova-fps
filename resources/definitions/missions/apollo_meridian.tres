@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="flank"]
+script = ExtResource("3")
+enemy_id = &"scolitex"
+count = 2
+delay_seconds = 0.45
+marker_group = &"meridian_flank"
+aggro_range = 32.0
+
+[sub_resource type="Resource" id="center"]
+script = ExtResource("3")
+enemy_id = &"knighty"
+count = 1
+delay_seconds = 6.6
+marker_group = &"meridian_center"
+aggro_range = 30.0
+speed_multiplier = 0.88
+
+[sub_resource type="Resource" id="rear"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 12.2
+marker_group = &"meridian_rear"
+aggro_range = 33.0
+
+[sub_resource type="Resource" id="restore"]
+script = ExtResource("2")
+type = 5
+text = "Rearme o distribuidor da galeria superior"
+target_id = &"meridian_restore"
+beacon_ids = Array[StringName]([&"meridian_restore"])
+
+[sub_resource type="Resource" id="route"]
+script = ExtResource("2")
+type = 3
+text = "Sincronize os quatro braços do guindaste, em qualquer ordem"
+target_ids = Array[StringName]([&"meridian_a1", &"meridian_a2", &"meridian_b1", &"meridian_b2"])
+count = 4
+beacon_ids = Array[StringName]([&"meridian_a1", &"meridian_a2", &"meridian_b1", &"meridian_b2"])
+
+[sub_resource type="Resource" id="arrive"]
+script = ExtResource("2")
+type = 2
+text = "Desça por uma das rampas para o convés de transferência"
+target_id = &"meridian_lower"
+beacon_ids = Array[StringName]([&"meridian_lower"])
+
+[sub_resource type="Resource" id="hold"]
+script = ExtResource("2")
+type = 4
+text = "Proteja o vínculo de lastro durante a transferência"
+alt_text = "Volte à área iluminada para retomar a transferência"
+target_id = &"meridian_hold"
+duration_seconds = 18.0
+beacon_ids = Array[StringName]([&"meridian_hold"])
+checkpoint_id = &"meridian_cp_lower"
+waves = Array[ExtResource("3")]([SubResource("flank"), SubResource("center"), SubResource("rear")])
+
+[sub_resource type="Resource" id="extract"]
+script = ExtResource("2")
+type = 5
+text = "Informe o fim da operação na eclusa de serviço"
+target_id = &"meridian_extract"
+beacon_ids = Array[StringName]([&"meridian_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"apollo_meridian"
+display_name = "Campanha: Operação Lastro"
+description = "O terminal orbital perdeu o controle da carga. Cancele o desvio dos guindastes e mantenha o vínculo no convés até o fim da transferência."
+scene_id = &"apollo_meridian"
+return_scene_id = &"hub_orion"
+recommended_level = 4
+reward_xp = 215
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 4
+objective_transition_seconds = 0.62
+objectives = Array[ExtResource("2")]([SubResource("restore"), SubResource("route"), SubResource("arrive"), SubResource("hold"), SubResource("extract")])

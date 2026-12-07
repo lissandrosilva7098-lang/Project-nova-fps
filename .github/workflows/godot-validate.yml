@@ -15,6 +15,7 @@ on:
       - nova/expansao-terra-mundo
       - nova/expansao-terra-polimento
       - "nova/refino-*"
+      - atelier/nova-0.3.46-validacao
   pull_request:
     branches:
       - ccr-8c2eba1e-5sc3c5
@@ -45,6 +46,15 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           : > "$RUNNER_TEMP/results.tsv"
+
+      - name: Restaurar originais licenciados das missões
+        run: |
+          set -euo pipefail
+          if [ -f tools/assets/hydrate_mission_packs.py ]; then
+            python3 -m venv "$RUNNER_TEMP/nova-assets-venv"
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" tools/assets/hydrate_mission_packs.py --cache "$RUNNER_TEMP/nova-mission-packs"
+          fi
 
       - name: Validador estático do projeto (tools/validate_project.py)
         id: static

@@ -17,6 +17,7 @@ on:
       - claude/nova-fase-02-4-540dd9
       - ccr-0ef3c016-6p3xap
       - atelier/nova-fps-revisao-20261206
+      - atelier/nova-0.3.46-validacao
     # Versão de teste publicada como pré-lançamento (Releases): o coordenador só cria a
     # tag depois que um bloco foi integrado e a suíte passou. Filtros de caminho não valem para tags.
     tags:
@@ -53,7 +54,7 @@ jobs:
   apk:
     name: Exportar APK debug
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v4
@@ -67,6 +68,15 @@ jobs:
             echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg-data"
             echo "ANDROID_SDK_DIR=$RUNNER_TEMP/android-sdk"
           } >> "$GITHUB_ENV"
+
+      - name: Restaurar originais licenciados das missões
+        run: |
+          set -euo pipefail
+          if [ -f tools/assets/hydrate_mission_packs.py ]; then
+            python3 -m venv "$RUNNER_TEMP/nova-assets-venv"
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" tools/assets/hydrate_mission_packs.py --cache "$RUNNER_TEMP/nova-mission-packs"
+          fi
 
       - name: Validador estático do projeto (tools/validate_project.py)
         run: |
@@ -182,7 +192,11 @@ jobs:
       - name: Importar o projeto
         run: |
           set -o pipefail
-          timeout 600 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao.log"
+          # Em checkout frio, o editor pode sondar autoloads antes de
+          # converter texturas e GLTFs. Conclua a importação, então
+          # valide novamente o projeto com o cache efetivamente pronto.
+          timeout 900 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao-fria.log"
+          timeout 450 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao.log"
           if grep -Eq "(SCRIPT ERROR|Parse Error|ERROR):" "$RUNNER_TEMP/logs/04-importacao.log"; then
             echo "Falha na importação: não publicar APK com recursos ausentes."
             exit 1
@@ -194,14 +208,29 @@ jobs:
           timeout 1200 "$GODOT" --headless --path . --script res://tests/test_runner.gd 2>&1 | tee "$RUNNER_TEMP/logs/testes.log"
           grep -q 'falharam=0' "$RUNNER_TEMP/logs/testes.log"
 
-      - name: Exportar o APK de debug (godot --export-debug)
+      - name: Exportar e alinhar APK sem assinar no processo do Godot
         run: |
-          set -o pipefail
-          out="$RUNNER_TEMP/apk/$APK_NAME"
-          timeout 1200 "$GODOT" --headless --path . --export-debug "$EXPORT_PRESET" "$out" 2>&1 | tee "$RUNNER_TEMP/logs/05-exportacao.log"
-          echo "--- resultado da exportação ---"
-          ls -la "$RUNNER_TEMP/apk"
-          test -s "$out" || { echo "O APK não foi gerado."; exit 1; }
+          set -euo pipefail
+          # Com o acervo UHD, assinar enquanto o Godot mantém a memória da
+          # exportação ocupada pode matar o processo. Faça em etapas distintas.
+          cp export_presets.cfg "$RUNNER_TEMP/nova-export-presets-original.cfg"
+          trap 'cp "$RUNNER_TEMP/nova-export-presets-original.cfg" export_presets.cfg' EXIT
+          sed -i 's/^package\/signed=true$/package\/signed=false/' export_presets.cfg
+          unsigned="$RUNNER_TEMP/nova-unsigned.apk"
+          timeout 1200 "$GODOT" --headless --path . --export-debug "$EXPORT_PRESET" "$unsigned" 2>&1 | tee "$RUNNER_TEMP/logs/05-exportacao.log"
+          test -s "$unsigned"
+          "$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS/zipalign" -c -P 16 4 "$unsigned"
+
+      - name: Assinar APK depois de encerrar o Godot
+        env:
+          JAVA_TOOL_OPTIONS: "-Xmx384m"
+        run: |
+          set -euo pipefail
+          "$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS/apksigner" sign \
+            --ks "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" --ks-key-alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" \
+            --ks-pass env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
+            --out "$RUNNER_TEMP/apk/$APK_NAME" "$RUNNER_TEMP/nova-unsigned.apk"
+          test -s "$RUNNER_TEMP/apk/$APK_NAME"
 
       - name: Verificar o APK (arquivo, pacote, arquitetura, permissões e assinatura)
         run: |
@@ -437,7 +466,7 @@ jobs:
           cat "$RUNNER_TEMP/apk/INSTALAR.txt"
 
       - name: Disponibilizar o APK da branch de integração
-        if: github.ref == 'refs/heads/atelier/nova-fps-revisao-20261206'
+        if: github.ref == 'refs/heads/atelier/nova-fps-revisao-20261206' || github.ref == 'refs/heads/atelier/nova-0.3.46-validacao'
         uses: actions/upload-artifact@v4
         with:
           name: projeto-nova-android-arm64
@@ -448,7 +477,7 @@ jobs:
           retention-days: 14
 
       - name: Montar os pacotes (ZIP do APK e ZIP do projeto completo)
-        if: github.ref != 'refs/heads/atelier/nova-fps-revisao-20261206'
+        if: github.ref != 'refs/heads/atelier/nova-0.3.46-validacao' && (github.ref != 'refs/heads/atelier/nova-fps-revisao-20261206' || (github.event_name == 'workflow_dispatch' && inputs.versao != ''))
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/apk"
@@ -466,12 +495,17 @@ jobs:
           sha256sum "$out"/*.apk "$out"/*.zip | tee "$out/SHA256SUMS.txt"
 
       - name: Publicar APK completo em Releases
-        if: github.ref != 'refs/heads/atelier/nova-fps-revisao-20261206'
+        if: github.ref != 'refs/heads/atelier/nova-0.3.46-validacao' && (github.ref != 'refs/heads/atelier/nova-fps-revisao-20261206' || (github.event_name == 'workflow_dispatch' && inputs.versao != ''))
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED_RELEASE_TAG: ${{ inputs.versao }}
         run: |
           set -euo pipefail
           tag="nova-android-${GITHUB_SHA:0:12}"
+          if [ -n "${REQUESTED_RELEASE_TAG:-}" ]; then
+            [[ "$REQUESTED_RELEASE_TAG" =~ ^nova-v[0-9][0-9A-Za-z._-]*$ ]] || { echo "Tag de teste inválida."; exit 1; }
+            tag="$REQUESTED_RELEASE_TAG"
+          fi
           out="$RUNNER_TEMP/apk"
           version=$(sed -n 's/^version\/name="\([^"]*\)"/\1/p' export_presets.cfg | head -1)
           summary=$(git log -1 --format=%s)

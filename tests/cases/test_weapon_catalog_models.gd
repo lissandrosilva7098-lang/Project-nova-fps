@@ -2,8 +2,9 @@ extends TestCase
 
 const Preview := preload("res://ui/lobby/weapon_workbench_preview.gd")
 const ORIGINAL_IDS := [
-	&"caldera", &"crimson_katana", &"eclipse_glaive", &"lumen", &"meridian",
-	&"nemesis_vortex", &"relay", &"vesper", &"vestigio_ion", &"zephyr_pulse",
+	&"caldera", &"challenger", &"codreanu", &"crimson_katana", &"eclipse_glaive",
+	&"fio_boreal", &"hitpoints", &"lumen", &"meridian", &"nemesis_vortex", &"point",
+	&"relay", &"vesper", &"vestigio_ion", &"zephyr_pulse",
 ]
 
 
@@ -54,6 +55,8 @@ func test_every_registered_catalog_weapon_loads_a_distinct_authored_model() -> v
 		counts.append("%s=%d" % [item.id, authored_triangles])
 	for original: StringName in ORIGINAL_IDS:
 		check(loaded_ids.has(original), "%s continua no catálogo com modelo" % original)
+	check_eq(pending, 0, "nenhuma arma existente continua em prévia sem uso no jogo")
+	check_eq(playable, DataRegistry.get_all(WeaponDefinition.CATEGORY).size(), "todas as definições pertencem ao inventário")
 	print("NOVA_CATALOGO_MODELOS ", playable, " jogáveis, ", pending, " pendentes: ", counts)
 
 

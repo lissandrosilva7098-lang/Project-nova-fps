@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="scout"]
+script = ExtResource("3")
+enemy_id = &"city_soldier"
+count = 1
+delay_seconds = 0.55
+marker_group = &"lucerna_scout"
+aggro_range = 29.0
+
+[sub_resource type="Resource" id="drone"]
+script = ExtResource("3")
+enemy_id = &"terra_oculo"
+count = 1
+delay_seconds = 2.7
+marker_group = &"lucerna_drones"
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+aggro_range = 28.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("3")
+enemy_id = &"carapaca"
+count = 1
+delay_seconds = 5.1
+marker_group = &"lucerna_heavy"
+aggro_range = 27.0
+
+[sub_resource type="Resource" id="enter"]
+script = ExtResource("2")
+type = 2
+target_id = &"lucerna_crossing"
+text = "Atravesse o riacho e alcance a estufa de Lucerna"
+beacon_ids = Array[StringName]([&"lucerna_crossing"])
+
+[sub_resource type="Resource" id="samples"]
+script = ExtResource("2")
+type = 3
+count = 2
+target_ids = Array[StringName]([&"lucerna_sampler", &"lucerna_power"])
+text = "Recolha a amostra do riacho e reative a estufa"
+beacon_ids = Array[StringName]([&"lucerna_sampler", &"lucerna_power"])
+checkpoint_id = &"lucerna_cp_glass"
+
+[sub_resource type="Resource" id="defend"]
+script = ExtResource("2")
+type = 4
+target_id = &"lucerna_defense"
+duration_seconds = 11.0
+text = "Proteja o enlace enquanto as leituras são copiadas"
+alt_text = "Aproxime-se do enlace atrás da estufa"
+beacon_ids = Array[StringName]([&"lucerna_defense"])
+checkpoint_id = &"lucerna_cp_relay"
+waves = Array[ExtResource("3")]([SubResource("scout"), SubResource("drone"), SubResource("heavy")])
+
+[sub_resource type="Resource" id="extract"]
+script = ExtResource("2")
+type = 5
+target_id = &"lucerna_extract"
+text = "Envie o registro ambiental do abrigo de campo"
+beacon_ids = Array[StringName]([&"lucerna_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"terra_biodome_lucerna"
+scene_id = &"terra_biodome_lucerna"
+display_name = "Campanha: Luzes da Reserva Lucerna"
+description = "Atravesse o vale, restabeleça a estufa e proteja o último registro ambiental da Reserva Lucerna."
+return_scene_id = &"hub_orion"
+recommended_level = 3
+reward_xp = 200
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.60
+objectives = Array[ExtResource("2")]([SubResource("enter"), SubResource("samples"), SubResource("defend"), SubResource("extract")])

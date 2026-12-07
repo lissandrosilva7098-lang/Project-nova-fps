@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"apollo_refit"
+scene_path = "res://world/missions/apollo_refit/apollo_refit.tscn"
+kind = 2
+display_name = "Campanha: Estaleiro de Reequipamento"
+description = "Estaleiro orbital APOLLO: inspeção, reenergização, montagem e despacho."
+loading_hint = "Alinhando as garras de atraque do Estaleiro..."

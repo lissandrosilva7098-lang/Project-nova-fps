@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="sentry"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 0.3
+marker_group = &"archivist_security"
+aggro_range = 24.0
+
+[sub_resource type="Resource" id="elite"]
+script = ExtResource("3")
+enemy_id = &"knighty"
+count = 1
+delay_seconds = 1.15
+marker_group = &"archivist_security_rear"
+aggro_range = 24.0
+health_multiplier = 1.13
+
+[sub_resource type="Resource" id="triage"]
+script = ExtResource("2")
+type = 3
+text = "Recupere o prontuário na enfermaria e a autorização no sanitário"
+target_ids = Array[StringName]([&"archivist_med", &"archivist_wash"])
+count = 2
+beacon_ids = Array[StringName]([&"archivist_med", &"archivist_wash"])
+
+[sub_resource type="Resource" id="energy"]
+script = ExtResource("2")
+type = 5
+text = "Restaure a distribuição na engenharia"
+target_id = &"archivist_energy"
+beacon_ids = Array[StringName]([&"archivist_energy"])
+
+[sub_resource type="Resource" id="command"]
+script = ExtResource("2")
+type = 5
+text = "Autorize a extração no posto de comando"
+target_id = &"archivist_command"
+beacon_ids = Array[StringName]([&"archivist_command"])
+
+[sub_resource type="Resource" id="enter"]
+script = ExtResource("2")
+type = 2
+text = "Entre no posto de segurança"
+target_id = &"archivist_security_door"
+beacon_ids = Array[StringName]([&"archivist_security_door"])
+
+[sub_resource type="Resource" id="repel"]
+script = ExtResource("2")
+type = 0
+text = "Retome o posto de segurança"
+count = 3
+checkpoint_id = &"archivist_cp_security"
+waves = Array[ExtResource("3")]([SubResource("sentry"), SubResource("elite")])
+
+[sub_resource type="Resource" id="dispatch"]
+script = ExtResource("2")
+type = 5
+text = "Transmita os registros pelo terminal no depósito"
+target_id = &"archivist_dispatch"
+beacon_ids = Array[StringName]([&"archivist_dispatch"])
+
+[resource]
+script = ExtResource("1")
+id = &"apollo_archive_full"
+display_name = "Campanha: Estação Arquivista"
+description = "Cruze a cúpula orbital e reúna o prontuário de emergência. Religue a estação, retome o posto de segurança e envie os registros pelo depósito."
+scene_id = &"apollo_archive_full"
+return_scene_id = &"hub_orion"
+recommended_level = 4
+reward_xp = 240
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.60
+objectives = Array[ExtResource("2")]([SubResource("triage"), SubResource("energy"), SubResource("command"), SubResource("enter"), SubResource("repel"), SubResource("dispatch")])

@@ -20,11 +20,20 @@ jobs:
   review:
     if: github.repository == 'lissandrosilva7098-lang/Project-nova-fps' && github.ref == 'refs/heads/atelier/nova-fps-revisao-20261206'
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Restaurar originais licenciados das missões
+        run: |
+          set -euo pipefail
+          if [ -f tools/assets/hydrate_mission_packs.py ]; then
+            python3 -m venv "$RUNNER_TEMP/nova-assets-venv"
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" tools/assets/hydrate_mission_packs.py --cache "$RUNNER_TEMP/nova-mission-packs"
+          fi
+
       - name: Validar recursos e scripts
         run: python3 -I tools/validate_project.py
       - name: Instalar Godot oficial e validar checksum
@@ -44,7 +53,11 @@ jobs:
           echo "NOVA_GODOT=$exe" >> "$GITHUB_ENV"
           "$exe" --headless --version
       - name: Importar cenas e texturas
-        run: '"$NOVA_GODOT" --headless --path . --import'
+        run: |
+          set -o pipefail
+          "$NOVA_GODOT" --headless --path . --import
+          "$NOVA_GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/nova-import.log"
+          ! grep -Eq "(SCRIPT ERROR|Parse Error|ERROR):" "$RUNNER_TEMP/nova-import.log"
       - name: Testar mãos, materiais, mira, recarga e efeitos
         shell: bash
         run: |
@@ -106,5 +119,12 @@ jobs:
         run: |
           set -euo pipefail
           for test in a1mercet mars_; do
+            "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
+          done
+      - name: Verificar os mapas isolados e armas da remessa
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in apollo_archive_full apollo_refit apollo_meridian megakit_grid orbital_relay helix_blackout polyy_containment kenney_lookout lucerna quaternius_arsenal; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done

@@ -53,6 +53,13 @@ const WEAPON_VENDOR_COSTS := {
 	&"point": 8,
 	&"hitpoints": 18,
 	&"codreanu": 20,
+	&"quaternius_arco": 8,
+	&"quaternius_siroco": 13,
+	&"quaternius_rubra": 16,
+	&"quaternius_pulsar": 15,
+	&"quaternius_vigilia": 12,
+	&"quaternius_vertice": 24,
+	&"quaternius_indice": 24,
 }
 
 ## Loadout de um jogo novo; os itens também entram no inventário.

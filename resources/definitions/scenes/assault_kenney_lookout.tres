@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"assault_kenney_lookout"
+display_name = "Assalto: Vigília de Âmbar"
+description = "Mirante orbital de salvamento, com alojamento, doca de triagem e ponte elevada."
+scene_path = "res://world/missions/kenney_lookout/kenney_lookout.tscn"
+kind = 2
+loading_hint = "Abrindo o canal de resgate do mirante..."

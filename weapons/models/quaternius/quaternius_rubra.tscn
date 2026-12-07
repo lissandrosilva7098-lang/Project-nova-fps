@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_scifi_guns/quaternius_rubra.glb" id="1_model"]
+[sub_resource type="SphereMesh" id="Flash"]
+radius = 0.021
+height = 0.042
+
+[node name="QuaterniusRubra" type="Node3D"]
+
+[node name="AuthoredModel" parent="." instance=ExtResource("1_model")]
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.0, -0.0)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.017753, 0.039945, -0.351735)
+
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.159778, -0.171984)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.107629, -0.57143)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Flash")

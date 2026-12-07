@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"terra_biodome_lucerna"
+kind = 2
+scene_path = "res://world/missions/lucerna/lucerna.tscn"
+display_name = "Terra: Reserva Lucerna"
+description = "Vale de preservação com um afluente, estufa experimental e abrigo de telemetria."

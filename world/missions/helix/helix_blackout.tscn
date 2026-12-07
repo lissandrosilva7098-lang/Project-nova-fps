@@ -1,0 +1,11 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://world/missions/helix/helix_blackout.gd" id="1_world"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="3_hud"]
+
+[node name="DistritoHelixApagao" type="Node3D"]
+script = ExtResource("1_world")
+player_scene = ExtResource("2_player")
+
+[node name="GameHUD" parent="." instance=ExtResource("3_hud")]

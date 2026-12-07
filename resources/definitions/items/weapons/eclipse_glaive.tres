@@ -11,5 +11,5 @@ inspection_scene_path = "res://weapons/models/eclipse_glaive_inspection.tscn"
 droppable = false
 id = &"eclipse_glaive"
 display_name = "Glaive Eclipse"
-description = "Glaive de energia: combo leve de três golpes e golpe pesado que lança uma onda de energia."
-tags = Array[StringName]([&"weapon", &"reward", &"pending_weapon"])
+description = "Prêmio do Assalto Zênite. Glaive de energia violeta com golpe amplo de alcance estendido, sem munição."
+tags = Array[StringName]([&"weapon", &"reward"])

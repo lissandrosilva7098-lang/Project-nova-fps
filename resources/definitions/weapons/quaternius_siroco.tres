@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2_sound"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2_sound")
+folder = "res://assets/audio/sfx/weapons/nemesis_vortex"
+volume_offset_db = -1.4
+energy_layer_on_every_shot = true
+
+[resource]
+script = ExtResource("1_weapon")
+sound_set = SubResource("SoundSet")
+weapon_category = 1
+firearm_ammo = 1
+fire_mode = 1
+damage = 14.0
+fire_rate_rpm = 820.0
+pellets = 1
+spread_degrees = 0.81
+magazine_size = 22
+reserve_ammo = 80
+reload_seconds = 1.57
+range_meters = 48.0
+sight_color = Color(1.0, 0.48, 0.3, 1)
+tracer_color = Color(1.0, 0.48, 0.3, 1)
+muzzle_flash_color = Color(1.0, 0.48, 0.3, 1)
+fps_mesh_scale = 0.84
+fps_aim_clearance = 0.23
+model_scene_path = "res://weapons/models/quaternius/quaternius_siroco.tscn"
+icon_path = "res://assets/ui/icons/weapon_quaternius_siroco.png"
+id = &"quaternius_siroco"
+display_name = "Siroco Q-12"
+description = "Carabina compacta automática, rápida de perto. Usa munição especial."
+tags = Array[StringName]([&"quaternius"])

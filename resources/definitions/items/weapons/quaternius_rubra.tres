@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+rarity = &"epic"
+slot = &"energy"
+weapon_id = &"quaternius_rubra"
+droppable = false
+id = &"quaternius_rubra"
+display_name = "Rubra Q-24"
+description = "Carabina Rubra semiautomática de pulsos mais fortes. Usa munição especial."
+tags = Array[StringName]([&"weapon", &"quaternius"])

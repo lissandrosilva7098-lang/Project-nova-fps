@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/data/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"containment_scout"
+display_name = "Observador corsário"
+description = "Ataque à distância em linha reta com aviso."
+max_health = 64.0
+move_speed = 4.10
+detection_range = 24.0
+lose_target_range = 38.0
+attack_range = 15.50
+attack_damage = 13.0
+attack_windup_seconds = 0.64
+attack_cooldown_seconds = 1.40
+patrol_radius = 1.8
+difficulty_tier = 2
+xp_reward = 14
+loot_table_id = &"enemy_common"

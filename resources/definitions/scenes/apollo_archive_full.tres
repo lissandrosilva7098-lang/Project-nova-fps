@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"apollo_archive_full"
+scene_path = "res://world/missions/apollo_archive_full/apollo_archive_full.tscn"
+kind = 2
+display_name = "Campanha: Estação Arquivista"
+description = "Complexo orbital de pesquisa com cúpula de vidro e seis alas."
+loading_hint = "Atracando na Estação Arquivista..."

@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="gate"]
+script = ExtResource("3")
+enemy_id = &"knighty"
+count = 1
+marker_group = &"grid_gate"
+aggro_range = 28.0
+
+[sub_resource type="Resource" id="flank"]
+script = ExtResource("3")
+enemy_id = &"wolf"
+count = 1
+marker_group = &"grid_flank"
+delay_seconds = 0.75
+aggro_range = 29.0
+
+[sub_resource type="Resource" id="containment_one"]
+script = ExtResource("3")
+enemy_id = &"scolitex"
+count = 1
+marker_group = &"grid_core"
+aggro_range = 29.0
+
+[sub_resource type="Resource" id="containment_two"]
+script = ExtResource("3")
+enemy_id = &"carapaca"
+count = 1
+marker_group = &"grid_core"
+delay_seconds = 0.75
+aggro_range = 29.0
+
+[sub_resource type="Resource" id="containment_three"]
+script = ExtResource("3")
+enemy_id = &"trilobita"
+count = 1
+marker_group = &"grid_core"
+delay_seconds = 1.45
+aggro_range = 30.0
+
+[sub_resource type="Resource" id="start"]
+script = ExtResource("2")
+type = 5
+target_id = &"grid_start"
+text = "Libere a distribuição no painel da eclusa"
+beacon_ids = Array[StringName]([&"grid_start"])
+
+[sub_resource type="Resource" id="move"]
+script = ExtResource("2")
+type = 2
+target_id = &"grid_distribution"
+text = "Atravesse a primeira comporta"
+beacon_ids = Array[StringName]([&"grid_distribution"])
+
+[sub_resource type="Resource" id="sentries"]
+script = ExtResource("2")
+type = 0
+count = 2
+checkpoint_id = &"grid_transfer_cp"
+text = "Derrote os guardas da distribuição"
+waves = Array[ExtResource("3")]([SubResource("gate"), SubResource("flank")])
+
+[sub_resource type="Resource" id="restore"]
+script = ExtResource("2")
+type = 3
+target_ids = Array[StringName]([&"grid_coolant", &"grid_switching"])
+count = 2
+text = "Reative os painéis das duas alas laterais"
+beacon_ids = Array[StringName]([&"grid_coolant", &"grid_switching"])
+
+[sub_resource type="Resource" id="reactor"]
+script = ExtResource("2")
+type = 0
+count = 3
+checkpoint_id = &"grid_reactor_cp"
+text = "Derrote as três unidades de contenção no reator"
+waves = Array[ExtResource("3")]([SubResource("containment_one"), SubResource("containment_two"), SubResource("containment_three")])
+
+[sub_resource type="Resource" id="uplink"]
+script = ExtResource("2")
+type = 5
+target_id = &"grid_extract"
+text = "Transmita a leitura pelo terminal do observatório"
+beacon_ids = Array[StringName]([&"grid_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"megakit_grid"
+display_name = "Campanha: Rede Meridiana"
+description = "Restaure a energia de dois ramais, avance pelo reator e envie as leituras do observatório à Estação Limiar."
+scene_id = &"megakit_grid"
+return_scene_id = &"hub_orion"
+recommended_level = 4
+reward_xp = 215
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.62
+objectives = Array[ExtResource("2")]([SubResource("start"), SubResource("move"), SubResource("sentries"), SubResource("restore"), SubResource("reactor"), SubResource("uplink")])

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"campaign_support_deck"
+display_name = "Campanha: Convés de Suporte"
+description = "Compartimentos técnicos de energia, carga e inspeção, fora das rotas abertas."
+kind = 2
+scene_path = "res://world/missions/support_deck/support_deck.tscn"
+loading_hint = "Acoplando no convés técnico..."

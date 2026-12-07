@@ -38,3 +38,13 @@ tools/blender/__pycache__/
 
 # Texturas HD (2048 px) do protagonista: regeneradas por tools/blender/build_protagonist.py; vão para o pacote HD, não para o git
 assets/textures/protagonist/hd/
+
+# Arquivos nativos verificados recuperados por tools/assets/hydrate_mission_packs.py.
+# As malhas/texturas em assets/thirdparty/quaternius_megakit já rastreadas
+# continuam versionadas; esta hidratação amplia somente o catálogo Standard.
+/assets/thirdparty/apollo_native/
+/assets/thirdparty/polyy_native/
+/assets/thirdparty/kenney_station_native/
+/assets/thirdparty/ambientcg_day_sky/
+/assets/thirdparty/polyhaven/fern_02_native/
+/assets/thirdparty/quaternius_megakit/

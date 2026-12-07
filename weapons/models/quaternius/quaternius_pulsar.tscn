@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_scifi_guns/quaternius_pulsar.glb" id="1_model"]
+[sub_resource type="SphereMesh" id="Flash"]
+radius = 0.021
+height = 0.042
+
+[node name="QuaterniusPulsar" type="Node3D"]
+
+[node name="AuthoredModel" parent="." instance=ExtResource("1_model")]
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.0, -0.0)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.015614, 0.010409, -0.041637)
+
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.185284, -0.188407)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.122829, -0.322686)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Flash")

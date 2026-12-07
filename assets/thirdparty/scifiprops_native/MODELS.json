@@ -1,0 +1,76 @@
+{
+  "control_panel": {
+    "file": "control_panel.glb",
+    "triangles": 528,
+    "meshes": [
+      "Control_Panel"
+    ],
+    "bytes": 4534196
+  },
+  "barrel": {
+    "file": "barrel.glb",
+    "triangles": 960,
+    "meshes": [
+      "ScifiBarrel"
+    ],
+    "bytes": 5051676
+  },
+  "container": {
+    "file": "container.glb",
+    "triangles": 1456,
+    "meshes": [
+      "Container"
+    ],
+    "bytes": 6220096
+  },
+  "generator": {
+    "file": "generator.glb",
+    "triangles": 3438,
+    "meshes": [
+      "Generator"
+    ],
+    "bytes": 8262340
+  },
+  "bench": {
+    "file": "bench.glb",
+    "triangles": 204,
+    "meshes": [
+      "Bench"
+    ],
+    "bytes": 5557388
+  },
+  "chair": {
+    "file": "chair.glb",
+    "triangles": 1868,
+    "meshes": [
+      "Chair"
+    ],
+    "bytes": 8632744
+  },
+  "chamber": {
+    "file": "chamber.glb",
+    "triangles": 1088,
+    "meshes": [
+      "Glass",
+      "Base"
+    ],
+    "bytes": 5115492
+  },
+  "lamp": {
+    "file": "lamp.glb",
+    "triangles": 792,
+    "meshes": [
+      "Lamp"
+    ],
+    "bytes": 5209028
+  },
+  "locker": {
+    "file": "locker.glb",
+    "triangles": 952,
+    "meshes": [
+      "Locker",
+      "Door"
+    ],
+    "bytes": 6120580
+  }
+}

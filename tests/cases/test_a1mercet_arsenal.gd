@@ -26,6 +26,14 @@ func test_a1mercet_original_models_have_working_combat_anchors() -> void:
 			var paint := receiver.get_active_material(0) as BaseMaterial3D
 			check(paint != null and paint.albedo_texture != null and paint.normal_enabled
 				and paint.normal_texture != null, "material PBR tem cor e normal do autor")
+			if paint != null:
+				for map: Texture2D in [paint.albedo_texture, paint.normal_texture,
+						paint.roughness_texture, paint.metallic_texture]:
+					check(map != null and map.get_size() == Vector2(4096, 4096),
+						"o modelo de jogo usa o mapa nativo de 4K: %s" % id)
+					if map != null:
+						check(map.resource_path.begins_with("res://assets/models/weapons/a1mercet/native_4k/"),
+							"uso do arquivo original publicado, não upscale de mapa menor")
 		check(ResourceLoader.exists(def.icon_path, "Texture2D"), "ícone do próprio modelo disponível")
 		var item := PlayerData.catalog.get_item(id)
 		var slot: StringName = LoadoutSlots.KINETIC

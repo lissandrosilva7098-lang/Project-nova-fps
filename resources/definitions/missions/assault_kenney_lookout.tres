@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="watch_a"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+marker_group = &"lookout_bridge"
+aggro_range = 25.0
+
+[sub_resource type="Resource" id="watch_b"]
+script = ExtResource("3")
+enemy_id = &"terra_oculo"
+count = 1
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+marker_group = &"lookout_bridge"
+delay_seconds = 5.0
+aggro_range = 25.0
+
+[sub_resource type="Resource" id="crew"]
+script = ExtResource("2")
+type = 5
+target_id = &"lookout_lifesupport"
+text = "Recupere o registro médico no alojamento"
+beacon_ids = Array[StringName]([&"lookout_lifesupport"])
+
+[sub_resource type="Resource" id="salvage"]
+script = ExtResource("2")
+type = 5
+target_id = &"lookout_probe"
+text = "Analise a cápsula mineral no hangar de triagem"
+beacon_ids = Array[StringName]([&"lookout_probe"])
+
+[sub_resource type="Resource" id="bridge"]
+script = ExtResource("2")
+type = 2
+target_id = &"lookout_bridge"
+text = "Suba à ponte de vigília"
+beacon_ids = Array[StringName]([&"lookout_bridge"])
+
+[sub_resource type="Resource" id="hold"]
+script = ExtResource("2")
+type = 4
+target_id = &"lookout_transmission"
+duration_seconds = 10.0
+text = "Proteja o enlace dentro do círculo da ponte"
+alt_text = "Volte ao círculo: a transmissão fica em espera fora dele"
+beacon_ids = Array[StringName]([&"lookout_transmission"])
+waves = Array[ExtResource("3")]([SubResource("watch_a"), SubResource("watch_b")])
+checkpoint_id = &"lookout_balcony_checkpoint"
+
+[sub_resource type="Resource" id="recover"]
+script = ExtResource("2")
+type = 5
+target_id = &"lookout_extract"
+text = "Encaminhe o resgate e confirme a extração"
+beacon_ids = Array[StringName]([&"lookout_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"assault_kenney_lookout"
+display_name = "Assalto: Vigília de Âmbar"
+description = "Investigue a evacuação entre camarotes e triagem. Suba à ponte, proteja a transmissão e leve os dados à Estação Limiar."
+scene_id = &"assault_kenney_lookout"
+return_scene_id = &"hub_orion"
+recommended_level = 4
+reward_xp = 205
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.62
+objectives = Array[ExtResource("2")]([SubResource("crew"), SubResource("salvage"), SubResource("bridge"), SubResource("hold"), SubResource("recover")])

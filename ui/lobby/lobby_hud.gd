@@ -727,7 +727,12 @@ func _refresh_mission() -> void:
 		_mission_title.text = "Explore a Estação Limiar"
 		_mission_hint.text = "Nenhuma missão registrada"
 		return
-	_mission_title.text = missions[0].display_name
+	# A ordem alfabética do catálogo não deve trocar o convite de entrada
+	# quando uma campanha ou um assalto novo é acrescentado.
+	var featured := DataRegistry.get_definition(MissionDefinition.CATEGORY, SceneIds.ASSAULT) as MissionDefinition
+	if featured == null:
+		featured = missions[0] as MissionDefinition
+	_mission_title.text = featured.display_name
 	_mission_hint.text = "Fale com %s" % giver if not giver.is_empty() else "Abra ATIVIDADES"
 
 

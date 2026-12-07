@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=12 format=3]
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="wave_first"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 0.35
+marker_group = &"refit_flanks"
+aggro_range = 22.0
+
+[sub_resource type="Resource" id="wave_second"]
+script = ExtResource("3")
+enemy_id = &"scolitex"
+count = 2
+delay_seconds = 1.65
+marker_group = &"refit_cradles"
+aggro_range = 25.0
+
+[sub_resource type="Resource" id="power"]
+script = ExtResource("2")
+type = 5
+target_id = &"refit_power"
+text = "Religue o reator na usina de casco fechado"
+beacon_ids = Array[StringName]([&"refit_power"])
+
+[sub_resource type="Resource" id="reach"]
+script = ExtResource("2")
+type = 2
+target_id = &"refit_entry"
+text = "Passe pela comporta para a nave de montagem"
+beacon_ids = Array[StringName]([&"refit_entry"])
+
+[sub_resource type="Resource" id="sweep"]
+script = ExtResource("2")
+type = 0
+count = 4
+text = "Remova as sentinelas da linha de montagem"
+checkpoint_id = &"refit_cp_factory"
+waves = Array[ExtResource("3")]([SubResource("wave_first"), SubResource("wave_second")])
+
+[sub_resource type="Resource" id="calibrate"]
+script = ExtResource("2")
+type = 3
+count = 2
+target_ids = Array[StringName]([&"refit_med", &"refit_nav"])
+text = "Certifique as bancadas médica e de navegação"
+beacon_ids = Array[StringName]([&"refit_med", &"refit_nav"])
+
+[sub_resource type="Resource" id="cargo"]
+script = ExtResource("2")
+type = 5
+target_id = &"refit_cargo"
+text = "Autorize a carga depois do portão de 8 m"
+beacon_ids = Array[StringName]([&"refit_cargo"])
+
+[sub_resource type="Resource" id="exit"]
+script = ExtResource("2")
+type = 5
+target_id = &"refit_exit"
+text = "Faça o despacho na ponta do corredor de retorno"
+beacon_ids = Array[StringName]([&"refit_exit"])
+
+[resource]
+script = ExtResource("1")
+id = &"apollo_refit"
+display_name = "Campanha: Estaleiro de Reequipamento"
+description = "Religue o estaleiro APOLLO, limpe a nave de montagem e certifique as bancadas antes de liberar a carga pelo corredor de retorno."
+scene_id = &"apollo_refit"
+return_scene_id = &"hub_orion"
+recommended_level = 5
+reward_xp = 260
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 4
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2")]([SubResource("power"), SubResource("reach"), SubResource("sweep"), SubResource("calibrate"), SubResource("cargo"), SubResource("exit")])

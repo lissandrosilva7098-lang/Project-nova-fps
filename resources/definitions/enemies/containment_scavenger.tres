@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/data/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"containment_scavenger"
+display_name = "Saqueador dos depósitos"
+description = "Contorna coberturas baixas e luta no alcance próximo."
+max_health = 67.0
+move_speed = 5.75
+detection_range = 24.0
+lose_target_range = 38.0
+attack_range = 2.12
+attack_damage = 14.0
+attack_windup_seconds = 0.48
+attack_cooldown_seconds = 0.96
+patrol_radius = 1.8
+difficulty_tier = 3
+xp_reward = 18
+loot_table_id = &"enemy_common"

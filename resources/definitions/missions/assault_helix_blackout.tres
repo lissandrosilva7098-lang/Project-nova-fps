@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="patrol"]
+script = ExtResource("3")
+enemy_id = &"city_soldier"
+count = 2
+delay_seconds = 0.25
+marker_group = &"helix_patrol"
+aggro_range = 28.0
+
+[sub_resource type="Resource" id="observer"]
+script = ExtResource("3")
+enemy_id = &"terra_oculo"
+count = 1
+delay_seconds = 1.6
+marker_group = &"helix_observer"
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+aggro_range = 25.0
+
+[sub_resource type="Resource" id="plaza_west"]
+script = ExtResource("3")
+enemy_id = &"city_soldier"
+count = 1
+delay_seconds = 0.35
+marker_group = &"helix_plaza_west"
+aggro_range = 30.0
+
+[sub_resource type="Resource" id="plaza_east"]
+script = ExtResource("3")
+enemy_id = &"trilobita"
+count = 1
+delay_seconds = 2.25
+marker_group = &"helix_plaza_east"
+aggro_range = 32.0
+
+[sub_resource type="Resource" id="plaza_reserve"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 1
+delay_seconds = 5.0
+marker_group = &"helix_plaza_reserve"
+aggro_range = 31.0
+
+[sub_resource type="Resource" id="dispatch"]
+script = ExtResource("2")
+type = 5
+target_id = &"helix_dispatch"
+text = "Abra o acesso pelo posto de Despacho"
+beacon_ids = Array[StringName]([&"helix_dispatch"])
+
+[sub_resource type="Resource" id="enter"]
+script = ExtResource("2")
+type = 2
+target_id = &"helix_clinic_crossing"
+text = "Cruze a barreira e chegue à Clínica"
+beacon_ids = Array[StringName]([&"helix_clinic_crossing"])
+
+[sub_resource type="Resource" id="clear"]
+script = ExtResource("2")
+type = 0
+count = 3
+text = "Libere o cruzamento da Clínica"
+checkpoint_id = &"helix_cp_clinic"
+waves = Array[ExtResource("3")]([SubResource("patrol"), SubResource("observer")])
+
+[sub_resource type="Resource" id="links"]
+script = ExtResource("2")
+type = 3
+count = 2
+target_ids = Array[StringName]([&"helix_transit_link", &"helix_workshop_link"])
+text = "Religue os enlaces do Trânsito e da Oficina"
+beacon_ids = Array[StringName]([&"helix_transit_link", &"helix_workshop_link"])
+
+[sub_resource type="Resource" id="defend_civic"]
+script = ExtResource("2")
+type = 4
+target_id = &"helix_civic_defense"
+duration_seconds = 12.0
+text = "Defenda o enlace enquanto o arquivo é recuperado"
+alt_text = "Entre na praça cívica para reativar a transmissão"
+beacon_ids = Array[StringName]([&"helix_civic_defense"])
+checkpoint_id = &"helix_cp_plaza"
+waves = Array[ExtResource("3")]([SubResource("plaza_west"), SubResource("plaza_east"), SubResource("plaza_reserve")])
+
+[sub_resource type="Resource" id="extract"]
+script = ExtResource("2")
+type = 5
+target_id = &"helix_extract"
+text = "Envie o arquivo de apagão da Torre Cívica à Estação Limiar"
+beacon_ids = Array[StringName]([&"helix_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"assault_helix_blackout"
+scene_id = &"assault_helix_blackout"
+display_name = "Assalto: Apagão no Distrito Hélix"
+description = "Corte o bloqueio, religue os enlaces do bairro e recupere, da Torre Cívica, o último registro do apagão."
+return_scene_id = &"hub_orion"
+recommended_level = 4
+reward_xp = 225
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2")]([SubResource("dispatch"), SubResource("enter"), SubResource("clear"), SubResource("links"), SubResource("defend_civic"), SubResource("extract")])

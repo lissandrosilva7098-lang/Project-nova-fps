@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2_sound"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2_sound")
+folder = "res://assets/audio/sfx/weapons/zephyr_pulse"
+volume_offset_db = -1.4
+energy_layer_on_every_shot = true
+
+[resource]
+script = ExtResource("1_weapon")
+sound_set = SubResource("SoundSet")
+weapon_category = 1
+firearm_ammo = 3
+fire_mode = 1
+damage = 15.0
+fire_rate_rpm = 930.0
+pellets = 1
+spread_degrees = 1.0
+magazine_size = 32
+reserve_ammo = 105
+reload_seconds = 2.36
+range_meters = 70.0
+sight_color = Color(0.32, 0.82, 1.0, 1)
+tracer_color = Color(0.32, 0.82, 1.0, 1)
+muzzle_flash_color = Color(0.32, 0.82, 1.0, 1)
+fps_mesh_scale = 0.72
+fps_aim_clearance = 0.39
+model_scene_path = "res://weapons/models/quaternius/quaternius_indice.tscn"
+icon_path = "res://assets/ui/icons/weapon_quaternius_indice.png"
+id = &"quaternius_indice"
+display_name = "Índice Q-77"
+description = "Projetor pesado de pulsos rápidos. Descarga sustentada e munição pesada."
+tags = Array[StringName]([&"quaternius"])

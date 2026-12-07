@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://world/missions/polyy_containment/polyy_hostile.gd" id="2"]
+
+[node name="CorsarioDeContencao" instance=ExtResource("1")]
+script = ExtResource("2")

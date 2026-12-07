@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2_sounds"]
+
+[sub_resource type="Resource" id="Resource_sounds"]
+script = ExtResource("2_sounds")
+folder = "res://assets/audio/sfx/weapons/crimson_katana"
+energy_layer_on_every_shot = false
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"eclipse_glaive"
+display_name = "Glaive Eclipse"
+description = "Glaive de energia violeta. Golpe amplo de alcance estendido, sem consumo de munição."
+icon_path = "res://assets/ui/icons/weapon_eclipse_glaive.png"
+tags = Array[StringName]([&"melee"])
+weapon_category = 5
+fire_mode = 0
+damage = 65.0
+fire_rate_rpm = 58.0
+melee_reach_meters = 2.95
+magazine_size = 0
+reserve_ammo = 0
+reload_seconds = 0.0
+tracer_color = Color(0.58, 0.22, 1.0, 1.0)
+sound_set = SubResource("Resource_sounds")
+model_scene_path = "res://weapons/models/eclipse_glaive_model.tscn"

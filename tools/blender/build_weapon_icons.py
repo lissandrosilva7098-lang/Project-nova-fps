@@ -38,6 +38,9 @@ def capture(path):
     direction = Vector((-1, .11, .27)).normalized()
     if dimensions.z > dimensions.y * 2.0:
         direction = Vector((-1, .27, .16)).normalized()
+    if path.stem == "eclipse_glaive":
+        # Show the face of the crescent rather than the thin blade edge.
+        direction = Vector((-.28, -1.0, .12)).normalized()
     camera_data = bpy.data.cameras.new("Orthographic thumbnail")
     camera_data.type = "ORTHO"
     camera = bpy.data.objects.new("Orthographic thumbnail", camera_data)

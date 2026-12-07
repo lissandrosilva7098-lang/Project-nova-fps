@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://weapons/models/eclipse_glaive_inspection.tscn" id="1_authored_glaive"]
+
+[node name="GlaiveEclipse" type="Node3D"]
+
+; The original lower fiber wrap is centered at y = 0.727 in the upright model.
+; The shared blade rig keeps the root at the palm; the weapon points down -Z.
+[node name="Visual" parent="." instance=ExtResource("1_authored_glaive")]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.727)
+
+[node name="GripRight" type="Marker3D" parent="."]
+
+[node name="BladeTip" type="Marker3D" parent="."]
+position = Vector3(0.08, 0, -1.294)

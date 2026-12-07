@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_scifi_guns/quaternius_arco.glb" id="1_model"]
+[sub_resource type="SphereMesh" id="Flash"]
+radius = 0.021
+height = 0.042
+
+[node name="QuaterniusArco" type="Node3D"]
+
+[node name="AuthoredModel" parent="." instance=ExtResource("1_model")]
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.0, -0.0)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.011599, 0.007381, -0.017925)
+
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.172925, -0.014762)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.124422, -0.258333)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Flash")

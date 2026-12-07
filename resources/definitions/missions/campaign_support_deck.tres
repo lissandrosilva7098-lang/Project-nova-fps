@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="patrol"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 0.3
+marker_group = &"support_cargo_patrol"
+
+[sub_resource type="Resource" id="pursuer"]
+script = ExtResource("3")
+enemy_id = &"knighty"
+count = 1
+delay_seconds = 1.7
+marker_group = &"support_cargo_rear"
+
+[sub_resource type="Resource" id="warden"]
+script = ExtResource("3")
+enemy_id = &"terra_oculo"
+count = 1
+delay_seconds = 0.6
+marker_group = &"support_lab_watch"
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+
+[sub_resource type="Resource" id="generator"]
+script = ExtResource("2")
+type = 5
+target_id = &"support_generator"
+text = "Reative o gerador do convés"
+beacon_ids = Array[StringName]([&"support_generator"])
+
+[sub_resource type="Resource" id="sweep"]
+script = ExtResource("2")
+type = 0
+count = 3
+text = "Retome a baia de carga"
+waves = Array[ExtResource("3")]([SubResource("patrol"), SubResource("pursuer")])
+checkpoint_id = &"support_cp_cargo"
+
+[sub_resource type="Resource" id="container"]
+script = ExtResource("2")
+type = 5
+target_id = &"support_container"
+text = "Retire o módulo de dados do contêiner lacrado"
+beacon_ids = Array[StringName]([&"support_container"])
+
+[sub_resource type="Resource" id="lab"]
+script = ExtResource("2")
+type = 0
+count = 1
+target_id = &"terra_oculo"
+text = "Neutralize o vigia da câmara"
+waves = Array[ExtResource("3")]([SubResource("warden")])
+checkpoint_id = &"support_cp_lab"
+
+[sub_resource type="Resource" id="scan"]
+script = ExtResource("2")
+type = 3
+target_ids = Array[StringName]([&"support_locker", &"support_chamber"])
+count = 2
+text = "Recupere a célula no armário e sincronize a câmara"
+beacon_ids = Array[StringName]([&"support_locker", &"support_chamber"])
+
+[sub_resource type="Resource" id="send"]
+script = ExtResource("2")
+type = 5
+target_id = &"support_panel"
+text = "Envie o relatório pelo painel de controle"
+beacon_ids = Array[StringName]([&"support_panel"])
+
+[resource]
+script = ExtResource("1")
+id = &"campaign_support_deck"
+display_name = "Campanha: Convés de Suporte"
+description = "Reative o gerador, recupere um módulo lacrado e use a sala de inspeção para retransmitir seu conteúdo à Estação Limiar."
+scene_id = &"campaign_support_deck"
+return_scene_id = &"hub_orion"
+recommended_level = 3
+reward_xp = 195
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2")]([SubResource("generator"), SubResource("sweep"), SubResource("container"), SubResource("lab"), SubResource("scan"), SubResource("send")])

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2_sound"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2_sound")
+folder = "res://assets/audio/sfx/weapons/zephyr_pulse"
+volume_offset_db = -1.4
+energy_layer_on_every_shot = true
+
+[resource]
+script = ExtResource("1_weapon")
+sound_set = SubResource("SoundSet")
+weapon_category = 2
+firearm_ammo = 1
+fire_mode = 0
+damage = 33.0
+fire_rate_rpm = 270.0
+pellets = 1
+spread_degrees = 0.28
+magazine_size = 13
+reserve_ammo = 53
+reload_seconds = 1.91
+range_meters = 81.0
+sight_color = Color(1.0, 0.31, 0.45, 1)
+tracer_color = Color(1.0, 0.31, 0.45, 1)
+muzzle_flash_color = Color(1.0, 0.31, 0.45, 1)
+fps_mesh_scale = 0.82
+fps_aim_clearance = 0.34
+model_scene_path = "res://weapons/models/quaternius/quaternius_rubra.tscn"
+icon_path = "res://assets/ui/icons/weapon_quaternius_rubra.png"
+id = &"quaternius_rubra"
+display_name = "Rubra Q-24"
+description = "Carabina Rubra semiautomática de pulsos mais fortes. Usa munição especial."
+tags = Array[StringName]([&"quaternius"])

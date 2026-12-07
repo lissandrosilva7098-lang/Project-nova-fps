@@ -34,7 +34,7 @@ func test_initial_values_match_player_and_weapon() -> void:
 	check_eq(_label(hud, "HealthLabel").text, "100 / 100", "texto de vida")
 	check_eq(_bar(hud, "HealthBar").value, 100.0, "barra de vida cheia")
 	check_eq(_label(hud, "WeaponName").text, weapon.definition.display_name.to_upper(), "nome da arma")
-	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.definition.magazine_size, weapon.definition.reserve_ammo], "munição inicial")
+	check_eq(_label(hud, "AmmoLabel").text, "%d / %s" % [weapon.magazine, "∞" if weapon.definition.has_unlimited_reserve() else str(weapon.reserve)], "munição inicial")
 	check(not (hud.get_node("%TargetPanel") as Control).visible, "painel de alvo oculto")
 	check(not _bar(hud, "ReloadBar").visible, "barra de recarga oculta")
 	check(not _label(hud, "DeathLabel").visible, "aviso de eliminação oculto")
@@ -66,7 +66,7 @@ func test_ammo_label_follows_firing_and_warns_when_low() -> void:
 	release_all_input()
 	await wait_physics_frames(2)
 	check(weapon.magazine < weapon.definition.magazine_size, "a arma disparou")
-	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.magazine, weapon.reserve], "texto acompanha a munição")
+	check_eq(_label(hud, "AmmoLabel").text, "%d / %s" % [weapon.magazine, "∞" if weapon.definition.has_unlimited_reserve() else str(weapon.reserve)], "texto acompanha a munição")
 	weapon.magazine = 5
 	weapon.ammo_changed.emit(weapon.magazine, weapon.reserve)
 	check_eq(_label(hud, "AmmoLabel").modulate, GameplayHud.AMMO_LOW_COLOR, "munição baixa em âmbar")
@@ -88,7 +88,7 @@ func test_reload_shows_progress_then_returns_to_ammo() -> void:
 	# Espera o resto da recarga da arma equipada (+0,5 s de folga, como antes com 1,6 s).
 	await tree.create_timer(maxf(weapon.definition.reload_seconds + 0.5 - 0.7, 0.1)).timeout
 	check(not _bar(hud, "ReloadBar").visible, "barra some ao terminar")
-	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [weapon.magazine, weapon.reserve], "volta a mostrar a munição")
+	check_eq(_label(hud, "AmmoLabel").text, "%d / %s" % [weapon.magazine, "∞" if weapon.definition.has_unlimited_reserve() else str(weapon.reserve)], "volta a mostrar a munição")
 	check_eq(weapon.magazine, weapon.definition.magazine_size, "pente cheio depois da recarga")
 
 
@@ -165,19 +165,29 @@ func test_drawn_kit_updates_weapon_hud_and_differentiates_special_ammo() -> void
 	var player := setup["player"] as Player
 	var kit := tree.root.get_node(^"PlayerData") as PlayerDataService
 	var previous := kit.loadout.get_equipped(LoadoutSlots.GLAIVE)
+	var prior_energy := kit.loadout.get_equipped(LoadoutSlots.ENERGY)
 	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, &"crimson_katana")
 	var gun := player.get_weapon()
-	gun.set_loadout([&"nemesis_vortex", &"meridian"])
-	gun.equip_by_id(&"nemesis_vortex")
+	await wait_physics_frames(4)
+	check(gun.equip_by_id(&"nemesis_vortex"), "arma leve de prova")
+	await wait_physics_frames(46)
 	await _hold_weapon_gesture(player)
 	check("KATANA" in _label(hud, "WeaponName").text, "HUD acompanha lâmina realmente sacada")
 	check_eq(_label(hud, "AmmoLabel").text, "CORPO A CORPO", "não mostra balas na lâmina")
 	check(_label(hud, "SecondaryName").text.contains("NÊMESIS"), "mostra arma leve guardada")
+	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, &"quaternius_vertice")
+	kit.loadout.set_slot_unchecked(LoadoutSlots.ENERGY, &"meridian")
+	await wait_physics_frames(20)
 	await _hold_weapon_gesture(player)
-	check_eq(gun.definition.id, &"meridian", "segurar novamente seleciona Meridiano")
-	check(_label(hud, "WeaponName").text.ends_with("ESP"), "arma pesada identifica cartucho especial")
+	check_eq(gun.definition.id, &"quaternius_vertice", "segurar saca a arma do slot pesado")
+	check(_label(hud, "WeaponName").text.ends_with("PES"), "HUD identifica cartucho pesado")
+	check(gun.equip_by_id(&"meridian"), "Meridiano equipa no espaço de munição especial")
+	await wait_physics_frames(25)
+	check(_label(hud, "WeaponName").text.ends_with("ESP"), "HUD distingue a munição especial da pesada")
 	check_eq(_label(hud, "AmmoLabel").text, "%d / %d" % [gun.magazine, gun.reserve], "mostra reserva especial real")
 	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
+	kit.loadout.set_slot_unchecked(LoadoutSlots.ENERGY, prior_energy)
+	await wait_physics_frames(2)
 
 
 func _hold_weapon_gesture(player: Player) -> void:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+rarity = &"epic"
+slot = &"energy"
+weapon_id = &"quaternius_pulsar"
+droppable = false
+id = &"quaternius_pulsar"
+display_name = "Pulsar Q-32"
+description = "Projetor de curto alcance que dispersa seis pulsos por disparo. Usa munição especial."
+tags = Array[StringName]([&"weapon", &"quaternius"])

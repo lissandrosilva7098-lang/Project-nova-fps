@@ -1,0 +1,89 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="patrol"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 0.2
+marker_group = &"relay_gallery"
+
+[sub_resource type="Resource" id="scout"]
+script = ExtResource("3")
+enemy_id = &"terra_oculo"
+count = 1
+delay_seconds = 1.9
+marker_group = &"relay_gallery_rear"
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+
+[sub_resource type="Resource" id="breach"]
+script = ExtResource("3")
+enemy_id = &"knighty"
+count = 2
+delay_seconds = 0.3
+marker_group = &"relay_breach"
+
+[sub_resource type="Resource" id="pressure"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 6.0
+marker_group = &"relay_breach"
+
+[sub_resource type="Resource" id="enter"]
+script = ExtResource("2")
+type = 5
+target_id = &"relay_airlock"
+text = "Abra a eclusa de manutenção da Doca 02"
+beacon_ids = Array[StringName]([&"relay_airlock"])
+
+[sub_resource type="Resource" id="clear"]
+script = ExtResource("2")
+type = 0
+count = 3
+text = "Limpe a galeria de manutenção"
+waves = Array[ExtResource("3")]([SubResource("patrol"), SubResource("scout")])
+checkpoint_id = &"relay_cp_gallery"
+
+[sub_resource type="Resource" id="valves"]
+script = ExtResource("2")
+type = 3
+count = 2
+target_ids = Array[StringName]([&"relay_feed", &"relay_return"])
+text = "Abra as válvulas de alimentação e retorno"
+beacon_ids = Array[StringName]([&"relay_feed", &"relay_return"])
+
+[sub_resource type="Resource" id="defend"]
+script = ExtResource("2")
+type = 4
+duration_seconds = 14.0
+target_id = &"relay_hold"
+text = "Defenda o retransmissor enquanto o sinal estabiliza"
+alt_text = "Volte para o círculo de retransmissão"
+beacon_ids = Array[StringName]([&"relay_hold"])
+waves = Array[ExtResource("3")]([SubResource("breach"), SubResource("pressure")])
+checkpoint_id = &"relay_cp_chamber"
+
+[sub_resource type="Resource" id="extract"]
+script = ExtResource("2")
+type = 5
+target_id = &"relay_uplink"
+text = "Transmita o novo enlace para a Estação Limiar"
+beacon_ids = Array[StringName]([&"relay_uplink"])
+
+[resource]
+script = ExtResource("1")
+id = &"assault_orbital_relay"
+display_name = "Assalto: Estação de Revezamento"
+description = "Retome a Doca 02, restabeleça o circuito de refrigeração e sustente o enlace antes de transmiti-lo de volta à Estação Limiar."
+scene_id = &"assault_orbital_relay"
+return_scene_id = &"hub_orion"
+recommended_level = 4
+reward_xp = 230
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 4
+objective_transition_seconds = 0.58
+objectives = Array[ExtResource("2")]([SubResource("enter"), SubResource("clear"), SubResource("valves"), SubResource("defend"), SubResource("extract")])

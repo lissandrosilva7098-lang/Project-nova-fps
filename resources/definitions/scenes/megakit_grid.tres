@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1_scene"]
+
+[resource]
+script = ExtResource("1_scene")
+scene_path = "res://world/missions/megakit_grid/megakit_grid.tscn"
+kind = 2
+loading_hint = "Firmando conexão com a Rede Meridiana..."
+id = &"megakit_grid"
+display_name = "Campanha: Rede Meridiana"
+description = "Instalação isolada de transmissão e arrefecimento no subsolo."

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+rarity = &"legendary"
+slot = &"glaive"
+weapon_id = &"quaternius_indice"
+droppable = false
+id = &"quaternius_indice"
+display_name = "Índice Q-77"
+description = "Projetor pesado de pulsos rápidos. Descarga sustentada e munição pesada."
+tags = Array[StringName]([&"weapon", &"quaternius"])

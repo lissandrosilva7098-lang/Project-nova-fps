@@ -1,0 +1,122 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="wave_0"]
+script = ExtResource("3")
+enemy_id = &"containment_scout"
+count = 1
+delay_seconds = 0.15
+marker_group = &"polyy_wave_0"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+
+[sub_resource type="Resource" id="wave_1"]
+script = ExtResource("3")
+enemy_id = &"containment_soldier"
+count = 1
+delay_seconds = 0.6
+marker_group = &"polyy_wave_1"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+
+[sub_resource type="Resource" id="wave_2"]
+script = ExtResource("3")
+enemy_id = &"containment_bounty_hunter"
+count = 1
+delay_seconds = 1.45
+marker_group = &"polyy_wave_2"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+
+[sub_resource type="Resource" id="wave_3"]
+script = ExtResource("3")
+enemy_id = &"containment_daredevil"
+count = 1
+delay_seconds = 0.15
+marker_group = &"polyy_wave_3"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+
+[sub_resource type="Resource" id="wave_4"]
+script = ExtResource("3")
+enemy_id = &"containment_mercenary"
+count = 1
+delay_seconds = 0.6
+marker_group = &"polyy_wave_4"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+
+[sub_resource type="Resource" id="wave_5"]
+script = ExtResource("3")
+enemy_id = &"containment_scavenger"
+count = 1
+delay_seconds = 1.45
+marker_group = &"polyy_wave_5"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+
+[sub_resource type="Resource" id="wave_6"]
+script = ExtResource("3")
+enemy_id = &"containment_enforcer"
+count = 1
+delay_seconds = 0.75
+marker_group = &"polyy_wave_6"
+scene_path = "res://world/missions/polyy_containment/polyy_hostile.tscn"
+is_boss = true
+elite = true
+
+[sub_resource type="Resource" id="call"]
+script = ExtResource("2")
+type = 5
+target_id = &"polyy_call"
+text = "Receba o pedido de retirada da tripulação"
+beacon_ids = Array[StringName]([&"polyy_call"])
+
+[sub_resource type="Resource" id="ramp"]
+script = ExtResource("2")
+type = 0
+count = 3
+text = "Elimine a guarda corsária da rampa"
+checkpoint_id = &"polyy_cp_ramp"
+waves = Array[ExtResource("3")]([SubResource("wave_0"), SubResource("wave_1"), SubResource("wave_2")])
+
+[sub_resource type="Resource" id="current"]
+script = ExtResource("2")
+type = 5
+target_id = &"polyy_power"
+text = "Restabeleça energia com a equipe da manutenção"
+beacon_ids = Array[StringName]([&"polyy_power"])
+
+[sub_resource type="Resource" id="cargo"]
+script = ExtResource("2")
+type = 0
+count = 3
+text = "Retome os depósitos da segunda ala"
+checkpoint_id = &"polyy_cp_cargo"
+waves = Array[ExtResource("3")]([SubResource("wave_3"), SubResource("wave_4"), SubResource("wave_5")])
+
+[sub_resource type="Resource" id="boss"]
+script = ExtResource("2")
+type = 1
+target_id = &"containment_enforcer"
+text = "Derrube o Executor do Nó e evite as marcas de energia"
+checkpoint_id = &"polyy_cp_nexus"
+waves = Array[ExtResource("3")]([SubResource("wave_6")])
+
+[sub_resource type="Resource" id="extract"]
+script = ExtResource("2")
+type = 5
+target_id = &"polyy_extract"
+text = "Libere a evacuação com o piloto"
+beacon_ids = Array[StringName]([&"polyy_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"assault_polyy_containment"
+display_name = "Assalto: Corredor de Contenção"
+description = "Evacue a tripulação de uma instalação sitiada. Passe pela guarda da rampa, recupere o fornecimento de energia e derrote o executor antes de liberar a saída."
+scene_id = &"assault_polyy_containment"
+return_scene_id = &"hub_orion"
+recommended_level = 5
+reward_xp = 265
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.62
+objectives = Array[ExtResource("2")]([SubResource("call"), SubResource("ramp"), SubResource("current"), SubResource("cargo"), SubResource("boss"), SubResource("extract")])

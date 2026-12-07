@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_scifi_guns/quaternius_siroco.glb" id="1_model"]
+[sub_resource type="SphereMesh" id="Flash"]
+radius = 0.021
+height = 0.042
+
+[node name="QuaterniusSiroco" type="Node3D"]
+
+[node name="AuthoredModel" parent="." instance=ExtResource("1_model")]
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.0, -0.0)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.012554, 0.031867, -0.240455)
+
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.13423, -0.157406)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.089808, -0.396895)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Flash")
