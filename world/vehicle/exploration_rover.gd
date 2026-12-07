@@ -62,6 +62,22 @@ func seat_position() -> Vector3:
 	return to_global(SEAT)
 
 
+func get_steering_grips() -> Array[Node3D]:
+	var left := get_node_or_null(^"Visual/SuspendedMonocoque/SteeringColumn/SteeringWheel/GripLeft") as Node3D
+	var right := get_node_or_null(^"Visual/SuspendedMonocoque/SteeringColumn/SteeringWheel/GripRight") as Node3D
+	return [left, right]
+
+
+func get_driver_hip() -> Node3D:
+	return get_node_or_null(^"Visual/SuspendedMonocoque/BucketSeat/SeatHip") as Node3D
+
+
+func get_driver_pedals() -> Array[Node3D]:
+	var left := get_node_or_null(^"Visual/SuspendedMonocoque/PedalLeft") as Node3D
+	var right := get_node_or_null(^"Visual/SuspendedMonocoque/PedalRight") as Node3D
+	return [left, right]
+
+
 func stop() -> void:
 	speed = 0.0
 	velocity = Vector3.ZERO

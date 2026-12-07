@@ -10,6 +10,12 @@ Cada roda acompanha a superfície de forma independente. O asfalto principal usa
 
 A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em janelas estreitas, o painel fica centralizado. Ao retomar a exploração, o jogo recupera o HUD e a visualização em primeira pessoa sem alterar as ações do jogador.
 
+## Cabine e motorista
+
+O volante está dentro do espaço entre o painel e o banco, preso a uma coluna fixa. O aro gira, e cada mão em primeira pessoa segue um ponto de contato no próprio aro. Ao embarcar, o olhar assume a altura do assento; ao sair, a câmera e o estado do personagem a pé são restaurados.
+
+A pose externa usa o esqueleto do protagonista já presente no jogo. Pelve ancorada no banco, joelhos dobrados, pés junto aos pedais e braços voltados para o volante. A câmera jogável continua em primeira pessoa e não desenha o corpo externo sobre as mãos. Não há câmera em terceira pessoa na navegação do Sabiá; a captura externa é só para inspeção.
+
 ## Como usar
 
 1. Na Terra, pare em um trecho aberto e abra a pausa. Selecione **Chamar veículo**.

@@ -36,6 +36,9 @@ const PulseGrenade := preload("res://combat/pulse_grenade.gd")
 const ROVER_SCENE := preload("res://world/vehicle/exploration_rover.tscn")
 const RoverSites := preload("res://world/vehicle/exploration_rover_sites.gd")
 const ROVER_FREE_LOOK := deg_to_rad(72.0)
+const RoverSeatedBody := preload("res://player/components/rover_seated_body.gd")
+const ROVER_EYE_OFFSET := -0.16
+const ROVER_PITCH_DEGREES := -12.0
 const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
 ## Altura abaixo da qual o personagem é devolvido ao ponto de surgimento.
@@ -76,6 +79,9 @@ var _rover_look_yaw := 0.0
 var _walking_collision_mask := PhysicsLayers.WORLD
 var _rover_pending_fire_release := false
 var _rover_pending_aim_release := false
+var _rover_saved_pitch := 0.0
+var _rover_body := RoverSeatedBody.new()
+var _fp_arms: FpsArmRig
 
 @onready var _rig: CameraRig = %CameraRig
 @onready var _body_mesh: CharacterVisual = %BodyMesh
@@ -267,10 +273,10 @@ func _ready() -> void:
 	viewmodel.name = "ViewmodelFeedback"
 	add_child(viewmodel)
 	viewmodel.bind(_weapon)
-	var hands := FpsArmRig.new()
-	hands.name = "FpsArmRig"
-	_rig.get_view_socket().get_parent().add_child(hands)
-	hands.bind(_weapon, _katana, _rig)
+	_fp_arms = FpsArmRig.new()
+	_fp_arms.name = "FpsArmRig"
+	_rig.get_view_socket().get_parent().add_child(_fp_arms)
+	_fp_arms.bind(_weapon, _katana, _rig)
 
 
 func _process(_delta: float) -> void:
@@ -733,9 +739,17 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	_aim_toggled = false
 	_rig.set_aiming(false)
 	_rig.reset_ground_gait()
-	_rig.set_stance_offset(0.0)
+	_rover_saved_pitch = _rig.get_pitch_degrees()
+	_rig.set_stance_offset(ROVER_EYE_OFFSET)
+	_rig.set_pitch_degrees(ROVER_PITCH_DEGREES)
+	var grips := rover.get_steering_grips()
+	if is_instance_valid(_fp_arms):
+		_fp_arms.set_driving_pose(grips[0], grips[1])
+	if rover.get_driver_hip() != null:
+		_rover_body.begin(_body_mesh, _rig.get_camera())
 	velocity = Vector3.ZERO
 	_sync_rover_seat(rover)
+	_update_seated_appearance(rover)
 	reset_physics_interpolation()
 	_update_body_visibility()
 	return true
@@ -777,6 +791,7 @@ func _advance_rover(delta: float) -> void:
 	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
 	_rig.add_pitch(look.y * vertical_sign)
 	_sync_rover_seat(rover)
+	_update_seated_appearance(rover)
 	if global_position.y < FALL_LIMIT_Y:
 		respawn()
 
@@ -786,11 +801,22 @@ func _sync_rover_seat(rover: ExplorationRover) -> void:
 	global_rotation = Vector3(0.0, rover.global_rotation.y + _rover_look_yaw, 0.0)
 
 
+func _update_seated_appearance(rover: ExplorationRover) -> void:
+	if _rover_body.is_active():
+		_rover_body.advance(rover.get_driver_hip(), rover.get_steering_grips(), rover.get_driver_pedals(), _rover_look_yaw)
+
+
 func _release_rover(despawn: bool) -> void:
 	var rover := get_exploration_vehicle()
 	if _riding_rover:
 		_riding_rover = false
 		collision_mask = _walking_collision_mask
+		_rover_body.end()
+		if is_instance_valid(_fp_arms):
+			_fp_arms.clear_driving_pose()
+		if is_instance_valid(_rig):
+			_rig.set_stance_offset(0.0)
+			_rig.set_pitch_degrees(_rover_saved_pitch)
 		if rover != null:
 			rover.set_driver(null)
 		if _interaction != null:
@@ -1053,7 +1079,7 @@ func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
 ## da câmera. A mesma condição decide os dois: nunca as duas armas ao mesmo tempo.
 func _update_body_visibility() -> void:
 	var third_person := _rig.perspective == CameraRig.Perspective.THIRD_PERSON and _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
-	_body_mesh.visible = third_person
+	_body_mesh.visible = third_person or (_riding_rover and _rover_body.is_active())
 	_weapon.set_third_person(third_person)
 	if _katana != null:
 		_katana.set_third_person(third_person)

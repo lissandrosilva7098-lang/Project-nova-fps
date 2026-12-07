@@ -338,6 +338,15 @@ func set_preview_perspective(new_perspective: Perspective) -> void:
 		_apply_perspective(new_perspective)
 
 
+## Guarda/restaura o olhar quando a câmera passa entre caminhada e cabine.
+func get_pitch_degrees() -> float:
+	return _pitch_degrees
+
+
+func set_pitch_degrees(degrees: float) -> void:
+	add_pitch(degrees - _pitch_degrees)
+
+
 ## Soma graus à inclinação vertical (positivo = olhar para cima).
 func add_pitch(degrees: float) -> void:
 	var profile := get_active_profile()

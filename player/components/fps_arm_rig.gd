@@ -121,6 +121,8 @@ const RUN_ANCHOR_RESPONSE := 18.0
 
 var _body: Node
 var _run_anchor := 0.0
+var _driving_left: Node3D
+var _driving_right: Node3D
 var _weapon: WeaponController
 var _katana: PlayerKatana
 var _rig: CameraRig
@@ -386,6 +388,64 @@ func _on_shot(_origin: Vector3, _end: Vector3, _did_hit: bool) -> void:
 	_fire_age = 0.0
 
 
+## Os pontos representam o centro de cada palma, no aro real da direção.
+## Os dois marcadores são filhos do volante; não copiar apenas seu ângulo.
+func set_driving_pose(left: Node3D, right: Node3D) -> void:
+	_driving_left = left
+	_driving_right = right
+
+
+func clear_driving_pose() -> void:
+	_driving_left = null
+	_driving_right = null
+	transform = Transform3D.IDENTITY
+	_restore_mantle_layers()
+
+
+func _pose_driving(blade: Node3D) -> void:
+	# A arma e a lâmina nunca acompanham as mãos para dentro do cockpit.
+	if not is_same(_mantle_weapon, _model) or not is_same(_mantle_blade, blade):
+		_restore_mantle_layers()
+		_mantle_weapon = _model
+		_mantle_blade = blade
+		_hide_mantle_geometry(_model)
+		_hide_mantle_geometry(blade)
+	if mini(_upper_l, mini(_lower_l, _hand_l)) < 0 or mini(_upper_r, mini(_lower_r, _hand_r)) < 0:
+		return
+	var steering := _driving_left.get_parent_node_3d()
+	if steering == null:
+		return
+	_run_anchor = 0.0
+	_sample(IDLE, 0.0)
+	# Basing the torso on the non-rotating seat keeps the shoulders fixed under
+	# free-look; only the wrists and elbows follow the steering input.
+	var driver_back := steering.global_basis.z.slide(Vector3.UP).normalized()
+	if driver_back.is_zero_approx():
+		return
+	var cockpit_basis := Basis(Vector3.UP.cross(driver_back), Vector3.UP, driver_back)
+	global_transform = Transform3D(cockpit_basis, steering.global_position + cockpit_basis * Vector3(0.0, 0.16, 0.35))
+	_pose_driving_hand(_driving_left, true)
+	_pose_driving_hand(_driving_right, false)
+	for i in _mantle_digits.size():
+		var bone := _mantle_digits[i]
+		var name_of_bone := _skeleton.get_bone_name(bone)
+		var bend := -19.0 if name_of_bone.begins_with("thumb") else -59.0
+		# Curl into the rubber, keeping the thumb less flexed than the fingers.
+		_skeleton.set_bone_pose_rotation(bone, Quaternion(Vector3.RIGHT, deg_to_rad(bend * _mantle_digit_flex[i])))
+
+
+func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
+	var wheel_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * marker.global_basis.orthonormalized()
+	# Fingers point inward around the rim. Flip in the steering plane, not
+	# around world up: the marked wrists rotate rigidly with the wheel.
+	var wrist := wheel_to_skeleton * Basis(Vector3.BACK, -PI / 2.0 if is_left else PI / 2.0)
+	var side := -1.0 if is_left else 1.0
+	_solve_arm(_upper_l if is_left else _upper_r, _lower_l if is_left else _lower_r,
+		_hand_l if is_left else _hand_r, _skeleton.to_local(marker.global_position),
+		LEFT_PALM if is_left else RIGHT_PALM, wrist, 1.0,
+		Vector3(side * 0.9, -1.8, 0.48), deg_to_rad(48.0), deg_to_rad(24.0))
+
+
 func _process(delta: float) -> void:
 	_restore_vortex_draw_seat()
 	if _rig.perspective == CameraRig.Perspective.THIRD_PERSON and _weapon.is_third_person():
@@ -394,6 +454,13 @@ func _process(delta: float) -> void:
 		hide()
 		return
 	var blade := _katana.get_fps_blade()
+	if is_instance_valid(_driving_left) and is_instance_valid(_driving_right):
+		show()
+		_clear_blade_ribbon()
+		_pose_driving(blade)
+		return
+	if _driving_left != null or _driving_right != null:
+		clear_driving_pose()
 	var mantle := -1.0
 	if is_instance_valid(_body) and _body.has_method(&"get_mantle_animation_progress"):
 		mantle = float(_body.call(&"get_mantle_animation_progress"))

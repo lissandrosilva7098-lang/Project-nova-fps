@@ -15,6 +15,11 @@ const COMPRESSION := 0.105
 const DROOP := 0.220
 const STEER_ANGLE := 0.38
 const WHEEL_TURN_RATIO := 2.55
+const COCKPIT_STEERING_CENTER := Vector3(0.0, 1.198, -0.065)
+const COCKPIT_STEERING_RAKE := -0.57
+const COCKPIT_HIP := Vector3(0.0, 0.765, 0.435)
+const GRIP_STATION := 1.41
+const PALM_CLEARANCE := 0.039
 const CONTACT_GAP := 0.017
 const MAX_SHELL_HEAVE := 0.28
 const FRONT_AXLE := -0.965
@@ -51,6 +56,9 @@ var _speed_digits: Label3D
 var _speed_displayed := -1
 var _shell: Node3D
 var _steering_wheel: Node3D
+var _grip_left: Node3D
+var _grip_right: Node3D
+var _seat_hip: Node3D
 var _upholstery: StandardMaterial3D
 var _uplift_trim: StandardMaterial3D
 var _steer := 0.0
@@ -135,7 +143,7 @@ func _assemble_body() -> void:
 		Vector4(1.425, 0.205, 0.468, 0.613),
 	]
 	_body_skin = Kit.sampled_profile(monocoque)
-	_panel(monocoque, _paint, 0.71, 0.76)
+	_batch(Kit.shell(monocoque, 0.71, 0.76, true), Transform3D.IDENTITY, _paint)
 	_panel([
 		Vector4(-1.49, 0.20, 0.320, 0.422), Vector4(-1.34, 0.48, 0.271, 0.440),
 		Vector4(-1.01, 0.581, 0.228, 0.390), Vector4(-0.55, 0.612, 0.200, 0.370),
@@ -193,7 +201,7 @@ func _assemble_access_panels() -> void:
 	# Linked service modules: center battery cover, two nacelle vents, flank
 	# inspection armor, and rear load bay. The seals follow the same loft as
 	# the body, so this reads as fabricated panels instead of layered stickers.
-	_armor_plate(Vector4(-1.175, -0.36, -0.437, 0.437), _cover_enamel, 0.0)
+	_armor_plate(Vector4(-1.175, -0.511, -0.437, 0.437), _cover_enamel, 0.0)
 	_armor_plate(Vector4(0.788, 1.249, -0.47, 0.47), _cover_enamel, 0.0)
 	for sign: float in [-1.0, 1.0]:
 		var powers := Vector2(minf(sign * 0.59, sign * 1.00), maxf(sign * 0.59, sign * 1.00))
@@ -218,14 +226,14 @@ func _assemble_access_panels() -> void:
 		_skin_ridge(0.779, 0.797, sign * 1.13, sign * 1.28, 0.020, 0.006, _machined)
 		# Top-facing cooling outlets remain legible from the usual front view.
 		var air := Vector2(minf(sign * 0.14, sign * 0.372), maxf(sign * 0.14, sign * 0.372))
-		_armor_plate(Vector4(-0.761, -0.455, air.x, air.y), _carbon, sign * 0.064, false, 0.031)
+		_armor_plate(Vector4(-0.786, -0.515, air.x, air.y), _carbon, sign * 0.064, false, 0.031)
 		for slot: int in 6:
-			var zz := -0.723 + slot * 0.043
+			var zz := -0.751 + slot * 0.039
 			_skin_ridge(zz, zz + 0.015 * sign, sign * 0.173, sign * 0.332, 0.037, 0.0064, _trim)
 			_skin_ridge(zz - 0.005, zz + 0.011 * sign, sign * 0.185, sign * 0.326, 0.039, 0.0031, _machined)
 
 	for bolt: Vector2 in [Vector2(-1.079, -0.30), Vector2(-1.079, 0.30),
-			Vector2(-0.466, -0.29), Vector2(-0.466, 0.29),
+			Vector2(-0.562, -0.29), Vector2(-0.562, 0.29),
 			Vector2(0.880, -0.32), Vector2(0.880, 0.32), Vector2(1.157, -0.30), Vector2(1.157, 0.30)]:
 		_skin_fastener(bolt.x, bolt.y, 0.021, 0.011)
 	_skin_ridge(-1.03, -1.03, -0.23, 0.23, 0.020, 0.007, _accent)
@@ -322,6 +330,13 @@ func _assemble_cockpit() -> void:
 	_speed_digits.outline_size = 0
 	_speed_digits.modulate = Color("#a9dfd2")
 	_shell.add_child(_speed_digits)
+	_mount_point(_shell, &"DashReference", Vector3(0.0, 0.958, -0.275))
+	_mount_point(_shell, &"FootwellCenter", Vector3(0.0, 0.364, -0.347))
+	# Bridge dashboard load into the side sills above the open footwell.
+	for side: float in [-1.0, 1.0]:
+		_wire([Vector3(side * 0.309, 0.663, -0.184), Vector3(side * 0.283, 0.741, -0.232),
+			Vector3(side * 0.256, 0.821, -0.276), Vector3(side * 0.229, 0.86, -0.294)], 0.031, _trim, 12)
+	_assemble_pedals()
 	_assemble_steering_wheel()
 
 
@@ -329,6 +344,7 @@ func _assemble_drivers_seat() -> void:
 	var seat := Node3D.new()
 	seat.name = "BucketSeat"
 	_shell.add_child(seat)
+	_seat_hip = _mount_point(seat, &"SeatHip", COCKPIT_HIP)
 	# Fixed pan and a firm anatomical back. One continuous chair shell under
 	# the upholstery, with a supported seat base instead of an overlapping blob.
 	var base := Kit.shell([Vector4(-0.065, 0.126, 0.632, 0.669),
@@ -364,18 +380,33 @@ func _assemble_drivers_seat() -> void:
 func _assemble_steering_wheel() -> void:
 	var column := Node3D.new()
 	column.name = "SteeringColumn"
-	column.transform = Transform3D(Basis(Vector3.RIGHT, -0.34), Vector3(0.0, 1.127, -0.417))
+	column.transform = Transform3D(Basis(Vector3.RIGHT, COCKPIT_STEERING_RAKE), COCKPIT_STEERING_CENTER)
 	_shell.add_child(column)
-	# The spindle stays planted in the dashboard; only the wheel on the
-	# spindle turns. A thin amber top marker makes direction unambiguous.
-	_wire([Vector3(0.0, 0.909, -0.550), Vector3(0.0, 1.016, -0.518),
-		Vector3(0.0, 1.084, -0.464), Vector3(0.0, 1.119, -0.425)], 0.047, _trim, 14)
+	# The fixed shaft genuinely runs forward and down from the rim's axis
+	# into the seated side of the dashboard. The old assembly started over
+	# the hood; this axis and the wheel are behind the instruments now.
+	var bulkhead := column.position - column.basis.z * 0.302
+	_wire([Vector3(0.0, 0.925, -0.322), Vector3(0.0, 0.986, -0.322),
+		bulkhead + Vector3(0.0, -0.016, 0.008), bulkhead], 0.057, _carbon, 14)
+	var gaiter := _inst(column, _cylinder(0.044, 0.055, 0.084, 18), _trim)
+	gaiter.rotation.x = PI * 0.5
+	gaiter.position.z = -0.260
+	var shaft := _inst(column, _cylinder(0.026, 0.034, 0.220, 20), _trim)
+	shaft.rotation.x = PI * 0.5
+	shaft.position.z = -0.145
 	var collar := _inst(column, _cylinder(0.057, 0.062, 0.065, 22), _machined)
 	collar.rotation.x = PI * 0.5
 	collar.position.z = -0.028
 	_steering_wheel = Node3D.new()
 	_steering_wheel.name = "SteeringWheel"
 	column.add_child(_steering_wheel)
+	# Stable rig targets at the centre of the gloves' palms on the wheel.
+	# The axis convention is +Z toward the driver, +Y toward the rim's top.
+	# They are true children of the rotating assembly, not projected overlays.
+	_grip_left = _mount_point(_steering_wheel, &"GripLeft",
+		_steering_rim_point(-GRIP_STATION) + Vector3.BACK * PALM_CLEARANCE)
+	_grip_right = _mount_point(_steering_wheel, &"GripRight",
+		_steering_rim_point(GRIP_STATION) + Vector3.BACK * PALM_CLEARANCE)
 	var wheel_path := PackedVector3Array()
 	for i: int in 61:
 		var angle := TAU * float(i) / 60.0
@@ -405,6 +436,47 @@ func _assemble_steering_wheel() -> void:
 	var cap := _inst(_steering_wheel, _cylinder(0.030, 0.044, 0.009, 18), _machined)
 	cap.rotation.x = PI * 0.5
 	cap.position.z = 0.032
+
+
+func _assemble_pedals() -> void:
+	for is_right: bool in [false, true]:
+		var side := 1.0 if is_right else -1.0
+		# Contact markers reference the ankle. The actual pedal aligns below
+		# that joint, down in the recessed footwell rather than at hip level.
+		var ankle := _mount_point(_shell, &"PedalRight" if is_right else &"PedalLeft",
+			Vector3(side * 0.142, 0.462, -0.347))
+		var bracket := _mount_point(ankle, &"PedalSurface", Vector3(0.0, -0.069, -0.020))
+		bracket.rotation.x = -0.51
+		var width := 0.035 if is_right else 0.047
+		var face := Kit.shell([Vector4(-0.058, width * 0.55, -0.013, -0.001),
+			Vector4(-0.041, width, -0.015, 0.016), Vector4(0.037, width, -0.015, 0.014),
+			Vector4(0.057, width * 0.55, -0.013, 0.002)], 0.48, 0.55)
+		_inst(bracket, face, _trim)
+		for tread: int in 3:
+			var z := -0.026 + float(tread) * 0.024
+			var beam := PackedVector3Array([
+				Vector3(-width * 0.77, 0.012, z),
+				Vector3(0.0, 0.017, z),
+				Vector3(width * 0.77, 0.012, z)])
+			_inst(bracket, Kit.tube(beam, 0.004, 7), _machined)
+		_wire([Vector3(side * 0.142, 0.350, -0.371),
+			Vector3(side * 0.142, 0.372, -0.376), ankle.position + bracket.position], 0.014, _carbon)
+
+
+func _mount_point(parent: Node3D, label: StringName, local: Vector3) -> Node3D:
+	var marker := Node3D.new()
+	marker.name = label
+	marker.position = local
+	parent.add_child(marker)
+	return marker
+
+
+func get_steering_grip(left: bool) -> Node3D:
+	return _grip_left if left else _grip_right
+
+
+func get_seat_hip() -> Node3D:
+	return _seat_hip
 
 
 func _steering_rim_point(angle: float) -> Vector3:

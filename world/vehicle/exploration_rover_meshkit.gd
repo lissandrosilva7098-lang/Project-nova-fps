@@ -7,11 +7,12 @@ const RIM_SIDES := 44
 
 
 ## The stations are z, half-width, keel height, and crown height.
-static func shell(stations: Array[Vector4], width_power := 0.66, vertical_power := 0.83) -> ArrayMesh:
+static func shell(stations: Array[Vector4], width_power := 0.66, vertical_power := 0.83, footwell := false) -> ArrayMesh:
 	var profile := sampled_profile(stations)
+	var sides := 48 if footwell else SIDES
 	var surface := _tool()
 	for i: int in range(profile.size() - 1):
-		for j: int in SIDES:
+		for j: int in sides:
 			var a := [i, j]
 			var b := [i, j + 1]
 			var c := [i + 1, j + 1]
@@ -19,19 +20,19 @@ static func shell(stations: Array[Vector4], width_power := 0.66, vertical_power 
 			for index: Array in [a, b, c, a, c, d]:
 				var k: int = index[0]
 				var s: int = index[1]
-				var angle := TAU * float(s) / SIDES
-				var p := _body_point(profile[k], angle, width_power, vertical_power)
-				var along := _body_point(profile[mini(k + 1, profile.size() - 1)], angle, width_power, vertical_power) 					- _body_point(profile[maxi(0, k - 1)], angle, width_power, vertical_power)
-				var around := _body_point(profile[k], angle + 0.015, width_power, vertical_power) 					- _body_point(profile[k], angle - 0.015, width_power, vertical_power)
-				_vertex(surface, p, along.cross(around).normalized(), Vector2(float(s) / SIDES, float(k) * 0.08))
+				var angle := TAU * float(s) / sides
+				var p := _body_point(profile[k], angle, width_power, vertical_power, footwell)
+				var along := _body_point(profile[mini(k + 1, profile.size() - 1)], angle, width_power, vertical_power, footwell) 					- _body_point(profile[maxi(0, k - 1)], angle, width_power, vertical_power, footwell)
+				var around := _body_point(profile[k], angle + 0.015, width_power, vertical_power, footwell) 					- _body_point(profile[k], angle - 0.015, width_power, vertical_power, footwell)
+				_vertex(surface, p, along.cross(around).normalized(), Vector2(float(s) / sides, float(k) * 0.08))
 	# Closes both short ends (panels use short near-zero cross sections).
 	for end: int in [0, profile.size() - 1]:
 		var v := profile[end]
 		var center := Vector3(0.0, (v.z + v.w) * 0.5, v.x)
 		var n := Vector3.FORWARD if end == 0 else Vector3.BACK
-		for j: int in SIDES:
-			var a := _body_point(v, TAU * float(j) / SIDES, width_power, vertical_power)
-			var b := _body_point(v, TAU * float(j + 1) / SIDES, width_power, vertical_power)
+		for j: int in sides:
+			var a := _body_point(v, TAU * float(j) / sides, width_power, vertical_power, footwell)
+			var b := _body_point(v, TAU * float(j + 1) / sides, width_power, vertical_power, footwell)
 			_vertex(surface, center, n, Vector2(0.5, 0.5))
 			_vertex(surface, b if end == 0 else a, n, Vector2(a.x, a.y))
 			_vertex(surface, a if end == 0 else b, n, Vector2(b.x, b.y))
@@ -201,12 +202,20 @@ static func seat_pad(profile: Array[Vector4], bounds: Vector4, rise: float) -> A
 	return tool.commit()
 
 
-static func _body_point(v: Vector4, a: float, wp: float, vp: float) -> Vector3:
+static func _body_point(v: Vector4, a: float, wp: float, vp: float, footwell := false) -> Vector3:
 	var u := sin(a)
 	var c := cos(a)
 	var flank := 1.0 - 0.14 * smoothstep(-0.12, 0.75, -c)
-	return Vector3(v.y * signf(u) * pow(absf(u), wp) * flank,
-		(v.w + v.z) * 0.5 + (v.w - v.z) * 0.5 * signf(c) * pow(absf(c), vp), v.x)
+	var x := v.y * signf(u) * pow(absf(u), wp) * flank
+	var y := (v.w + v.z) * 0.5 + (v.w - v.z) * 0.5 * signf(c) * pow(absf(c), vp)
+	if footwell:
+		# Only the upper, inward portion of the driver's bay is pressed in.
+		# The high outside sills stay attached to the hood and the wheel arches.
+		var along := smoothstep(-0.488, -0.389, v.x) * (1.0 - smoothstep(0.02, 0.196, v.x))
+		var inner := (1.0 - smoothstep(0.182, 0.351, absf(x))) * smoothstep(0.03, 0.35, c)
+		var floor := 0.352 + 0.026 * smoothstep(-0.355, 0.13, v.x)
+		y = lerpf(y, floor, along * inner)
+	return Vector3(x, y, v.x)
 
 
 static func _hermite(a: Vector4, b: Vector4, c: Vector4, d: Vector4, t: float) -> Vector4:

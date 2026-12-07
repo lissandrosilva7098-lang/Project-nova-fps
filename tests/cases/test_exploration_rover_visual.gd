@@ -102,3 +102,39 @@ func test_sabia_bucket_seat_has_supported_cushion_and_fitted_back() -> void:
 	check(shell_box.size.x > 0.46 and shell_box.size.x < 0.52, "largura proporcional do encosto")
 	check(not pad.mesh.get_aabb().intersects(neck.mesh.get_aabb()), "almofada lombar não invade o apoio de cabeça")
 	check(pad.material_override != neck.material_override, "diferentes acabamentos nos apoios, sem pôr uma malha sobre a outra")
+
+
+func test_sabia_pilot_contact_points_are_inside_cockpit_and_follow_wheel() -> void:
+	var rover := add_node(ROVER.instantiate()) as ExplorationRover
+	var visual := rover.get_node("Visual") as Node3D
+	var chassis := visual.get_node("SuspendedMonocoque") as Node3D
+	var dash := chassis.get_node("DashReference") as Node3D
+	var column := chassis.get_node("SteeringColumn") as Node3D
+	var wheel := column.get_node("SteeringWheel") as Node3D
+	var hip := visual.call(&"get_seat_hip") as Node3D
+	var left := visual.call(&"get_steering_grip", true) as Node3D
+	var right := visual.call(&"get_steering_grip", false) as Node3D
+	var pedal_left := chassis.get_node("PedalLeft") as Node3D
+	var pedal_right := chassis.get_node("PedalRight") as Node3D
+	check(hip != null and hip.name == &"SeatHip", "referência fixa de quadril no banco")
+	check(dash.position.z < column.position.z and column.position.z < hip.position.z,
+		"volante fica entre painel e assento, não sobre o capô")
+	check_near(hip.position.z - column.position.z, 0.50, 0.025, "alcance de aproximadamente meio metro do quadril ao volante")
+	check_eq(left, wheel.get_node("GripLeft"), "alvo esquerdo preso ao aro real")
+	check_eq(right, wheel.get_node("GripRight"), "alvo direito preso ao aro real")
+	check_near(left.position.x, -right.position.x, 0.0001, "pegadas espelhadas naturalmente")
+	check_near(left.position.z, 0.056, 0.003, "palma apoia na face do aro voltada ao piloto")
+	var footwell := chassis.get_node("FootwellCenter") as Node3D
+	var metal_pedal := pedal_right.get_node("PedalSurface") as Node3D
+	check(pedal_left.position.z < column.position.z and pedal_right.position.y < hip.position.y - 0.25,
+		"tornozelos ficam adiante e bem abaixo do quadril no espaço de pedais")
+	check_near(pedal_right.position.y + metal_pedal.position.y - footwell.position.y, 0.029, 0.013,
+		"pedal físico baixo no fundo do rebaixo, separado do alvo de tornozelo")
+	var left_rest := left.global_position
+	var right_rest := right.global_position
+	for step: int in 26:
+		visual.call(&"update_drive", 1.0 / 60.0, 8.0, 1.0, Vector3.UP)
+	check(left.global_position.y > left_rest.y + 0.09 and right.global_position.y < right_rest.y - 0.09,
+		"pegadas fazem o mesmo giro horário do volante")
+	check_near(left.global_position.distance_to(right.global_position), left_rest.distance_to(right_rest), 0.001,
+		"alvos nunca escorregam ou mudam o afastamento")
