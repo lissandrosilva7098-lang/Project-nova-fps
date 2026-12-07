@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pacote de áudio da arma Vórtice Nêmesis (design sonoro em camadas, reprodutível).
+"""Efeitos de impacto, de recarga e de manejo da Vórtice Nêmesis.
 
 Cada som é uma MISTURA de:
   - amostras CC0 do Kenney (Starter Kit FPS: estalos, mecânica, impactos), usadas como
@@ -8,6 +8,8 @@ Cada som é uma MISTURA de:
   - camadas sintetizadas ORIGINAIS: grave/sub (thump com queda de altura), corpo
     (ruído filtrado + saturação), estalo, energia (varredura descendente com
     harmônicos e grão de "plasma"), ressonâncias metálicas e cauda curta (reverb).
+
+Para refazer também os sons de disparo, use tools/audio/prepare_laser_fire.py.
 
 Saída: WAV mono 16 bit 48 kHz em assets/audio/sfx/weapons/<id_da_arma>/ com os nomes
 do contrato da Fase 02.4. Pico em -1 dBFS e loudness igual dentro de cada grupo
@@ -397,9 +399,8 @@ def dry_fire(src):
 
 def build_all() -> dict:
     src = Sources()
+    # Os disparos do laser são gerados por prepare_laser_fire.py.
     groups = [
-        {f"fire_{k + 1}": fire(src, k) for k in range(4)},
-        {f"fire_energy_{k + 1}": fire_energy(src, k) for k in range(2)},
         {f"impact_projectile_{k + 1}": impact_projectile(src, k) for k in range(2)},
         {f"impact_metal_{k + 1}": impact_metal(src, k) for k in range(3)},
         {f"impact_enemy_{k + 1}": impact_enemy(src, k) for k in range(3)},

@@ -160,7 +160,7 @@ novo modelo nem usa arte de Destiny.
 
 ### Paletas exclusivas de áudio das armas
 
-As paletas usam seleções de [Interface Sounds](https://kenney.nl/assets/interface-sounds) e [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) de Kenney (CC0 1.0), gravações CC0 da The Free Firearm Sound Library e efeitos originais do NOVA. As [fontes, downloads, hashes, licenças e receita de montagem estão registrados](assets/audio/sfx/weapons/README.md).
+As paletas usam seleções de [Interface Sounds](https://kenney.nl/assets/interface-sounds) e [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) de Kenney (CC0 1.0), gravações CC0 da The Free Firearm Sound Library e efeitos originais do NOVA. Os disparos do Pulso Zéfiro e da Vórtice Nêmesis têm lasers do pacote Sci-Fi Sounds (CC0) e varreduras do NOVA; as cinco armas balísticas usam tomadas reais sem camada eletrônica. As [fontes, downloads, hashes, licenças e receita de montagem estão registrados](assets/audio/sfx/weapons/README.md).
 
 ### Reconstrução espacial Snapdragon GSR 1
 Adaptação do shader oficial Qualcomm Innovation Center, Inc. para o pipeline
