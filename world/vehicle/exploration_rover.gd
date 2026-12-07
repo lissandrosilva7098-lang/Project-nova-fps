@@ -4,7 +4,8 @@ extends CharacterBody3D
 ## driving input. No projectile, damage, boost, combat ability, or fast travel.
 const WORLD_GROUP := &"supports_exploration_rover"
 const FLOOR_ANGLE := deg_to_rad(46.0)
-const TOP_SPEED := 19.0
+const TOP_SPEED_KMH := 50.0
+const TOP_SPEED := TOP_SPEED_KMH / 3.6
 const REVERSE_SPEED := 5.5
 const ACCELERATION := 9.5
 const BRAKE_ACCELERATION := 25.0
@@ -137,7 +138,8 @@ static func _electric_loop() -> AudioStreamWAV:
 func _drive(input_vector: Vector2, delta: float, reverse_pedal: float = 0.0) -> void:
 	# LT takes priority over RT if both pedals are held: brake in the
 	# current direction, then continue in reverse without a second press.
-	var throttle := -clampf(reverse_pedal, 0.0, 1.0) if reverse_pedal > 0.001 else -input_vector.y
+	var throttle := -clampf(reverse_pedal, 0.0, 1.0) if reverse_pedal > 0.001 \
+		else -clampf(input_vector.y, -1.0, 1.0)
 	var steering := input_vector.x
 	var target := throttle * (TOP_SPEED if throttle >= 0.0 else REVERSE_SPEED)
 	var control := ACCELERATION if throttle >= 0.0 else ACCELERATION * 0.72
@@ -155,9 +157,9 @@ func _drive(input_vector: Vector2, delta: float, reverse_pedal: float = 0.0) -> 
 			if absf(steering) > 0.01 and _has_turn_clearance(next_yaw):
 				rotation.y = next_yaw
 		var forward := -global_basis.z
-		velocity.x = forward.x * speed
-		velocity.z = forward.z * speed
-		velocity.y = -1.3
+		# Inclui a pressão de aderência no limite de movimento, não só no
+		# painel. Projeções em rampas não recebem um impulso extra do motor.
+		velocity = Vector3(forward.x * speed, -1.3, forward.z * speed).limit_length(TOP_SPEED)
 	else:
 		velocity.y -= _gravity * delta
 	move_and_slide()
@@ -167,9 +169,10 @@ func _drive(input_vector: Vector2, delta: float, reverse_pedal: float = 0.0) -> 
 			speed = move_toward(speed, 0.0, BRAKE_ACCELERATION * delta)
 	# Instrument reads the motion of the chassis, not motor command, so a
 	# stopped wheel against a wall does not report highway speed.
-	var road_speed := get_real_velocity().dot(-global_basis.z)
-	_visual.call(&"update_drive", delta, speed, steering,
-		get_floor_normal() if is_on_floor() else Vector3.UP, road_speed)
+	var surface_normal := get_floor_normal() if is_on_floor() else Vector3.UP
+	var travel_axis := (-global_basis.z).slide(surface_normal).normalized()
+	var road_speed := clampf(get_real_velocity().dot(travel_axis), -TOP_SPEED, TOP_SPEED)
+	_visual.call(&"update_drive", delta, speed, steering, surface_normal, road_speed)
 
 
 func _has_turn_clearance(yaw: float) -> bool:

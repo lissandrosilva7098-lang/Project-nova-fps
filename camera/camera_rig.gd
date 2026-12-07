@@ -34,7 +34,7 @@ const AIR_THRUST_DURATION := 0.32
 # axis: the muzzle projects left and above the optic, with the stock low right.
 # The real eye camera and the ADS optic keep their existing trajectories.
 const LOW_READY := {
-	&"challenger": [Vector3(21.0, 14.0, 8.0), Vector3(0.168, -0.084, -0.139)],
+	&"challenger": [Vector3(18.0, 15.0, 6.0), Vector3(0.142, -0.071, -0.156)],
 	&"hitpoints": [Vector3(21.5, 17.0, 8.0), Vector3(0.163, -0.088, -0.082)],
 	&"point": [Vector3(16.0, 25.0, 7.0), Vector3(0.140, -0.062, -0.057)],
 	&"codreanu": [Vector3(15.0, 14.0, 8.0), Vector3(0.211, -0.097, -0.142)],
@@ -182,6 +182,11 @@ func _process(delta: float) -> void:
 			# fechadas. Reserve essa margem sem descer a mira nem a câmera.
 			var narrow := (1.0 - smoothstep(50.0, 60.0, configured_fov)) * (1.0 - lift)
 			socket_target += Vector3(0.066, -0.050, 0.0) * narrow
+			if firearm.definition.id == &"challenger":
+				# FOV fechado: a coronha longa cortava o punho direito
+				# no limite inferior. Reserve espaço para um trecho da manga.
+				var cuff_margin := (1.0 - smoothstep(50.0, 64.0, configured_fov)) * (1.0 - lift)
+				socket_target += Vector3(0.010, 0.057, 0.0) * cuff_margin
 			if firearm.definition.id == &"nemesis_vortex":
 				# Lentes muito abertas não devem revelar a manga inteira.
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)

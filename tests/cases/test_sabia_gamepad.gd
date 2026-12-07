@@ -22,11 +22,13 @@ func _axis(index: JoyAxis, value: float) -> void:
 	Input.flush_buffered_events()
 
 
-func _player() -> Player:
+func _player(slope_degrees: float = 0.0) -> Player:
 	var outdoor := Node3D.new()
 	add_node(outdoor)
 	outdoor.add_to_group(ExplorationRover.WORLD_GROUP)
-	outdoor.add_child(make_floor(Vector2(130, 130)))
+	var platform := make_floor(Vector2(130, 130))
+	platform.rotation.x = deg_to_rad(slope_degrees)
+	outdoor.add_child(platform)
 	var actor := PLAYER_SCENE.instantiate() as Player
 	outdoor.add_child(actor)
 	actor.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 0.04))
@@ -234,3 +236,129 @@ func test_sabia_gamepad_cockpit_lap_and_controller_chase_camera() -> void:
 	check((arms.layers & camera.cull_mask) == 0, "retorno ao volante mantém apenas as luvas da cabine")
 	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, original_view)
 	InputService.call(&"_set_scheme", original_scheme)
+
+
+
+func _check_speed_limit(rover: ExplorationRover, label: String) -> void:
+	await wait_physics_frames(100)
+	var peak := 0.0
+	for i: int in 20:
+		peak = maxf(peak, rover.get_real_velocity().length() * 3.6)
+		await wait_physics_frames(1)
+	check(peak >= 48.0 and peak <= 50.05, "%s: pico de movimento real %.3f km/h" % [label, peak])
+	var display := rover.get_node(^"Visual/SuspendedMonocoque/Speedometer/SpeedReadout") as Label3D
+	check(int(display.text) >= 48 and int(display.text) <= 50, "%s: painel acompanha a velocidade sem ultrapassar 50" % label)
+	check_near(rover.speed, 50.0 / 3.6, 0.08, "limitador físico não acelera além dos 50 quilômetros por hora")
+
+
+func test_sabia_gamepad_full_rt_has_a_physical_fifty_kmh_limit() -> void:
+	var previous_scheme := InputService.current_scheme
+	var driver := await _player()
+	check(driver.summon_exploration_vehicle(), "Sabiá no percurso de velocidade")
+	await wait_physics_frames(8)
+	var rover := driver.get_exploration_vehicle()
+	if rover == null:
+		return
+	_button(JOY_BUTTON_Y, true)
+	_button(JOY_BUTTON_Y, false)
+	check(await wait_until(func() -> bool:
+		return driver.is_riding_exploration_vehicle() and not driver.is_rover_transition_active(), 60),
+		"controle embarca pelo Y para o teste de velocidade")
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _check_speed_limit(rover, "RT no terreno plano")
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	InputService.call(&"_set_scheme", previous_scheme)
+
+
+func test_sabia_keyboard_descent_also_obeys_the_fifty_kmh_limit() -> void:
+	var previous_scheme := InputService.current_scheme
+	var driver := await _player(-12.0)
+	check(driver.summon_exploration_vehicle(), "Sabiá estaciona na ladeira")
+	await wait_physics_frames(8)
+	var rover := driver.get_exploration_vehicle()
+	if rover == null:
+		return
+	check(driver.board_exploration_vehicle(rover), "posição da ladeira permite embarcar")
+	var start := rover.global_position
+	InputService.call(&"_set_scheme", InputService.Scheme.KEYBOARD_MOUSE)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await _check_speed_limit(rover, "teclado em declive de doze graus")
+	Input.action_release(InputActions.MOVE_FORWARD)
+	check(rover.global_position.y < start.y - 0.75, "veículo realmente percorreu trecho em descida")
+	InputService.call(&"_set_scheme", previous_scheme)
+
+
+func test_sabia_gamepad_fixed_cockpit_follows_turn_and_restores_walking_look() -> void:
+	var original_view := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+	var original_scheme := InputService.current_scheme
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
+	var driver := await _player()
+	var rig := driver.get_camera_rig()
+	rig.set_pitch_degrees(11.0)
+	check(driver.summon_exploration_vehicle(), "Sabiá pronto para câmera fixa")
+	await wait_physics_frames(8)
+	var rover := driver.get_exploration_vehicle()
+	if rover == null:
+		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, original_view)
+		return
+	_button(JOY_BUTTON_Y, true)
+	_button(JOY_BUTTON_Y, false)
+	check(await wait_until(func() -> bool:
+		return driver.is_riding_exploration_vehicle() and not driver.is_rover_transition_active(), 60),
+		"entra pelo controle na câmera fixa")
+	var camera := rig.get_camera()
+	var cockpit := rover.driver_seat_transform()
+	var neutral_offset := (cockpit.basis.inverse() * camera.global_basis).orthonormalized().get_rotation_quaternion()
+	var gauge := rover.get_node(^"Visual/SuspendedMonocoque/Speedometer") as Node3D
+	var wheel := rover.get_node(^"Visual/SuspendedMonocoque/SteeringColumn/SteeringWheel") as Node3D
+	check(camera.is_position_in_frustum(gauge.global_position) and camera.is_position_in_frustum(wheel.global_position),
+		"o enquadramento normal inclui volante e mostrador")
+	check(camera.is_position_in_frustum(rover.global_position - rover.global_basis.z * 14.0),
+		"o enquadramento mantém a estrada, não apenas o interior")
+	_axis(JOY_AXIS_RIGHT_X, 0.91)
+	_axis(JOY_AXIS_RIGHT_Y, 0.94)
+	InputService.add_touch_look_drag(Vector2(390.0, 470.0))
+	await wait_physics_frames(24)
+	check(_cockpit_view_error(rover, camera, neutral_offset) < 0.004,
+		"analógico direito e arrasto acumulado não giram a câmera estacionada")
+	check(InputService.consume_look_delta().is_zero_approx(), "buffer de olhar não vaza ao desembarcar")
+	var before_turn := rover.global_rotation.y
+	_axis(JOY_AXIS_LEFT_X, 0.70)
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.70)
+	await wait_physics_frames(47)
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await wait_physics_frames(29)
+	check(absf(rover.global_rotation.y - before_turn) > 0.35, "chassi faz curva com o analógico esquerdo")
+	check(_cockpit_view_error(rover, camera, neutral_offset) < 0.004,
+		"a câmera vira com o chassi sem abandonar o mesmo quadro da cabine")
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	await wait_physics_frames(38)
+	check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "direcional esquerdo preserva a visão de fora")
+	check(_cockpit_view_error(rover, camera, neutral_offset) < 0.004,
+		"visão de fora também segue o chassi, sem orbitar com o analógico")
+	_button(JOY_BUTTON_DPAD_LEFT, true)
+	_button(JOY_BUTTON_DPAD_LEFT, false)
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	await wait_physics_frames(25)
+	_button(JOY_BUTTON_B, true)
+	_button(JOY_BUTTON_B, false)
+	check(await wait_until(func() -> bool:
+		return not driver.is_riding_exploration_vehicle() and not driver.is_rover_transition_active(), 65),
+		"B ainda desembarca normalmente")
+	check_near(rig.get_pitch_degrees(), 11.0, 0.20, "sair restaura a inclinação que o jogador tinha a pé")
+	var on_foot := driver.global_rotation.y
+	_axis(JOY_AXIS_RIGHT_X, 0.79)
+	await wait_physics_frames(20)
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+	check(absf(driver.global_rotation.y - on_foot) > 0.10, "analógico volta a girar a câmera fora do carro")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, original_view)
+	InputService.call(&"_set_scheme", original_scheme)
+
+
+
+func _cockpit_view_error(rover: ExplorationRover, camera: Camera3D, neutral: Quaternion) -> float:
+	var pose := (rover.driver_seat_transform().basis.inverse() * camera.global_basis).orthonormalized()
+	return pose.get_rotation_quaternion().angle_to(neutral)

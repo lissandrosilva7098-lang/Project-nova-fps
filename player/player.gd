@@ -37,7 +37,6 @@ const PulseGrenade := preload("res://combat/pulse_grenade.gd")
 const ROVER_SCENE := preload("res://world/vehicle/exploration_rover.tscn")
 const RoverTransfer := preload("res://player/components/rover_transfer.gd")
 const RoverSites := preload("res://world/vehicle/exploration_rover_sites.gd")
-const ROVER_FREE_LOOK := deg_to_rad(72.0)
 const RoverSeatedBody := preload("res://player/components/rover_seated_body.gd")
 const ROVER_EYE_OFFSET := -0.20
 const ROVER_PITCH_DEGREES := -23.0
@@ -82,7 +81,6 @@ var _respawn_timer: float = 0.0
 var _combat_enabled: bool = true
 var _exploration_rover: ExplorationRover
 var _riding_rover := false
-var _rover_look_yaw := 0.0
 var _walking_collision_mask := PhysicsLayers.WORLD
 var _rover_pending_fire_release := false
 var _rover_pending_aim_release := false
@@ -800,7 +798,7 @@ func _advance_rover_transfer(delta: float) -> void:
 	if rover == null:
 		_release_rover(false)
 		return
-	InputService.consume_look_delta()
+	InputService.clear_look_delta()
 	_sync_rover_seat(rover)
 	_update_seated_appearance(rover)
 	var exiting := _rover_transfer.mode == RoverTransfer.Mode.EXIT
@@ -833,7 +831,6 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	if not can_board_exploration_vehicle(rover):
 		return false
 	_riding_rover = true
-	_rover_look_yaw = 0.0
 	_walking_collision_mask = collision_mask
 	collision_mask = 0
 	rover.set_driver(self)
@@ -859,6 +856,7 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	_rig.set_aiming(false)
 	_rig.reset_ground_gait()
 	_rover_saved_pitch = _rig.get_pitch_degrees()
+	InputService.clear_look_delta()
 	_rig.snap_stance_offset(ROVER_EYE_OFFSET)
 	_rig.set_pitch_degrees(ROVER_PITCH_DEGREES)
 	var grips := rover.get_steering_grips()
@@ -909,10 +907,10 @@ func _advance_rover(delta: float) -> void:
 		axes.y = -Input.get_action_strength(InputActions.ROVER_THROTTLE)
 		reverse_pedal = Input.get_action_strength(InputActions.ROVER_BRAKE)
 	rover.drive(axes, delta, reverse_pedal)
-	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
-	_rover_look_yaw = clampf(_rover_look_yaw - deg_to_rad(look.x), -ROVER_FREE_LOOK, ROVER_FREE_LOOK)
-	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
-	_rig.add_pitch(look.y * vertical_sign)
+	# Na cabine e na câmera externa a direção vem só do veículo.
+	# Limpar o olhar também evita jogar um arrasto antigo ao desembarcar.
+	InputService.clear_look_delta()
+	_rig.set_pitch_degrees(ROVER_PITCH_DEGREES)
 	_sync_rover_seat(rover)
 	_update_seated_appearance(rover)
 	if global_position.y < FALL_LIMIT_Y:
@@ -920,16 +918,14 @@ func _advance_rover(delta: float) -> void:
 
 
 func _sync_rover_seat(rover: ExplorationRover) -> void:
-	# The chair, dashboard and steering wheel all follow the sprung shell.
-	# The eye and free-look axes must follow that same frame on slopes.
-	var cockpit := rover.driver_seat_transform()
-	global_transform = Transform3D(cockpit.basis * Basis(Vector3.UP, _rover_look_yaw),
-		cockpit.origin)
+	# Mantém olho, volante e painel no mesmo referencial da cabine,
+	# com direção, arfagem e rolagem vindas do próprio chassi.
+	global_transform = rover.driver_seat_transform()
 
 
 func _update_seated_appearance(rover: ExplorationRover) -> void:
 	if _rover_body.is_active():
-		_rover_body.advance(rover.get_driver_hip(), rover.get_steering_grips(), rover.get_driver_pedals(), _rover_look_yaw)
+		_rover_body.advance(rover.get_driver_hip(), rover.get_steering_grips(), rover.get_driver_pedals(), 0.0)
 
 
 func _release_rover(despawn: bool) -> void:
@@ -939,6 +935,7 @@ func _release_rover(despawn: bool) -> void:
 	var rover := get_exploration_vehicle()
 	if _riding_rover:
 		_riding_rover = false
+		InputService.clear_look_delta()
 		var camera_back := global_basis.z
 		global_rotation = Vector3(0.0, atan2(camera_back.x, camera_back.z), 0.0)
 		collision_mask = _walking_collision_mask

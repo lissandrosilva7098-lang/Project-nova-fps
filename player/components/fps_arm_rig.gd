@@ -813,6 +813,12 @@ func _fit_to(target: Node3D, grip: Vector3, fit: Basis, clip: StringName, phase:
 		elif clip == EQUIP:
 			uncover *= smoothstep(0.38, 0.92, phase)
 		bend += _lower_dominant_shoulder(camera_pivot, target_local, uncover)
+		if _weapon.definition.id == &"challenger" and clip != RELOAD and clip != EQUIP:
+			# A Challenger tem caixa profunda: traga a manga direita para
+			# dentro da composição e oriente o antebraço pelo punho, sem
+			# alterar o encaixe da mão, os dedos ou a mira.
+			var view_space := _skeleton.global_basis.orthonormalized().inverse() * camera_pivot.global_basis.orthonormalized()
+			bend += view_space * Vector3(-0.43, 0.25, -0.47) * (1.0 - _run_anchor * 0.55)
 	var hand_socket := authored_wrist.affine_inverse() * authored_socket.origin
 	var palm_limit := 56.0
 	if _weapon.definition.id == &"lumen":

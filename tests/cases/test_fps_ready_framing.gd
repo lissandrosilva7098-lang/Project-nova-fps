@@ -84,3 +84,39 @@ func test_challenger_keeps_its_grip_when_walking_then_sprinting() -> void:
 		check_eq(arms.get_clip(), &"fp_sprint" if i == 2 else &"fp_idle", "clipe da locomoção")
 	Input.action_release(InputActions.SPRINT)
 	Input.action_release(InputActions.MOVE_FORWARD)
+
+
+func test_challenger_dominant_wrist_remains_in_frame_at_rest() -> void:
+	add_node(make_floor())
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * .047))
+	var gun := player.get_weapon()
+	gun.set_loadout([&"challenger"])
+	check(gun.equip_by_id(&"challenger"), "equipou a arma das capturas")
+	await wait_physics_frames(38)
+	var rig := player.get_camera_rig()
+	var camera := rig.get_camera()
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	if arms == null:
+		check(false, "rig FPS presente")
+		return
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var grip := gun.get_view_model().get_node("GripRight") as Node3D
+	var previous := GameSettings.get_float(SettingKeys.CAMERA_FOV)
+	for fov: float in [50.0, 65.0, 90.0]:
+		GameSettings.set_value(SettingKeys.CAMERA_FOV, fov)
+		await wait_physics_frames(24)
+		var wrist := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.R")).origin)
+		var elbow := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.R")).origin)
+		var cuff := wrist.lerp(elbow, .15)
+		var local_wrist := camera.to_local(wrist)
+		var local_cuff := camera.to_local(cuff)
+		var grip_os := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"fp_weapon")).origin)
+		check(local_wrist.z < -.14 and local_cuff.z < -.11, "pulso e manga estão à frente do plano próximo")
+		for aspect: float in [16.0 / 9.0, 20.0 / 9.0]:
+			var projected := _ndc(local_cuff, camera.fov, aspect)
+			check(absf(projected.x) < .97 and projected.y > -.96,
+				"manga direita não é cortada do repouso: FOV %.0f / %.2f (%s)" % [fov, aspect, projected])
+		check(grip_os.distance_to(grip.global_position) < .04, "encaixe segue a arma com manga visível")
+	GameSettings.set_value(SettingKeys.CAMERA_FOV, previous)
