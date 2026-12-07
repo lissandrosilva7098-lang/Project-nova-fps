@@ -1,3 +1,9 @@
+## Handoff · desempenho sobre NOVA 0.3.46
+
+- Branch [`atelier/nova-0.3.46-desempenho`](https://github.com/lissandrosilva7098-lang/Project-nova-fps/tree/atelier/nova-0.3.46-desempenho), baseada em `8df1a40`. Limiar carrega as texturas do perfil em segundo plano. Terra e Marte preparam a superfície durante o trânsito orbital e conservam a chegada pelo pad.
+- [Medições e roteiro do RedMagic](TEST_REPORT.md). O perfil de CPU mostra picos menores na entrada e na troca de cena. As metas de 110 objetos e 175 mil triângulos ainda falham na Limiar. A compilação de shaders e a renderização no Android e os picos remanescentes da Terra precisam de teste no aparelho.
+- Actions não foi acionado. Esta branch não tem APK publicado. Qualquer futuro APK de teste deve usar `com.projetonova.game` e a assinatura da prévia anterior antes de ser publicado no GitHub Releases.
+
 ## Handoff · NOVA 0.3.46
 
 - **Ao clonar:** siga a restauração dos arquivos licenciados no [README](README.md) antes de importar. Os arquivos de missão de maior volume são reconstruídos de originais com hash fixo. Não copie ZIPs de terceiros no Git sem checar os termos em `ASSET_CREDITS.md`.
