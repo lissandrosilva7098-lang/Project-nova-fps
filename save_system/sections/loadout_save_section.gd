@@ -9,7 +9,7 @@ extends SaveSection
 ## desequipa). Save antigo sem a seção ou seção corrompida: loadout inicial.
 
 const SECTION_ID := &"loadout"
-const SECTION_VERSION := 1
+const SECTION_VERSION := 2
 const KEY_SLOTS := "slots"
 const _TAG := "LoadoutSave"
 
@@ -35,7 +35,8 @@ func get_section_version() -> int:
 
 
 func capture_state() -> Dictionary:
-	return {KEY_SLOTS: loadout.to_save_data(), "builds": loadout.saved_builds.duplicate(true)}
+	return {KEY_SLOTS: loadout.to_save_data(), "builds": loadout.saved_builds.duplicate(true),
+		"ammo": loadout.limited_ammo.duplicate(true)}
 
 
 func restore_state(data: Dictionary, version: int) -> void:
@@ -48,8 +49,23 @@ func restore_state(data: Dictionary, version: int) -> void:
 		return
 	last_discarded = loadout.load_save_data(slots)
 	loadout.restore_builds(migrated.get("builds"))
+	_restore_ammo(migrated.get("ammo"))
 	if last_discarded > 0:
 		Log.warn(_TAG, "%d valor(es) inválido(s) descartado(s) do loadout." % last_discarded)
+
+
+func _restore_ammo(value: Variant) -> void:
+	loadout.limited_ammo.clear()
+	if not value is Dictionary:
+		return
+	for key: Variant in value:
+		var weapon_id := SaveValues.to_id(key)
+		var gun := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+		var counts: Variant = value[key]
+		if gun == null or gun.is_melee() or gun.has_unlimited_reserve() or not counts is Array or counts.size() != 2:
+			continue
+		loadout.limited_ammo[gun.id] = [clampi(SaveValues.to_int(counts[0], 0), 0, gun.magazine_size),
+			clampi(SaveValues.to_int(counts[1], 0), 0, gun.reserve_ammo)]
 
 
 func reset_to_defaults() -> void:

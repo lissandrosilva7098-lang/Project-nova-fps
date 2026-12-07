@@ -72,7 +72,7 @@ func _init_preview() -> void:
 		return
 	_next_defs.clear()
 	_next_ammo.clear()
-	for id: StringName in [&"nemesis_vortex", &"lumen"]:
+	for id: StringName in [&"nemesis_vortex", &"zephyr_pulse"]:
 		var item := DataRegistry.get_definition(WeaponDefinition.CATEGORY, id) as WeaponDefinition
 		if item != null:
 			_next_defs.append(item)
@@ -163,7 +163,7 @@ func _draw() -> void:
 		var mag_tint := HudStyle.DANGER if picked and not item.is_melee() and _ammo[i].x <= 0 else tint
 		draw_string(font, num_pos, count, HORIZONTAL_ALIGNMENT_LEFT, -1, big, mag_tint)
 		if not item.is_melee():
-			var reserve := str(_ammo[i].y)
+			var reserve := item.format_reserve(_ammo[i].y)
 			var right := 109.0-font.get_string_size(reserve,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
 			draw_string(font, Vector2(67.0,y+25.0), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(tint,.55))
 			draw_string(font, Vector2(right,y+25.0), reserve, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, tint)

@@ -22,9 +22,9 @@ const ARMOR_SLOTS: Array[StringName] = [HELMET, ARMS, CHEST, LEGS, CLASS_ITEM]
 const ALL: Array[StringName] = [KINETIC, ENERGY, GLAIVE, HELMET, ARMS, CHEST, LEGS, CLASS_ITEM]
 
 const DISPLAY_NAMES := {
-	KINETIC: "Cinética",
-	ENERGY: "Energia",
-	GLAIVE: "Glaive",
+	KINETIC: "Primária",
+	ENERGY: "Secundária",
+	GLAIVE: "Pesada",
 	HELMET: "Capacete",
 	ARMS: "Braços",
 	CHEST: "Peito",

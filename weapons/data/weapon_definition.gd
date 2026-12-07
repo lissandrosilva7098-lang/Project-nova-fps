@@ -25,7 +25,8 @@ enum FireMode {
 }
 
 ## Usado para selecionar o grupo e filtrar os cartuchos físicos.
-enum AmmoKind { COMMON, SPECIAL, NONE }
+## Os IDs serializados 0/1/2 são preservados; munição pesada é nova.
+enum AmmoKind { COMMON, SPECIAL, NONE, HEAVY }
 
 @export var firearm_ammo: AmmoKind = AmmoKind.COMMON
 
@@ -90,7 +91,15 @@ func get_ammo_kind() -> AmmoKind:
 
 
 func is_heavy() -> bool:
-	return get_ammo_kind() != AmmoKind.COMMON
+	return is_melee() or get_ammo_kind() == AmmoKind.HEAVY
+
+
+func has_unlimited_reserve() -> bool:
+	return get_ammo_kind() == AmmoKind.COMMON
+
+
+func format_reserve(amount: int) -> String:
+	return "∞" if has_unlimited_reserve() else str(maxi(0, amount))
 
 
 func validate() -> PackedStringArray:
@@ -106,7 +115,7 @@ func validate() -> PackedStringArray:
 			problems.append("lâmina não usa pente, reserva nem recarga")
 		return problems
 	if firearm_ammo == AmmoKind.NONE:
-		problems.append("arma de fogo deve usar munição comum ou especial")
+		problems.append("arma de fogo deve usar munição primária, especial ou pesada")
 	if magazine_size < 1:
 		problems.append("pente deve ter ao menos 1 munição")
 	if pellets < 1:

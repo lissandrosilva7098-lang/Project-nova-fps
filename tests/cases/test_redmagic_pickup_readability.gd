@@ -9,7 +9,7 @@ func test_ammo_has_bright_cartridges_and_only_collects_when_needed() -> void:
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0)))
-	player.get_weapon().refill_ammo()
+	player.get_weapon().equip_by_id(&"caldera")
 	var drop := AMMO_SCENE.instantiate() as Area3D
 	drop.position.y = 0.35
 	add_node(drop)
@@ -17,7 +17,7 @@ func test_ammo_has_bright_cartridges_and_only_collects_when_needed() -> void:
 	var label := drop.get_node("PickupName") as Label3D
 	var shell := drop.get_node("CartridgeCenter") as MeshInstance3D
 	var material := shell.get_active_material(0) as StandardMaterial3D
-	check_eq(label.text, "MUNIÇÃO", "munição tem identificação própria")
+	check_eq(label.text, "MUNIÇÃO PESADA", "munição tem identificação própria")
 	check(material != null and material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and material.albedo_color.r > 0.8,
 		"cartucho com cor legível sem luz direta")
 	var weapon := player.get_weapon()

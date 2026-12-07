@@ -7,7 +7,6 @@ script = ExtResource("1_def")
 rarity = &"common"
 slot = &"kinetic"
 weapon_id = &"vesper"
-droppable = false
 id = &"vesper"
 display_name = "Vésper S9"
 description = "Submetralhadora de serviço da linha Aurora."

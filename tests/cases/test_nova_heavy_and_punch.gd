@@ -31,24 +31,25 @@ func test_touch_gesture_separates_light_heavy_and_blade_without_spending_ammo() 
 	var kit := tree.root.get_node(^"PlayerData") as PlayerDataService
 	var before := kit.loadout.get_equipped(LoadoutSlots.GLAIVE)
 	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, &"crimson_katana")
+	await wait_physics_frames(2)
 	var gun := player.get_weapon()
-	gun.set_loadout([&"nemesis_vortex", &"meridian", &"zephyr_pulse"])
+	gun.set_loadout([&"nemesis_vortex", &"caldera", &"zephyr_pulse"])
 	gun.equip_by_id(&"nemesis_vortex")
 	_action(player, InputActions.WEAPON_GESTURE, true)
 	_action(player, InputActions.WEAPON_GESTURE, false)
 	await wait_physics_frames(46)
-	check_eq(gun.definition.id, &"zephyr_pulse", "toque ignora Meridiano pesado")
+	check_eq(gun.definition.id, &"zephyr_pulse", "toque ignora Caldeira pesada")
 	await _hold_swap(player)
 	var blade := player.get_node(^"Katana") as PlayerKatana
 	check(blade.is_drawn(), "segurar pela entrada touch saca a lâmina equipada")
 	check_eq(gun.definition.id, &"zephyr_pulse", "sacar não mexe na arma leve guardada")
 	await _hold_swap(player)
-	check(not blade.is_drawn() and gun.definition.id == &"meridian", "nova pressão longa passa para a pesada")
+	check(not blade.is_drawn() and gun.definition.id == &"caldera", "nova pressão longa passa para a pesada no loadout de teste")
 	_action(player, InputActions.WEAPON_GESTURE, true)
 	_action(player, InputActions.WEAPON_GESTURE, false)
 	await wait_physics_frames(46)
 	check_eq(gun.definition.id, &"zephyr_pulse", "toque retorna à última leve")
-	check_eq(gun.get_ammo_for(&"meridian").y, 24, "grupo pesado não gasta munição ao sacar")
+	check_eq(gun.get_ammo_for(&"caldera").y, 0, "grupo pesado não gasta munição ao sacar")
 	kit.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, before)
 
 
@@ -57,15 +58,15 @@ func test_special_cartridges_refill_only_special_reserve_even_if_stowed() -> voi
 	var gun := player.get_weapon()
 	gun.set_loadout([&"nemesis_vortex", &"meridian"])
 	gun.equip_by_id(&"meridian")
-	gun.reserve = 9
+	gun.reserve = 2
 	check(not gun.collect_magazine(), "cartucho comum não alimenta Meridiano")
-	check_eq(gun.reserve, 9, "reserva especial não mudou")
+	check_eq(gun.reserve, 2, "reserva especial não mudou")
 	gun.switch_to_slot(0)
 	await wait_physics_frames(46)
 	var firearm_before := gun.reserve
-	check(gun.collect_magazine(WeaponDefinition.AmmoKind.SPECIAL), "cartucho especial abastece pesado guardado")
+	check(gun.collect_magazine(WeaponDefinition.AmmoKind.SPECIAL), "cartucho especial abastece secundária guardada")
 	check_eq(gun.reserve, firearm_before, "arma leve não recebe cartucho especial")
-	check_eq(gun.get_ammo_for(&"meridian").y, 9 + gun.get_weapon_in_slot(1).magazine_size, "cada arma preserva a sua própria reserva")
+	check_eq(gun.get_ammo_for(&"meridian").y, 2 + gun.get_weapon_in_slot(1).magazine_size, "cada arma preserva a sua própria reserva")
 
 
 func test_melee_button_punches_a_target_after_impact_frame_without_unsheathing() -> void:

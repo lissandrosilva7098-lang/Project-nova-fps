@@ -185,14 +185,13 @@ func test_nemesis_ammo_damage_and_reload_work() -> void:
 	_run_seconds(weapon, 1.0)
 	weapon.set_trigger(false)
 	check_eq(weapon.magazine, definition.magazine_size - 2, "novo toque dispara; segurar não repete (semiautomática)")
-	var used := definition.magazine_size - weapon.magazine
 	check(weapon.request_reload(), "recarga aceita")
 	_run_seconds(weapon, definition.reload_seconds * 0.5)
 	check(weapon.is_reloading(), "ainda recarregando na metade")
 	_run_seconds(weapon, definition.reload_seconds * 0.5 + 0.1)
 	check(not weapon.is_reloading(), "recarga terminou no tempo da definição")
 	check_eq(weapon.magazine, definition.magazine_size, "pente completo")
-	check_eq(weapon.reserve, definition.reserve_ammo - used, "a reserva pagou o que foi usado")
+	check_eq(weapon.reserve, definition.reserve_ammo, "a reserva infinita da primária não é consumida")
 	# Esvaziar: gatilho vazio e recarga automática continuam valendo.
 	weapon.magazine = 1
 	weapon.reserve = 0

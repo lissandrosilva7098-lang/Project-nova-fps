@@ -69,6 +69,18 @@ func get_table_for_enemy(enemy_id: StringName, is_boss: bool) -> LootTable:
 	return catalog.get_loot_table(table_id)
 
 
+## Uma tentativa por derrota, independente dos itens do inimigo. Pesada é
+## sempre mais frequente que especial: 24/5 comum, 42/12 elite, 65/21 chefe.
+static func ammo_kind_for_roll(value: float, elite: bool, boss: bool) -> WeaponDefinition.AmmoKind:
+	var special := 0.21 if boss else (0.12 if elite else 0.05)
+	var heavy := 0.65 if boss else (0.42 if elite else 0.24)
+	if value < special:
+		return WeaponDefinition.AmmoKind.SPECIAL
+	if value < special + heavy:
+		return WeaponDefinition.AmmoKind.HEAVY
+	return WeaponDefinition.AmmoKind.NONE
+
+
 func roll_for_enemy(enemy_id: StringName, is_boss: bool, player_level: int,
 		inventory: Inventory = null) -> Array[Dictionary]:
 	var table := get_table_for_enemy(enemy_id, is_boss)

@@ -32,6 +32,10 @@ var progression: PlayerProgression
 var _equipped: Dictionary = {}
 const BUILD_COUNT := 3
 var saved_builds: Dictionary = {}
+## ID de arma de fogo -> [pente, reserva]. Preserva cartuchos ao mudar de área.
+var limited_ammo: Dictionary = {}
+## Armas equipadas em saves legados antes da mudança de categoria.
+var relocated_legacy_weapons: Array[StringName] = []
 
 
 func _init(item_catalog: ItemCatalog = null, owner_inventory: Inventory = null,
@@ -89,6 +93,8 @@ func unequip(slot: StringName) -> bool:
 
 func clear() -> void:
 	saved_builds.clear()
+	limited_ammo.clear()
+	relocated_legacy_weapons.clear()
 	for slot: StringName in LoadoutSlots.ALL:
 		_set_slot(slot, &"")
 
@@ -218,7 +224,16 @@ func restore_builds(value: Variant) -> void:
 			var id := SaveValues.to_id(saved.get(String(slot)))
 			if id != &"":
 				clean[String(slot)] = String(id)
-		if clean.has(String(LoadoutSlots.KINETIC)):
+		var primary_key := String(LoadoutSlots.KINETIC)
+		var was_build := clean.has(primary_key)
+		clean = remap_old_weapon_slots(clean)
+		if was_build and not clean.has(primary_key):
+			# O padrão já pertence ao kit inicial. A reconciliação do save
+			# mantém esse fallback se a velha cinética virou secundária.
+			var starter := catalog.get_item(WeaponController.DEFAULT_WEAPON_ID)
+			if starter != null and starter.slot == LoadoutSlots.KINETIC:
+				clean[primary_key] = String(starter.id)
+		if clean.has(primary_key):
 			if saved.get(_WEAPONS_ONLY_KEY, false) == true:
 				clean[_WEAPONS_ONLY_KEY] = true
 			saved_builds[str(i)] = clean
@@ -240,12 +255,17 @@ func to_save_data() -> Dictionary:
 ## `PlayerDataService.reconcile`). Valores malformados viram espaço vazio.
 ## Não emite sinais. Devolve quantos valores foram descartados.
 func load_save_data(data: Variant) -> int:
+	relocated_legacy_weapons.clear()
 	for slot: StringName in LoadoutSlots.ALL:
 		_equipped[slot] = &""
 	if not (data is Dictionary):
 		return 0 if data == null else 1
 	var discarded := 0
-	var source: Dictionary = data
+	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
+		var legacy_item := catalog.get_item(SaveValues.to_id(data.get(String(slot))))
+		if legacy_item != null and legacy_item.is_weapon() and legacy_item.slot != slot:
+			relocated_legacy_weapons.append(legacy_item.id)
+	var source := remap_old_weapon_slots(data)
 	for key: Variant in source.keys():
 		var slot := SaveValues.to_id(key)
 		var item_id := SaveValues.to_id(source[key])
@@ -254,6 +274,25 @@ func load_save_data(data: Variant) -> int:
 			continue
 		_equipped[slot] = item_id
 	return discarded
+
+
+## Os mesmos IDs continuam nos saves. Só remapeamos armas de slots movidos.
+## Quando duas armas disputam o mesmo slot, mantém a que já servia nesse slot;
+## a outra continua no inventário.
+func remap_old_weapon_slots(source: Dictionary) -> Dictionary:
+	var result := source.duplicate()
+	var misplaced: Array[ItemDefinition] = []
+	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
+		var key := String(slot)
+		var item := catalog.get_item(SaveValues.to_id(source.get(key)))
+		if item != null and item.is_weapon() and item.slot != slot:
+			result.erase(key)
+			misplaced.append(item)
+	for item in misplaced:
+		var key := String(item.slot)
+		if not result.has(key):
+			result[key] = String(item.id)
+	return result
 
 
 func _set_slot(slot: StringName, item_id: StringName) -> void:

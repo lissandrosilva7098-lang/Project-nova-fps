@@ -6,8 +6,8 @@
 script = ExtResource("1_item")
 id = &"crimson_katana"
 display_name = "Katana Carmesim"
-description = "Equipe no espaço Glaive. Use Golpe (V, B ou botão na tela) para um corte próximo sem munição."
-rarity = &"rare"
+description = "Equipe no espaço Pesada. Use Golpe (V, B ou botão na tela) para um corte próximo sem munição."
+rarity = &"epic"
 slot = &"glaive"
 weapon_id = &"crimson_katana"
 droppable = false

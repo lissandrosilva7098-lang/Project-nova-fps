@@ -4,11 +4,10 @@
 
 [resource]
 script = ExtResource("1_def")
-rarity = &"common"
-slot = &"kinetic"
+rarity = &"legendary"
+slot = &"energy"
 weapon_id = &"meridian"
-droppable = false
 id = &"meridian"
 display_name = "Meridiano R7"
-description = "Fuzil pesado de precisão da linha Aurora. Usa munição especial; segure a troca para sacar."
+description = "Fuzil lendário de precisão da linha Aurora. Usa munição especial no espaço Secundária."
 tags = Array[StringName]([&"aurora", &"weapon"])

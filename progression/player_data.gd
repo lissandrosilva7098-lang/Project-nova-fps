@@ -79,6 +79,7 @@ var progression := PlayerProgression.new()
 var inventory := Inventory.new(catalog)
 var loadout := Loadout.new(catalog, inventory, progression)
 var loot := LootService.new(catalog)
+var _ammo_rng := RandomNumberGenerator.new()
 var inventory_section: InventorySaveSection
 var loadout_section: LoadoutSaveSection
 var progression_section: ProgressionSaveSection
@@ -99,6 +100,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_ammo_rng.randomize()
 	catalog.load_from_registry()
 	# Estado válido antes de qualquer save (cenas de teste, sandbox).
 	reset_to_new_game()
@@ -159,6 +161,13 @@ func reset_to_new_game() -> void:
 func reconcile() -> int:
 	var changes := 0
 	_muted = true
+	# As armas que estavam equipadas no save continuam pertencendo ao jogador
+	# até quando o slot de destino já tem outra arma e o inventário foi truncado.
+	for legacy_item_id: StringName in loadout.relocated_legacy_weapons:
+		if not inventory.has_item(legacy_item_id):
+			inventory.add_item(legacy_item_id, 1, true)
+			changes += 1
+	loadout.relocated_legacy_weapons.clear()
 	for slot: StringName in LoadoutSlots.ALL:
 		var item_id := loadout.get_equipped(slot)
 		if item_id == &"":
@@ -403,8 +412,18 @@ func _on_registry_reloaded(_total: int) -> void:
 func _on_enemy_defeated(enemy_id: StringName, position: Vector3, is_boss: bool) -> void:
 	var actual := handle_enemy_defeated(enemy_id, position, is_boss)
 	var world := get_tree().current_scene as Node3D
-	if not actual.is_empty() and world != null:
+	if world == null:
+		return
+	if not actual.is_empty():
 		LootDropDisplay.present.call_deferred(world, position, actual, catalog)
+	var table := loot.get_table_for_enemy(enemy_id, is_boss)
+	var elite := table != null and table.id != LootService.DEFAULT_ENEMY_TABLE
+	var ammo_kind := LootService.ammo_kind_for_roll(_ammo_rng.randf(), elite, is_boss)
+	if ammo_kind != WeaponDefinition.AmmoKind.NONE:
+		var pickup := preload("res://combat/ammo_pickup.tscn").instantiate() as Area3D
+		pickup.position = world.to_local(position + Vector3.UP * 0.35)
+		pickup.set(&"ammo_kind", ammo_kind)
+		world.add_child.call_deferred(pickup)
 
 
 func _on_mission_completed(mission_id: StringName, rewards: Dictionary) -> void:

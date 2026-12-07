@@ -132,6 +132,8 @@ var _loadout: Array[StringName] = []
 var _active_slot: int = -1
 ## Munição guardada das armas fora das mãos: id -> Vector2i(pente, reserva).
 var _stored_ammo: Dictionary = {}
+var _limited_ammo: Dictionary = {}
+var _uses_limited_ammo_ledger := false
 var _swap_target_slot: int = -1
 var _swap_elapsed: float = 0.0
 var _swap_model_changed: bool = false
@@ -148,6 +150,7 @@ func _ready() -> void:
 	_body_model_animator.name = "BodyModelAnimator"
 	add_child(_body_model_animator)
 	_body_model_animator.bind(self, true)
+	ammo_changed.connect(_record_current_limited_ammo)
 	rng.randomize()
 	_ray_query.collision_mask = PhysicsLayers.WORLD | PhysicsLayers.ENEMIES
 	_ray_query.collide_with_areas = false
@@ -230,6 +233,31 @@ func equip_by_id(weapon_id: StringName) -> bool:
 	return true
 
 
+## Ledger da partida, compartilhado com o save e as outras cenas.
+func bind_limited_ammo(ledger: Dictionary) -> void:
+	_limited_ammo = ledger
+	_uses_limited_ammo_ledger = true
+
+
+func _record_current_limited_ammo(_magazine: int, _reserve: int) -> void:
+	if _uses_limited_ammo_ledger and definition != null and not definition.is_melee() and not definition.has_unlimited_reserve():
+		_limited_ammo[definition.id] = [magazine, reserve]
+
+
+func equip_from_loadout(weapon_id: StringName) -> bool:
+	var item := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+	if item == null or item.is_melee():
+		return false
+	var ammo := get_ammo_for(weapon_id)
+	cancel_reload()
+	_swap_target_slot = -1
+	_apply_definition(item, ammo.x, ammo.y)
+	state = State.READY
+	weapon_equipped.emit(definition)
+	ammo_changed.emit(magazine, reserve)
+	return true
+
+
 func equip(new_definition: WeaponDefinition) -> void:
 	cancel_reload()
 	_swap_target_slot = -1
@@ -294,10 +322,18 @@ func get_weapon_in_slot(slot: int) -> WeaponDefinition:
 func get_ammo_for(weapon_id: StringName) -> Vector2i:
 	if definition != null and weapon_id == definition.id:
 		return Vector2i(magazine, reserve)
+	var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
+	if weapon == null:
+		return Vector2i.ZERO
+	if _uses_limited_ammo_ledger and not weapon.has_unlimited_reserve() and not weapon.is_melee():
+		if _limited_ammo.has(weapon_id):
+			var counts: Array = _limited_ammo[weapon_id]
+			return Vector2i(clampi(int(counts[0]), 0, weapon.magazine_size), clampi(int(counts[1]), 0, weapon.reserve_ammo))
+		# Um único pente pronto na primeira obtenção. A reserva vem do mundo.
+		return Vector2i(weapon.magazine_size, 0)
 	if _stored_ammo.has(weapon_id):
 		return _stored_ammo[weapon_id]
-	var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
-	return Vector2i(weapon.magazine_size, weapon.reserve_ammo) if weapon != null else Vector2i.ZERO
+	return Vector2i(weapon.magazine_size, weapon.reserve_ammo)
 
 
 func is_swapping() -> bool:
@@ -342,7 +378,7 @@ func get_heavy_firearm_slots() -> Array[int]:
 	var slots: Array[int] = []
 	for slot in _loadout.size():
 		var candidate := get_weapon_in_slot(slot)
-		if candidate != null and candidate.get_ammo_kind() == WeaponDefinition.AmmoKind.SPECIAL:
+		if candidate != null and candidate.get_ammo_kind() == WeaponDefinition.AmmoKind.HEAVY:
 			slots.append(slot)
 	return slots
 
@@ -359,6 +395,7 @@ func switch_to_slot(slot: int) -> bool:
 	var from_id: StringName = definition.id if definition != null else &""
 	if definition != null:
 		_stored_ammo[definition.id] = Vector2i(magazine, reserve)
+		_record_current_limited_ammo(magazine, reserve)
 	state = State.SWAPPING
 	_swap_target_slot = slot
 	_swap_elapsed = 0.0
@@ -388,7 +425,7 @@ func _advance_swap(delta: float) -> void:
 ## Recolhe apenas o tipo de munição correspondente. Um pacote também pode
 ## abastecer uma arma guardada, sem alterar a arma atualmente na mão.
 func collect_magazine(kind: WeaponDefinition.AmmoKind = WeaponDefinition.AmmoKind.COMMON) -> bool:
-	if kind == WeaponDefinition.AmmoKind.NONE:
+	if kind != WeaponDefinition.AmmoKind.SPECIAL and kind != WeaponDefinition.AmmoKind.HEAVY:
 		return false
 	if definition != null and definition.get_ammo_kind() == kind and reserve < definition.reserve_ammo:
 		reserve = mini(reserve + definition.magazine_size, definition.reserve_ammo)
@@ -403,7 +440,11 @@ func collect_magazine(kind: WeaponDefinition.AmmoKind = WeaponDefinition.AmmoKin
 		var ammo := get_ammo_for(weapon_id)
 		if ammo.y >= weapon.reserve_ammo:
 			continue
-		_stored_ammo[weapon_id] = Vector2i(ammo.x, mini(ammo.y + weapon.magazine_size, weapon.reserve_ammo))
+		var new_reserve := mini(ammo.y + weapon.magazine_size, weapon.reserve_ammo)
+		_stored_ammo[weapon_id] = Vector2i(ammo.x, new_reserve)
+		if _uses_limited_ammo_ledger:
+			_limited_ammo[weapon_id] = [ammo.x, new_reserve]
+		ammo_changed.emit(magazine, reserve)
 		return true
 	return false
 
@@ -412,7 +453,13 @@ func refill_ammo() -> void:
 	if definition == null:
 		return
 	cancel_reload()
-	# As outras armas do loadout também voltam cheias (sem munição guardada).
+	# Em jogo, reaparecer não fabrica cartuchos especiais/pesados.
+	if _uses_limited_ammo_ledger:
+		if definition.has_unlimited_reserve():
+			magazine = definition.magazine_size
+			ammo_changed.emit(magazine, reserve)
+		return
+	# Sandbox/testes fora do save: reposição total explícita.
 	_stored_ammo.clear()
 	magazine = definition.magazine_size
 	reserve = definition.reserve_ammo
@@ -439,7 +486,7 @@ func clear_trigger_intent() -> void:
 func request_reload() -> bool:
 	if definition == null or state != State.READY:
 		return false
-	if magazine >= definition.magazine_size or reserve <= 0:
+	if magazine >= definition.magazine_size or (reserve <= 0 and not definition.has_unlimited_reserve()):
 		return false
 	state = State.RELOADING
 	_reload_remaining = definition.reload_seconds
@@ -554,9 +601,11 @@ func _handle_empty_magazine() -> void:
 
 func _finish_reload() -> void:
 	var needed := definition.magazine_size - magazine
-	var taken := mini(needed, reserve)
+	var unlimited := definition.has_unlimited_reserve()
+	var taken := needed if unlimited else mini(needed, reserve)
 	magazine += taken
-	reserve -= taken
+	if not unlimited:
+		reserve -= taken
 	state = State.READY
 	ammo_changed.emit(magazine, reserve)
 	reload_finished.emit()

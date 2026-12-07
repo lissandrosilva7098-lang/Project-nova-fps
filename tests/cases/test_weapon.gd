@@ -111,7 +111,7 @@ func test_equip_loads_model_ammo_and_muzzle() -> void:
 	var weapon := rig["weapon"] as WeaponController
 	var socket := rig["socket"] as Node3D
 	check_eq(weapon.magazine, 30, "pente cheio ao equipar")
-	check_eq(weapon.reserve, 180, "reserva cheia ao equipar")
+	check_eq(weapon.reserve, weapon.definition.reserve_ammo, "reserva cheia ao equipar")
 	check(weapon.get_muzzle() != null, "o modelo tem um cano (Muzzle)")
 	check_eq(socket.get_child_count(), 1, "o modelo foi encaixado no socket")
 
@@ -240,7 +240,7 @@ func test_empty_magazine_triggers_dry_fire_and_auto_reload() -> void:
 
 
 func test_reload_moves_ammo_from_reserve() -> void:
-	var rig := await _make_rig(_definition({"magazine_size": 30, "reserve_ammo": 100, "reload_seconds": 1.0}))
+	var rig := await _make_rig(_definition({"magazine_size": 30, "reserve_ammo": 100, "reload_seconds": 1.0, "firearm_ammo": WeaponDefinition.AmmoKind.SPECIAL}))
 	var weapon := rig["weapon"] as WeaponController
 	weapon.set_trigger(true)
 	_run_seconds(weapon, 0.45)
@@ -264,7 +264,7 @@ func test_reload_moves_ammo_from_reserve() -> void:
 
 
 func test_reload_refused_when_full_or_without_reserve() -> void:
-	var rig := await _make_rig(_definition({"reserve_ammo": 0}))
+	var rig := await _make_rig(_definition({"reserve_ammo": 0, "firearm_ammo": WeaponDefinition.AmmoKind.SPECIAL}))
 	var weapon := rig["weapon"] as WeaponController
 	check(not weapon.request_reload(), "pente cheio não recarrega")
 	weapon.set_trigger(true)
@@ -306,7 +306,7 @@ func test_refill_restores_ammo_and_cancels_reload() -> void:
 	weapon.refill_ammo()
 	check(not weapon.is_reloading(), "refill cancela a recarga")
 	check_eq(weapon.magazine, 30, "pente cheio")
-	check_eq(weapon.reserve, 180, "reserva cheia")
+	check_eq(weapon.reserve, weapon.definition.reserve_ammo, "reserva cheia")
 
 
 func test_effects_show_tracer_and_impact() -> void:

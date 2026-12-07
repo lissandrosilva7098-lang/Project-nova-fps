@@ -419,10 +419,10 @@ func test_weapon_swap_preserves_each_weapon_ammo_and_announces_it() -> void:
 	var done := await wait_until(func() -> bool: return not weapon.is_swapping() and weapon.definition.id == NEMESIS, 90)
 	check(done, "a tecla 1 volta para a Nêmesis")
 	check_eq(Vector2i(weapon.magazine, weapon.reserve), Vector2i(7, 40), "a Nêmesis volta com a munição que tinha")
-	check_eq(weapon.get_ammo_for(ZEPHYR), Vector2i(12, weapon.get_weapon_in_slot(1).reserve_ammo), "e a Zéfiro guarda a dela")
+	check_eq(weapon.get_ammo_for(ZEPHYR), Vector2i(12, 0), "e a Zéfiro guarda a dela")
 	check(not weapon.switch_to_slot(0), "trocar para a arma em mãos não faz nada")
 	weapon.refill_ammo()
-	check_eq(weapon.get_ammo_for(ZEPHYR).x, weapon.get_weapon_in_slot(1).magazine_size, "reaparecer enche todas as armas")
+	check_eq(weapon.get_ammo_for(ZEPHYR).x, 12, "reaparecer não fabrica munição especial")
 	EventBus.weapon_switched.disconnect(on_switched)
 
 
@@ -440,8 +440,8 @@ func test_hud_shows_secondary_weapon_and_melee_is_registered() -> void:
 	weapon.magazine = 9
 	weapon.switch_to_slot(1)
 	await wait_until(func() -> bool: return not weapon.is_swapping(), 90)
-	check_eq((hud.get_node("%WeaponName") as Label).text, "PULSO ZÉFIRO", "HUD mostra a arma nova")
-	check_eq((hud.get_node("%SecondaryAmmo") as Label).text, str(9 + weapon.get_ammo_for(NEMESIS).y), "secundária com o total guardado")
+	check_eq((hud.get_node("%WeaponName") as Label).text, "PULSO ZÉFIRO · ESP", "HUD mostra a arma nova")
+	check_eq((hud.get_node("%SecondaryAmmo") as Label).text, "∞", "arma primária guardada mostra reserva infinita")
 	var melee_count := [0]
 	player.melee_requested.connect(func() -> void: melee_count[0] += 1)
 	await _tap_key(KEY_V)

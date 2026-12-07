@@ -503,6 +503,8 @@ func _set_weapon_identity(definition: WeaponDefinition) -> void:
 	_weapon_name.text = definition.display_name.to_upper()
 	if definition.get_ammo_kind() == WeaponDefinition.AmmoKind.SPECIAL:
 		_weapon_name.text += " · ESP"
+	elif definition.get_ammo_kind() == WeaponDefinition.AmmoKind.HEAVY:
+		_weapon_name.text += " · PES"
 	_weapon_icon.texture = icon_for(definition)
 	_weapon_panel.tooltip_text = definition.display_name
 
@@ -566,9 +568,10 @@ func _on_ammo_changed(magazine: int, reserve: int) -> void:
 
 func _show_ammo(magazine: int, reserve: int) -> void:
 	_ammo_label.add_theme_font_size_override(&"font_size", 28)
-	_ammo_label.text = "%d / %d" % [magazine, reserve]
+	var reserve_text := _weapon.definition.format_reserve(reserve) if _weapon != null and _weapon.definition != null else str(reserve)
+	_ammo_label.text = "%d / %s" % [magazine, reserve_text]
 	_magazine_count.text = str(magazine)
-	_reserve_count.text = str(reserve)
+	_reserve_count.text = reserve_text
 	var capacity := _weapon.definition.magazine_size if _weapon != null and _weapon.definition != null else 0
 	if magazine <= 0:
 		_ammo_label.modulate = AMMO_EMPTY_COLOR
@@ -619,7 +622,7 @@ func _refresh_secondary() -> void:
 	_secondary_name.text = other.display_name.to_upper()
 	_secondary_icon.texture = icon_for(other)
 	var ammo := _weapon.get_ammo_for(other.id)
-	_secondary_ammo.text = str(ammo.x + ammo.y)
+	_secondary_ammo.text = "∞" if other.has_unlimited_reserve() else str(ammo.x + ammo.y)
 
 
 func _secondary_definition() -> WeaponDefinition:
@@ -631,8 +634,11 @@ func _secondary_definition() -> WeaponDefinition:
 	if loadout.size() < 2:
 		return null
 	var active := _weapon.get_active_slot()
-	var other_slot := posmod(active + 1, loadout.size()) if active >= 0 else 0
-	return _weapon.get_weapon_in_slot(other_slot)
+	for offset in range(1, loadout.size()):
+		var candidate := _weapon.get_weapon_in_slot(posmod(active + offset, loadout.size()))
+		if candidate != null and not candidate.is_heavy():
+			return candidate
+	return null
 
 
 ## Ícone de uma definição (`icon_path`), ou `null`.

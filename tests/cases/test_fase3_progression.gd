@@ -8,7 +8,7 @@ const ENEMY_SCENE := preload("res://enemies/enemy.tscn")
 ## Slot usado pelos testes de save (os arquivos existentes são guardados e
 ## devolvidos intactos ao fim).
 const TEST_SLOT := 3
-const RARITY_IDS: Array[StringName] = [&"common", &"uncommon", &"rare", &"legendary", &"exotic"]
+const RARITY_IDS: Array[StringName] = [&"common", &"uncommon", &"epic", &"rare", &"legendary", &"exotic"]
 const VIGIL_SET: Array[StringName] = [&"vigil_helmet", &"vigil_gauntlets", &"vigil_chest", &"vigil_legs", &"vigil_cloak"]
 const STARWOLF_SET: Array[StringName] = [
 	&"starwolf_helmet", &"starwolf_gauntlets", &"starwolf_chest", &"starwolf_legs", &"starwolf_cloak"]
@@ -65,7 +65,7 @@ func _grant_ids(grants: Array[Dictionary]) -> String:
 
 func test_definitions_are_registered_and_valid() -> void:
 	var catalog := ItemCatalog.from_registry()
-	check_eq(catalog.get_rarity_ids(), RARITY_IDS, "as 5 raridades do contrato, em ordem de tier")
+	check_eq(catalog.get_rarity_ids(), RARITY_IDS, "as raridades de equipamento e armas, em ordem de tier")
 	check(catalog.get_item_count() >= 19, "itens iniciais registrados (%d)" % catalog.get_item_count())
 	var problems := catalog.validate_all()
 	check(problems.is_empty(), "catálogo sem problemas: %s" % "; ".join(problems))
@@ -76,12 +76,12 @@ func test_definitions_are_registered_and_valid() -> void:
 		"comum cai mais que lendária")
 	# Armas existentes viram itens que apontam para a WeaponDefinition.
 	var vortex := catalog.get_item(&"nemesis_vortex")
-	check(vortex != null and vortex.rarity == &"exotic" and vortex.slot == LoadoutSlots.KINETIC,
-		"Vórtice Nêmesis: exótica, cinética")
+	check(vortex != null and vortex.rarity == &"epic" and vortex.slot == LoadoutSlots.KINETIC,
+		"Vórtice Nêmesis: épico, primária")
 	check(DataRegistry.has_definition(WeaponDefinition.CATEGORY, vortex.weapon_id), "weapon_id do Vórtice existe")
 	var zephyr := catalog.get_item(&"zephyr_pulse")
-	check(zephyr != null and zephyr.rarity == &"common" and zephyr.slot == LoadoutSlots.ENERGY,
-		"Pulso Zéfiro: comum, energia")
+	check(zephyr != null and zephyr.rarity == &"legendary" and zephyr.slot == LoadoutSlots.ENERGY,
+		"Pulso Zéfiro: lendário, secundária")
 	var glaive := catalog.get_item(&"eclipse_glaive")
 	check(glaive != null and glaive.rarity == &"legendary" and glaive.slot == LoadoutSlots.GLAIVE,
 		"Glaive Eclipse: lendária, espaço glaive")

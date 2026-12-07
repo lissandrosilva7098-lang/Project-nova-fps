@@ -237,9 +237,12 @@ func _ready() -> void:
 	_katana.name = "Katana"
 	add_child(_katana)
 	_katana.bind(self, _weapon, _rig, _body_mesh, body_socket)
+	var kit := get_node_or_null(^"/root/PlayerData") as PlayerDataService
+	if kit != null:
+		_weapon.bind_limited_ammo(kit.loadout.limited_ammo)
 	_weapon.set_loadout(_resolve_loadout())
 	var loadout := _weapon.get_loadout()
-	_weapon.equip_by_id(starting_weapon_id if loadout.is_empty() or loadout.has(starting_weapon_id) else loadout[0])
+	_weapon.equip_from_loadout(starting_weapon_id if loadout.is_empty() or loadout.has(starting_weapon_id) else loadout[0])
 	_interaction = PlayerInteraction.new()
 	_interaction.name = "Interaction"
 	add_child(_interaction)
@@ -322,9 +325,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(InputActions.WEAPON_SWAP):
 			_switch_light_weapon(_swap_step(event))
 		elif event.is_action_pressed(InputActions.WEAPON_SLOT_1):
-			_weapon.switch_to_slot(0)
+			_select_combat_slot(LoadoutSlots.KINETIC, 0)
 		elif event.is_action_pressed(InputActions.WEAPON_SLOT_2):
-			_weapon.switch_to_slot(1)
+			_select_combat_slot(LoadoutSlots.ENERGY, 1)
 	if event.is_action_pressed(InputActions.PULSE_GRENADE):
 		_pulse_requested = true
 		get_viewport().set_input_as_handled()
@@ -341,7 +344,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_combat_slots_changed(slot: StringName, _item_id: StringName) -> void:
-	if LoadoutSlots.is_weapon_slot(slot) and slot != LoadoutSlots.GLAIVE:
+	if LoadoutSlots.is_weapon_slot(slot):
 		_queue_combat_slots_refresh()
 
 
@@ -372,11 +375,24 @@ func _resolve_loadout() -> Array[StringName]:
 			var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, weapon_id) as WeaponDefinition
 			if definition != null and not definition.is_melee() and not ids.has(weapon_id):
 				ids.append(weapon_id)
+		return ids
 	if ids.size() < 2:
 		for fallback: StringName in loadout_weapon_ids:
 			if not ids.has(fallback):
 				ids.append(fallback)
 	return ids
+
+
+func _select_combat_slot(slot: StringName, fallback_index: int) -> void:
+	var kit := get_node_or_null(^"/root/PlayerData") as PlayerDataService
+	var index := fallback_index
+	if kit != null:
+		index = _weapon.get_loadout().find(kit.get_equipped_weapon_id(slot))
+	if index < 0:
+		return
+	if _katana.is_drawn():
+		_katana.cancel()
+	_weapon.switch_to_slot(index)
 
 
 func request_light_weapon_swap() -> bool:

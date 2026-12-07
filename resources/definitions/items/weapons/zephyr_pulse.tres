@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1_def")
-rarity = &"common"
+rarity = &"legendary"
 slot = &"energy"
 weapon_id = &"zephyr_pulse"
 droppable = false
 id = &"zephyr_pulse"
 display_name = "Pulso Zéfiro"
-description = "Fuzil de pulso compacto, semiautomático, estável e de alcance médio."
+description = "Fuzil lendário de pulso equilibrado para média distância. Usa munição especial no espaço Secundária."
 tags = Array[StringName]([&"starter", &"weapon"])

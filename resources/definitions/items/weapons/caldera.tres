@@ -4,11 +4,10 @@
 
 [resource]
 script = ExtResource("1_def")
-rarity = &"common"
-slot = &"energy"
+rarity = &"epic"
+slot = &"glaive"
 weapon_id = &"caldera"
-droppable = false
 id = &"caldera"
 display_name = "Caldeira M6"
-description = "Canhão rotativo de serviço da linha Aurora."
+description = "Canhão rotativo pesado da linha Aurora. Ideal para fogo contínuo; usa munição pesada."
 tags = Array[StringName]([&"aurora", &"weapon"])

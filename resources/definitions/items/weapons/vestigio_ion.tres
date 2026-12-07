@@ -6,8 +6,8 @@
 script = ExtResource("1_item")
 id = &"vestigio_ion"
 display_name = "Adaga Íon Vestígio"
-description = "Cerâmica lunar com detalhes turquesa. Obtida na Síntese do Bastião Orion por cinco fragmentos. Equipe no espaço Glaive e use Golpe."
-rarity = &"rare"
+description = "Cerâmica lunar com detalhes turquesa. Obtida na Síntese do Bastião Orion por cinco fragmentos. Equipe no espaço Pesada e use Golpe."
+rarity = &"epic"
 slot = &"glaive"
 weapon_id = &"vestigio_ion"
 droppable = false

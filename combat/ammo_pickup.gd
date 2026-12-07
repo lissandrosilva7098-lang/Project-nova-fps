@@ -1,19 +1,19 @@
 extends Area3D
 
-@export var ammo_kind: WeaponDefinition.AmmoKind = WeaponDefinition.AmmoKind.COMMON
+@export var ammo_kind: WeaponDefinition.AmmoKind = WeaponDefinition.AmmoKind.HEAVY
 var lifetime := 45.0
 
 
 func _ready() -> void:
-	if ammo_kind != WeaponDefinition.AmmoKind.SPECIAL:
-		return
+	var special := ammo_kind == WeaponDefinition.AmmoKind.SPECIAL
+	var tint := Color(0.82, 0.57, 1.0) if special else Color(1.0, 0.74, 0.29)
 	var label := get_node_or_null(^"PickupName") as Label3D
 	if label != null:
-		label.text = "MUNIÇÃO ESPECIAL"
-		label.modulate = Color(0.84, 0.60, 1.0)
+		label.text = "MUNIÇÃO ESPECIAL" if special else "MUNIÇÃO PESADA"
+		label.modulate = tint
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.75, 0.40, 1.0)
+	glow.albedo_color = tint
 	for path: NodePath in [^"IdentificationStrip", ^"CartridgeLeft", ^"CartridgeCenter", ^"CartridgeRight"]:
 		var mesh := get_node_or_null(path) as MeshInstance3D
 		if mesh != null:

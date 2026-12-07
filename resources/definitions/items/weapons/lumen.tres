@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("1_def")
 rarity = &"common"
-slot = &"energy"
+slot = &"kinetic"
 weapon_id = &"lumen"
-droppable = false
 id = &"lumen"
 display_name = "Lúmen P4"
 description = "Pistola de serviço da linha Aurora."
