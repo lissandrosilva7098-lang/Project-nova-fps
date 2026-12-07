@@ -14,6 +14,9 @@ const MAX_SIZE := Vector2(980.0, 600.0)
 
 var panel_id: StringName = &""
 var _content: VBoxContainer = null
+var _safe_area: SafeAreaContainer
+var _center: CenterContainer
+var _frame: PanelContainer
 var _actions: HBoxContainer = null
 var _close_button: Button = null
 var _is_closing: bool = false
@@ -37,9 +40,12 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 	var safe := SafeAreaContainer.new()
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(safe)
+	_safe_area = safe
 	var center := CenterContainer.new()
+	_center = center
 	safe.add_child(center)
 	var frame := PanelContainer.new()
+	_frame = frame
 	frame.name = "Frame"
 	frame.add_theme_stylebox_override(&"panel", LobbyStyle.glass_panel(LobbyStyle.ICE, true, 26.0, 20.0))
 	center.add_child(frame)
@@ -88,6 +94,23 @@ func setup(id: StringName, title: String, subtitle: String, icon: StringName) ->
 	_close_button.pressed.connect(close)
 	_actions.add_child(_close_button)
 	return self
+
+
+## Mantém a área segura, mas usa toda a tela em vez da caixa central.
+## Só as telas que pedem este layout perdem a moldura padrão.
+func enable_fullscreen_layout() -> PanelContainer:
+	if is_instance_valid(_center):
+		_frame.reparent(_safe_area, false)
+		_center.free()
+		_center = null
+	_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_frame.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	var scroll := _content.get_parent() as ScrollContainer
+	scroll.custom_minimum_size = Vector2.ZERO
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return _frame
 
 
 func _ready() -> void:

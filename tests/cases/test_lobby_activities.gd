@@ -35,6 +35,12 @@ func test_lobby_activities_grouping_and_controls() -> void:
 	check(routes.visible and not raids.visible and routes.has_node(^"Card_earth_patrol_clear"), "patrulhas em grupo próprio")
 	training.pressed.emit()
 	check((active.find_child("Start_training", true, false) as Button).is_visible_in_tree(), "treino continua acessível")
+	var frame := active.find_child("Frame", true, false) as PanelContainer
+	var tabs := active.find_child("ActivityTabs", true, false) as HBoxContainer
+	check(frame != null and frame.get_parent() is SafeAreaContainer, "Atividades preenche a área segura; sem janela central")
+	check(frame != null and frame.get_theme_stylebox(&"panel") is StyleBoxEmpty,
+		"a foto não é coberta por um painel opaco")
+	check(tabs != null and tabs.get_parent() == frame.get_child(0), "abas permanecem fixas acima da rolagem")
 	var backdrop := active.get_node_or_null(^"ActivitiesBackdrop") as TextureRect
 	check(backdrop != null and backdrop.texture != null, "Atividades usa o panorama da Limiar")
 	if backdrop:

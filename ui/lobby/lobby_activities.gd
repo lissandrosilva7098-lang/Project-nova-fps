@@ -8,7 +8,7 @@ const HEADINGS := {
 	&"patrols": ["Patrulhas", "Tarefas e investigações que começam no próprio mundo.", LobbyIcon.MAP],
 	&"training": ["Treino", "Campo para praticar movimento, mira e combate.", LobbyIcon.ABILITIES],
 }
-const CARD_FILL := Color("#080808")
+const CARD_FILL := Color(0.029, 0.038, 0.051, 0.86)
 const ART_DIR := "res://assets/ui/activities/"
 const BACKDROP := "res://assets/thirdparty/orion/horizon/orion_terra_observatorio.jpg"
 const ORDER := {
@@ -33,6 +33,7 @@ var _tabs: Dictionary = {}
 var _grids: Dictionary = {}
 var _groups: Dictionary = {}
 var _buttons: Array[Button] = []
+var _stills: Array[TextureRect] = []
 var _glyphs: Array[LobbyIcon] = []
 var _rails: Dictionary = {}
 var _main_badge: LobbyIcon
@@ -111,11 +112,12 @@ func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, trainin
 			grid.add_child(LobbyStyle.label("Nenhuma operação registrada nesta categoria.", 17, MenuPalette.MUTED))
 	(_grids[&"training"] as GridContainer).add_child(_training_card())
 
+	var frame := panel.enable_fullscreen_layout()
 	var scroll := panel.get_content().get_parent() as ScrollContainer
-	scroll.custom_minimum_size = Vector2(900.0, 424.0)
-	var frame := panel.find_child("Frame", true, false) as PanelContainer
-	frame.add_theme_stylebox_override(&"panel", _box(Color(0.026, 0.032, 0.042, 0.92), Color("#3b454d"), 1, 20, 14))
 	var main_column := frame.get_child(0) as VBoxContainer
+	# As categorias ficam fixas no topo enquanto os cartões rolam.
+	top.reparent(main_column, false)
+	main_column.move_child(top, scroll.get_index())
 	var header := main_column.get_child(0) as HBoxContainer
 	_main_badge = header.get_child(0) as LobbyIcon
 	var title := header.find_child("Title", true, false) as Label
@@ -126,7 +128,7 @@ func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, trainin
 	panel.get_close_button().custom_minimum_size.y = 44
 	_buttons.append(panel.get_close_button())
 	_mount_backdrop(panel)
-	panel.resized.connect(_fit_width)
+	scroll.resized.connect(_fit_width)
 	_fit_width()
 	_select(&"campaign")
 	panel.set_initial_focus(_tabs[&"campaign"])
@@ -230,8 +232,8 @@ func _card_shell(id: StringName) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "Card_%s" % id
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(235.0, 343.0)
-	card.add_theme_stylebox_override(&"panel", _box(CARD_FILL, Color("#2b2b2b"), 1, 12, 12))
+	card.custom_minimum_size = Vector2(210.0, 343.0)
+	card.add_theme_stylebox_override(&"panel", _box(CARD_FILL, Color(0.49, 0.58, 0.65, 0.38), 1, 14, 13))
 	return card
 
 
@@ -244,7 +246,8 @@ func _card_column(card: PanelContainer, group: StringName, index: int, place: St
 	inner.add_child(serial)
 	var still := _picture(_location_art(mission_id, scene_id))
 	still.name = "LocationStill"
-	still.custom_minimum_size.y = 150.0
+	still.custom_minimum_size.y = 172.0
+	_stills.append(still)
 	inner.add_child(still)
 	if still.texture == null:
 		var no_still := LobbyStyle.label("SEM IMAGEM DO LOCAL", 13, MenuPalette.MUTED)
@@ -282,7 +285,7 @@ static func _mount_backdrop(panel: LobbyPanel) -> void:
 	panel.move_child(panorama, 1)
 	panorama.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.024, 0.043, 0.56)
+	shade.color = Color(0.015, 0.024, 0.043, 0.47)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panorama.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -336,16 +339,18 @@ func _select(group: StringName) -> void:
 
 func _fit_width() -> void:
 	var scroll := _panel.get_content().get_parent() as ScrollContainer
-	var available := clampf(_panel.size.x - 86.0, 430.0, 1110.0)
-	scroll.custom_minimum_size.x = available
-	var columns := 3 if available >= 860.0 else (2 if available >= 610.0 else 1)
+	var available := scroll.size.x if scroll.size.x > 0.0 else _panel.size.x - 48.0
+	var columns := 3 if available >= 855.0 else (2 if available >= 565.0 else 1)
+	var photo_height := clampf(scroll.size.y * 0.46, 144.0, 252.0)
+	for still: TextureRect in _stills:
+		still.custom_minimum_size.y = photo_height
 	for grid: GridContainer in _grids.values():
 		var count := maxi(grid.get_child_count(), 1)
 		grid.columns = mini(columns, count)
-		# One actual card need not grow into a full-width landscape slab.
-		if count == 1:
-			grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if available >= 610.0 else Control.SIZE_FILL
-			grid.get_child(0).custom_minimum_size.x = minf(336.0, available - 68.0)
+		# Em tela larga, o único cartão do treino mantém a largura de uma coluna.
+		if count == 1 and grid.get_child_count() > 0 and grid.get_child(0) is PanelContainer:
+			grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if available >= 565.0 else Control.SIZE_FILL
+			grid.get_child(0).custom_minimum_size.x = clampf((available - 90.0) / float(columns), 210.0, 465.0)
 
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
