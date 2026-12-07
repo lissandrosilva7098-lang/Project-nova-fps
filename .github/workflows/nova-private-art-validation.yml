@@ -66,3 +66,10 @@ jobs:
           for test in test_laser_fire test_worst_case_mix_does_not_clip test_vehicle_pause test_exploration_rover test_pause_field_style; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done
+      - name: Testar o controle e as correções da Arena Zênite
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in test_grenade_rb test_aimed_pulse_launch_has_independent_cooldown_and_combat_guard test_zenith_third_press_mantle test_zenith_enemy_nav; do
+            "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
+          done

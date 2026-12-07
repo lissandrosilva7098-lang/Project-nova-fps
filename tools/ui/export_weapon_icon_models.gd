@@ -1,6 +1,9 @@
 extends SceneTree
 ## Exporta as malhas e materiais ativos do jogo, não um desenho por cima.
 ## godot --headless --path . --script res://tools/ui/export_weapon_icon_models.gd -- /tmp/nova-icon-models
+## Opcional: --counter, para exportar apenas as ofertas/receitas com detalhes Ultra.
+
+const COUNTER_IDS := ["vesper", "lumen", "relay", "meridian", "caldera", "crimson_katana", "vestigio_ion"]
 
 const MODELS := {
 	"nemesis_vortex": "res://weapons/models/nemesis_vortex_model.tscn",
@@ -21,11 +24,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1 or DirAccess.make_dir_recursive_absolute(args[0]) != OK:
+	var counter_only := args.size() == 2 and args[1] == "--counter"
+	if (args.size() != 1 and not counter_only) or DirAccess.make_dir_recursive_absolute(args[0]) != OK:
 		printerr("Forneça um diretório de saída.")
 		quit(1)
 		return
+	if counter_only:
+		root.get_node("GameSettings").set_value(&"graphics/ultra_textures", true)
 	for id: String in MODELS:
+		if counter_only and id not in COUNTER_IDS:
+			continue
 		var scene := load(MODELS[id]) as PackedScene
 		if scene == null:
 			quit(1)
@@ -59,5 +67,6 @@ func _run() -> void:
 			return
 		print("ÍCONE MODELO ", id)
 	quit()
+
 
 

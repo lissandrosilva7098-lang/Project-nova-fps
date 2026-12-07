@@ -1,6 +1,6 @@
 extends VBoxContainer
 ## Interfaces do Farol e do Intendente, sob a mesma moldura modal do Bastião.
-const Preview := preload("res://ui/lobby/weapon_workbench_preview.gd")
+const ProductPhoto := preload("res://ui/lobby/armament_product_photo.gd")
 const ICE := Color("#b9dcd7")
 const AMBER := Color("#e8c78f")
 const SUCCESS := Color(0.68, 0.95, 0.75)
@@ -20,7 +20,7 @@ var _metadata: Label
 var _description: Label
 var _stats: Label
 var _notice: Label
-var _preview: Preview
+var _preview: ProductPhoto
 var _action: Button
 var _entry: Button
 
@@ -44,8 +44,20 @@ func setup(data: PlayerDataService, vendor: bool) -> void:
 	var deck := HBoxContainer.new()
 	deck.add_theme_constant_override(&"separation", 22)
 	add_child(deck)
-	var list := _pane(deck, 240, false)
-	_section_label(list, "OFERTAS DISPONÍVEIS" if _vendor else "SELECIONAR RECEITA")
+	var offers := _pane(deck, 226, false)
+	_section_label(offers, "OFERTAS DISPONÍVEIS" if _vendor else "SELECIONAR RECEITA")
+	# Ao focar uma receita abaixo da dobra, só a lista se desloca.
+	# O título, a fotografia e a compra permanecem no mesmo lugar.
+	var scroller := ScrollContainer.new()
+	scroller.name = "ArmamentSelectionScroll"
+	scroller.follow_focus = true
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.custom_minimum_size.y = 282.0
+	offers.add_child(scroller)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override(&"separation", 6)
+	scroller.add_child(list)
 	var ids := data.get_weapon_vendor_stock() if _vendor else data.get_synthesis_recipe_ids()
 	for id: StringName in ids:
 		var weapon := _definition(id)
@@ -67,19 +79,17 @@ func setup(data: PlayerDataService, vendor: bool) -> void:
 	if _entry == null:
 		list.add_child(LobbyStyle.label("Nenhuma arma disponível.", 16, MUTED_INK))
 
-	var inspect := _pane(deck, 280, true)
+	var inspect := _pane(deck, 300, true)
 	_section_label(inspect, "MODELO EM EXPOSIÇÃO" if _vendor else "PEÇA RESULTANTE")
 	_name_label = _line(inspect, "ArmamentTitle", 29, LobbyStyle.TEXT)
 	_name_label.add_theme_font_override(&"font", LobbyStyle.FONT_LIGHT)
 	_metadata = _line(inspect, "ArmamentClassification", 13, _accent)
-	_preview = Preview.new()
+	_preview = ProductPhoto.new()
 	_preview.name = "ArmamentInspection"
-	_preview.studio_mode = true
-	_preview.studio_tint = _accent
 	inspect.add_child(_preview)
 	_stats = _line(inspect, "ArmamentStatistics", 14, LobbyStyle.TEXT)
 
-	var operation := _pane(deck, 264, false)
+	var operation := _pane(deck, 250, false)
 	_section_label(operation, "PEDIDO DE RETIRADA" if _vendor else "CICLO DE FABRICAÇÃO")
 	_description = _line(operation, "ArmamentDescription", 14, MUTED_INK)
 	_description.custom_minimum_size.y = 48
@@ -169,6 +179,7 @@ func _refresh() -> void:
 	_action.name = ("%s_%s" % ["Buy" if _vendor else "Synthesize", _selected])
 	if selected_item == null or weapon == null:
 		_name_label.text = "Sem arma em inspeção"
+		_preview.show_weapon(&"")
 		_action.text = "Indisponível"
 		_action.disabled = true
 		return
@@ -176,7 +187,7 @@ func _refresh() -> void:
 	var rarity := _data.catalog.get_rarity(selected_item.rarity)
 	_metadata.text = "%s  /  %s" % [(rarity.display_name if rarity != null else String(selected_item.rarity)).to_upper(), LoadoutSlots.get_display_name(selected_item.slot).to_upper()]
 	_metadata.add_theme_color_override(&"font_color", _data.catalog.get_rarity_color(selected_item.rarity))
-	_preview.show_weapon(weapon, selected_item)
+	_preview.show_weapon(weapon.id)
 	_stats.text = "%.0f DANO   ·   %.1f m ALCANCE" % [weapon.damage, weapon.melee_reach_meters] if weapon.is_melee() else "%.0f DANO   ·   %.0f RPM   ·   %d CARREGADOR" % [weapon.damage, weapon.fire_rate_rpm, weapon.magazine_size]
 	_description.text = selected_item.description
 	var cost := _cost(_selected)
@@ -258,3 +269,4 @@ func _line(parent: Control, key: String, font_size: int, tint: Color) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(label)
 	return label
+
