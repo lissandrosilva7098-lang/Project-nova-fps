@@ -12,10 +12,11 @@ const LEATHER_GRAIN := preload("res://assets/thirdparty/nova_gloves/leather_ambi
 const TIRE_RADIUS := 0.352
 const REST_HEIGHT := 0.359
 const COMPRESSION := 0.105
-const DROOP := 0.115
+const DROOP := 0.220
 const STEER_ANGLE := 0.38
 const WHEEL_TURN_RATIO := 2.55
-const CONTACT_RATE := 30.0
+const CONTACT_GAP := 0.017
+const MAX_SHELL_HEAVE := 0.28
 const FRONT_AXLE := -0.965
 const REAR_AXLE := 0.966
 
@@ -34,6 +35,8 @@ class WheelRig:
 	var rest: Vector3
 	var corner_y := REST_HEIGHT
 	var contact_y := REST_HEIGHT
+	var has_ground := false
+	var ground_y := 0.0
 	var suspension_velocity := 0.0
 	var angle := 0.0
 	var side: float
@@ -53,7 +56,6 @@ var _uplift_trim: StandardMaterial3D
 var _steer := 0.0
 var _speed_previous := 0.0
 var _g_force := 0.0
-var _ray_elapsed := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _wheel_meshes: Array[Mesh] = []
 var _wheel_materials: Array[StandardMaterial3D] = []
@@ -523,22 +525,48 @@ func update_drive(delta: float, speed: float, steering: float, floor_normal: Vec
 	if kmh != _speed_displayed:
 		_speed_displayed = kmh
 		_speed_digits.text = "%03d" % kmh
-	_ray_elapsed += delta
-	if _ray_elapsed >= 1.0 / CONTACT_RATE:
-		_ray_elapsed = 0.0
-		_sample_terrain()
 	var floor_local := global_basis.inverse() * floor_normal
 	var blend := 1.0 - exp(-7.5 * delta)
-	var target_pitch := atan2(floor_local.z, floor_local.y) * 0.77 + _g_force * 0.0046
-	var target_roll := -atan2(floor_local.x, floor_local.y) * 0.72 - _steer * absf(speed) * 0.0092
-	_shell.rotation.x = lerpf(_shell.rotation.x, clampf(target_pitch, -0.26, 0.26), blend)
-	_shell.rotation.z = lerpf(_shell.rotation.z, clampf(target_roll, -0.23, 0.23), blend)
+	var track_pitch := atan2(floor_local.z, floor_local.y) * 0.77
+	var track_roll := -atan2(floor_local.x, floor_local.y) * 0.72
+	if _wheels.size() == 4 and _wheels.all(func(rig: WheelRig) -> bool: return rig.has_ground):
+		var fore_ground := (_wheels[0].ground_y + _wheels[2].ground_y) * 0.5
+		var aft_ground := (_wheels[1].ground_y + _wheels[3].ground_y) * 0.5
+		var left_ground := (_wheels[0].ground_y + _wheels[1].ground_y) * 0.5
+		var right_ground := (_wheels[2].ground_y + _wheels[3].ground_y) * 0.5
+		# Nas cristas o contato da cápsula pode pular de uma face para outra.
+		# Use também o plano entre rodas para não suspender um eixo inteiro.
+		track_pitch = lerpf(track_pitch, atan2(fore_ground - aft_ground, REAR_AXLE - FRONT_AXLE), 0.62)
+		track_roll = lerpf(track_roll, atan2(right_ground - left_ground, 1.558), 0.55)
+	var target_pitch := track_pitch + _g_force * 0.0046
+	var target_roll := track_roll - _steer * absf(speed) * 0.0092
+	_shell.rotation.x = lerpf(_shell.rotation.x, clampf(target_pitch, -0.32, 0.32), blend)
+	_shell.rotation.z = lerpf(_shell.rotation.z, clampf(target_roll, -0.24, 0.24), blend)
 	_steering_wheel.rotation.z = _steer * WHEEL_TURN_RATIO
+	# Faça a leitura depois de inclinar a carroceria, na posição atual do pneu.
+	# Quatro raios curtos para o único Sabiá; a cápsula física continua movendo o jogo.
+	_sample_terrain()
+	var vertical := maxf(0.80, _shell.basis.y.y)
+	var old_heave := _shell.position.y
+	var required_heave := 0.0
 	for rig: WheelRig in _wheels:
-		var desired := clampf(rig.contact_y, REST_HEIGHT - DROOP, REST_HEIGHT + COMPRESSION)
+		if rig.has_ground:
+			required_heave = maxf(required_heave,
+				old_heave + (rig.contact_y - REST_HEIGHT - COMPRESSION + CONTACT_GAP) / vertical)
+	required_heave = minf(required_heave, MAX_SHELL_HEAVE)
+	var heave := maxf(required_heave, lerpf(old_heave, required_heave, 1.0 - exp(-9.0 * delta)))
+	_shell.position.y = heave
+	for rig: WheelRig in _wheels:
+		var local_contact := rig.contact_y - (heave - old_heave) * vertical
+		var desired := clampf(local_contact, REST_HEIGHT - DROOP, REST_HEIGHT + COMPRESSION)
 		rig.suspension_velocity += ((desired - rig.corner_y) * 143.0 - 17.0 * rig.suspension_velocity) * delta
 		rig.corner_y = clampf(rig.corner_y + rig.suspension_velocity * delta,
 			REST_HEIGHT - DROOP, REST_HEIGHT + COMPRESSION)
+		# Batente de contato: a roda pode descer com amortecimento, mas não
+		# pode atrasar em uma rampa ascendente a ponto de furar o asfalto.
+		if rig.has_ground and rig.corner_y < desired - CONTACT_GAP:
+			rig.corner_y = desired - CONTACT_GAP
+			rig.suspension_velocity = maxf(0.0, rig.suspension_velocity)
 		rig.angle = fposmod(rig.angle - speed * delta / TIRE_RADIUS, TAU)
 		rig.spinner.rotation.x = rig.angle
 		if rig.rest.z < 0.0:
@@ -554,10 +582,12 @@ func _sample_terrain() -> void:
 		_ray.from = column + Vector3.UP * 0.78
 		_ray.to = column + Vector3.DOWN * 0.67
 		var hit := space.intersect_ray(_ray)
-		if hit.is_empty():
+		rig.has_ground = not hit.is_empty()
+		if not rig.has_ground:
 			rig.contact_y = REST_HEIGHT - DROOP
 		else:
 			var ground: Vector3 = hit["position"]
+			rig.ground_y = ground.y
 			rig.contact_y = _shell.to_local(ground + Vector3.UP * TIRE_RADIUS).y
 
 

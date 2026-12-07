@@ -121,3 +121,62 @@ func test_sabia_gamepad_android_trigger_fallback_matches_the_rover_pedals() -> v
 		if event != null:
 			check(InputMap.event_is_action(event, binding[1], true), "a ponte usa o pedal esperado")
 			check(not InputMap.event_is_action(event, binding[2], true), "sem trocar acelerador e freio")
+
+
+func test_sabia_gamepad_keeps_tires_out_of_asphalt_at_a_real_grade_change() -> void:
+	var scene := load("res://world/earth/earth_frontier.tscn") as PackedScene
+	var earth := scene.instantiate() as WorldRoot
+	add_node(earth)
+	var actor := earth.player
+	var old_scheme := InputService.current_scheme
+	var ground: Vector3 = earth.call(&"surface_point", Vector2(-1.5, 99.0), 0.13)
+	actor.place_at_spawn(Transform3D(Basis(Vector3.UP, 0.24), ground))
+	check(await wait_until(actor.is_on_floor, 50), "pisou na estrada de verdade")
+	var ray := PhysicsRayQueryParameters3D.create(ground + Vector3.UP * 0.60, ground - Vector3.UP,
+		PhysicsLayers.WORLD, [actor.get_rid()])
+	var hit := earth.get_world_3d().direct_space_state.intersect_ray(ray)
+	var body := hit.get("collider") as StaticBody3D
+	check(body != null and body.get_parent().name == &"EstradaPrincipal", "colisão bate na superfície visível do asfalto")
+	check(actor.summon_exploration_vehicle(), "chamada possível junto da mudança de inclinação")
+	var rover := actor.get_exploration_vehicle()
+	if rover == null:
+		return
+	await wait_physics_frames(8)
+	_button(JOY_BUTTON_Y, true)
+	_button(JOY_BUTTON_Y, false)
+	await wait_physics_frames(3)
+	check(actor.is_riding_exploration_vehicle(), "Y embarca na estrada pavimentada")
+	var pose := rover.get_node(^"Visual/SuspendedMonocoque") as Node3D
+	var start := rover.global_position
+	var min_clearance := INF
+	var samples := 0
+	for i: int in 140:
+		var p := rover.global_position
+		var target := Vector2(-23, 59) if p.z < 87.0 else Vector2(-6, 81)
+		var err := wrapf(atan2(p.x - target.x, p.z - target.y) - rover.global_rotation.y, -PI, PI)
+		var steer := clampf(-err * 2.65, -0.82, 0.82)
+		steer = 0.0 if absf(steer) < 0.035 else signf(steer) * lerpf(0.20, 1.0, absf(steer))
+		_axis(JOY_AXIS_LEFT_X, steer)
+		_axis(JOY_AXIS_TRIGGER_RIGHT, 0.78 if i < 33 else 0.60)
+		await wait_physics_frames(1)
+		if i % 3 != 0:
+			continue
+		for name: String in ["LF", "LR", "RF", "RR"]:
+			var point := (pose.get_node(name) as Node3D).global_position
+			ray.from = point + Vector3.UP * 0.4
+			ray.to = point - Vector3.UP * 0.9
+			ray.exclude = [actor.get_rid(), rover.get_rid()]
+			var surface := earth.get_world_3d().direct_space_state.intersect_ray(ray)
+			var pavement := surface.get("collider") as StaticBody3D
+			if pavement == null or pavement.get_parent().name != &"EstradaPrincipal":
+				continue
+			var y: Vector3 = surface["position"]
+			min_clearance = minf(min_clearance, point.y - 0.352 - y.y)
+			samples += 1
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	check(rover.global_position.distance_to(start) > 10.0, "o teste realmente atravessa o trecho inclinado")
+	check(samples > 90, "quatro pneus amostrados ao trafegar pela estrada")
+	check(min_clearance >= -0.072,
+		"pneu não fica meio enterrado no asfalto (%.3f m)" % min_clearance)
+	InputService.call(&"_set_scheme", old_scheme)

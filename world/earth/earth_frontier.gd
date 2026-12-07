@@ -478,6 +478,16 @@ func _road_strip(points: Array[Vector2], width: float, material: Material, broke
 	view.mesh = strip.commit()
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_built.add_child(view)
+	if broken:
+		# O asfalto principal é levantado para não piscar contra a terra.
+		# Colida no mesmo piso que o jogador vê; só as trilhas de chão ficam
+		# como decals. Isso evita pneus enterrados nas mudanças de inclinação.
+		view.name = "EstradaPrincipal"
+		view.create_trimesh_collision()
+		var road_body := view.get_child(0) as StaticBody3D
+		if road_body != null:
+			road_body.collision_layer = PhysicsLayers.WORLD
+			road_body.collision_mask = 0
 
 
 # Same triangles as the physical terrain, to keep thin decals and object feet flush.

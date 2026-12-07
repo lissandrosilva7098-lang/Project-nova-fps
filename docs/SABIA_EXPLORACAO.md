@@ -6,7 +6,7 @@ O Sabiá é um veículo terrestre de reconhecimento, não tem armamento e manté
 
 A carroceria é uma malha contínua com seções arredondadas e painéis sobrepostos, não uma coleção de blocos. O Sabiá usa materiais grafite, metal usinado e detalhes de cobre, com os mapas PBR já licenciados do NOVA. Os arcos deixam visíveis rodas, molas, pistões e braços de suspensão.
 
-Cada roda acompanha a superfície de forma independente. A compressão, o retorno e a oscilação visual da carroceria não substituem o corpo que já resolve a colisão e a condução. As peças estáticas da carroceria são agrupadas por material para reduzir o custo de renderização.
+Cada roda acompanha a superfície de forma independente. O asfalto principal usa a própria malha como colisão, e o curso preserva o contato na mudança de inclinação para que a roda não atravesse a pista. A compressão, o retorno e a oscilação visual da carroceria não substituem o corpo que já resolve a colisão e a condução. As peças estáticas da carroceria são agrupadas por material para reduzir o custo de renderização.
 
 A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em janelas estreitas, o painel fica centralizado. Ao retomar a exploração, o jogo recupera o HUD e a visualização em primeira pessoa sem alterar as ações do jogador.
 

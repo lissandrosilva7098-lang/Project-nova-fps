@@ -28,7 +28,11 @@ func test_independent_sabia_coilovers_react_to_real_wheel_contact() -> void:
 	check_near(left.position.y, rest_height, 0.015, "roda oposta não recebe a mesma compressão")
 	check_near(rear.position.y, rest_height, 0.015, "eixo traseiro também se mantém independente")
 	check(right_spring.basis.y.length() < rest_spring - 0.047, "mola de verdade encurta visualmente")
-	check_near(left_spring.basis.y.length(), rest_spring, 0.010, "mola oposta permanece sem carga adicional")
+	var opposite := left_spring.basis.y.length()
+	# Uma pequena extensão do lado descarregado é esperada quando a
+	# carroceria acompanha o plano dos quatro pontos; ele não deve comprimir.
+	check(opposite >= rest_spring - 0.010 and opposite <= rest_spring + 0.025,
+		"mola oposta não recebe a compressão do canto elevado")
 	patch.queue_free()
 	await wait_physics_frames(38)
 	check_near(right.position.y, rest_height, 0.012, "roda retorna suavemente ao repouso")
