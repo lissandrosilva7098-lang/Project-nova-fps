@@ -22,6 +22,7 @@ const CASES_DIR := "res://tests/cases"
 ## computador). Continua abaixo do limite de 900 s do passo no CI.
 const WATCHDOG_SECONDS := 600.0
 const ONLY_PREFIX := "--only="
+const SHARD_PREFIX := "--shard=" # posição/total, 1-based, por arquivo
 const CASES_DIR_PREFIX := "--cases-dir="
 const EXIT_FAILED := 1
 const EXIT_TIMEOUT := 2
@@ -46,7 +47,14 @@ func _run_all() -> void:
 	OS.add_logger(_error_logger)
 	_record_engine_errors("inicialização (autoloads, antes dos testes)")
 	var filter := _read_filter()
-	for path: String in _list_case_files():
+	var shard := _read_shard()
+	if shard.y == 0:
+		_record_failure("shard", "use --shard=posição/total; posição começa em 1")
+		_finish()
+		return
+	var paths := _list_case_files()
+	for file_index in range(shard.x - 1, paths.size(), shard.y):
+		var path := paths[file_index]
 		# O filtro vale para o arquivo OU para o nome do teste (decidido em
 		# `_run_case_file`); por isso nenhum arquivo é pulado aqui.
 		await _run_case_file(path, filter)
@@ -129,6 +137,21 @@ func _read_filter() -> String:
 		if argument.begins_with(ONLY_PREFIX):
 			return argument.trim_prefix(ONLY_PREFIX)
 	return ""
+
+
+func _read_shard() -> Vector2i:
+	for argument: String in OS.get_cmdline_user_args():
+		if not argument.begins_with(SHARD_PREFIX):
+			continue
+		var parts := argument.trim_prefix(SHARD_PREFIX).split("/", false)
+		if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+			return Vector2i.ZERO
+		var index := int(parts[0])
+		var count := int(parts[1])
+		if index < 1 or count < index or count > 100:
+			return Vector2i.ZERO
+		return Vector2i(index, count)
+	return Vector2i.ONE
 
 
 ## Erros do motor coletados desde a última leitura (`{count, messages}`).

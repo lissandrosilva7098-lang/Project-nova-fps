@@ -205,8 +205,17 @@ jobs:
       - name: Validar comportamento antes de publicar
         run: |
           set -euo pipefail
-          timeout 1200 "$GODOT" --headless --path . --script res://tests/test_runner.gd 2>&1 | tee "$RUNNER_TEMP/logs/testes.log"
-          grep -q 'falharam=0' "$RUNNER_TEMP/logs/testes.log"
+          failed=0
+          # Todos os arquivos continuam sendo executados. Dividir evita perder
+          # a segunda metade do relatório pelo relógio global de 600 segundos.
+          for shard in 1 2 3; do
+            mkdir -p "$RUNNER_TEMP/tests-user-${shard}"
+            if ! XDG_DATA_HOME="$RUNNER_TEMP/tests-user-${shard}" timeout 650 "$GODOT" --headless --path . --script res://tests/test_runner.gd -- --shard="$shard/3" 2>&1 | tee "$RUNNER_TEMP/logs/testes-${shard}.log"; then
+              failed=1
+            fi
+            grep -Eq '^TESTES_RESUMO passaram=[1-9][0-9]* falharam=0 ' "$RUNNER_TEMP/logs/testes-${shard}.log" || failed=1
+          done
+          test "$failed" -eq 0
 
       - name: Exportar e alinhar APK sem assinar no processo do Godot
         run: |
