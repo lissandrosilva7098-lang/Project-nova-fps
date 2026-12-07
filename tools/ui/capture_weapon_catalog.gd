@@ -40,7 +40,7 @@ func _capture() -> void:
 		view.call("_redraw")
 		for i in 5:
 			await process_frame
-		await RenderingServer.frame_post_draw
+		RenderingServer.force_draw(false)
 		var image := render.get_texture().get_image()
 		if image == null or image.get_used_rect().size.x < 10 or image.get_used_rect().size.y < 10:
 			printerr("NOVA_CATALOGO: sem render para ", id)

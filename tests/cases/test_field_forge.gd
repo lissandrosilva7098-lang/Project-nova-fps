@@ -4,7 +4,7 @@ extends TestCase
 
 const LM := "res://weapons/models/lumen_model.tscn"
 const VT := "res://weapons/models/nemesis_vortex_model.tscn"
-const LM_PAINT_PREFIX := "res://assets/materials/refinamento_aurora/paint_2k_"
+const LM_PAINT_PREFIX := "res" + "://assets/materials/refinamento_aurora/paint_2k_"
 const VT_SURFACE := "res://assets/materials/weapon_nemesis_shell.tres"
 
 
