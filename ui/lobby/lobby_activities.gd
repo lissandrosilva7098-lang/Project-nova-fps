@@ -333,6 +333,8 @@ static func _sector(scene: SceneDefinition) -> String:
 func _card_shell(id: StringName) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "Card_%s" % id
+	# Leave drag gestures on the photo/card available to the ScrollContainer.
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(210.0, 343.0)
 	card.add_theme_stylebox_override(&"panel", _box(CARD_FILL, Color(0.49, 0.58, 0.65, 0.38), 1, 14, 13))
