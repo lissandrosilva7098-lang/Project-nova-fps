@@ -125,11 +125,15 @@ func test_pulse_warns_then_only_hits_exposed_enemies_once() -> void:
 	check((pulse.get_node("FrenteDaOnda") as MeshInstance3D).visible, "explosão tem frente de onda volumétrica")
 	check(exposed.current_health < 86.0, "inimigo visível recebe pressão iônica")
 	check_eq(covered.current_health, 100.0, "parede protege o inimigo")
-	check_eq(friendly.current_health, 100.0, "não atinge jogador ou aliado")
+	check_eq(friendly.current_health, 100.0, "sem arremessador, não atinge outros corpos do jogador")
 	var after := exposed.current_health
-	await wait_physics_frames(32)
+	# Descarte após a nova cauda de fumaça/áudio. O contrato é a
+	# duração do efeito e não o antigo valor fixo de 32 quadros.
+	var expiration := ceili(Pulse.DECAY_SECONDS * Engine.physics_ticks_per_second) + 8
+	var pulse_id := pulse.get_instance_id()
+	check(await wait_until(func() -> bool: return not is_instance_id_valid(pulse_id), expiration),
+		"orbe some dentro da duração do efeito")
 	check_eq(exposed.current_health, after, "efeito visual final não repete dano")
-	check(not is_instance_valid(pulse), "orbe some após o efeito")
 
 
 func test_keyboard_hud_reads_real_pulse_seconds_without_using_veil_slot() -> void:
