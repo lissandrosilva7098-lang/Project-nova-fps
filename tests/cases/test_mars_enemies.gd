@@ -44,15 +44,26 @@ func _target(field: Node3D, pos: Vector3) -> CharacterBody3D:
 
 func test_mars_roster_and_main_reward_pipeline() -> void:
 	var field := _field()
-	var roster := ROSTER.mount(field)
-	check_eq(ROSTER.mount(field), roster, "uma única instalação por mapa")
-	check_eq(roster.get_child_count(), 9, "três vigias, quatro semeadores e dois conjuradores")
-	for unit: Enemy in roster.get_children():
+	var visitor := _target(field, Vector3(0.0, 0.0, 0.0))
+	var no_wait := func() -> void: pass
+	var models: Array[Resource] = []
+	var roster: Node3D = await ROSTER.mount(field, visitor, field.surface_point, models, no_wait)
+	check_eq(await ROSTER.mount(field, visitor, field.surface_point, models, no_wait), roster, "uma única instalação por mapa")
+	check_eq(roster.get_child_count(), 5, "cinco bases fixas em vez de uma patrulha dispersa")
+	check_eq(roster.living_at(&"EscutaDaGarganta").size(), 0, "não carrega vigias enquanto longe")
+	visitor.position = Vector3(-10.0, 0.0, -38.0)
+	var ready := func() -> bool: return roster.living_at(&"EscutaDaGarganta").size() == 3
+	check(await wait_until(ready, 65), "três ocupantes no posto ao aproximar")
+	var actor: Enemy
+	for unit: Enemy in roster.living_at(&"EscutaDaGarganta"):
 		check(is_instance_valid(unit.definition) and unit.global_position.length() > 35.0,
 			"encontro válido longe da nave")
 		check(unit.is_in_group(&"radar_hostiles"), "hostil no radar original")
-	var actor := roster.get_child(1) as Enemy
-	check_eq(actor.enemy_id, &"mars_flint_sower", "semear Sílex usa definição própria de Marte")
+		if unit.enemy_id == &"mars_flint_sower":
+			actor = unit
+	check(actor != null, "semear Sílex usa definição própria de Marte")
+	if actor == null:
+		return
 	var shards := PlayerData.inventory.to_save_data()
 	var progress := PlayerData.progression_section.capture_state()
 	PlayerData.inventory.remove_item(&"ion_shard", 9999)
@@ -138,10 +149,30 @@ func test_real_mars_roster_lands_outside_solids() -> void:
 	check(roster != null and world.player != null, "mundo incorpora patrulha e jogador real")
 	if roster == null or world.player == null:
 		return
-	for actor: Enemy in roster.get_children():
-		check(actor.is_on_floor(), "apoio no terreno: %s" % actor.name)
-		check(actor.global_position.distance_to(world.player.global_position) >= 31.0,
-			"chegada deixa espaço para exploração: %s" % actor.name)
+	for site: Node3D in roster.get_children():
+		check_eq(roster.living_at(site.name).size(), 0, "pouso deixa sem ativos: %s" % site.name)
+	var new_models := {}
+	for site: Node3D in roster.get_children():
+		# Cada guarnição nasce só ao aproximar, apoiada fora das paredes.
+		var center: Vector3 = site.global_position
+		var approach := Vector2(center.x + 16.0, center.z + 15.0)
+		var spot: Vector3 = world.call(&"_surface_mesh_point", approach, 0.17)
+		world.player.place_at_spawn(Transform3D(Basis.IDENTITY, spot))
+		var expected: int = roster.capacity_at(site.name)
+		check(await wait_until(func() -> bool:
+			return roster.living_at(site.name).size() == expected, 115), "saídas livres: %s" % site.name)
+		await wait_physics_frames(20)
+		for actor: Enemy in roster.living_at(site.name):
+			check(actor.is_on_floor(), "apoio no terreno: %s" % actor.name)
+			if actor.enemy_id in [ROSTER.BOUNTY, ROSTER.SCAVENGER]:
+				var imported := actor.get_node(^"Model") as CharacterVisual
+				var move_clip := ROSTER.POLYY_ROLES.clip(imported.get_animation_player(), "Float Forward")
+				check(imported.model_scene.resource_path.contains("polyy_native"), "malha nativa da expansão de Marte")
+				check(imported.get_skeleton() != null and move_clip != &"", "variante tem rig e locomoção nativa")
+				new_models[actor.enemy_id] = imported.model_scene.resource_path
+		world.player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0, 0.33, 0)))
+		await wait_physics_frames(8)
+	check_eq(new_models.size(), 2, "as duas variantes extras aparecem em campo com GLBs distintos")
 
 
 func test_polyy_assets_have_distinct_shapes_and_combat_arm_binding() -> void:

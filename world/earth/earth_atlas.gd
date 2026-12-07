@@ -7,6 +7,7 @@ const PALETTE := preload("res://ui/common/menu_palette.gd")
 const LINE_ART := preload("res://world/earth/atlas_relief.gd")
 const NAV := preload("res://missions/mission_navigation.gd")
 const ROAD_TINT := Color("#d2ac77")
+const OUTPOST_TINT := Color("#f3a06e")
 const MAP_EXTENT := Rect2(-144.0, -144.0, 288.0, 288.0)
 const LANDMARKS := {
 	&"landing": "Campo de pouso",
@@ -205,8 +206,10 @@ class AtlasPlot extends Control:
 	func _draw() -> void:
 		if _relief == null:
 			return
-		var side := maxf(16.0, minf(size.x - PLOT_MARGIN * 2.0, size.y - PLOT_MARGIN * 2.0))
-		var box := Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
+		var available := (size - Vector2.ONE * PLOT_MARGIN * 2.0).max(Vector2.ONE * 16.0)
+		var scale := minf(available.x / _bounds.size.x, available.y / _bounds.size.y)
+		var chart_size := _bounds.size * scale
+		var box := Rect2((size - chart_size) * 0.5, chart_size)
 		draw_rect(box.grow(7.0), Color("#151718"))
 		draw_rect(box, CARBON)
 		if _relief.terrain != null:
@@ -229,6 +232,7 @@ class AtlasPlot extends Control:
 			if path.size() >= 2:
 				draw_polyline(path, Color(0.04, 0.04, 0.05, 0.72), 5.3 if j == 0 else 4.3, true)
 				draw_polyline(path, ROAD_TINT if j == 0 else Color(_accent, 0.93), 2.6 if j == 0 else 1.9, true)
+		_draw_outposts(box)
 		_draw_landmarks(box)
 		if is_instance_valid(_world.player):
 			_draw_player(box, _world.player)
@@ -287,6 +291,19 @@ class AtlasPlot extends Control:
 					break
 			_ink(font, label_pos, title, 15, PAPER)
 
+	func _draw_outposts(box: Rect2) -> void:
+		for site: Node in get_tree().get_nodes_in_group(&"planet_enemy_outpost"):
+			if not site is Node3D or not _world.is_ancestor_of(site):
+				continue
+			var p := map_point(box, _local_point((site as Node3D).global_position))
+			draw_circle(p, 6.0, CARBON, true, -1.0, true)
+			_draw_outpost_diamond(p)
+
+	func _draw_outpost_diamond(p: Vector2) -> void:
+		draw_polyline(PackedVector2Array([p + Vector2(0, -5), p + Vector2(5, 0),
+			p + Vector2(0, 5), p + Vector2(-5, 0), p + Vector2(0, -5)]),
+			OUTPOST_TINT, 1.7, true)
+
 	func _draw_player(box: Rect2, player: Player) -> void:
 		var p := map_point(box, _local_point(player.global_position))
 		var facing := _world.global_basis.inverse() * -player.global_basis.z
@@ -326,7 +343,9 @@ class AtlasPlot extends Control:
 		draw_string(font, start + Vector2(30, 150), "Rota principal", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
 		draw_line(start + Vector2(0, 166), start + Vector2(21, 166), _accent, 2.0, true)
 		draw_string(font, start + Vector2(30, 170), "Trilhas", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
-		draw_string(font, start + Vector2(0, 196), "Curvas: %d m" % roundi(_contour_step), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, MUTED)
+		_draw_outpost_diamond(start + Vector2(10, 186))
+		draw_string(font, start + Vector2(30, 190), "Base inimiga", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+		draw_string(font, start + Vector2(0, 216), "Curvas: %d m" % roundi(_contour_step), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, MUTED)
 
 	func _ink(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:
 		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, CARBON)

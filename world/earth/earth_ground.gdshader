@@ -45,16 +45,21 @@ void fragment() {
 			+ texture(cliff_diffuse, cliff_uv.xz).rgb * w.y
 			+ texture(cliff_diffuse, cliff_uv.xy).rgb * w.z;
 		float grey = dot(textured_cliff, vec3(0.21, 0.72, 0.07));
-		float macro_layer = texture(rock_surface, p * 0.019).r;
+		vec3 macro_map = texture(rock_surface, p * 0.019).rgb;
+		float macro_layer = macro_map.r;
 		float bedding = 0.91 + 0.09 * sin(world_position.y * 0.22 - p.x * 0.036
 			+ p.y * 0.025 + variation * 4.7);
 		float quartz = smoothstep(0.26, 0.70, n.y) * smoothstep(75.0, 175.0, world_position.y);
 		float crown = smoothstep(147.0, 186.0, world_position.y + variation * 19.0);
 		vec3 granite = mix(textured_cliff * vec3(0.53, 0.54, 0.54),
 			grey * vec3(0.57, 0.64, 0.68), 0.64);
-		vec3 slopes = granite * mix(0.63, 1.19, variation * 0.56 + macro_layer * 0.44);
-		vec3 ice = vec3(0.39, 0.48, 0.53) * (0.67 + 0.33 * macro_layer);
-		ALBEDO = mix(slopes * bedding, ice, quartz * crown * 0.72);
+		float talus = smoothstep(0.46, 0.73, n.y) * (1.0 - smoothstep(18.0, 57.0, world_position.y));
+		float seam = smoothstep(0.28, 0.70, macro_layer * 0.78 + variation * 0.22);
+		vec3 slopes = granite * mix(0.65, 1.22, variation * 0.56 + macro_layer * 0.44);
+		vec3 shale = slopes * mix(vec3(0.85, 0.91, 0.96), vec3(1.21, 1.02, 0.88), seam * 0.70);
+		vec3 scrub = macro_map * vec3(0.39, 0.59, 0.38);
+		vec3 ice = vec3(0.45, 0.53, 0.58) * (0.61 + 0.39 * macro_layer);
+		ALBEDO = mix(mix(shale * bedding, scrub, talus * 0.57), ice, quartz * crown * 0.78);
 		// Ocorre só na cordilheira; mips deixam as fissuras estáveis ao mover a câmera.
 		vec3 bump_x = texture(cliff_normal, cliff_uv.zy).rgb * 2.0 - 1.0;
 		vec3 bump_y = texture(cliff_normal, cliff_uv.xz).rgb * 2.0 - 1.0;
@@ -72,6 +77,10 @@ void fragment() {
 		vec2 forest_uv = p * 0.36;
 		vec3 litter = texture(forest_floor, forest_uv).rgb;
 		vec3 moss = mix(vec3(0.57, 0.71, 0.43), vec3(0.44, 0.74, 0.42), boreal);
+		float western_grove = 1.0 - smoothstep(-252.0, -142.0, p.x);
+		float exposed_north = 1.0 - smoothstep(-193.0, -142.0, p.y);
+		moss = mix(moss, vec3(0.45, 0.66, 0.47), western_grove * 0.76);
+		moss = mix(moss, vec3(0.53, 0.57, 0.46), exposed_north * 0.62);
 		float green = smoothstep(0.30, 0.67, variation);
 		vec3 earth = litter * mix(vec3(0.92, 0.86, 0.77), moss, green);
 		float stone = 1.0 - smoothstep(0.50, 0.78, n.y + (variation - 0.5) * 0.14);

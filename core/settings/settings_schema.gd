@@ -34,6 +34,8 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Texturas Ultra HD", false))
 	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_SKY_PHOTO,
 		"Céu por imagem (mais leve)", false))
+	specs.append(SettingSpec.create_bool(SettingKeys.GRAPHICS_PLANET_VIBRANCE,
+		"Visual vibrante (Terra e Marte)", false))
 	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_PRESET,
 		"Qualidade gráfica", "medium", _build_preset_options(graphics_presets)))
 	specs.append(SettingSpec.create_float(SettingKeys.GRAPHICS_RENDER_SCALE,

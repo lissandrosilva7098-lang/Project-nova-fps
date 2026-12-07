@@ -2,12 +2,14 @@ extends RefCounted
 ## Cobertura rasteira determinística em células de 24 m, sem corpos físicos.
 ## Grama fina, touceiras altas e plantas largas usam uma única chamada por lote.
 const TILE := 24.0
-const EXTENT := 144.0
+const DEFAULT_BOUNDS := Rect2(-144.0, -144.0, 288.0, 288.0)
 const HEIGHT_STEP := 4.0
 const NEAR_LIMIT := 56.0
 const MIDDLE_LIMIT := 99.0
 const FAR_LIMIT := 148.0
 const POCKETS_PER_CELL := 102
+const OUTER_POCKETS := 64
+const OUTER_LOD_BEGIN := 48.0
 const COVER_SHADER := preload("res://world/earth/earth_understory.gdshader")
 const COLORS: Array[Color] = [
 	Color(0.37, 0.57, 0.21), Color(0.50, 0.62, 0.26),
@@ -16,6 +18,7 @@ const COLORS: Array[Color] = [
 ]
 
 var _map: Dictionary = {}
+var _bounds := DEFAULT_BOUNDS
 var _near_mesh: ArrayMesh
 var _middle_mesh: ArrayMesh
 var _far_mesh: ArrayMesh
@@ -23,7 +26,8 @@ var _plant_mesh: ArrayMesh
 
 
 func install(parent: Node3D, height: Callable, permits_cover: Callable,
-		shelter: PackedVector2Array, frame_budget_usec: int = 0) -> void:
+		shelter: PackedVector2Array, frame_budget_usec: int = 0, bounds := DEFAULT_BOUNDS) -> void:
+	_bounds = bounds.grow(-1.0)
 	var root := Node3D.new()
 	root.name = "CoberturaRasteira"
 	parent.add_child(root)
@@ -45,8 +49,8 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 			shelters[key] = PackedVector2Array()
 		shelters[key].append(p)
 	var slice_started := Time.get_ticks_usec()
-	for z: int in range(-6, 6):
-		for x: int in range(-6, 6):
+	for z: int in range(floori(bounds.position.y / TILE), ceili(bounds.end.y / TILE)):
+		for x: int in range(floori(bounds.position.x / TILE), ceili(bounds.end.x / TILE)):
 			# The landing curtain remains animated while large grass buffers
 			# are generated and uploaded a few independent cells at a time.
 			if frame_budget_usec > 0 and Time.get_ticks_usec() - slice_started >= frame_budget_usec:
@@ -61,12 +65,13 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 			var plants: Array[Transform3D] = []
 			var plant_colors := PackedColorArray()
 			rng.seed = 911793 + (x + 6) * 8429 + (z + 6) * 59651
-			for pocket: int in POCKETS_PER_CELL:
+			var outer := not DEFAULT_BOUNDS.has_point(center)
+			for pocket: int in (OUTER_POCKETS if outer else POCKETS_PER_CELL):
 				var p := corner + Vector2(rng.randf_range(0.8, 23.2), rng.randf_range(0.8, 23.2))
 				var moisture := field.get_noise_2dv(p)
 				if moisture < -0.27 and rng.randf() < 0.62:
 					continue
-				_seed_pocket(p, anchor, moisture, 9 if moisture > 0.11 else 6,
+				_seed_pocket(p, anchor, moisture, 10 if moisture > 0.11 else 5,
 					rng, height, permits_cover, grasses, grass_colors, plants, plant_colors)
 			for p: Vector2 in shelters.get(tile, PackedVector2Array()):
 				var turn := rng.randf_range(0.0, TAU)
@@ -79,8 +84,9 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 			cell.name = "Solo_%d_%d" % [x, z]
 			cell.position = anchor
 			root.add_child(cell)
-			_batch(cell, "GramaDetalhe", _near_mesh, pack_instances(grasses, grass_colors), 0.0, NEAR_LIMIT)
-			_batch(cell, "GramaMedia", _middle_mesh, pack_instances(grasses, grass_colors, 2), NEAR_LIMIT, MIDDLE_LIMIT)
+			var detail_limit := OUTER_LOD_BEGIN if outer else NEAR_LIMIT
+			_batch(cell, "GramaDetalhe", _near_mesh, pack_instances(grasses, grass_colors), 0.0, detail_limit)
+			_batch(cell, "GramaMedia", _middle_mesh, pack_instances(grasses, grass_colors, 2), detail_limit, MIDDLE_LIMIT)
 			_batch(cell, "GramaDistante", _far_mesh, pack_instances(grasses, grass_colors, 4), MIDDLE_LIMIT, FAR_LIMIT)
 			_batch(cell, "Samambaias", _plant_mesh, pack_instances(plants, plant_colors), 0.0, 64.0)
 	_map.clear()
@@ -92,7 +98,7 @@ func _seed_pocket(p: Vector2, anchor: Vector3, moisture: float, count: int,
 		plant_colors: PackedColorArray) -> void:
 	for j: int in count:
 		var q := p + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.025, 1.98)
-		if absf(q.x) > EXTENT - 1.0 or absf(q.y) > EXTENT - 1.0 or not permits_cover.call(q):
+		if not _bounds.has_point(q) or not permits_cover.call(q):
 			continue
 		var at := _ground(q, height)
 		var slope := at.y - _ground(q + Vector2(0.7, -0.7), height).y
@@ -106,11 +112,14 @@ func _seed_pocket(p: Vector2, anchor: Vector3, moisture: float, count: int,
 		var grass_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(width, grass_height, width))
 		grasses.append(Transform3D(grass_basis, at - anchor - Vector3.UP * 0.035))
 		colors.append(COLORS[palette])
-		if j == 0 and moisture > 0.12 and rng.randf() < 0.43:
+		if j == 0 and moisture > 0.09 and rng.randf() < 0.51:
 			var size := rng.randf_range(0.41, 1.13)
 			var plant_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(size, size * 0.74, size))
 			plants.append(Transform3D(plant_basis, at - anchor))
-			plant_colors.append(COLORS[2 if rng.randf() > 0.47 else 3])
+			var understory_tint := COLORS[2 if rng.randf() > 0.47 else 3]
+			if moisture > 0.45:
+				understory_tint = understory_tint.lerp(Color(0.29, 0.48, 0.34), 0.40)
+			plant_colors.append(understory_tint)
 
 
 func _height_at(grid: Vector2i, height: Callable) -> float:

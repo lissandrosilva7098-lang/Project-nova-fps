@@ -21,6 +21,7 @@ const REGOLITH := preload("res://world/mars/mars_regolith.gdshader")
 const INDUSTRY := preload("res://world/mars/mars_industry.gd")
 const ENCOUNTERS := preload("res://world/mars/mars_enemies.gd")
 const SURFACE_ART := preload("res://world/mars/mars_surface_art.gd")
+const PLANET_VIBRANCE := preload("res://world/environment/planet_vibrance.gd")
 const ROCK_COLOR := preload("res://assets/earth/terrain/rock_face_03_diff_1k.webp")
 const ROCK_NORMAL := preload("res://assets/earth/terrain/rock_face_03_nor_gl_1k.webp")
 const PHYSICAL_LAYER := 1
@@ -61,7 +62,7 @@ func _ready() -> void:
 	await _flight_checkpoint(true)
 	var resources: Array[Resource] = []
 	if _flight_setup_pending:
-		resources = await SceneManager.prepare_resources(ENCOUNTERS.model_paths(), "PackedScene")
+		resources = await SceneManager.prepare_resources(ENCOUNTERS.model_paths() + INDUSTRY.model_paths(), "PackedScene")
 		await _flight_checkpoint(true)
 	_noise.seed = 1312
 	_noise.frequency = 0.027
@@ -75,15 +76,13 @@ func _ready() -> void:
 	_make_atmosphere()
 	await _make_ground()
 	await _flight_checkpoint()
-	_make_horizon()
-	await _flight_checkpoint()
 	_scatter_basalt()
 	await _flight_checkpoint()
 	_make_zones()
 	await _flight_checkpoint()
 	INDUSTRY.mount(_structures)
 	await _flight_checkpoint()
-	SURFACE_ART.mount(_terrain, _structures, _surface_mesh_point, _road_distance)
+	await SURFACE_ART.mount(_terrain, _structures, _surface_mesh_point, _road_distance, _flight_checkpoint)
 	await _flight_checkpoint()
 	_optimize_structures()
 	await _flight_checkpoint()
@@ -98,14 +97,12 @@ func _ready() -> void:
 	if ship != null:
 		PlanetTravel.install(self, ship.global_transform, &"mars_cinder")
 	await _flight_checkpoint()
+	await ENCOUNTERS.mount(self, player, _surface_mesh_point, resources, _flight_checkpoint)
+	resources.clear()
 	if _flight_setup_pending:
-		await ENCOUNTERS.mount_during_flight(self, _flight_checkpoint)
-		resources.clear()
 		process_mode = saved_process_mode
 		show()
 		_flight_setup_pending = false
-	else:
-		ENCOUNTERS.mount(self)
 
 func _container(label: StringName) -> Node3D:
 	var node := Node3D.new()
@@ -212,14 +209,10 @@ func _paint(c: Color, metal: float, rough: float, emission: float = 0.0) -> Stan
 	return m
 
 func _make_atmosphere() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#282b3c")
-	sky_mat.sky_horizon_color = Color("#d59a6f")
-	sky_mat.sky_curve = 0.11
-	sky_mat.ground_bottom_color = Color("#604139")
-	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	sky_mat.sun_angle_max = 7.0
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = preload("res://world/mars/mars_dust_sky.gdshader")
 	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	sky.sky_material = sky_mat
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
@@ -229,9 +222,11 @@ func _make_atmosphere() -> void:
 	e.ambient_light_energy = 0.61
 	e.fog_enabled = true
 	e.fog_light_color = Color("#b58267")
-	e.fog_density = 0.0044
+	e.fog_density = 0.0040
+	e.fog_sky_affect = 0.07
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var environment := WorldEnvironment.new()
+	var environment := PLANET_VIBRANCE.new()
+	environment.palette = PLANET_VIBRANCE.Palette.MARS
 	environment.environment = e
 	_terrain.add_child(environment)
 	var sun := DirectionalLight3D.new()
@@ -279,41 +274,6 @@ func _make_chunk(cx: int, cz: int) -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_terrain.add_child(instance)
 	instance.create_trimesh_collision()
-
-func _make_horizon() -> void:
-	# A lightweight backdrop with original stratified silhouettes, outside the walkable basin.
-	var sky_mesh := SurfaceTool.new()
-	sky_mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in 3:
-		for cell in 37:
-			var a := -210.0 + cell*12.0
-			var b := a + 12.0
-			for step in 5:
-				var near := 0.0 + float(step)*38.0
-				var far := near + 38.0
-				var a0 := _horizon_vertex(side,a,near)
-				var b0 := _horizon_vertex(side,b,near)
-				var a1 := _horizon_vertex(side,a,far)
-				var b1 := _horizon_vertex(side,b,far)
-				var triangles := [a0,b0,a1,b0,b1,a1] if side == 1 else [a0,a1,b0,b0,a1,b1]
-				for p: Vector3 in triangles:
-					sky_mesh.set_color(Color(0.0,0.60,0.0))
-					sky_mesh.add_vertex(p)
-	sky_mesh.generate_normals()
-	var silhouette := MeshInstance3D.new()
-	silhouette.mesh = sky_mesh.commit()
-	silhouette.material_override = _material
-	silhouette.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_terrain.add_child(silhouette)
-
-func _horizon_vertex(side: int, coordinate: float, depth: float) -> Vector3:
-	var w := smoothstep(0.0,57.0,depth)
-	var summit := 15.0*sin(coordinate*.051 + side*1.33) + 11.0*sin(coordinate*.088+side) + 12.0*sin(depth*.055+side*2.0)
-	var height := 4.0 + (33.0 + summit + 15.0*_noise.get_noise_2d(coordinate,depth))*w
-	if side == 0:
-		return Vector3(coordinate,height,-144.0-depth)
-	return Vector3((100.0+depth)*(-1.0 if side == 1 else 1.0),height,coordinate-39.0)
-
 
 func _scatter_basalt() -> void:
 	var rng := RandomNumberGenerator.new()

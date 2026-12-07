@@ -21,7 +21,7 @@ func test_earth_landing_routes_and_activities() -> void:
 		return
 	check_eq(spawn.spawn_id, &"earth_landfall", "id de viagem")
 	check(world.player.global_position.distance_to(spawn.global_position) < 2.0, "jogador na área de pouso")
-	check_eq(world.get_node("Terrain").get_child_count(), 36, "36 células de terreno contíguas")
+	check_eq(world.get_node("Terrain").get_child_count(), 72, "72 células contíguas, o dobro da área original")
 	var state := world.get_world_3d().direct_space_state
 	for p: Vector2 in ROUTES:
 		var origin: Vector3 = world.call(&"surface_point", p, 0.0)
@@ -36,7 +36,40 @@ func test_earth_landing_routes_and_activities() -> void:
 	for id: StringName in [&"campaign", &"eliminate", &"investigate", &"recover", &"defend", &"destroy",
 			&"find", &"objective_recover", &"return_ship", &"campaign_combat", &"defense_zone", &"relay_target"]:
 		check(world.call(&"get_anchor", id) is Marker3D, "marcador real: %s" % id)
-	check_eq(world.get_node("PatrulhasLocais").get_child_count(), 17, "seis grupos de patrulhas instanciam o elenco ampliado")
+	check_eq(world.get_node("PatrulhasLocais").get_child_count(), 8, "oito bases fixas em vez de atores dispersos")
+
+func test_new_frontier_roads_cross_real_terrain() -> void:
+	var world := EARTH.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(4)
+	var state := world.get_world_3d().direct_space_state
+	var bounds := Rect2(-288.0, -240.0, 432.0, 384.0)
+	check_eq(bounds.get_area(), 2.0 * 288.0 * 288.0, "a área real não apenas duplica a escala visual")
+	var script := world.get_script() as Script
+	var constants := script.get_script_constant_map()
+	var travels: Array[Array] = [constants.FRONTIER_ROAD, constants.FRONTIER_FOREST, constants.FRONTIER_PASS]
+	for route: Array in travels:
+		for n: int in route.size() - 1:
+			var a: Vector2 = route[n]
+			var b: Vector2 = route[n + 1]
+			var last: Vector3 = world.call(&"surface_point", a, 0.0)
+			for step: int in range(1, 7):
+				var p := a.lerp(b, float(step) / 6.0)
+				check(bounds.has_point(p), "trilha não sai do mapa")
+				var at: Vector3 = world.call(&"surface_point", p, 0.0)
+				var hit := state.intersect_ray(PhysicsRayQueryParameters3D.create(
+					at + Vector3.UP * 0.3, at - Vector3.UP * 0.45, PhysicsLayers.WORLD))
+				check(not hit.is_empty(), "o chão e a colisão coincidem em %s" % p)
+				check(absf(at.y - last.y) / (a.distance_to(b) / 6.0) < 0.5,
+					"declive transitável entre pontos consecutivos em %s" % p)
+				last = at
+	for landmark: StringName in [&"delta_oeste", &"estufa_boreal", &"espinha_norte"]:
+		check(world.call(&"get_anchor", landmark) is Marker3D, "atlas localiza o marco %s" % landmark)
+	for path: NodePath in [^"PatioDoEstuario/Prop_Fan_Small", ^"EstufaBoreal/ShortWall_DarkMetal2_Straight",
+			^"EspinhaNorte/Prop_Rail_Round_Big"]:
+		check(world.get_node("Instalacoes").has_node(path), "GLTF real presente no mapa: %s" % path)
+	var atlas := world.get_node("AtlasTerra")
+	check_eq(atlas.get("_plot").get("_bounds"), bounds, "a cartografia usa os limites expandidos")
 
 
 func test_walk_into_underground_archive() -> void:

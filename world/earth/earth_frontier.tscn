@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://world/earth/earth_frontier.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
@@ -7,6 +7,7 @@
 
 [ext_resource type="Shader" path="res://world/earth/earth_sky.gdshader" id="5"]
 [ext_resource type="Script" path="res://audio/world_score.gd" id="WorldScore"]
+[ext_resource type="Script" path="res://world/environment/planet_vibrance.gd" id="PlanetVibrance"]
 
 [sub_resource type="FastNoiseLite" id="CloudNoise"]
 seed = 46204
@@ -50,6 +51,7 @@ player_scene = ExtResource("2")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("EarthEnvironment")
+script = ExtResource("PlanetVibrance")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-34, -32, 0)

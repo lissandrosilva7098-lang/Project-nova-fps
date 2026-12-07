@@ -1,10 +1,37 @@
 extends WorldRoot
-## Fronteira terrestre original da NOVA. Quatro setores contíguos, sem carregamento
+## Fronteira terrestre original da NOVA. Setores contíguos, sem carregamento
 ## ao cruzar suas fronteiras. A geometria e as colisões são determinísticas.
 const MIRANTE := preload("res://world/earth/mirante/mirante_s17.gd")
 const CHUNK := 48.0
 const GRID := 12
-const EXTENT := 144.0
+const MIN_CHUNK := Vector2i(-6, -5)
+const MAX_CHUNK := Vector2i(3, 3)
+const MAP_BOUNDS := Rect2(-288.0, -240.0, 432.0, 384.0)
+const ATLAS_NAMES := {
+	&"delta_oeste": "Pátio do Estuário",
+	&"estufa_boreal": "Estufa Boreal",
+	&"espinha_norte": "Espinha Norte",
+}
+const EXPANSION_PADS: Array[Vector2] = [
+	Vector2(-237, 40), Vector2(-193, -135), Vector2(-45, -200),
+]
+const OUTPOST_CLEARINGS: Array[Vector2] = [
+	Vector2(-43, 71), Vector2(-82, -34), Vector2(39, -106), Vector2(-9, 27),
+	Vector2(59, -42), Vector2(114, 55), Vector2(-187, -22), Vector2(-108, -181),
+]
+const FRONTIER_ROAD: Array[Vector2] = [
+	Vector2(-49, 12), Vector2(-87, 27), Vector2(-117, 43), Vector2(-147, 59),
+	Vector2(-176, 66), Vector2(-212, 59), Vector2(-237, 40),
+]
+const FRONTIER_FOREST: Array[Vector2] = [
+	Vector2(-237, 40), Vector2(-225, 15), Vector2(-204, -6), Vector2(-187, -22),
+	Vector2(-170, -46), Vector2(-181, -81), Vector2(-208, -103), Vector2(-193, -135),
+	Vector2(-156, -165), Vector2(-130, -178), Vector2(-108, -181), Vector2(-74, -184), Vector2(-45, -200),
+]
+const FRONTIER_PASS: Array[Vector2] = [
+	Vector2(-45, -200), Vector2(-20, -184), Vector2(1, -158),
+	Vector2(20, -139), Vector2(31, -117), Vector2(21, -87),
+]
 const EARTH_RANGE := {"low": 560.0, "medium": 680.0, "high": 850.0, "ultra": 1000.0}
 const FOREST_GROUND := preload("res://assets/earth/terrain/forest_ground_04_diff_1k.webp")
 const FOREST_NORMAL := preload("res://assets/earth/terrain/forest_ground_04_nor_gl_1k.webp")
@@ -19,6 +46,7 @@ const DECIDUOUS := "res://assets/earth/deciduous.glb"
 const ROCK := "res://assets/earth/boulder.glb"
 const DARI_SHRUB := "res://assets/thirdparty/earth_bastille/coniferous_shrub.glb"
 const RIDGE_FERN := "res://assets/thirdparty/earth_ferns/ridge_fern.glb"
+const FRONTIER_MODELS := "res://assets/thirdparty/quaternius_megakit/"
 const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
 const CITY_DISTRICT := preload("res://world/earth/earth_city_district.gd")
 const CITY_CENTER := Vector2(51, 59)
@@ -46,6 +74,9 @@ const TRAIL: Array[Vector2] = [Vector2(-32, 29), Vector2(-10, 15), Vector2(16, 9
 const RIDGE_TRAIL: Array[Vector2] = [Vector2(37, 10), Vector2(44, -11), Vector2(46, -36),
 	Vector2(30, -64), Vector2(21, -87)]
 const SITES := {
+	&"delta_oeste": EXPANSION_PADS[0],
+	&"estufa_boreal": EXPANSION_PADS[1],
+	&"espinha_norte": EXPANSION_PADS[2],
 	&"mirante_s17": MIRANTE.CENTER,
 	&"mirante_s17_cache": MIRANTE.CACHE,
 	&"landing": Vector2(0, 109),
@@ -119,6 +150,12 @@ var _cover_routes: Array[CoverRoute] = [
 	CoverRoute.new(AURORA_TRAIL, 1.47), CoverRoute.new(ROAD, 4.1),
 	CoverRoute.new(TRAIL, 1.44), CoverRoute.new(RIDGE_TRAIL, 1.28),
 	CoverRoute.new(CITY_APPROACH, 2.7),
+	CoverRoute.new(FRONTIER_ROAD, 3.15), CoverRoute.new(FRONTIER_FOREST, 2.0),
+	CoverRoute.new(FRONTIER_PASS, 1.6),
+]
+var _frontier_grades: Array[CoverRoute] = [
+	CoverRoute.new(FRONTIER_ROAD, 10.0), CoverRoute.new(FRONTIER_FOREST, 10.0),
+	CoverRoute.new(FRONTIER_PASS, 10.0),
 ]
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -172,6 +209,10 @@ func _ready() -> void:
 	var resources: Array[Resource] = []
 	if _flight_setup_pending:
 		var paths := PATROL_ROSTER.model_paths()
+		for file: String in ["Columns/Column_MetalSupport_Curve.gltf", "Props/Prop_Fan_Small.gltf",
+				"Props/Prop_Crate4.gltf", "Props/Prop_Computer.gltf", "Walls/ShortWall_DarkMetal2_Straight.gltf",
+				"Props/Prop_Rail_Round_Big.gltf"]:
+			paths.append(FRONTIER_MODELS + file)
 		paths.append_array(PackedStringArray([AURORA_FRAME, TREE, CONIFER, DECIDUOUS, ROCK, DARI_SHRUB, RIDGE_FERN]))
 		paths.append_array(PackedStringArray([
 			"res://assets/thirdparty/quaternius_space/roof_radar.glb",
@@ -213,7 +254,10 @@ func _ready() -> void:
 	await _build_mountain_ring()
 	await _flight_checkpoint()
 	_build_roads()
+	await _build_frontier_landmarks()
 	await _build_sites()
+	preload("res://world/earth/earth_landscape_art.gd").mount(_terrain, _built, surface_point,
+		MAP_BOUNDS.position, MAP_BOUNDS.end)
 	await _flight_checkpoint()
 	_build_city_district()
 	await _flight_checkpoint()
@@ -232,7 +276,7 @@ func _ready() -> void:
 	_build_ridge_ferns()
 	await _flight_checkpoint()
 	var grass_budget := FLIGHT_FRAME_BUDGET_USEC if _flight_setup_pending else 0
-	await UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter, grass_budget)
+	await UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter, grass_budget, MAP_BOUNDS)
 	_forest_shelter.clear()
 	_build_boundaries()
 	add_to_group(&"earth_frontier")
@@ -243,10 +287,13 @@ func _ready() -> void:
 	# glow. O alcance maior só vale para a câmera da Terra.
 	GameSettings.setting_changed.connect(_on_earth_quality_changed)
 	_apply_earth_quality()
-	await _spawn_patrols()
+	await PATROL_ROSTER.install(self, _terrain_point, resources, _flight_checkpoint)
 	resources.clear()
 	await _flight_checkpoint()
-	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO, AURORA_TRAIL, CITY_APPROACH])
+	var atlas_names: Dictionary = NovaEarthAtlas.LANDMARKS.duplicate()
+	atlas_names.merge(ATLAS_NAMES)
+	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO, AURORA_TRAIL, CITY_APPROACH,
+		FRONTIER_ROAD, FRONTIER_FOREST, FRONTIER_PASS], {"bounds": MAP_BOUNDS, "landmarks": atlas_names})
 	var ship_marker := get_anchor(&"return_ship")
 	if ship_marker != null:
 		PlanetTravel.install(self, ship_marker.global_transform, &"earth_frontier")
@@ -349,7 +396,18 @@ func _nearest(points: Array[Vector2], p: Vector2) -> Vector2:
 func _base(p: Vector2) -> float:
 	var r := Vector2((p.x - 17.0) / 116.0, (p.y + 17.0) / 136.0)
 	var ridge := maxf(0.0, 1.0 - p.distance_to(Vector2(40, -98)) / 83.0)
-	return 1.4 + _noise.get_noise_2dv(p) * 7.7 + _detail.get_noise_2dv(p) * 1.15 		+ 12.5 * pow(ridge, 1.25) + 14.0 * smoothstep(0.68, 1.40, r.length())
+	var original := 1.4 + _noise.get_noise_2dv(p) * 7.7 + _detail.get_noise_2dv(p) * 1.15 \
+		+ 12.5 * pow(ridge, 1.25) + 14.0 * smoothstep(0.68, 1.40, r.length())
+	# A topografia antiga permanece intacta perto das missões. A mata baixa a oeste
+	# e as cristas ao norte são esculpidas sobre uma transição larga, sem degrau.
+	var rim := smoothstep(99.0, 168.0, maxf(-p.x, -p.y))
+	if rim <= 0.0:
+		return original
+	var west_basin := 8.0 * exp(-pow((p.x + 202.0) / 42.0, 2.0) - pow((p.y - 24.0) / 77.0, 2.0))
+	var northern_ridge := smoothstep(106.0, 228.0, -p.y) * (12.0 + 7.0 * _noise.get_noise_2dv(p * 0.46))
+	var cliff := smoothstep(242.0, 285.0, -p.x) * 12.0
+	return lerpf(original, 11.0 + northern_ridge + cliff - west_basin
+		+ _noise.get_noise_2dv(p * 0.76) * 10.0 + _detail.get_noise_2dv(p) * 1.8, rim)
 
 
 func ground_height(p: Vector2) -> float:
@@ -360,6 +418,29 @@ func ground_height(p: Vector2) -> float:
 	for path: Array[Vector2] in [TRAIL, RIDGE_TRAIL, AURORA_TRAIL]:
 		close = _nearest(path, p)
 		base = lerpf(base, _base(close), 0.76 * (1.0 - smoothstep(1.7, 6.0, p.distance_to(close))))
+	for pad: Vector2 in EXPANSION_PADS:
+		if p.distance_squared_to(pad) < 400.0:
+			base = lerpf(base, _base(pad), 1.0 - smoothstep(9.0, 20.0, p.distance_to(pad)))
+	for pad: Vector2 in OUTPOST_CLEARINGS:
+		if p.distance_squared_to(pad) < 144.0:
+			base = lerpf(base, _base(pad), 0.82 * (1.0 - smoothstep(5.0, 12.0, p.distance_to(pad))))
+	for route: CoverRoute in _frontier_grades:
+		if not route.bounds.has_point(p):
+			continue
+		var distance := INF
+		var elevation := base
+		for i: int in route.path.size() - 1:
+			var from := route.path[i]
+			var dest := route.path[i + 1]
+			var foot := Geometry2D.get_closest_point_to_segment(p, from, dest)
+			var d := p.distance_squared_to(foot)
+			if d < distance:
+				distance = d
+				# A lane runs on graded segments between surveyed elevations, not
+				# the high-frequency erosion field of the ground underneath.
+				var t := from.distance_to(foot) / from.distance_to(dest)
+				elevation = lerpf(_base(from), _base(dest), t)
+		base = lerpf(base, elevation, 1.0 - smoothstep(4.7, 10.0, sqrt(distance)))
 	for site: Vector2 in [Vector2(0, 111), Vector2(-54, -72), Vector2(-48, -87), Vector2(21, -87)]:
 		base = lerpf(base, _base(site), 1.0 - smoothstep(10.0, 22.0, p.distance_to(site)))
 	base = lerpf(base, _base(AURORA_ACCESS), 1.0 - smoothstep(3.4, 8.0, p.distance_to(AURORA_ACCESS)))
@@ -444,8 +525,8 @@ func _normal(p: Vector2) -> Vector3:
 
 
 func _build_terrain() -> void:
-	for z: int in range(-3, 3):
-		for x: int in range(-3, 3):
+	for z: int in range(MIN_CHUNK.y, MAX_CHUNK.y):
+		for x: int in range(MIN_CHUNK.x, MAX_CHUNK.x):
 			var base := Vector2(x * CHUNK, z * CHUNK)
 			var surface := SurfaceTool.new()
 			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -477,6 +558,12 @@ func _build_mountain_ring() -> void:
 	await _mountain_layer("CordilheiraExterior", 235.0, 265.0, 184.0, 36)
 
 
+func _mountain_edge(ray: Vector2) -> Vector2:
+	var half := MAP_BOUNDS.size * 0.5
+	return MAP_BOUNDS.get_center() + ray * minf(half.x / maxf(0.001, absf(ray.x)),
+		half.y / maxf(0.001, absf(ray.y)))
+
+
 func _mountain_layer(label: String, start: float, span: float, height: float, rows: int) -> void:
 	const SEGMENTS := 360
 	var horizon := SurfaceTool.new()
@@ -499,13 +586,13 @@ func _mountain_layer(label: String, start: float, span: float, height: float, ro
 	for col: int in SEGMENTS:
 		var heading := float(col) * TAU / SEGMENTS
 		var ray := Vector2.from_angle(heading)
-		var edge := ray * (EXTENT / maxf(absf(ray.x), absf(ray.y)))
+		var edge := _mountain_edge(ray)
 		border_heights[col] = _terrain_point(edge).y
 	for row: int in range(rows + 1):
 		for col: int in SEGMENTS:
 			var a := float(col) * TAU / SEGMENTS
 			var ray := Vector2.from_angle(a)
-			var edge := ray * (EXTENT / maxf(absf(ray.x), absf(ray.y)))
+			var edge := _mountain_edge(ray)
 			var t := float(row) / rows
 			var distance := start + span * t
 			# Mais abrupta junto da bacia, com contrafortes diferentes em cada direção.
@@ -558,14 +645,121 @@ func _mountain_layer(label: String, start: float, span: float, height: float, ro
 			_batch_parts(_decor, parts, placements, "ArvoresSopé%02d_" % key)
 
 
+func _build_frontier_landmarks() -> void:
+	var estuary := Node3D.new()
+	estuary.name = "PatioDoEstuario"
+	estuary.position = _terrain_point(EXPANSION_PADS[0] + Vector2(-3.5, -4.5))
+	_built.add_child(estuary)
+	# The reclaimed loading dock has a drive-through lane, with the old truss
+	# and machinery visible on approach. Solid floor/cover, no invisible props.
+	_box(estuary, Vector3(0, -0.12, 0), Vector3(15.5, 0.43, 11.0), _deck)
+	for side: float in [-1.0, 1.0]:
+		_box(estuary, Vector3(side * 5.8, 2.4, -2.0), Vector3(1.05, 5.0, 1.6), _wall)
+		_box(estuary, Vector3(side * 5.8, 0.35, -2.0), Vector3(2.4, 0.7, 2.8), _hull)
+		_box(estuary, Vector3(side * 3.85, 5.0, -2.0), Vector3(4.2, 0.47, 0.55), _rust, true, 0.29 * side)
+		_frontier_model(estuary, "Columns/Column_MetalSupport_Curve.gltf", Vector3(side * 5.13, 0.12, -1.12), 4.1, -PI * side * 0.5)
+	_box(estuary, Vector3(0, 4.85, -2.0), Vector3(11.0, 0.58, 1.04), _hull)
+	_box(estuary, Vector3(-5.35, 1.15, 1.7), Vector3(3.7, 2.2, 2.4), _wall)
+	_frontier_model(estuary, "Props/Prop_Fan_Small.gltf", Vector3(-5.35, 2.11, 2.93), 1.0, PI)
+	_frontier_model(estuary, "Props/Prop_Crate4.gltf", Vector3(5.9, 0.10, 2.35), 1.46, 0.3)
+	_site_label("PÁTIO DO ESTUÁRIO", "Passagem de carga", estuary.position + Vector3(0, 3.6, -1.4))
+	await _flight_checkpoint()
+
+	var greenhouse := Node3D.new()
+	greenhouse.name = "EstufaBoreal"
+	greenhouse.position = _terrain_point(EXPANSION_PADS[1] + Vector2(1.8, -4.4))
+	_built.add_child(greenhouse)
+	_box(greenhouse, Vector3(0, -0.12, 0), Vector3(12.0, 0.43, 8.25), _hull)
+	for x: float in [-4.75, -2.35, 0.0, 2.35, 4.75]:
+		for side: float in [-1.0, 1.0]:
+			_box(greenhouse, Vector3(x, 1.5, side * 3.3), Vector3(0.32, 3.20, 0.32), _wall)
+			var rib := _box(greenhouse, Vector3(x, 3.82, side * 1.64), Vector3(0.28, 0.26, 3.70), _wall, false)
+			rib.rotation.x = side * 0.47
+	# Broken glass left only in the highest bays; daylight hits floor plant beds.
+	var glass := _material(Color(0.14, 0.32, 0.32, 0.45), 0.0, 0.36)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for x: float in [-3.55, 3.55]:
+		var panel := _box(greenhouse, Vector3(x, 3.91, -1.66), Vector3(2.40, 0.025, 3.44), glass, false)
+		panel.rotation.x = -0.47
+	for side: float in [-1.0, 1.0]:
+		_box(greenhouse, Vector3(0.55, 0.32, side * 2.25), Vector3(7.8, 0.55, 1.30), _wall)
+		_box(greenhouse, Vector3(0.55, 0.60, side * 2.25), Vector3(7.50, 0.07, 1.08), _dirt, false)
+		for i: int in 5:
+			_box(greenhouse, Vector3(-2.2 + i * 1.24, 0.66, side * 2.28), Vector3(0.6, 0.18, 0.68), _foliage, false, i * 0.44)
+	_frontier_model(greenhouse, "Props/Prop_Computer.gltf", Vector3(3.3, 0.11, -0.7), 1.75, 0.0)
+	_frontier_model(greenhouse, "Walls/ShortWall_DarkMetal2_Straight.gltf", Vector3(-4.65, 0.12, -3.31), 2.4, 0.0)
+	_site_label("ESTUFA BOREAL", "Corredor botânico", greenhouse.position + Vector3(-3.4, 2.9, 2.0))
+	await _flight_checkpoint()
+
+	var spine := Node3D.new()
+	spine.name = "EspinhaNorte"
+	spine.position = _terrain_point(EXPANSION_PADS[2] + Vector2(-4, 0))
+	_built.add_child(spine)
+	_box(spine, Vector3(0, -0.10, 0), Vector3(7.8, 0.45, 8.5), _deck)
+	for x: float in [-2.4, 2.4]:
+		for z: float in [-2.7, 1.5]:
+			_box(spine, Vector3(x, 0.31, z), Vector3(1.62, 0.68, 1.62), _wall)
+			_box(spine, Vector3(x * 0.82, 4.2, z), Vector3(0.51, 8.5, 0.56), _hull)
+	_box(spine, Vector3(0, 8.0, -0.55), Vector3(5.4, 1.08, 4.8), _wall)
+	_box(spine, Vector3(0, 9.4, -0.55), Vector3(0.45, 3.2, 0.45), _hull, false)
+	_box(spine, Vector3(0, 10.98, -0.55), Vector3(0.65, 0.22, 0.65), _beacon, false)
+	for y: float in [2.6, 4.4, 6.2]:
+		var brace := _box(spine, Vector3(0, y, 1.5), Vector3(4.1, 0.24, 0.32), _rust, false)
+		brace.rotation.z = 0.28 if y < 4.5 else -0.28
+	_frontier_model(spine, "Props/Prop_Rail_Round_Big.gltf", Vector3(1.8, 0.15, 3.85), 2.2, 0.0)
+	_site_label("ESPINHA NORTE", "Mastro de escuta", spine.position + Vector3(0, 2.8, 2.1))
+
+
+func _frontier_model(parent: Node3D, filename: String, at: Vector3, width: float, yaw: float) -> void:
+	var resource := load(FRONTIER_MODELS + filename) as PackedScene
+	if resource == null:
+		return
+	var model := resource.instantiate() as Node3D
+	if model == null:
+		return
+	var bounds := _frontier_model_bounds(model)
+	if bounds.get_longest_axis_size() < 0.04:
+		model.free()
+		return
+	var scale_factor := width / bounds.get_longest_axis_size()
+	var pivot := Node3D.new()
+	pivot.name = filename.get_file().get_basename()
+	pivot.position = at
+	pivot.rotation.y = yaw
+	parent.add_child(pivot)
+	model.scale = Vector3.ONE * scale_factor
+	model.position = -Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * scale_factor
+	pivot.add_child(model)
+
+
+func _frontier_model_bounds(node: Node3D, local: Transform3D = Transform3D.IDENTITY) -> AABB:
+	var at := local * node.transform
+	var aabb := AABB()
+	if node is MeshInstance3D:
+		aabb = at * (node as MeshInstance3D).get_aabb()
+	for child: Node in node.get_children():
+		if child is Node3D:
+			var bounds := _frontier_model_bounds(child, at)
+			if bounds.has_surface():
+				aabb = aabb.merge(bounds) if aabb.has_surface() else bounds
+	return aabb
+
+
 func _build_roads() -> void:
 	_road_strip(ROAD, 7.0, _road_mat, true)
 	_road_strip(TRAIL, 2.8, _dirt, false)
 	_road_strip(RIDGE_TRAIL, 2.45, _dirt, false)
 	_road_strip(CITY_APPROACH, 4.2, _road_mat, true)
 	_road_strip(AURORA_TRAIL, 2.65, _dirt, false)
+	_road_strip(FRONTIER_ROAD, 5.2, _road_mat, true)
+	_road_strip(FRONTIER_FOREST, 3.3, _dirt, false)
+	_road_strip(FRONTIER_PASS, 2.7, _dirt, false)
 	for p: Vector2 in [Vector2(-12, 85), Vector2(-28, 52), Vector2(-34, 32),
-			Vector2(-52, 4), Vector2(-65, -38), Vector2(-66, -67)]:
+			Vector2(-52, 4), Vector2(-65, -38), Vector2(-66, -67),
+			Vector2(-117, 46), Vector2(-147, 61), Vector2(-176, 69), Vector2(-213, 62),
+			Vector2(-204, -9), Vector2(-180, -77), Vector2(-208, -100),
+			Vector2(-156, -168), Vector2(-75, -187), Vector2(1, -161), Vector2(21, -141)]:
 		_box(_built, surface_point(p, 0.7), Vector3(0.18, 1.4, 0.18), _hull, false)
 		_box(_built, surface_point(p, 1.38), Vector3(0.28, 0.10, 0.28), _beacon, false)
 
@@ -623,7 +817,7 @@ func _road_strip(points: Array[Vector2], width: float, material: Material, broke
 		# O asfalto principal é levantado para não piscar contra a terra.
 		# Colida no mesmo piso que o jogador vê; só as trilhas de chão ficam
 		# como decals. Isso evita pneus enterrados nas mudanças de inclinação.
-		view.name = "EstradaPrincipal"
+		view.name = "EstradaPrincipal" if points == ROAD else "ViaDoEstuario"
 		view.create_trimesh_collision()
 		var road_body := view.get_child(0) as StaticBody3D
 		if road_body != null:
@@ -903,9 +1097,12 @@ func _build_boundaries() -> void:
 	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		var hitbox := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
-		shape.size = Vector3(2.0, 55.0, EXTENT * 2.0) if side.x != 0.0 			else Vector3(EXTENT * 2.0, 55.0, 2.0)
+		var center := MAP_BOUNDS.get_center()
+		shape.size = Vector3(2.0, 82.0, MAP_BOUNDS.size.y) if side.x != 0.0 \
+			else Vector3(MAP_BOUNDS.size.x, 82.0, 2.0)
 		hitbox.shape = shape
-		hitbox.position = Vector3(side.x * (EXTENT - 2.0), 17.0, side.y * (EXTENT - 2.0))
+		var at := center + side * (MAP_BOUNDS.size * 0.5 - Vector2(2.0, 2.0))
+		hitbox.position = Vector3(at.x, 29.0, at.y)
 		wall_body.add_child(hitbox)
 
 
@@ -925,72 +1122,105 @@ func _build_forest() -> void:
 	var conifer_scrub := _load_parts(DARI_SHRUB, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 289711
+	# Conserve a distribuição antiga; os chunks novos têm sementes próprias.
+	var cells: Array[Vector2i] = []
 	for z: int in range(-3, 3):
 		for x: int in range(-3, 3):
-			var region := Node3D.new()
-			region.name = "Setor_%d_%d" % [x, z]
-			_decor.add_child(region)
-			var collision := StaticBody3D.new()
-			region.add_child(collision)
-			var short_trees: Array[Transform3D] = []
-			var tall_trees: Array[Transform3D] = []
-			var broadleaf: Array[Transform3D] = []
-			var stones: Array[Transform3D] = []
-			var shrubs: Array[Transform3D] = []
-			var conifer_shrubs: Array[Transform3D] = []
-			for row: int in 6:
-				for col: int in 6:
-					var p := Vector2(x * CHUNK + col * 8.0 + rng.randf_range(1.1, 7.5),
-						z * CHUNK + row * 8.0 + rng.randf_range(1.1, 7.5))
-					if not _can_place_decor(p):
+			cells.append(Vector2i(x, z))
+	for z: int in range(MIN_CHUNK.y, MAX_CHUNK.y):
+		for x: int in range(MIN_CHUNK.x, MAX_CHUNK.x):
+			if x < -3 or z < -3:
+				cells.append(Vector2i(x, z))
+	for cell: Vector2i in cells:
+		var x := cell.x
+		var z := cell.y
+		var frontier := x < -3 or z < -3
+		if frontier:
+			rng.seed = (x + 7) * 71303 + (z + 7) * 12001 + 289711
+		var region := Node3D.new()
+		region.name = "Setor_%d_%d" % [x, z]
+		_decor.add_child(region)
+		var collision := StaticBody3D.new()
+		region.add_child(collision)
+		var short_trees: Array[Transform3D] = []
+		var tall_trees: Array[Transform3D] = []
+		var broadleaf: Array[Transform3D] = []
+		var stones: Array[Transform3D] = []
+		var shrubs: Array[Transform3D] = []
+		var conifer_shrubs: Array[Transform3D] = []
+		for row: int in 6:
+			for col: int in 6:
+				var p := Vector2(x * CHUNK + col * 8.0 + rng.randf_range(1.1, 7.5),
+					z * CHUNK + row * 8.0 + rng.randf_range(1.1, 7.5))
+				if not _can_place_decor(p):
+					continue
+				var clear := _clears_cobalto(p)
+				var density := 0.52 + 0.35 * _noise.get_noise_2dv(p * 0.46)
+				if frontier:
+					# Bosques fechados entre as clareiras e vegetação menor em cristas.
+					density = (0.47 + 0.40 * _noise.get_noise_2dv(p * 0.57)
+						+ 0.16 * sin(p.x * 0.022 + p.y * 0.094)) * lerpf(0.65, 1.0, smoothstep(-231.0, -141.0, p.y))
+				var north := smoothstep(-75.0, 72.0, p.y)
+				var pos := _terrain_point(p, -0.22)
+				var yaw := rng.randf_range(0.0, TAU)
+				if rng.randf() < density + 0.22 * north and not young.is_empty():
+					var is_young := rng.randf() < 0.47
+					var height := rng.randf_range(3.4, 6.3) if is_young else rng.randf_range(7.5, 13.5)
+					var stretch := rng.randf_range(0.83, 1.14)
+					var basis := Basis(Vector3.UP, yaw).scaled(Vector3(height * stretch, height, height * stretch))
+					var target := short_trees if is_young else tall_trees
+					if p.x > 28.0 and not deciduous.is_empty() and rng.randf() < 0.54:
+						target = broadleaf
+					if clear:
 						continue
-					var clear := _clears_cobalto(p)
-					var density := 0.52 + 0.35 * _noise.get_noise_2dv(p * 0.46)
-					var north := smoothstep(-75.0, 72.0, p.y)
-					var pos := _terrain_point(p, -0.22)
-					var yaw := rng.randf_range(0.0, TAU)
-					if rng.randf() < density + 0.22 * north and not young.is_empty():
-						var is_young := rng.randf() < 0.47
-						var height := rng.randf_range(3.4, 6.3) if is_young else rng.randf_range(7.5, 13.5)
-						var stretch := rng.randf_range(0.83, 1.14)
-						var basis := Basis(Vector3.UP, yaw).scaled(Vector3(height * stretch, height, height * stretch))
-						var target := short_trees if is_young else tall_trees
-						if p.x > 28.0 and not deciduous.is_empty() and rng.randf() < 0.54:
-							target = broadleaf
-						if clear:
-							continue
-						target.append(Transform3D(basis, pos))
-						_tree_collision(collision, pos, height)
+					target.append(Transform3D(basis, pos))
+					_tree_collision(collision, pos, height)
+					_forest_shelter.append(p)
+				elif rng.randf() < 0.5:
+					var width := rng.randf_range(0.65, 2.3)
+					var height := width * rng.randf_range(0.47, 0.85)
+					var b := Basis(Vector3.UP, yaw).scaled(Vector3(width, height, width * 0.85))
+					if clear:
+						continue
+					stones.append(Transform3D(b, pos))
+					if width >= 1.4:
+						_rock_collision(collision, pos, width, height)
 						_forest_shelter.append(p)
-					elif rng.randf() < 0.5:
-						var width := rng.randf_range(0.65, 2.3)
-						var height := width * rng.randf_range(0.47, 0.85)
-						var b := Basis(Vector3.UP, yaw).scaled(Vector3(width, height, width * 0.85))
-						if clear:
-							continue
-						stones.append(Transform3D(b, pos))
-						if width >= 1.4:
-							_rock_collision(collision, pos, width, height)
-							_forest_shelter.append(p)
-					else:
-						var size := rng.randf_range(0.38, 1.1)
-						if clear:
-							continue
-						var group := conifer_shrubs if not conifer_scrub.is_empty() and p.x < 12.0 and row % 2 == 0 and conifer_shrubs.is_empty() else shrubs
-						group.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
-			_batch_parts(region, young, short_trees, "ArvoresBaixas")
-			_batch_parts(region, high, tall_trees, "ArvoresAltas")
-			_batch_parts(region, deciduous, broadleaf, "FolhasLargas")
-			if rock_parts.is_empty():
-				_batch(region, fallback_rock, stones, "Afloramentos")
-			else:
-				_batch_parts(region, rock_parts, stones, "Rochas")
-			_batch(region, scrub, shrubs, "SubBosque")
-			_batch_parts(region, conifer_scrub, conifer_shrubs, "SubBosqueConiferas")
-			await _flight_checkpoint()
+				else:
+					var size := rng.randf_range(0.38, 1.1)
+					if clear:
+						continue
+					var group := conifer_shrubs if not conifer_scrub.is_empty() and p.x < 12.0 and row % 2 == 0 and conifer_shrubs.is_empty() else shrubs
+					group.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
+		_batch_parts(region, young, short_trees, "ArvoresBaixas")
+		_batch_parts(region, high, tall_trees, "ArvoresAltas")
+		_batch_parts(region, deciduous, broadleaf, "FolhasLargas")
+		if rock_parts.is_empty():
+			_batch(region, fallback_rock, stones, "Afloramentos")
+		else:
+			_batch_parts(region, rock_parts, stones, "Rochas")
+		_batch(region, scrub, shrubs, "SubBosque")
+		_batch_parts(region, conifer_scrub, conifer_shrubs, "SubBosqueConiferas")
+		await _flight_checkpoint()
+
+
+func _is_frontier_clearance(p: Vector2) -> bool:
+	for pad: Vector2 in EXPANSION_PADS:
+		if p.distance_squared_to(pad) < 145.0:
+			return true
+	for pad: Vector2 in OUTPOST_CLEARINGS:
+		if p.distance_squared_to(pad) < 106.0:
+			return true
+	for i: int in range(5, _cover_routes.size()):
+		var route := _cover_routes[i]
+		if route.bounds.grow(1.2).has_point(p) and p.distance_to(_nearest(route.path, p)) < route.clearance + 1.2:
+			return true
+	return false
 
 
 func _can_place_decor(p: Vector2) -> bool:
+	if _is_frontier_clearance(p):
+		return false
 	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 2.35 or p.distance_to(_nearest(CITY_APPROACH, p)) < 3.05:
 		return false
 	if p.distance_to(_nearest(ROAD, p)) < 5.7 			or p.distance_to(_nearest(TRAIL, p)) < 3.0 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 2.7:
@@ -1041,6 +1271,8 @@ func _build_ridge_ferns() -> void:
 
 
 func _can_place_understory(p: Vector2) -> bool:
+	if _is_frontier_clearance(p):
+		return false
 	for route: CoverRoute in _cover_routes:
 		if route.bounds.has_point(p) and p.distance_to(_nearest(route.path, p)) < route.clearance:
 			return false
@@ -1221,24 +1453,6 @@ func _scrub_mesh() -> Mesh:
 					mesh_builder.add_vertex(v)
 	mesh_builder.generate_normals()
 	return mesh_builder.commit()
-
-
-func _spawn_patrols() -> void:
-	var patrols := _container("PatrulhasLocais")
-	if _flight_setup_pending:
-		await PATROL_ROSTER.install_during_flight(patrols, _terrain_point, _flight_checkpoint)
-	else:
-		PATROL_ROSTER.install(patrols, _terrain_point)
-	# Batedores novos nos acessos da estação, sem entrar no refúgio seguro.
-	var scouts := _container("PatrulhaOculoCobalto")
-	const SCOUT := preload("res://enemies/terra_oculo/terra_oculo.tscn")
-	var positions := [Vector2(98.0, 32.0), Vector2(124.0, 36.0)]
-	for i: int in positions.size():
-		var scout := SCOUT.instantiate() as Node3D
-		scout.name = "OculoCobalto%d" % (i + 1)
-		scout.position = surface_point(positions[i], 0.22)
-		scouts.add_child(scout)
-		await _flight_checkpoint()
 
 
 func _build_cobalto() -> void:

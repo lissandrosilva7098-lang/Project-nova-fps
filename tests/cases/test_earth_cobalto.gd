@@ -56,15 +56,27 @@ func test_cobalto_real_scouts_and_steel_are_bound_to_the_world() -> void:
 	var world := EARTH.instantiate() as WorldRoot
 	add_node(world)
 	await wait_physics_frames(3)
-	var patrol := world.get_node_or_null("PatrulhaOculoCobalto")
-	check(patrol != null and patrol.get_child_count() == 2, "dois batedores reais no setor")
+	var patrol := world.get_node_or_null("PatrulhasLocais")
+	check(patrol != null and patrol.has_node("PatrulhaOculoCobalto"), "base fixa de Cobalto integra o mapa")
 	if patrol != null:
-		for scout: Enemy in patrol.get_children():
-			check(scout.definition != null and scout.definition.id == &"terra_oculo", "não é um modelo decorativo")
-			var ground: Vector3 = world.call(&"surface_point", Vector2(scout.position.x, scout.position.z))
-			check(absf(scout.position.y - ground.y) < 0.5, "batedor nasce junto ao terreno")
-			check(Vector2(scout.position.x, scout.position.z).distance_to(Vector2(121.0, 11.0)) > 21.0,
+		var roster: Array[StringName] = patrol.roster_at(&"PatrulhaOculoCobalto")
+		check_eq(roster.count(&"terra_oculo"), 2, "dois batedores reais prontos para a aproximação")
+		check_eq(patrol.living_at(&"PatrulhaOculoCobalto").size(), 0, "batedores não aparecem no pouso")
+		var approach: Vector3 = world.call(&"surface_point", Vector2(102.0, 68.0), 0.21)
+		world.player.place_at_spawn(Transform3D(Basis.IDENTITY, approach))
+		check(await wait_until(func() -> bool:
+			return patrol.living_at(&"PatrulhaOculoCobalto").size() == roster.size(), 60),
+			"todos os guardas saem dos pontos físicos após a aproximação")
+		var scouts := 0
+		for scout: Enemy in patrol.living_at(&"PatrulhaOculoCobalto"):
+			if scout.enemy_id != &"terra_oculo":
+				continue
+			scouts += 1
+			var ground: Vector3 = world.call(&"surface_point", Vector2(scout.global_position.x, scout.global_position.z))
+			check(absf(scout.global_position.y - ground.y) < 0.5, "batedor nasce junto ao terreno")
+			check(Vector2(scout.global_position.x, scout.global_position.z).distance_to(Vector2(121.0, 11.0)) > 21.0,
 				"ponto inicial do batedor fica fora do refúgio")
+		check_eq(scouts, 2, "dois modelos com definição de batedor")
 	var panel := world.get_node_or_null("Vegetacao/VedacaoAcoCobalto")
 	check(panel != null, "módulo de aço importado está realmente na entrada")
 	if panel != null:

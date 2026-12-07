@@ -2,20 +2,24 @@ extends RefCounted
 ## Camadas de arte de Argyre. Nenhum desses objetos altera piso, rota,
 ## spawn ou cobertura do combate. Todos derivam de uma semente fixa.
 
+const RIM_ART := preload("res://world/mars/mars_rim_art.gd")
 const SCORIA_GRID := 4
 const SCORIA_CELL := 44.0
 const SCORIA_TRIALS := 57
 const SCORIA_RANGE := 69.0
 
-static func mount(terrain: Node3D, structures: Node3D, surface: Callable, road_distance: Callable) -> void:
+static func mount(terrain: Node3D, structures: Node3D, surface: Callable,
+		road_distance: Callable, checkpoint := Callable()) -> void:
 	var scree := Node3D.new()
 	scree.name = &"CascalhoDeEscoria"
 	terrain.add_child(scree)
-	_scree(scree, surface, road_distance)
+	await _scree(scree, surface, road_distance, checkpoint)
+	await _microbial_patches(terrain, surface, road_distance, checkpoint)
+	await RIM_ART.mount(terrain, surface, checkpoint)
 	_landmark_trim(structures)
 
 
-static func _scree(root: Node3D, surface: Callable, road_distance: Callable) -> void:
+static func _scree(root: Node3D, surface: Callable, road_distance: Callable, checkpoint: Callable) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90137
 	var rock := _make_scree_mesh(rng)
@@ -60,6 +64,8 @@ static func _scree(root: Node3D, surface: Callable, road_distance: Callable) -> 
 			view.visibility_range_end = SCORIA_RANGE
 			view.visibility_range_end_margin = 11.0
 			root.add_child(view)
+			if checkpoint.is_valid():
+				await checkpoint.call()
 
 
 static func _clear_of_landmark(p: Vector2) -> bool:
@@ -139,3 +145,70 @@ static func _metal(color: Color, metallic: float, roughness: float) -> StandardM
 	mat.metallic = metallic
 	mat.roughness = roughness
 	return mat
+
+
+## Sparse dark-ochre clusters, not Earth grass. Concentrated on shaded gully
+## shoulders where leaked water and cooler dust collect; never on the road.
+static func _microbial_patches(terrain: Node3D, surface: Callable, road_distance: Callable,
+		checkpoint: Callable) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.83
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var blade := SurfaceTool.new()
+	blade.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 7:
+		var front := Vector3(cos(i * 2.4), 0.0, sin(i * 2.4))
+		var side := Vector3(-front.z, 0.0, front.x)
+		var start := front * 0.09
+		var joint := front * (0.45 + 0.05 * (i % 4)) + Vector3.UP * (0.22 + 0.08 * (i % 3))
+		var tip := front * (0.74 + 0.05 * (i % 3)) + Vector3.UP * (0.27 + 0.055 * (i % 4))
+		for point: Vector3 in [start - side * 0.07, start + side * 0.065, joint - side * 0.11,
+				start + side * 0.065, joint + side * 0.12, joint - side * 0.11,
+				joint - side * 0.11, joint + side * 0.12, tip]:
+			blade.set_color(Color.WHITE)
+			blade.add_vertex(point)
+	blade.generate_normals()
+	var mesh := blade.commit()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 60301
+	var sites := [Vector2(-65,-56), Vector2(-61,-94), Vector2(-22,-71),
+		Vector2(12,-57), Vector2(61,-59), Vector2(64,-102), Vector2(-3,-121)]
+	for i: int in sites.size():
+		var at: Vector2 = sites[i]
+		var center: Vector3 = surface.call(at, 0.0)
+		var transforms: Array[Transform3D] = []
+		var colors: Array[Color] = []
+		for j: int in 68:
+			var p := at + Vector2.from_angle(rng.randf_range(0.0, TAU)) * (1.2 + sqrt(rng.randf()) * 8.2)
+			if float(road_distance.call(p)) < 4.6 or not _clear_of_landmark(p):
+				continue
+			var origin: Vector3 = surface.call(p, -0.017)
+			var adjacent: Vector3 = surface.call(p + Vector2(0.30, 0.30), 0.0)
+			if absf(adjacent.y - origin.y) > 0.46:
+				continue
+			var s := rng.randf_range(0.12, 0.52)
+			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * 0.56, s))
+			transforms.append(Transform3D(basis, origin - center))
+			colors.append(Color("#ad864c").lerp(Color("#554634"), rng.randf_range(0.16, 0.88)))
+		if transforms.is_empty():
+			continue
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_colors = true
+		batch.mesh = mesh
+		batch.instance_count = transforms.size()
+		for j: int in transforms.size():
+			batch.set_instance_transform(j, transforms[j])
+			batch.set_instance_color(j, colors[j])
+		var view := MultiMeshInstance3D.new()
+		view.name = "ColoniasMinerais_%d" % i
+		view.position = center
+		view.multimesh = batch
+		view.material_override = mat
+		view.visibility_range_end = 48.0
+		view.visibility_range_end_margin = 5.0
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		terrain.add_child(view)
+		if checkpoint.is_valid():
+			await checkpoint.call()
