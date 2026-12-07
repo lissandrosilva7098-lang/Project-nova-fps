@@ -123,7 +123,7 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ARSENAL, title_of(ARSENAL), "TERMINAL DE ARMAMENTO     /     BASTIÃO ÓRION", ICONS[ARSENAL])
+	panel.setup(ARSENAL, title_of(ARSENAL), "NOVA     /     BASTIÃO ÓRION", LobbyIcon.EMBLEM)
 	_expand_armory_stage(panel)
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
@@ -137,6 +137,7 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	catalog_tab.name = "OpenArsenalCatalog"
 	for tab: Button in [catalog_tab, builds_tab]:
 		tab.toggle_mode = true
+		LobbyStyle.style_arsenal_button(tab, Color("#e3c998"))
 		tab.custom_minimum_size.y = 38
 		tabs.add_child(tab)
 	tabs.move_child(builds_tab, 0)
@@ -165,6 +166,14 @@ static func _expand_armory_stage(panel: LobbyPanel) -> void:
 	var haze := ShaderMaterial.new()
 	haze.shader = preload("res://ui/lobby/arsenal_atmosphere.gdshader")
 	backdrop.material = haze
+	var title := panel.find_child("Title", true, false) as Label
+	title.add_theme_font_override(&"font", LobbyStyle.FONT_LIGHT)
+	title.add_theme_font_size_override(&"font_size", 40 if panel.panel_id == ARSENAL else 36)
+	var subtitle := panel.find_child("Subtitle", true, false) as Label
+	if subtitle != null:
+		subtitle.add_theme_color_override(&"font_color", Color("#bdb7aa"))
+		subtitle.add_theme_font_size_override(&"font_size", 14)
+	LobbyStyle.style_arsenal_button(panel.get_close_button(), Color("#d7cec0"))
 	var frame := panel.find_child("Frame", true, false) as PanelContainer
 	var rim := StyleBoxFlat.new()
 	rim.bg_color = Color.TRANSPARENT
@@ -177,13 +186,13 @@ static func _expand_armory_stage(panel: LobbyPanel) -> void:
 	scroll.custom_minimum_size.y = 540.0
 	var bar := scroll.get_v_scroll_bar()
 	var rail := StyleBoxFlat.new()
-	rail.bg_color = Color(0.34, 0.58, 0.69, 0.15)
+	rail.bg_color = Color(0.62, 0.60, 0.56, 0.10)
 	rail.content_margin_left = 2
 	rail.content_margin_right = 2
 	bar.add_theme_stylebox_override(&"scroll", rail)
 	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
 		var grip := rail.duplicate() as StyleBoxFlat
-		grip.bg_color = Color("#70a7b8") if state == &"grabber" else Color("#a3e7e5")
+		grip.bg_color = Color("#a29b8d") if state == &"grabber" else Color("#eed4a7")
 		bar.add_theme_stylebox_override(state, grip)
 	# O foco continua alcançável em telas compactas; em paisagem há espaço para os três modelos.
 	var fit_width := func() -> void:

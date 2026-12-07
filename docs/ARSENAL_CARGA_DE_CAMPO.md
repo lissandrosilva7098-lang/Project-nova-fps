@@ -33,3 +33,10 @@ Há dois espaços de build ativos. A antiga terceira build continua intacta
 nos dados do perfil para compatibilidade, mas não pode ser aplicada nem
 sobrescrita neste menu. A revisão não muda o combate, o balanceamento da
 munição nem o comportamento do Óculo.
+
+
+O acabamento da vitrine usa fundo grafite neutro, gravura orbital e luz de
+estúdio quente com recorte frio discreto. As três armas continuam em uma
+coluna sem placas opacas; o papel das cores é indicar raridade e foco, não
+pintar a tela inteira. A seleção, o toque e a navegação por controle
+continuam independentes do acabamento visual.

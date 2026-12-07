@@ -75,3 +75,29 @@ static func danger_button(text: String, font_size: int = 20) -> Button:
 	var node := button(text, HudStyle.DANGER, font_size)
 	node.add_theme_color_override(&"font_color", Color(1.0, 0.72, 0.7))
 	return node
+
+
+## ACABAMENTO DO ARSENAL: papel técnico sobre grafite, sem molduras azuis.
+## Mantém foco, alvos de toque e comportamento nativo dos botões.
+static func style_arsenal_button(button: Button, accent: Color, filled: bool = false) -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var style := StyleBoxFlat.new()
+		var selected := state in [&"pressed", &"hover_pressed"]
+		var hot := state == &"hover" or selected
+		style.bg_color = Color(0.78, 0.74, 0.67, 0.085 if hot else (0.045 if filled else 0.0))
+		style.border_width_bottom = 2 if selected else 1
+		style.border_color = Color(accent, 0.92 if selected else (0.53 if hot else 0.31))
+		style.content_margin_left = 10.0
+		style.content_margin_right = 10.0
+		style.content_margin_top = 4.0
+		style.content_margin_bottom = 4.0
+		button.add_theme_stylebox_override(state, style)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_border_width_all(1)
+	focus.border_color = Color("#ecd4a7")
+	button.add_theme_stylebox_override(&"focus", focus)
+	button.add_theme_color_override(&"font_color", Color("#efebe2"))
+	button.add_theme_color_override(&"font_focus_color", Color("#ffe5af"))
+	button.add_theme_color_override(&"font_pressed_color", Color("#efdcac"))
+	button.add_theme_color_override(&"font_disabled_color", Color("#928f89"))

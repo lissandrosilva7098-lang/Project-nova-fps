@@ -4,10 +4,12 @@
 espécies e pelo relevo; seu futuro aparece na relação entre a paisagem e a
 tecnologia. Evitar que tudo vire metal ou que toda superfície emita luz.
 
-- **Arsenal e HUD:** base azul-grafite, luz ciano para leitura de tecnologia,
-  âmbar para avisos ou controles manuais, violeta para o Véu. Usar instrumentos
-  discretos como indicadores e linhas de alinhamento, nunca números falsos.
-  Modelos reais e boa iluminação vêm antes de bordas, ruído e efeitos.
+- **Arsenal:** grafite neutro com iluminação de estúdio em prata quente,
+  marcações finas e cor de raridade reservada às miniaturas e aos pontos de
+  identificação. Evitar placas coloridas atrás das armas e botões pesados
+  competindo com a vitrine. O HUD em combate conserva ciano tecnológico,
+  âmbar de aviso e violeta para o Véu. Não usar números decorativos que
+  possam parecer estatísticas reais.
 - **Armas e equipamentos:** silhuetas diferentes de verdade. Chapas, ligas,
   polímeros e tecido devem reagir à luz de modos distintos. Desgaste nas áreas
   de contato; brilho de energia só onde passa energia. O modelo em combate

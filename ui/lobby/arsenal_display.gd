@@ -2,7 +2,7 @@ extends Control
 ## Three equipped weapon models in one small, isolated showroom viewport.
 const MODEL_TOOLS := preload("res://ui/lobby/weapon_workbench_preview.gd")
 # A coluna permanece em ordem Primária / Secundária / Pesada ao inspecionar.
-const RACK_Y := [1.19, 0.0, -1.19]
+const RACK_Y := [1.22, 0.0, -1.22]
 const SLOT_TAGS := ["01   PRIMÁRIA", "02   SECUNDÁRIA", "03   PESADA"]
 
 var _view: SubViewport
@@ -43,13 +43,26 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	var ambient := Environment.new()
 	ambient.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambient.ambient_light_color = Color("#d7d9ea")
-	ambient.ambient_light_energy = 0.71
+	ambient.ambient_light_color = Color("#e5e2df")
+	ambient.ambient_light_energy = 0.56
+	# Luz refletida dos metais: um único estúdio procedural para as três armas.
+	var studio := ProceduralSkyMaterial.new()
+	studio.sky_top_color = Color("#a29c92")
+	studio.sky_horizon_color = Color("#514f4c")
+	studio.ground_horizon_color = Color("#4a4947")
+	studio.ground_bottom_color = Color("#252424")
+	studio.sun_angle_max = 18.0
+	var dome := Sky.new()
+	dome.sky_material = studio
+	dome.radiance_size = Sky.RADIANCE_SIZE_64
+	dome.process_mode = Sky.PROCESS_MODE_QUALITY
+	ambient.sky = dome
+	ambient.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	world.environment = ambient
 	_view.add_child(world)
-	_light(Vector3(-36, -28, 0), Color("#fff0d5"), 2.10)
-	_light(Vector3(13, 154, 0), Color("#a4c6ff"), 1.55)
-	_light(Vector3(28, 40, 0), Color("#f7ebff"), 0.70)
+	_light(Vector3(-42, -32, 0), Color("#fff0d9"), 2.28)
+	_light(Vector3(-12, 155, 0), Color("#d2dceb"), 1.65)
+	_light(Vector3(34, 50, 0), Color("#eee9e2"), 0.72)
 	for i in 3:
 		var mount := Node3D.new()
 		mount.name = "WeaponOrbit%d" % (i + 1)
@@ -102,11 +115,11 @@ func set_equipped(index: int, weapon: WeaponDefinition, item: ItemDefinition, ti
 				model.reparent(holder, false)
 				model.position -= bounds.get_center()
 				var major := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-				holder.scale = Vector3.ONE * minf(2.90 / major, 0.91 / maxf(0.001, bounds.size.y))
+				holder.scale = Vector3.ONE * minf(3.16 / major, 0.95 / maxf(0.001, bounds.size.y))
 				# Fusis apontam no eixo Z, lâminas verticais viram na diagonal.
 				if bounds.size.y > maxf(bounds.size.x, bounds.size.z):
 					holder.rotation_degrees.z = -72.0
-					holder.scale = Vector3.ONE * (2.83 / major)
+					holder.scale = Vector3.ONE * (3.07 / major)
 				elif bounds.size.z > bounds.size.x:
 					holder.rotation_degrees.y = 84.0
 			else:
@@ -125,7 +138,7 @@ func highlight(index: int) -> void:
 
 func _fit_camera() -> void:
 	var aspect := float(_view.size.x) / maxf(1.0, _view.size.y)
-	_camera.size = maxf(3.91, 3.68 / maxf(0.01, aspect))
+	_camera.size = maxf(3.91, 4.00 / maxf(0.01, aspect))
 	_camera.position.y = 0.0
 	queue_redraw()
 
@@ -161,40 +174,37 @@ func _light(angles: Vector3, tint: Color, energy: float) -> void:
 
 
 func _draw() -> void:
-	var ink := Color(0.49, 0.73, 0.80, 0.27)
-	var axis := size.x * 0.50
-	var left := size.x * 0.12
-	var right := size.x * 0.88
+	var center := Vector2(size.x * 0.50, size.y * 0.50)
+	var radius := minf(size.x, size.y)
+	var rail := Color(0.87, 0.86, 0.82, 0.17)
+	var bronze := Color("#e3c998")
+	var matte := Color("#d2d0cc")
 	var h := _camera.size if _camera != null else 3.91
-	var main_font := LobbyStyle.FONT_MEDIUM
-	var tech := Color("#a5cedb")
-	draw_line(Vector2(left, 12), Vector2(left, size.y - 12), Color(ink, 0.13), 1.0)
-	draw_line(Vector2(right, 12), Vector2(right, size.y - 12), Color(ink, 0.13), 1.0)
+	var face := LobbyStyle.FONT_MEDIUM
+	# Gravura orbital única, atrás da coluna inteira. Não há caixas por arma.
+	for f: float in [0.236, 0.357, 0.458]:
+		draw_arc(center, radius * f, 0.0, TAU, 104, Color(rail, 0.29 if f == 0.458 else 0.15), 1.0, true)
+	for i in 48:
+		var ray := Vector2.from_angle(TAU * float(i) / 48.0)
+		var tick := 8.0 if i % 4 == 0 else 2.7
+		draw_line(center + ray * radius * 0.46, center + ray * (radius * 0.46 + tick), rail, 1.0, true)
+	draw_arc(center, radius * 0.475, 0.18, 0.61, 32, Color(bronze, 0.46), 1.0, true)
+	draw_arc(center, radius * 0.475, 3.30, 3.76, 32, Color(bronze, 0.37), 1.0, true)
+	var left := maxf(6.0, size.x * 0.072)
+	var right := size.x - left
+	var leader := minf(78.0, size.x * 0.14)
 	for i in RACK_Y.size():
 		var y: float = size.y * (0.5 - float(RACK_Y[i]) / h)
 		var active := i == _active
-		var hue := _rarity_tints[i].lightened(0.25)
-		var tint := Color("#8af9ea").lerp(hue, 0.38) if active else tech.lerp(hue, 0.34)
-		var floor_y := y + size.y * 0.096
-		var half_width := (right - left) * 0.31
-		draw_colored_polygon([
-			Vector2(axis - half_width, y - 30), Vector2(axis + half_width, y - 30),
-			Vector2(axis + half_width + 17, y), Vector2(axis + half_width, floor_y),
-			Vector2(axis - half_width, floor_y), Vector2(axis - half_width - 17, y)
-		], Color(tint, 0.072 if active else 0.043))
-		draw_line(Vector2(axis - half_width, floor_y), Vector2(axis + half_width, floor_y),
-			Color(tint, 0.28 if active else 0.16), 1.0, true)
-		# Indicador de seleção e acoplamento, sem simular estatísticas.
-		draw_string(main_font, Vector2(left + 8, y - 22), SLOT_TAGS[i],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(tint, 0.84 if active else 0.61))
-		draw_circle(Vector2(left, y), 3.0 if active else 2.0, tint, active, -1.0 if active else 1.0, true)
-		draw_line(Vector2(left + 6, y), Vector2(axis - half_width - 23, y), ink, 1.0, true)
-		draw_line(Vector2(axis + half_width + 23, y), Vector2(right - 6, y), ink, 1.0, true)
-		draw_arc(Vector2(right, y), 7.0, -1.1, 1.1, 18, Color(tint, 0.68), 1.0, true)
+		var tint := bronze if active else matte
+		var dot := _rarity_tints[i].lightened(0.35)
+		draw_line(Vector2(left + 9, y), Vector2(left + leader, y), Color(tint, 0.50 if active else 0.26), 1.0, true)
+		draw_circle(Vector2(left, y), 2.8 if active else 2.1, Color(dot, 0.88), true, -1.0, true)
+		draw_string(face, Vector2(left, y - 12), SLOT_TAGS[i], HORIZONTAL_ALIGNMENT_LEFT,
+			-1, 10, Color(tint, 0.94 if active else 0.73))
+		draw_line(Vector2(right - 15, y), Vector2(right, y), Color(tint, 0.49 if active else 0.25), 1.0, true)
+		draw_line(Vector2(right, y - 3), Vector2(right, y + 3), rail, 1.0, true)
 		if _keys[i].is_empty():
 			var empty := "SEM ARMA EQUIPADA"
-			var text_size := main_font.get_string_size(empty, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-			draw_string(main_font, Vector2(axis - text_size.x * 0.5, y + 5), empty,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(tech, 0.73))
-		for j in 6:
-			draw_rect(Rect2(Vector2(right - 38 + j * 4, floor_y - 4), Vector2(2, 3)), Color(tint, 0.30))
+			var text_size := face.get_string_size(empty, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+			draw_string(face, Vector2(center.x - text_size.x * 0.5, y + 5), empty, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(matte, 0.85))

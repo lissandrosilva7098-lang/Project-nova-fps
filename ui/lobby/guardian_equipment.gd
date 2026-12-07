@@ -4,9 +4,9 @@ extends VBoxContainer
 const Armory = preload("res://ui/lobby/guardian_armory.gd")
 const Showroom = preload("res://ui/lobby/arsenal_display.gd")
 const VEIL := preload("res://assets/ui/mobile/button_veil_crystal.svg")
-const MUTED_METAL := Color("#9babbc")
-const SEC := Color("#d7dfeb")
-const BRASS := Color("#e8c88e")
+const MUTED_METAL := Color("#b4b0a8")
+const SEC := Color("#e3dfd5")
+const BRASS := Color("#dfc197")
 const FAINT := Color("#546878")
 
 var data: PlayerDataService
@@ -129,6 +129,7 @@ func _build_controls() -> void:
 	add_child(controls)
 	for i in Loadout.BUILD_COUNT:
 		var choice := LobbyStyle.button("", SEC, 14)
+		LobbyStyle.style_arsenal_button(choice, BRASS)
 		choice.name = "SelectBuild%d" % (i + 1)
 		choice.custom_minimum_size = Vector2(86, 36)
 		choice.size_flags_horizontal = Control.SIZE_FILL
@@ -137,11 +138,13 @@ func _build_controls() -> void:
 		controls.add_child(choice)
 		_build_choices.append(choice)
 	_save_button = LobbyStyle.button("Salvar build de armas", LobbyStyle.ICE, 15)
+	LobbyStyle.style_arsenal_button(_save_button, SEC)
 	_save_button.name = "SaveEquipmentBuild"
 	_save_button.custom_minimum_size.y = 36
 	_save_button.pressed.connect(_save_build)
 	controls.add_child(_save_button)
 	_apply_button = LobbyStyle.button("Aplicar build", BRASS, 15)
+	LobbyStyle.style_arsenal_button(_apply_button, BRASS)
 	_apply_button.name = "ApplyEquipmentBuild"
 	_apply_button.custom_minimum_size.y = 36
 	_apply_button.pressed.connect(_apply_build)
@@ -202,16 +205,19 @@ func _add_slot(col: VBoxContainer, slot: StringName) -> void:
 
 func _build_inspector(section: VBoxContainer) -> void:
 	var separator := ColorRect.new()
-	separator.color = Color(SEC, 0.33)
+	separator.color = Color(SEC, 0.24)
 	separator.custom_minimum_size.y = 1
 	section.add_child(separator)
-	_inspection_title = _wrap("", 20, LobbyStyle.TEXT)
+	_inspection_title = _wrap("", 24, LobbyStyle.TEXT)
+	_inspection_title.add_theme_font_override(&"font", LobbyStyle.FONT_LIGHT)
 	_inspection_title.name = "BuildInspectionTitle"
 	section.add_child(_inspection_title)
-	_inspection_subtitle = _wrap("", 14, SEC)
+	_inspection_subtitle = _wrap("", 13, SEC)
 	_inspection_subtitle.name = "BuildInspectionSubtitle"
 	section.add_child(_inspection_subtitle)
 	_rarity_button = LobbyStyle.button("Raridade: Todas", SEC, 15)
+	LobbyStyle.style_arsenal_button(_rarity_button, SEC)
+	_rarity_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_rarity_button.name = "FilterBuildRarity"
 	_rarity_button.custom_minimum_size.y = 42
 	_rarity_button.pressed.connect(_cycle_rarity)
@@ -221,7 +227,8 @@ func _build_inspector(section: VBoxContainer) -> void:
 	section.add_child(toolbar)
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		var picker := OptionButton.new()
-		LobbyStyle.style_button(picker, SEC, 16)
+		LobbyStyle.style_button(picker, SEC, 15)
+		LobbyStyle.style_arsenal_button(picker, SEC)
 		picker.name = "OwnedChoices_%s" % slot
 		picker.custom_minimum_size.y = 46
 		picker.fit_to_longest_item = false
@@ -231,6 +238,7 @@ func _build_inspector(section: VBoxContainer) -> void:
 		pickers[slot] = picker
 		toolbar.add_child(picker)
 	_equip_button = LobbyStyle.button("Equipar arma", BRASS, 16)
+	LobbyStyle.style_arsenal_button(_equip_button, BRASS, true)
 	_equip_button.name = "EquipBuildCandidate"
 	_equip_button.custom_minimum_size = Vector2(162, 46)
 	_equip_button.pressed.connect(_equip_candidate)
@@ -502,7 +510,7 @@ static func _weapon(item: ItemDefinition) -> WeaponDefinition:
 static func _style_slot(button: Button, tint: Color) -> void:
 	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.045, 0.05, 0.07, 0.12 if state == &"normal" else 0.44)
+		style.bg_color = Color(0.66, 0.62, 0.55, 0.028 if state == &"normal" else 0.14)
 		style.border_width_bottom = 1
 		style.border_color = Color(tint.lightened(0.30), 0.25 if state == &"normal" else 0.78)
 		button.add_theme_stylebox_override(state, style)
@@ -511,8 +519,8 @@ static func _style_slot(button: Button, tint: Color) -> void:
 static func _rarity_tile(tint: Color) -> Texture2D:
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.48, 0.50, 1.0])
-	gradient.colors = PackedColorArray([tint.lightened(0.27), tint.darkened(0.40),
-		tint.darkened(0.53), tint.darkened(0.22)])
+	gradient.colors = PackedColorArray([tint.lightened(0.13), tint.darkened(0.47),
+		tint.darkened(0.58), tint.darkened(0.36)])
 	var art := GradientTexture2D.new()
 	art.gradient = gradient
 	art.width = 64
