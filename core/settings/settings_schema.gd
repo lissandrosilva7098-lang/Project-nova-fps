@@ -141,6 +141,11 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Botão de tiro também à esquerda (toque)", true))
 
 	# --- Câmera ---
+	specs.append(SettingSpec.create_option(SettingKeys.CAMERA_PERSPECTIVE,
+		"Perspectiva", "first_person", [
+			{"value": "first_person", "label": "Primeira pessoa"},
+			{"value": "third_person", "label": "Terceira pessoa"},
+		]))
 	specs.append(SettingSpec.create_float(SettingKeys.CAMERA_FOV,
 		"Campo de visão (vertical)", 65.0, 50.0, 90.0, 1.0))
 

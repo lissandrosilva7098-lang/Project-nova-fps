@@ -94,19 +94,47 @@ func advance(seat: Node3D, grips: Array[Node3D], pedals: Array[Node3D], head_yaw
 		var feet_tilt := Basis(Vector3.RIGHT, -0.16)
 		_aim_end(_CHAINS[i], feet_tilt)
 		var grip: Node3D = grips[i] if grips.size() > i else null
-		var wrist_goal := grip.global_position - grip.global_basis * WRIST_FROM_PALM 			if is_instance_valid(grip) else seat.to_global(Vector3(side * 0.20, 0.40, -0.49))
+		# The exterior sleeve/glove are rebaked on this skeleton, so the
+		# fitted contact is different from the articulated FPS viewmodel.
+		var skin_fit := Vector3(-side * 0.001, 0.0008, -0.0009)
+		var wrist_goal := grip.global_position - grip.global_basis * (WRIST_FROM_PALM - skin_fit) \
+			if is_instance_valid(grip) else seat.to_global(Vector3(side * 0.20, 0.40, -0.49))
 		var wrist_local := _skeleton.to_local(wrist_goal)
 		_reach_with_shoulder(i, wrist_local)
 		_solve(_CHAINS[i + 2], wrist_local, Vector3(side * 0.78, -0.86, 0.12))
 		if is_instance_valid(grip) and _bones.has(_CHAINS[i + 2][2]):
 			var hand: int = _bones[_CHAINS[i + 2][2]]
 			var palm := _skeleton.global_basis.inverse() * grip.global_basis.orthonormalized()
-			_turn(hand, palm.orthonormalized())
+			var fit := Basis(Vector3.BACK, deg_to_rad(-side * 11.0)) \
+				* Basis(Vector3.UP, deg_to_rad(-side * 10.0)) * Basis(Vector3.RIGHT, deg_to_rad(-26.0))
+			_turn(hand, palm.orthonormalized() * fit)
 	# Counter only at the neck/head, keeping the eyes on the road without
 	# pulling the supported thorax off the seat when the camera looks around.
 	_lean(&"neck", Vector3.RIGHT, -total_rake * 0.59)
 	_lean(&"head", Vector3.RIGHT, -total_rake * 0.41)
 	_lean(&"head", Vector3.UP, clampf(head_yaw * 0.56, -0.67, 0.67))
+	_skeleton.force_update_all_bone_transforms()
+
+
+## Preview the same skinned protagonist between standing and the solved
+## bucket pose. The early lift clears the sill; rotations blend locally,
+## preserving every bone length and the live wheel contact at the end.
+func blend_transfer_pose(outside: Transform3D, seat_progress: float) -> void:
+	if not is_instance_valid(_body) or not is_instance_valid(_skeleton):
+		return
+	var t := clampf(seat_progress, 0.0, 1.0)
+	var weight := smoothstep(0.23, 1.0, t)
+	_body.global_transform = (outside * _body_home).interpolate_with(_body.global_transform, weight)
+	var step := sin(t * TAU) * sin(t * PI) * (1.0 - weight)
+	for name: StringName in _bones:
+		var idx: int = _bones[name]
+		var rest := _skeleton.get_bone_rest(idx).basis.get_rotation_quaternion()
+		var ending := _skeleton.get_bone_pose_rotation(idx)
+		if name == &"thigh.L" or name == &"thigh.R":
+			rest *= Quaternion(Vector3.RIGHT, step * (-0.48 if name == &"thigh.L" else 0.40))
+		elif name == &"shin.L" or name == &"shin.R":
+			rest *= Quaternion(Vector3.RIGHT, absf(step) * -0.32)
+		_skeleton.set_bone_pose_rotation(idx, rest.slerp(ending, weight))
 	_skeleton.force_update_all_bone_transforms()
 
 

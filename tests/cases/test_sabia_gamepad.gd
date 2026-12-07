@@ -56,6 +56,8 @@ func test_sabia_gamepad_uses_context_buttons_and_independent_pedals() -> void:
 	check_eq(weapon.definition.id, initial_id, "Y de embarque não inicia a troca de arma")
 	check_eq(GameplayHud.rover_interact_key_for(InputService.Scheme.GAMEPAD, false), "Y", "HUD de embarque")
 	check_eq(GameplayHud.rover_interact_key_for(InputService.Scheme.GAMEPAD, true), "B", "HUD de desembarque")
+	check(await wait_until(func() -> bool: return not actor.is_rover_transition_active(), 57),
+		"entra no banco antes de habilitar os pedais")
 	var origin := rover.global_position
 	_axis(JOY_AXIS_LEFT_Y, -1.0)
 	await wait_physics_frames(18)
@@ -76,7 +78,8 @@ func test_sabia_gamepad_uses_context_buttons_and_independent_pedals() -> void:
 	check(rover.speed >= -0.001, "segurar LT não vira ré")
 	_button(JOY_BUTTON_B, true)
 	_button(JOY_BUTTON_B, false)
-	await wait_physics_frames(10)
+	check(await wait_until(func() -> bool: return not actor.is_rover_transition_active(), 57),
+		"espera a animação de saída completar")
 	check(not actor.is_riding_exploration_vehicle(), "B desembarca em local livre")
 	check(not tree.paused, "B é consumido em condução e não abre menu")
 	check_eq(weapon.magazine, rounds, "nem RT ainda segurado dispara ao sair")
@@ -146,6 +149,8 @@ func test_sabia_gamepad_keeps_tires_out_of_asphalt_at_a_real_grade_change() -> v
 	_button(JOY_BUTTON_Y, false)
 	await wait_physics_frames(3)
 	check(actor.is_riding_exploration_vehicle(), "Y embarca na estrada pavimentada")
+	check(await wait_until(func() -> bool: return not actor.is_rover_transition_active(), 57),
+		"termina o embarque na estrada")
 	var pose := rover.get_node(^"Visual/SuspendedMonocoque") as Node3D
 	var start := rover.global_position
 	var min_clearance := INF

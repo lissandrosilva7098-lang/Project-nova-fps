@@ -58,6 +58,8 @@ func test_exploration_rover_drives_turns_dismounts_and_does_not_drive_through_wa
 	check_eq(player.get_camera_rig().perspective, CameraRig.Perspective.FIRST_PERSON, "mantém câmera em primeira pessoa")
 	check(not player.is_combat_enabled(), "o veículo não equipa armamentos")
 	check(not player.can_call_exploration_vehicle(), "não duplica veículo com motorista")
+	check(await wait_until(func() -> bool: return not player.is_rover_transition_active(), 57),
+		"o embarque termina antes de dirigir")
 	var initial := rover.global_position
 	Input.action_press(InputActions.MOVE_FORWARD)
 	await wait_physics_frames(115)
@@ -73,6 +75,8 @@ func test_exploration_rover_drives_turns_dismounts_and_does_not_drive_through_wa
 	Input.action_release(InputActions.MOVE_RIGHT)
 	check(absf(rover.global_rotation.y - initial_yaw) > 0.15, "ré e direção usam os mesmos eixos")
 	check(player.get_interaction().interact(), "mesma ação sai do veículo")
+	check(await wait_until(func() -> bool: return not player.is_rover_transition_active(), 57),
+		"desembarque termina antes de caminhar")
 	check(not player.is_riding_exploration_vehicle(), "motorista desembarcou")
 	check(player.global_position.distance_to(rover.global_position) > 1.2, "desembarca no chão ao lado")
 	check(player.is_combat_enabled(), "reapresenta o combate de pé")
@@ -102,6 +106,8 @@ func test_exploration_rover_works_at_real_earth_landing() -> void:
 		var elements := touch.get_elements()
 		check(not (elements[TouchControls.ELEMENT_FIRE] as Control).visible, "toque omite combate enquanto dirige")
 		check((elements[TouchControls.ELEMENT_INTERACT] as Control).visible, "toque mantém desembarque acessível")
+	check(await wait_until(func() -> bool: return not player.is_rover_transition_active(), 57),
+		"o embarque termina na Terra")
 	var prior := rover.global_position
 	Input.action_press(InputActions.MOVE_FORWARD)
 	await wait_physics_frames(48)

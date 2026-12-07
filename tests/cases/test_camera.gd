@@ -1,5 +1,5 @@
 extends TestCase
-## Testa a câmera jogável FPS e, separadamente, as prévias legadas do editor.
+## Testa as câmeras jogáveis e suas transições e prévias.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SPAWN_POSITION := Vector3(0.0, 0.05, 0.0)
@@ -26,26 +26,57 @@ func _restore_settings() -> void:
 	GameSettings.set_value(SettingKeys.CONTROLS_AIM_MODE, _saved_aim_mode)
 
 
-func test_gameplay_camera_is_first_person_and_ignores_old_requests() -> void:
-	var player := await _spawn_player(CameraRig.Perspective.FIRST_PERSON)
+func test_gameplay_camera_starts_in_first_person_and_obeys_the_saved_option() -> void:
+	var before := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+	var spec := GameSettings.get_spec(SettingKeys.CAMERA_PERSPECTIVE)
+	check(spec != null and spec.default_value == "first_person", "primeira pessoa é o padrão da configuração")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
+	add_node(make_floor())
+	var player := add_node(PLAYER_SCENE.instantiate()) as Player
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, SPAWN_POSITION))
+	await wait_physics_frames(SETTLE_FRAMES)
 	var rig := player.get_camera_rig()
-	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "o jogo inicia em primeira pessoa")
-	check(GameSettings.get_spec(SettingKeys.CAMERA_PERSPECTIVE) == null, "configuração legada não aparece")
-	check(rig.is_perspective_locked(), "não muda a perspectiva em jogo")
-	check(InputMap.action_get_events(InputActions.TOGGLE_CAMERA).is_empty(), "ação legada sem C, L3 ou outros eventos")
-	rig.set_perspective(CameraRig.Perspective.THIRD_PERSON)
-	rig.toggle_perspective()
-	var event := InputEventAction.new()
-	event.action = InputActions.TOGGLE_CAMERA
-	event.pressed = true
-	Input.parse_input_event(event)
-	await wait_frames(2)
-	event.pressed = false
-	Input.parse_input_event(event)
-	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "entradas e chamadas antigas não saem da FPS")
+	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "instância jogável estreia na câmera padrão")
 	check(not player.is_body_visible(), "corpo não tapa a visão")
 	check(rig.get_pivot_distance() < 0.03, "câmera alinhada ao olho")
-	_restore_settings()
+
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "third_person")
+	await wait_physics_frames(60)
+	check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "preferência altera câmera em jogo sem reiniciar")
+	check(player.is_body_visible(), "modelo do personagem aparece em terceira pessoa")
+	check(rig.get_pivot_distance() > 1.0, "câmera se afasta do personagem")
+
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
+	await wait_physics_frames(60)
+	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "configuração restaura primeira pessoa")
+	check(not player.is_body_visible(), "modelo volta a sair da vista FPS")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, before)
+
+
+func test_camera_option_from_settings_tab_uses_localized_labels_and_persists() -> void:
+	var previous := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
+	var scene := load("res://ui/settings/settings_screen.tscn") as PackedScene
+	var settings := add_node(scene.instantiate()) as Control
+	check(settings.call(&"select_category", &"camera"), "aba Câmera acessível na tela real")
+	var rows: Dictionary = settings.get("_rows")
+	var perspective_row := rows.get(SettingKeys.CAMERA_PERSPECTIVE) as SettingRow
+	check(perspective_row != null, "existe linha de Perspectiva na aba real")
+	if perspective_row != null:
+		var button := perspective_row.get("_option_button") as OptionButton
+		check(button != null and button.item_count == 2, "a linha possui as duas perspectivas")
+		if button != null and button.item_count == 2:
+			check_eq(button.get_item_text(0), "Primeira pessoa", "primeira opção localizada")
+			check_eq(button.get_item_text(1), "Terceira pessoa", "segunda opção localizada")
+			button.select(1)
+			button.item_selected.emit(1)
+			check_eq(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE), "third_person", "evento da interface grava terceira pessoa")
+			settings.call(&"close")
+			var saved := ConfigFile.new()
+			check_eq(saved.load(GameSettings.SETTINGS_PATH), OK, "menu fecha salvando em disco")
+			check_eq(saved.get_value("camera", "perspective", ""), "third_person", "terceira pessoa consta no arquivo de configuração")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, previous)
+	GameSettings.save_now()
 
 
 func test_fps_camera_stays_inside_capsule_when_walking_against_walls() -> void:

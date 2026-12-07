@@ -56,6 +56,7 @@ extends Node3D
 ## Raio de colisão de cada junta da capa (metros).
 @export_range(0.0, 0.2, 0.005) var cape_joint_radius: float = 0.03
 
+const PilotOuterwear := preload("res://characters/pilot_outerwear.gd")
 const CAPE_PREFIX := "cape."
 ## Ossos da parte superior (contrato do protagonista; o robô inimigo não tem shoot/reload).
 const UPPER_BODY_BONES: PackedStringArray = [
@@ -95,6 +96,7 @@ func _ready() -> void:
 	if model_scene != null:
 		_model = model_scene.instantiate() as Node3D
 		add_child(_model)
+		PilotOuterwear.apply(_model, model_scene)
 	_collect()
 	set_combat_helmet_visible(combat_helmet_enabled)
 

@@ -34,6 +34,7 @@ const AirJump := preload("res://player/components/air_jump.gd")
 const PlayerParkour := preload("res://player/components/player_parkour.gd")
 const PulseGrenade := preload("res://combat/pulse_grenade.gd")
 const ROVER_SCENE := preload("res://world/vehicle/exploration_rover.tscn")
+const RoverTransfer := preload("res://player/components/rover_transfer.gd")
 const RoverSites := preload("res://world/vehicle/exploration_rover_sites.gd")
 const ROVER_FREE_LOOK := deg_to_rad(72.0)
 const RoverSeatedBody := preload("res://player/components/rover_seated_body.gd")
@@ -81,6 +82,9 @@ var _rover_pending_fire_release := false
 var _rover_pending_aim_release := false
 var _rover_saved_pitch := 0.0
 var _rover_body := RoverSeatedBody.new()
+var _rover_transfer := RoverTransfer.new()
+var _rover_transfer_ground := Transform3D.IDENTITY
+var _rover_transfer_exit := Vector3.ZERO
 var _fp_arms: FpsArmRig
 
 @onready var _rig: CameraRig = %CameraRig
@@ -296,11 +300,22 @@ func _on_weapon_gesture_connection_changed(_device: int, _connected: bool) -> vo
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
+	if _rover_transfer.active():
+		if event.is_action_pressed(InputActions.ROVER_EXIT) or event.is_action_pressed(InputActions.ROVER_BOARD) \
+				or event.is_action_pressed(InputActions.INTERACT):
+			if event.is_action_pressed(InputActions.ROVER_EXIT):
+				InputService.note_gamepad_crouch()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(InputActions.TOGGLE_CAMERA) and not event.is_echo():
+		_rig.toggle_perspective()
+		get_viewport().set_input_as_handled()
+		return
 	if _riding_rover:
 		if event.is_action_pressed(InputActions.ROVER_EXIT) and not event.is_echo():
 			# Alguns aparelhos emitem Voltar junto com B. Não pausar/agachar ao sair.
 			InputService.note_gamepad_crouch()
-			leave_exploration_vehicle()
+			request_leave_exploration_vehicle()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
 			_interaction.interact() # E / toque, também disponível como alternativa.
@@ -308,7 +323,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(InputActions.ROVER_BOARD) and not event.is_echo():
 		var nearby_rover := get_exploration_vehicle()
-		if nearby_rover != null and board_exploration_vehicle(nearby_rover):
+		if nearby_rover != null and request_board_exploration_vehicle(nearby_rover):
 			get_viewport().set_input_as_handled()
 			return
 	# Se saiu do banco com um gatilho pressionado, esse mesmo movimento
@@ -511,6 +526,9 @@ func _physics_process(delta: float) -> void:
 	_regen_delay = maxf(0.0, _regen_delay - delta)
 	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
 		_health.heal(4.0 * _recovery * delta)
+	if _rover_transfer.active():
+		_advance_rover_transfer(delta)
+		return
 	if _riding_rover:
 		_advance_rover(delta)
 		return
@@ -711,6 +729,86 @@ func can_board_exploration_vehicle(rover: ExplorationRover) -> bool:
 		and RoverSites.can_reach(self, rover)
 
 
+## Gameplay entry points used by Y, E and the touch interaction.
+func request_board_exploration_vehicle(rover: ExplorationRover) -> bool:
+	if _rover_transfer.active() or not can_board_exploration_vehicle(rover):
+		return false
+	_rover_transfer_ground = global_transform
+	var outside := _rig.get_fps_eye_transform(_rover_transfer_ground, _rig.get_pitch_degrees(), _stance.eye_offset())
+	var inside := _rig.get_fps_eye_transform(rover.driver_seat_transform(), ROVER_PITCH_DEGREES, ROVER_EYE_OFFSET)
+	var lane := RoverTransfer.find_lane(self, rover, outside, inside)
+	if lane.is_empty() or not board_exploration_vehicle(rover):
+		return false
+	rover.stop()
+	_rig.set_perspective_locked(true)
+	_rover_transfer.start(_rig.get_camera(), lane, RoverTransfer.Mode.ENTER,
+		_rig.perspective == CameraRig.Perspective.THIRD_PERSON, _rig.get_active_profile().arm_length)
+	_apply_rover_transfer_body()
+	return true
+
+
+func request_leave_exploration_vehicle() -> bool:
+	var rover := get_exploration_vehicle()
+	if _rover_transfer.active() or not _riding_rover or rover == null:
+		return false
+	var exit := RoverSites.dismount(self, rover)
+	if exit.is_empty():
+		return false
+	_rover_transfer_exit = exit["point"]
+	var forward := global_basis.z
+	var yaw := atan2(forward.x, forward.z)
+	_rover_transfer_ground = Transform3D(Basis(Vector3.UP, yaw), _rover_transfer_exit)
+	var outside := _rig.get_fps_eye_transform(_rover_transfer_ground, _rover_saved_pitch, 0.0)
+	var inside := _rig.get_fps_eye_transform(global_transform, _rig.get_pitch_degrees(), ROVER_EYE_OFFSET)
+	var lane := RoverTransfer.find_lane(self, rover, outside, inside)
+	if lane.is_empty():
+		return false
+	rover.stop()
+	_rig.set_perspective_locked(true)
+	_rover_transfer.start(_rig.get_camera(), lane, RoverTransfer.Mode.EXIT,
+		_rig.perspective == CameraRig.Perspective.THIRD_PERSON, _rig.get_active_profile().arm_length)
+	_apply_rover_transfer_body()
+	return true
+
+
+func is_rover_transition_active() -> bool:
+	return _rover_transfer.active()
+
+
+func _advance_rover_transfer(delta: float) -> void:
+	var rover := get_exploration_vehicle()
+	if rover == null:
+		_release_rover(false)
+		return
+	InputService.consume_look_delta()
+	_sync_rover_seat(rover)
+	_update_seated_appearance(rover)
+	var exiting := _rover_transfer.mode == RoverTransfer.Mode.EXIT
+	var finished := _rover_transfer.advance(delta)
+	_apply_rover_transfer_body()
+	if not finished:
+		return
+	if exiting:
+		var exit := RoverSites.dismount(self, rover)
+		if exit.is_empty() or _rover_transfer_exit.distance_to(exit["point"]) > 0.13:
+			_rover_transfer.return_to_seat()
+			return
+		_finish_rover_disembark(_rover_transfer_exit)
+	else:
+		_rover_transfer.finish()
+		_rig.set_perspective_locked(false)
+
+
+func _apply_rover_transfer_body() -> void:
+	var t := _rover_transfer.seat_progress()
+	var coasting_body := _rover_transfer_ground
+	var eye := _rover_transfer.eye_position()
+	coasting_body.origin.x = eye.x
+	coasting_body.origin.z = eye.z
+	coasting_body.origin.y += _rover_transfer.step_height()
+	_rover_body.blend_transfer_pose(coasting_body, t)
+
+
 func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	if not can_board_exploration_vehicle(rover):
 		return false
@@ -740,7 +838,7 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	_rig.set_aiming(false)
 	_rig.reset_ground_gait()
 	_rover_saved_pitch = _rig.get_pitch_degrees()
-	_rig.set_stance_offset(ROVER_EYE_OFFSET)
+	_rig.snap_stance_offset(ROVER_EYE_OFFSET)
 	_rig.set_pitch_degrees(ROVER_PITCH_DEGREES)
 	var grips := rover.get_steering_grips()
 	if is_instance_valid(_fp_arms):
@@ -762,14 +860,18 @@ func leave_exploration_vehicle() -> bool:
 	var exit := RoverSites.dismount(self, rover)
 	if exit.is_empty():
 		return false
+	_finish_rover_disembark(exit["point"])
+	return true
+
+
+func _finish_rover_disembark(point: Vector3) -> void:
 	_rover_pending_fire_release = Input.is_action_pressed(InputActions.ROVER_THROTTLE)
 	_rover_pending_aim_release = Input.is_action_pressed(InputActions.ROVER_BRAKE)
 	_release_rover(false)
-	global_position = exit["point"]
+	global_position = point
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	_update_body_visibility()
-	return true
 
 
 func _advance_rover(delta: float) -> void:
@@ -810,6 +912,9 @@ func _update_seated_appearance(rover: ExplorationRover) -> void:
 
 
 func _release_rover(despawn: bool) -> void:
+	_rover_transfer.finish()
+	if is_instance_valid(_rig):
+		_rig.set_perspective_locked(false)
 	var rover := get_exploration_vehicle()
 	if _riding_rover:
 		_riding_rover = false
@@ -820,7 +925,7 @@ func _release_rover(despawn: bool) -> void:
 		if is_instance_valid(_fp_arms):
 			_fp_arms.clear_driving_pose()
 		if is_instance_valid(_rig):
-			_rig.set_stance_offset(0.0)
+			_rig.snap_stance_offset(0.0)
 			_rig.set_pitch_degrees(_rover_saved_pitch)
 		if rover != null:
 			rover.set_driver(null)
@@ -1085,6 +1190,8 @@ func _on_perspective_changed(_perspective: CameraRig.Perspective) -> void:
 func _update_body_visibility() -> void:
 	var third_person := _rig.perspective == CameraRig.Perspective.THIRD_PERSON and _rig.get_pivot_distance() > BODY_HIDE_DISTANCE
 	_body_mesh.visible = third_person or (_riding_rover and _rover_body.is_active())
+	if _riding_rover and _rover_body.is_active():
+		_rig.get_camera().set_cull_mask_value(RoverSeatedBody.DRIVER_LAYER_NUMBER, third_person)
 	_weapon.set_third_person(third_person)
 	if _katana != null:
 		_katana.set_third_person(third_person)

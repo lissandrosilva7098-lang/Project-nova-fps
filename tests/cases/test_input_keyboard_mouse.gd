@@ -72,7 +72,7 @@ func test_every_keyboard_binding_triggers_its_action() -> void:
 		KEY_SHIFT: InputActions.SPRINT, KEY_SPACE: InputActions.JUMP,
 		KEY_R: InputActions.RELOAD, KEY_E: InputActions.INTERACT,
 		# V continua sendo o comando corpo a corpo.
-		KEY_V: InputActions.MELEE,
+		KEY_V: InputActions.MELEE, KEY_T: InputActions.TOGGLE_CAMERA, KEY_C: InputActions.CROUCH,
 		KEY_1: InputActions.WEAPON_SLOT_1, KEY_2: InputActions.WEAPON_SLOT_2,
 		KEY_P: InputActions.PAUSE, KEY_F1: InputActions.OPTIONS,
 	}
@@ -157,22 +157,33 @@ func test_space_makes_the_player_jump() -> void:
 	check(peak - start_y > 1.2, "Espaço pula (%.2f m)" % (peak - start_y))
 
 
-## Fase 3: a tecla da câmera mudou de V para C (V é o corpo a corpo); o teste
-## continua provando o mesmo comportamento (uma tecla alterna e volta).
-func test_c_key_never_changes_first_person_camera() -> void:
+func test_t_switches_camera_and_c_remains_crouch() -> void:
+	var previous_preference := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+	var previous_state := GameManager.state
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
+	GameManager.call(&"_set_state", GameState.Id.GAMEPLAY)
 	var player := await _spawn_player()
 	var rig := player.get_camera_rig()
-	var before := rig.perspective
 	Input.parse_input_event(_key(KEY_C, true))
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	Input.parse_input_event(_key(KEY_C, false))
+	await wait_physics_frames(2)
+	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "C não muda a câmera")
+	check(player.is_crouched(), "C continua agachando")
+	Input.parse_input_event(_key(KEY_T, true))
 	await wait_frames(2)
-	check_eq(rig.perspective, before, "a tecla C não altera a perspectiva")
-	Input.parse_input_event(_key(KEY_C, true))
+	Input.parse_input_event(_key(KEY_T, false))
 	await wait_frames(2)
-	Input.parse_input_event(_key(KEY_C, false))
+	check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "T alterna para terceira pessoa")
+	check_eq(GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE), "third_person", "atalho altera a mesma preferência salva")
+	Input.parse_input_event(_key(KEY_T, true))
 	await wait_frames(2)
-	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "o jogo permanece em primeira pessoa")
+	Input.parse_input_event(_key(KEY_T, false))
+	await wait_frames(2)
+	check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "outro toque em T volta para FPS")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, previous_preference)
+	GameManager.call(&"_set_state", previous_state)
+	_restore()
 
 
 func test_mouse_look_only_works_in_gameplay_with_keyboard_and_mouse() -> void:

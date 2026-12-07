@@ -145,11 +145,19 @@ func _enter_arena() -> void:
 	_check(reloaded and weapon.magazine == weapon.definition.magazine_size,
 		"a recarga termina com o pente cheio (%d/%d)" % [weapon.magazine, weapon.definition.magazine_size])
 
-	# A câmera jogável não troca para o ombro com a ação antiga.
+	# As duas perspectivas devem funcionar na mesma partida.
 	var rig := player.get_camera_rig()
+	var previous_camera := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
 	await _tap_action(InputActions.TOGGLE_CAMERA)
+	await _wait_physics(30)
+	_check(rig.perspective == CameraRig.Perspective.THIRD_PERSON and weapon.is_third_person(),
+		"câmera e arma alternam para terceira pessoa")
+	await _tap_action(InputActions.TOGGLE_CAMERA)
+	await _wait_physics(30)
 	_check(rig.perspective == CameraRig.Perspective.FIRST_PERSON and not weapon.is_third_person(),
-		"câmera e arma permanecem em primeira pessoa")
+		"câmera e arma voltam à primeira pessoa")
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, previous_camera)
 	Input.action_press(InputActions.FIRE)
 	await _wait_physics(10)
 	Input.action_release(InputActions.FIRE)

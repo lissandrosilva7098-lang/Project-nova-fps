@@ -43,9 +43,9 @@ func interact(by: Node) -> void:
 	if not can_interact(by):
 		return
 	if by == _driver:
-		by.call(&"leave_exploration_vehicle")
+		by.call(&"request_leave_exploration_vehicle")
 	else:
-		by.call(&"board_exploration_vehicle", self)
+		by.call(&"request_board_exploration_vehicle", self)
 
 
 func set_driver(driver: Node3D) -> void:

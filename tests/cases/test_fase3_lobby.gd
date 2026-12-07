@@ -171,12 +171,16 @@ func test_lobby_scene_player_npcs_and_markers() -> void:
 	var player := hub.player
 	check(player != null, "o protagonista surge no lobby")
 	if player != null:
+		var previous_perspective := GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE)
+		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "first_person")
 		check(not player.is_combat_enabled(), "o combate fica desligado no lobby")
 		var rig := player.get_camera_rig()
 		check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "o lobby também usa primeira pessoa")
-		check(rig.is_perspective_locked(), "a perspectiva fica travada no lobby")
-		rig.toggle_perspective()
-		check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "ação legada não sai da primeira pessoa")
+		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "third_person")
+		await wait_physics_frames(50)
+		check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "o Bastião também permite jogar em terceira pessoa")
+		check(player.is_body_visible(), "personagem aparece em terceira pessoa na praça")
+		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, previous_perspective)
 		check(player.get_body_animator() != null, "o corpo do protagonista é o do jogo (animado)")
 		# L2: parado no hub, a pose de repouso é a do lobby (`idle_lobby` do GLB v3).
 		var visual := player.get_node(^"%BodyMesh") as CharacterVisual

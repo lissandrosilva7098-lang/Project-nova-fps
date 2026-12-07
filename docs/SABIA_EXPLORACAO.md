@@ -1,6 +1,6 @@
 # NVR-04 Sabiá
 
-O Sabiá é um veículo terrestre de reconhecimento, não tem armamento e mantém a visão em primeira pessoa. O modelo é original, com rodas, suspensão visual, faróis, lanternas e acabamento de expedição; não depende de assets externos.
+O Sabiá é um veículo terrestre de reconhecimento sem armamento, jogável nas duas perspectivas. O modelo é original, com rodas, suspensão visual, faróis, lanternas e acabamento de expedição; não depende de assets externos.
 
 ## Segunda revisão visual
 
@@ -8,13 +8,15 @@ A carroceria é uma malha contínua com seções arredondadas e painéis sobrepo
 
 Cada roda acompanha a superfície de forma independente. O asfalto principal usa a própria malha como colisão, e o curso preserva o contato na mudança de inclinação para que a roda não atravesse a pista. A compressão, o retorno e a oscilação visual da carroceria não substituem o corpo que já resolve a colisão e a condução. As peças estáticas da carroceria são agrupadas por material para reduzir o custo de renderização.
 
-A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em janelas estreitas, o painel fica centralizado. Ao retomar a exploração, o jogo recupera o HUD e a visualização em primeira pessoa sem alterar as ações do jogador.
+A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em janelas estreitas, o painel fica centralizado. Ao retomar a exploração, o jogo recupera o HUD e a perspectiva escolhida sem alterar as ações do jogador.
 
 ## Cabine e motorista
 
 O volante está dentro do espaço entre o painel e o banco, com a coluna entrando no centro do painel em vez de por cima. O aro gira, e as mãos acompanham os contatos do próprio aro. Os pulsos vêm de baixo e do lado do piloto; os dedos sobem em direção ao painel para fechar a pegada. Ao embarcar, o olhar assume a altura do assento e acompanha a inclinação da cabine nas rampas sem perder o enquadramento do volante. Ao sair, a câmera e a postura a pé são restauradas.
 
-A pose externa usa o esqueleto do protagonista já presente no jogo. Pelve ancorada no banco, com o tronco apoiado nas duas almofadas do encosto, joelhos dobrados, pés junto aos pedais e braços voltados para o volante. A câmera jogável continua em primeira pessoa e não desenha o corpo externo sobre as mãos. Não há câmera em terceira pessoa na navegação do Sabiá; a captura externa é só para inspeção.
+A pose externa usa o esqueleto do protagonista já presente no jogo. Pelve ancorada no banco, com o tronco apoiado nas duas almofadas do encosto, joelhos dobrados, pés junto aos pedais e braços voltados para o volante. Em primeira pessoa desenha só os braços; em terceira pessoa o mesmo protagonista aparece sentado.
+
+A carroceria usa pintura preta com detalhes vermelhos e o aro é circular. O motorista sobe pela lateral, contorna o peitoril e se acomoda no banco; a saída percorre a trajetória inversa até solo livre. Durante esse movimento os pedais e as ações de combate não são acionados. É possível escolher primeira ou terceira pessoa em **Configurações → Câmera → Perspectiva**. A primeira pessoa continua sendo o padrão.
 
 ## Como usar
 

@@ -1,12 +1,12 @@
 class_name CameraRig
 extends Node3D
-## Câmera jogável exclusivamente na altura dos olhos. Os perfis de ombro
-## ficam disponíveis somente para revisão de animações no editor.
+## Câmera jogável: primeira pessoa por padrão e terceira pessoa pelo ombro.
+## O perfil de ombro recua apenas quando há espaço atrás do jogador.
 ##
 ## O pivô de primeira pessoa fica dentro da cápsula do jogador; a câmera não
 ## segue a cabeça do esqueleto nem a arma. A passada vem da locomoção real.
 ##
-## Emitido no carregamento e nas prévias de desenvolvimento.
+## Emitido ao carregar ou alterar a perspectiva.
 signal perspective_changed(perspective: Perspective)
 
 enum Perspective { FIRST_PERSON, THIRD_PERSON }
@@ -48,6 +48,8 @@ var _air_thrust_left := 0.0
 
 var perspective: Perspective = Perspective.FIRST_PERSON
 var _stance_offset := 0.0
+var _perspective_locked := false
+var _perspective_pending := false
 var _is_aiming: bool = false
 
 var _profiles: Dictionary = {}
@@ -74,6 +76,8 @@ func _ready() -> void:
 	if owner_body != null:
 		_side_query.exclude = [owner_body.get_rid()]
 	_load_profiles()
+	perspective = _preferred_perspective()
+	GameSettings.setting_changed.connect(_on_camera_setting_changed)
 	_snap_to_profile()
 	_camera.current = true
 
@@ -318,18 +322,55 @@ func set_stance_offset(offset_meters: float) -> void:
 	_stance_offset = clampf(offset_meters, -0.85, 0.0)
 
 
-## Preservado para chamadas legadas. Não há como trocar câmera enquanto joga.
+## A visão atual pode ser alterada nas configurações ou pela ação de câmera.
 func is_perspective_locked() -> bool:
-	return true
+	return _perspective_locked
+
+
+func set_perspective_locked(locked: bool) -> void:
+	_perspective_locked = locked
+	if not locked and _perspective_pending:
+		_perspective_pending = false
+		set_perspective(_preferred_perspective())
 
 
 func toggle_perspective() -> void:
-	set_perspective(Perspective.FIRST_PERSON)
+	if _perspective_locked:
+		return
+	var next := Perspective.THIRD_PERSON if perspective == Perspective.FIRST_PERSON else Perspective.FIRST_PERSON
+	GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, String(_PERSPECTIVE_KEYS[next]))
+	set_perspective(next)
 
 
-func set_perspective(_new_perspective: Perspective) -> void:
-	if perspective != Perspective.FIRST_PERSON:
-		_apply_perspective(Perspective.FIRST_PERSON)
+func set_perspective(new_perspective: Perspective) -> void:
+	if not _perspective_locked and new_perspective != perspective:
+		_apply_perspective(new_perspective)
+
+
+func _preferred_perspective() -> Perspective:
+	if GameSettings.get_string(SettingKeys.CAMERA_PERSPECTIVE) == "third_person":
+		return Perspective.THIRD_PERSON
+	return Perspective.FIRST_PERSON
+
+
+func _on_camera_setting_changed(key: StringName, _value: Variant) -> void:
+	if key == SettingKeys.CAMERA_PERSPECTIVE:
+		if _perspective_locked:
+			_perspective_pending = true
+		else:
+			set_perspective(_preferred_perspective())
+
+
+func get_fps_eye_transform(body_pose: Transform3D, pitch: float, offset: float) -> Transform3D:
+	var standing := _profiles[Perspective.FIRST_PERSON] as CameraProfile
+	var rotation := Basis(Vector3.RIGHT, deg_to_rad(clampf(pitch, standing.pitch_min_degrees, standing.pitch_max_degrees)))
+	return body_pose * Transform3D(rotation, standing.pivot_offset + Vector3.UP * offset)
+
+
+func snap_stance_offset(offset: float) -> void:
+	set_stance_offset(offset)
+	_base_pivot = get_active_profile().pivot_offset + Vector3.UP * _stance_offset
+	_apply_ground_gait(0.0)
 
 
 ## Ferramenta de captura/testes de rig; indisponível em qualquer APK/export.

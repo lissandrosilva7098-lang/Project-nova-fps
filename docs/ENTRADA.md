@@ -8,6 +8,7 @@ Todos os dispositivos usam as **mesmas ações** do `InputMap` (`core/input/inpu
 |---|---|---|---|
 | Mover | W A S D ou setas | Analógico esquerdo | Analógico virtual |
 | Olhar | Mouse | Analógico direito | Arrastar a área direita |
+| Perspectiva (primeira/terceira pessoa) | T ou Configurações → Câmera | Configurações → Câmera | Configurações → Câmera |
 | Pular | Espaço | A (✕) | Botão "Pular" |
 | Correr | Shift | R3 (L3 de reserva) | Botão "Correr" ou empurrar o analógico até a borda |
 | Atirar | Botão esquerdo | RT (gatilho direito) | Botão "Fogo" |
@@ -33,6 +34,10 @@ Correção em camadas:
 2. O gatilho da arma é lido por **evento** (`_input`), então um toque mais curto que um tick de física ainda vale um disparo.
 3. A Pulso Zéfiro é **semiautomática** (1 toque = 1 disparo, sem repetir ao segurar; 450 rpm de teto). Armas automáticas continuam possíveis por dados (`fire_mode = FULL_AUTO`).
 4. Perder o foco, pausar, esconder os controles ou desconectar o controle **soltam todas as ações**.
+
+## Perspectiva da câmera
+
+Por padrão, o jogo abre em **primeira pessoa**. Em **Configurações → Câmera → Perspectiva**, selecione **Terceira pessoa** para jogar com a câmera atrás do personagem. O atalho **T** faz a mesma troca no teclado. A escolha é salva entre sessões; para voltar ao padrão, selecione **Primeira pessoa**.
 
 ## Teclado e mouse
 
@@ -119,7 +124,7 @@ Código do Godot 4.7 que decide se um botão chega:
 - GUID no Android = nome do controle em hexadecimal (`java_godot_lib_jni.cpp:452` passa só o nome; `input.cpp:703-708`); sem nome conhecido, vale o "Default Android Gamepad" (`godotcontrollerdb.txt:13`), que descarta L2/R2 digitais (b15/b16).
 
 O que o jogo faz agora:
-- **tabela única** de botões/eixos → ações em `core/input/gamepad_mapping.gd` (`ACTION_BUTTONS`, `ACTION_AXES`, `UI_BUTTONS`), lida por `InputActions`: analógico esquerdo move, direito câmera, RT atira, LT mira, A pula, X recarrega, Y interage, B volta, **LB `ability_1`, RB `ability_2`** (novas, sem poderes; Q/F no teclado), L3 corre, R3 FPS/TPS, Start pausa, Select opções, D-pad menus. Enquanto não há poderes, LB/RB continuam também como reserva de mirar/atirar (`SHOULDER_FIRE_AIM_FALLBACK`, desligável);
+- **Tabela única de botões/eixos:** `core/input/gamepad_mapping.gd` (`ACTION_BUTTONS`, `ACTION_AXES`, `UI_BUTTONS`), lida por `InputActions`. A tabela no início deste documento reúne os comandos atuais; no controle, a perspectiva muda por **Configurações → Câmera**, não pelo analógico pressionado.
 - **mapeamento automático pelos eixos do Android** (layout "Automático"): para controle desconhecido, monta o mapeamento a partir dos eixos que o próprio Android informa — gatilhos em `LTRIGGER/RTRIGGER`, senão `BRAKE/GAS`, senão `RX/RY` (DInput); HAT fora da numeração. Layouts manuais continuam nas opções (o caso "analógico direito em RX/RY com gatilhos em Z/RZ" não é distinguível só pelos eixos);
 - **escuta bruta**: `KEYCODE_BUTTON_*` que viraram `KEY_UNKNOWN`, e teclas de jogo descartadas por dispositivo não registrado, são convertidas em botões de controle (L2/R2 viram gatilho). O que o motor já entrega não é duplicado;
 - **diagnóstico (F9, Opções → Depuração, ou Select + Start segurados 1 s)**: controles com GUID, `is_joy_known`, mapeamento instalado pelo NOVA, vendor/product e fontes do Android; registro rolante de todos os eventos (botões, eixos, teclas, mouse, toques) e do Android bruto; desenho do controle; ações ativas; veredito por camada (novo: "o Android entrega, o motor descarta"). Botões do painel funcionam por toque, mouse e controle.
@@ -142,7 +147,7 @@ Testes: `tests/cases/test_fase02_4_input.gd` (simulação com uma ponte falsa qu
 
 ## Fase 3 — HUD mobile, troca de arma, corpo a corpo e interação
 
-- **Novas ações** (`InputActions`): `weapon_swap` (roda para cima/baixo, D-pad ↑ — nos menus o D-pad ↑ continua `ui_up` —, botão de toque), `weapon_slot_1`/`weapon_slot_2` (teclas 1/2: escolhem o espaço direto, mais natural que "alternar" no teclado), `melee` (V; toque "Golpe"; sem botão de controle até a onda B, porque B é "voltar" e LB/RB são habilidades). **A câmera 1ª/3ª saiu do V e foi para o C** para cumprir o contrato (V = corpo a corpo); o teste antigo foi trocado para a tecla C e continua provando o mesmo. A roda também segue ligada a `camera_zoom_*`, ações reservadas que nada usa hoje.
+- **Novas ações** (`InputActions`): `weapon_swap` (roda para cima/baixo, D-pad ↑ — nos menus o D-pad ↑ continua `ui_up` —, botão de toque), `weapon_slot_1`/`weapon_slot_2` (teclas 1/2: escolhem o espaço direto, mais natural que "alternar" no teclado), `melee` (V; toque "Golpe"; sem botão de controle até a onda B, porque B é "voltar" e LB/RB são habilidades). **A versão atual usa T para alternar a câmera, sem conflitar com V (corpo a corpo) ou C (agachar).** A roda também segue ligada a `camera_zoom_*`, ações reservadas que nada usa hoje.
 - **Troca de arma** (`WeaponController.set_loadout/cycle_weapon/switch_to_slot`): loadout do autoload `PlayerData` (`get_weapon_loadout()`, sem a glaive) quando existir, senão `nemesis_vortex` + `zephyr_pulse`. A arma desce (0,2 s), troca o modelo (`weapon_equipped` → som `equip`, `EventBus.weapon_switched(id, espaço)`), a nova sobe (0,3 s); não se atira nem recarrega no meio. Munição de cada arma guardada; reaparecer enche todas.
 - **Interação** (`PlayerInteraction`): a cada 0,1 s, o nó do grupo `interactable` mais próximo a até 2,6 m e num cone de ~66° à frente, que aceite `can_interact(jogador)`; `interact` chama `interact(jogador)` (o interativo emite `EventBus.interacted`). O HUD mostra o aviso com a tecla do esquema (E / Y / TOQUE) e o toque mostra o botão "Usar".
 - **Toque**: analógico flutuante (a `TouchMoveZone`, 40% esquerdos da tela abaixo de 30% da altura, repassa os toques; a base nasce sob o polegar; até a borda corre), área de olhar à direita, cluster de combate à direita, tiro também à esquerda (opção), correr, pausa e câmera no canto inferior esquerdo. Opções novas (`controls/touch_scale_move`, `controls/touch_scale_combat`, `controls/touch_left_fire`): cada lado escala em torno do próprio canto (sem sobreposição) e é limitado a um "tamanho seguro" que nunca invade a área central nem passa da fração da tela reservada ao grupo. Edição livre do layout (arrastar e salvar) **não** foi feita: `apply_layout()` já aceita o formato.

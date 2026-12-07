@@ -99,7 +99,8 @@ static func register_defaults() -> void:
 	_bind(CROUCH, [_key(KEY_C)])
 	_bind(SPRINT, [_key(KEY_SHIFT)])
 	_bind(SPRINT_TOGGLE, [])
-	_bind(TOGGLE_CAMERA, [])
+	# C continua reservado para agachar. Controle e toque usam o menu Câmera.
+	_bind(TOGGLE_CAMERA, [_key(KEY_T)])
 	_bind(CAMERA_ZOOM_IN, [_mouse_button(MOUSE_BUTTON_WHEEL_UP)])
 	_bind(CAMERA_ZOOM_OUT, [_mouse_button(MOUSE_BUTTON_WHEEL_DOWN)])
 	_bind(FIRE, [_mouse_button(MOUSE_BUTTON_LEFT)])
