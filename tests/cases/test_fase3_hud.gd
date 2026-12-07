@@ -104,6 +104,7 @@ func _show_everything(hud: GameplayHud, touch: TouchControls) -> void:
 	EventBus.mission_started.emit(&"assault_zenith_core")
 	EventBus.mission_objective_updated.emit(&"assault_zenith_core", 0, "Elimine os rastreadores da praça central", 3, 8)
 	EventBus.boss_encounter_started.emit(&"warden_colossus", "Colosso Guardião")
+	(hud.get_node("%HealthPanel") as Control).show()
 	(hud.get_node("%TargetPanel") as Control).visible = true
 	(hud.get_node("%InteractPrompt") as Control).visible = true
 
@@ -115,7 +116,7 @@ func _hide_everything() -> void:
 
 func _hud_panels(hud: GameplayHud) -> Dictionary:
 	var panels := {}
-	for node_name: String in ["StatusPanel", "ObjectivePanel", "BossPanel", "TargetPanel", "WeaponPanel", "HealthPanel", "InteractPrompt"]:
+	for node_name: String in ["Radar", "ObjectivePanel", "BossPanel", "TargetPanel", "CombatStack", "HealthPanel", "InteractPrompt"]:
 		var control := hud.get_node("%" + node_name) as Control
 		if control.is_visible_in_tree():
 			panels[node_name] = _rect_of(control)
@@ -297,7 +298,7 @@ func test_left_fire_option_and_visibility_follow_the_input_scheme() -> void:
 	check_eq(InputService.current_scheme, InputService.Scheme.KEYBOARD_MOUSE, "mouse físico = teclado e mouse")
 	check(not touch.visible, "com teclado e mouse os controles de toque somem")
 	var hud := setup["hud"] as GameplayHud
-	check((hud.get_node("%Ability1Slot") as Control).visible, "sem toque o HUD mostra os espaços de habilidade")
+	check((hud.get_node("%PowerStrip") as Control).is_visible_in_tree(), "faixa de poderes permanece com teclado")
 	check_eq((hud.get_node("%InteractKey") as Label).text, "E", "aviso de interação com a tecla E")
 	(setup["viewport"] as Node).queue_free()
 	_restore_settings()
@@ -438,7 +439,7 @@ func test_hud_shows_secondary_weapon_and_melee_is_registered() -> void:
 	weapon.switch_to_slot(1)
 	await wait_until(func() -> bool: return not weapon.is_swapping(), 90)
 	check_eq((hud.get_node("%WeaponName") as Label).text, "PULSO ZÉFIRO", "HUD mostra a arma nova")
-	check_eq((hud.get_node("%SecondaryAmmo") as Label).text, "9 / %d" % weapon.get_ammo_for(NEMESIS).y, "secundária com a munição guardada")
+	check_eq((hud.get_node("%SecondaryAmmo") as Label).text, str(9 + weapon.get_ammo_for(NEMESIS).y), "secundária com o total guardado")
 	var melee_count := [0]
 	player.melee_requested.connect(func() -> void: melee_count[0] += 1)
 	await _tap_key(KEY_V)

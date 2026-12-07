@@ -77,17 +77,19 @@ func _project(world_position: Vector3) -> Vector2:
 func _draw() -> void:
 	var c := size * 0.5
 	var radius := minf(c.x, c.y) - 3
-	draw_circle(c,radius,Color(0.06,0.09,0.12,0.70))
+	if radius <= 0.0:
+		return
+	draw_circle(c,radius,Color(0.02,0.06,0.11,0.41))
 	for i in range(0,outlines.size(),2):
-		draw_line(c+outlines[i]*radius,c+outlines[i+1]*radius,Color(0.76,0.83,0.87,0.48),1,true)
-	for ring: float in [0.5,0.95,1.0]:
-		draw_arc(c,radius*ring,0,TAU,72,Color(1,1,1,0.32),1,true)
+		draw_line(c+outlines[i]*radius,c+outlines[i+1]*radius,Color(0.65,0.79,0.9,0.26),1,true)
+	for ring: float in [0.50,0.78,1.0]:
+		draw_arc(c,radius*ring,0,TAU,72,Color(0.68,0.82,1.0,0.20),1,true)
 	for i in 8:
 		var d := Vector2.RIGHT.rotated(i*TAU/8.0)
-		draw_line(c+d*radius*0.85,c+d*radius,Color(1,1,1,0.49),1,true)
+		draw_line(c+d*radius*0.85,c+d*radius,Color(0.67,0.83,1.0,0.35),1,true)
 	for p: Vector2 in contacts:
 		draw_circle(c+p*radius,3.1,Color(1,0.35,0.22))
 	for p: Vector2 in beacons:
 		var target := c+p*radius
 		draw_polyline(PackedVector2Array([target+Vector2.UP*4,target+Vector2.RIGHT*4,target+Vector2.DOWN*4,target+Vector2.LEFT*4,target+Vector2.UP*4]),Color(1,0.79,0.28),2,true)
-	draw_colored_polygon(PackedVector2Array([c+Vector2(0,-6),c+Vector2(4,5),c+Vector2(0,3),c+Vector2(-4,5)]),Color(0.52,1,0.61))
+	draw_colored_polygon(PackedVector2Array([c+Vector2(0,-6),c+Vector2(4,5),c+Vector2(0,3),c+Vector2(-4,5)]),Color(0.56,0.79,1.0))

@@ -15,11 +15,35 @@ func test_hud_readability_without_cards() -> void:
 		var bar := hud.get_node(path) as ProgressBar
 		var track := bar.get_theme_stylebox(&"background") as StyleBoxFlat
 		check(track != null and not track.draw_center, "sem fundo sólido na barra " + path)
-		check(bar.is_visible_in_tree() and bar.get_theme_stylebox(&"fill") is StyleBoxFlat,
+		check(bar.get_theme_stylebox(&"fill") is StyleBoxFlat,
 			"preenchimento e dados continuam visíveis em " + path)
-	for path: String in ["%PlayerName", "%LevelLabel", "%WeaponName", "%AmmoLabel", "%HealthLabel"]:
+	for path: String in ["%PlayerName", "%LevelLabel", "%WeaponName", "%HealthLabel"]:
+		check(not (hud.get_node(path) as Label).is_visible_in_tree(), "sem nomes ou rótulos fixos: " + path)
+	for path: String in ["%MagazineCount", "%ReserveCount"]:
 		var label := hud.get_node(path) as Label
-		check(label.get_theme_constant(&"outline_size") >= 3, "texto legível sem cartão: " + path)
+		check(label.is_visible_in_tree() and label.get_theme_constant(&"outline_size") >= 3,
+			"números de munição nítidos: " + path)
+	check(not (hud.get_node("%HealthPanel") as Control).visible, "vida cheia não ocupa o topo")
+	var health := (world.get("player") as Player).get_health()
+	health.health_changed.emit(67.0, 100.0)
+	check((hud.get_node("%HealthBar") as ProgressBar).is_visible_in_tree(), "vida aparece ao perder pontos")
+	health.health_changed.emit(100.0, 100.0)
+	check(not (hud.get_node("%HealthPanel") as Control).visible, "vida some ao encher")
+	EventBus.mission_objective_updated.emit(&"earth_campaign_broken_signal", 0, "Localize a origem", 1, 3)
+	await wait_frames(2)
+	var radar := hud.get_node("%Radar") as Control
+	var mission := hud.get_node("%ObjectivePanel") as Control
+	var deck := hud.get_node("%CombatStack") as Control
+	check(radar.get_global_rect().end.y < mission.global_position.y, "o minimapa fica imediatamente acima da missão")
+	check(deck.global_position.x < 130 and deck.global_position.y > hud.size.y * 0.55, "HUD de combate no canto inferior esquerdo")
+	var player := world.get("player") as Player
+	check(player.activate_veil(), "ativa o Véu real")
+	await wait_frames(2)
+	var strip := hud.get_node("%PowerStrip") as Control
+	check(strip.get("_active") and not String(strip.get("_veil_seconds")).is_empty(), "losango lê a invisibilidade ativa e o tempo")
+	player.get_veil_timeline().end_effect()
+	await wait_frames(2)
+	check(not strip.get("_active") and not String(strip.get("_veil_seconds")).is_empty(), "losango segue a fase de recarga")
 
 
 func test_earth_map_only_opens_via_pause_menu_or_m() -> void:

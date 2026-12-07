@@ -141,20 +141,20 @@ func test_keyboard_hud_reads_real_pulse_seconds_without_using_veil_slot() -> voi
 	var hud := preload("res://ui/hud/gameplay_hud.tscn").instantiate() as GameplayHud
 	add_node(hud)
 	await wait_frames(2)
-	var indicator := hud.find_child("PulseIndicator", true, false) as Control
-	var hint := hud.find_child("PulseCooldownHint", true, false) as Label
-	check(indicator.visible and hint.text.contains("PRONTA") and hint.text.ends_with("G"),
-		"teclado mostra a granada pronta sem consumir espaço de outra habilidade")
+	var indicator := hud.get_node("%PowerStrip") as Control
+	check(indicator.visible and indicator.get("_throw_seconds") == 0,
+		"ícone da granada pronta usa seu próprio espaço")
 	await _tap(InputActions.PULSE_GRENADE)
 	await wait_frames(2)
 	var seconds := ceili(player.get_pulse_cooldown_remaining())
-	check(hint.text.contains("%d s" % seconds), "indicador segue o mesmo temporizador do lançamento")
+	check_eq(indicator.get("_throw_seconds"), seconds, "o ícone lê a recarga real")
 	check(not hud.get_ability_state(1).is_timing(), "HUD do Véu continua pronto")
 	InputService._set_scheme(InputService.Scheme.GAMEPAD)
 	await wait_frames(2)
-	check(hint.text.ends_with("D-PAD BAIXO"), "troca para a dica de controle")
+	check(indicator.visible, "a faixa de ícones permanece com controle")
 	InputService._set_scheme(InputService.Scheme.TOUCH)
 	await wait_frames(2)
-	check(not indicator.visible, "botão táctil mostra tempo, sem duplicar o indicador")
+	check(indicator.visible and indicator.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"no toque a faixa é apenas informativa e não captura os comandos")
 	GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, prior_touch)
 	InputService._set_scheme(prior_scheme)

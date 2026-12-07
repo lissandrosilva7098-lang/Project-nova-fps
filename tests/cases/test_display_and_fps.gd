@@ -148,18 +148,16 @@ func test_hud_panels_move_in_when_the_external_monitor_margin_is_raised() -> voi
 	host.add_child(hud)
 	GameSettings.set_value(SettingKeys.GRAPHICS_HUD_MARGIN, 0.0)
 	await wait_frames(3)
-	# Fase 3: o canto superior esquerdo agora é o retrato (`StatusPanel`) e o painel
-	# de baixo é o da vida (`HealthPanel`); o teste prova o mesmo de antes: os
-	# painéis encostados nas bordas entram junto com a margem.
-	var corner := hud.find_child("StatusPanel", true, false) as Control
-	var bottom := hud.find_child("HealthPanel", true, false) as Control
+	# O radar e a faixa inferior devem respeitar a margem do monitor.
+	var corner := hud.find_child("Radar", true, false) as Control
+	var bottom := hud.find_child("CombatStack", true, false) as Control
 	var corner_before := corner.get_global_rect().position
 	var bottom_before := bottom.get_global_rect().end.y
 	GameSettings.set_value(SettingKeys.GRAPHICS_HUD_MARGIN, 40.0)
 	await wait_frames(3)
 	check(corner.get_global_rect().position.x >= corner_before.x + 39.0, "painel do canto se afasta da borda esquerda")
 	check(corner.get_global_rect().position.y >= corner_before.y + 39.0, "painel do canto se afasta do topo")
-	check(bottom.get_global_rect().end.y <= bottom_before - 39.0, "painel de vida sobe, saindo da barra de tarefas")
+	check(bottom.get_global_rect().end.y <= bottom_before - 39.0, "faixa de combate sobe, saindo da barra de tarefas")
 	_restore()
 
 
@@ -171,8 +169,10 @@ func test_hud_text_stays_legible_on_a_large_monitor() -> void:
 	host.add_child(hud)
 	await wait_frames(3)
 	for label: Node in hud.find_children("*", "Label", true, false):
+		if not (label as Label).is_visible_in_tree():
+			continue
 		var size := (label as Label).get_theme_font_size(&"font_size")
-		check(size >= 16, "fonte de '%s' tem ao menos 16 (%d)" % [label.name, size])
+		check(size >= 16, "fonte legível de '%s': %d" % [label.name, size])
 
 
 func test_performance_overlay_shows_real_fps_and_the_frame_cap_explanation() -> void:
