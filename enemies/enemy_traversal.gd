@@ -33,6 +33,12 @@ func configure(world_mask: int) -> void:
 	_wall_query.collision_mask = world_mask
 
 
+func interrupt() -> void:
+	_traversal_points.clear()
+	_delay = 0.0
+	_direction = Vector3.ZERO
+
+
 func steer(body: CharacterBody3D, heading: Vector3, delta: float) -> Vector3:
 	if heading.is_zero_approx():
 		return Vector3.ZERO

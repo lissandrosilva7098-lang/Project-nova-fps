@@ -73,6 +73,8 @@ const NATIVE_MODELS := {
 
 var definition: EnemyDefinition = null
 var _combat_level := 1
+var _gravity_pin_left := 0.0
+var _gravity_pin_source := 0
 var state: State = State.IDLE
 var target: Node3D = null
 ## Gerador de patrulha; os testes podem fixar a semente.
@@ -203,8 +205,39 @@ func _ready() -> void:
 	_visual.position.y = _visual_clearance
 
 
+func apply_gravity_pin(cookie: int, seconds: float) -> void:
+	if state == State.DEAD or seconds <= 0.0:
+		return
+	if not is_gravity_pinned():
+		_traversal.interrupt()
+		if state == State.ATTACK:
+			_attack_struck = true
+			_set_eye_energy(IDLE_EYE_ENERGY)
+			_set_state(State.CHASE)
+	_gravity_pin_source = cookie
+	_gravity_pin_left = maxf(_gravity_pin_left, seconds)
+
+
+func release_gravity_pin(cookie: int) -> void:
+	if _gravity_pin_source == cookie:
+		_gravity_pin_left = 0.0
+		_gravity_pin_source = 0
+
+
+func is_gravity_pinned() -> bool:
+	return _gravity_pin_left > 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
+		return
+	if is_gravity_pinned():
+		_gravity_pin_left = maxf(0.0, _gravity_pin_left - delta)
+		_move_heading = Vector3.ZERO
+		velocity.x = 0.0
+		velocity.z = 0.0
+		velocity.y = -0.35 if is_on_floor() else maxf(minf(0.0, velocity.y) - _gravity * 3.25 * delta, -18.0)
+		move_and_slide()
 		return
 	_acquire_target()
 	var suspended := simulation_radius > 0.0 and is_instance_valid(target) and is_on_floor() \

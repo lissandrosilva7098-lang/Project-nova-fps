@@ -2,7 +2,7 @@ class_name AbilityCooldown
 extends RefCounted
 ## Estado de exibição de um espaço de habilidade (HUD e botões de toque).
 ##
-## Para o Véu, as propriedades projetam diretamente o relógio do jogador.
+## Véu e gravidade projetam diretamente os respectivos relógios do jogador.
 ## Para outros espaços, mantém o contrato genérico de sinais e definições.
 ##
 ## Espaço sem habilidade (nenhuma definição com aquele `slot` e nenhum sinal
@@ -21,33 +21,44 @@ var icon: Texture2D = null
 ## Duração total da recarga atual (0 = desconhecida até o `ability_ready`).
 var total_seconds: float = 0.0:
 	get:
-		return _veil.phase_total if _reads_veil() else total_seconds
+		return _timeline.phase_total if _reads_timeline() else total_seconds
 var remaining_seconds: float = 0.0:
 	get:
-		return _veil.seconds_left if _reads_veil() else remaining_seconds
+		return _timeline.seconds_left if _reads_timeline() else remaining_seconds
 var cooling_down: bool = false:
 	get:
-		return _veil.phase == VeilTimeline.Phase.RECHARGING if _reads_veil() else cooling_down
-var _veil: VeilTimeline = null
+		return _timeline.phase == VeilTimeline.Phase.RECHARGING if _reads_timeline() else cooling_down
+var _timeline: VeilTimeline = null
+var _timeline_id: StringName = &""
 
 
 func bind_veil(timeline: VeilTimeline) -> void:
-	if slot != 1:
-		return
-	_veil = timeline
-	if _veil != null:
-		_adopt(DataRegistry.get_definition(CATEGORY, &"veil"))
-		ability_id = &"veil"
-	else:
-		on_ready(&"veil")
+	if slot == 1:
+		_bind_authoritative(timeline, &"veil")
 
 
-func _reads_veil() -> bool:
-	return _veil != null and ability_id == &"veil"
+func bind_gravity(timeline: VeilTimeline) -> void:
+	if slot == 2:
+		_bind_authoritative(timeline, &"gravity_well")
+
+
+func _bind_authoritative(timeline: VeilTimeline, id: StringName) -> void:
+	var was_bound := _timeline != null
+	_timeline = timeline
+	_timeline_id = id
+	if _timeline != null:
+		_adopt(DataRegistry.get_definition(CATEGORY, id))
+		ability_id = id
+	elif was_bound:
+		on_ready(id)
+
+
+func _reads_timeline() -> bool:
+	return _timeline != null and ability_id == _timeline_id
 
 
 func is_active() -> bool:
-	return _reads_veil() and _veil.phase == VeilTimeline.Phase.ACTIVE
+	return _reads_timeline() and _timeline.phase == VeilTimeline.Phase.ACTIVE
 
 
 func is_timing() -> bool:
@@ -66,7 +77,7 @@ func is_empty() -> bool:
 
 ## Recebe `ability_used`: atualiza somente o estado genérico sem fonte própria.
 func on_used(used_id: StringName) -> void:
-	if _veil != null and used_id == &"veil":
+	if _timeline != null and used_id == _timeline_id:
 		_adopt(DataRegistry.get_definition(CATEGORY, used_id))
 		ability_id = used_id
 		return
@@ -94,13 +105,13 @@ func on_ready(ready_id: StringName) -> void:
 		_adopt(DataRegistry.get_definition(CATEGORY, ready_id))
 	cooling_down = false
 	remaining_seconds = 0.0
-	if _veil != null and ready_id != &"veil" and ready_id == ability_id:
-		_adopt(DataRegistry.get_definition(CATEGORY, &"veil"))
-		ability_id = &"veil"
+	if _timeline != null and ready_id != _timeline_id and ready_id == ability_id:
+		_adopt(DataRegistry.get_definition(CATEGORY, _timeline_id))
+		ability_id = _timeline_id
 
 
 func advance(delta: float) -> void:
-	if not _reads_veil() and cooling_down and total_seconds > 0.0:
+	if not _reads_timeline() and cooling_down and total_seconds > 0.0:
 		remaining_seconds = maxf(remaining_seconds - delta, 0.0)
 
 

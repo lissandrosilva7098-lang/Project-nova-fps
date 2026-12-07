@@ -112,8 +112,11 @@ func get_cooldown() -> AbilityCooldown:
 
 
 func bind_player(player: Player) -> void:
-	if ability_slot == 1 and _cooldown != null:
-		_cooldown.bind_veil(player.get_veil_timeline() if is_instance_valid(player) else null)
+	if _cooldown != null:
+		if ability_slot == 1:
+			_cooldown.bind_veil(player.get_veil_timeline() if is_instance_valid(player) else null)
+		elif ability_slot == 2:
+			_cooldown.bind_gravity(player.get_gravity_timeline() if is_instance_valid(player) else null)
 		set_process(_cooldown.is_timing())
 		queue_redraw()
 	if action == InputActions.CROUCH:
@@ -241,7 +244,7 @@ func _draw_cooldown(center: Vector2) -> void:
 	var fraction := _cooldown.get_remaining_fraction()
 	if fraction <= 0.0:
 		return
-	var timer_color := HudStyle.CYAN if _cooldown.is_active() else accent
+	var timer_color := HudStyle.CYAN if _cooldown.is_active() and ability_slot == 1 else accent
 	var start := -PI * 0.5
 	draw_colored_polygon(HudStyle.sector(center, button_radius - 3.0, start, start + TAU * fraction), Color(0, 0, 0, 0.6))
 	draw_arc(center, button_radius + 3.0, start + TAU * fraction, start + TAU, 32, Color(timer_color, 0.95), 3.0, true)
@@ -253,7 +256,8 @@ func _draw_cooldown(center: Vector2) -> void:
 	draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.18), countdown,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_MAX_FONT_SIZE, Color.WHITE)
 	if _cooldown.is_active():
-		_draw_caption(center + Vector2(0.0, button_radius * 0.66), 1.0, "VÉU")
+		_draw_caption(center + Vector2(0.0, button_radius * 0.66), 1.0,
+			"GRAVIDADE" if ability_slot == 2 else "VÉU")
 
 
 ## Maior tamanho de fonte (entre o mínimo e o máximo) em que o rótulo cabe no círculo.

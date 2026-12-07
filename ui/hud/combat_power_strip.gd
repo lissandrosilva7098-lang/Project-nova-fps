@@ -5,6 +5,7 @@ extends Control
 const PAPER := Color(0.94, 0.99, 1.0)
 const GOLD := Color(1.0, 0.86, 0.44)
 const ICE := Color(0.60, 0.91, 0.98)
+const VIOLET := Color(0.76, 0.55, 1.0)
 
 var _active := false
 var _energy := 0.0
@@ -13,12 +14,27 @@ var _throw_seconds := 0
 var _air := false
 var _strike := false
 var _usable := false
+var _gravity_active := false
+var _gravity_ready := false
+var _gravity_seconds := ""
+var _gravity_icon: Texture2D
 
 
 func update_readout(veil_active: bool, veil_energy: float, veil_seconds: String,
-		throw_seconds: int, air: bool, striking: bool, usable: bool) -> void:
-	if _active == veil_active and _energy == veil_energy and _veil_seconds == veil_seconds 			and _throw_seconds == throw_seconds and _air == air and _strike == striking and _usable == usable:
+		throw_seconds: int, air: bool, striking: bool, usable: bool, gravity: AbilityCooldown = null) -> void:
+	var gravity_active := gravity != null and gravity.is_active()
+	var gravity_ready := gravity != null and not gravity.is_empty() and not gravity.is_timing()
+	var gravity_seconds := gravity.get_countdown_text() if gravity != null else ""
+	var gravity_icon: Texture2D = gravity.icon if gravity != null else null
+	if _active == veil_active and _energy == veil_energy and _veil_seconds == veil_seconds \
+			and _throw_seconds == throw_seconds and _air == air and _strike == striking and _usable == usable \
+			and _gravity_active == gravity_active and _gravity_ready == gravity_ready \
+			and _gravity_seconds == gravity_seconds and _gravity_icon == gravity_icon:
 		return
+	_gravity_active = gravity_active
+	_gravity_ready = gravity_ready
+	_gravity_seconds = gravity_seconds
+	_gravity_icon = gravity_icon
 	_active = veil_active
 	_energy = veil_energy
 	_veil_seconds = veil_seconds
@@ -75,6 +91,25 @@ func _draw() -> void:
 					icon+Vector2(4,7), icon+Vector2(-7,7), icon+Vector2(-10,3), icon+Vector2(-10,-7)]), tint, 1.8, true)
 				for x in [-5, 0, 5]:
 					draw_line(icon+Vector2(x,-6), icon+Vector2(x,-2), tint, 1.4, true)
+
+	if _gravity_icon != null:
+		_draw_gravity(Rect2(Vector2(190, 22), Vector2(37, 36)))
+
+
+func _draw_gravity(tile: Rect2) -> void:
+	var ready := _usable and _gravity_ready
+	var lit := _gravity_active or ready
+	var fill := Color(0.43, 0.24, 0.67, 0.95) if _gravity_active else (
+		Color(0.28, 0.18, 0.43, 0.89) if ready else Color(0.10, 0.12, 0.21, 0.88))
+	draw_rect(tile, fill)
+	draw_rect(tile, Color(VIOLET, 0.95 if lit else 0.52), false, 1.0)
+	var center := tile.get_center()
+	var icon_center := center if _gravity_seconds.is_empty() else center + Vector2(0, -7)
+	var icon_size := Vector2.ONE * (23.0 if _gravity_seconds.is_empty() else 17.0)
+	draw_texture_rect(_gravity_icon, Rect2(icon_center - icon_size * 0.5, icon_size), false,
+		Color(PAPER, 1.0 if lit else 0.72))
+	if not _gravity_seconds.is_empty():
+		_number(_gravity_seconds, center + Vector2(0, 9), 13)
 
 
 func _number(value: String, center: Vector2, px: int) -> void:

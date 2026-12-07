@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GravityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/gravity_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gravity_well"
+display_name = "Poço Gravitacional"
+description = "Cria uma zona de 4 segundos que derruba, imobiliza e causa dano contínuo aos inimigos expostos."
+icon_path = "res://assets/ui/icons/gravity_well.svg"

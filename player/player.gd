@@ -123,6 +123,10 @@ var _veil_fx: VeilFX = null
 const VeilTimeline = preload("res://player/components/veil_timeline.gd")
 const PlayerStance = preload("res://player/components/player_stance.gd")
 var _veil := VeilTimeline.new()
+const GRAVITY_WELL = preload("res://resources/definitions/abilities/gravity_well.tres")
+var _gravity_timeline := VeilTimeline.new()
+var _gravity_well: NovaGravityWell
+var _gravity_requested := false
 var _stance := PlayerStance.new()
 var _mobility := 1.0
 var _recovery := 1.0
@@ -156,6 +160,85 @@ func super_energy() -> float:
 
 func get_veil_timeline() -> VeilTimeline:
 	return _veil
+
+
+func get_gravity_timeline() -> VeilTimeline:
+	return _gravity_timeline
+
+
+func request_gravity() -> void:
+	if not _is_dead and is_combat_enabled() and _gravity_timeline.phase == VeilTimeline.Phase.READY:
+		_gravity_requested = true
+
+
+func _gravity_target() -> Vector3:
+	var camera := _rig.get_camera()
+	var eye := camera.global_position
+	var direction := -camera.global_transform.basis.z
+	var world := get_world_3d().direct_space_state
+	var sight := PhysicsRayQueryParameters3D.create(eye, eye + direction * GRAVITY_WELL.cast_range,
+		PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [get_rid()])
+	var hit := world.intersect_ray(sight)
+	var probe := eye + direction * minf(GRAVITY_WELL.cast_range, 9.0)
+	if not hit.is_empty():
+		var point: Vector3 = hit["position"]
+		probe = point - direction * 0.20
+	var ground := PhysicsRayQueryParameters3D.create(probe + Vector3.UP * 1.6,
+		probe - Vector3.UP * 5.5, PhysicsLayers.WORLD, [get_rid()])
+	var floor_hit := world.intersect_ray(ground)
+	if floor_hit.is_empty() or Vector3(floor_hit["normal"]).dot(Vector3.UP) < 0.60:
+		return Vector3.INF
+	var center := Vector3(floor_hit["position"]) + Vector3.UP * 0.035
+	if global_position.distance_to(center) > GRAVITY_WELL.cast_range + 1.5:
+		return Vector3.INF
+	# A câmera em terceira pessoa não permite conjurar pelo lado de fora da cobertura.
+	var origin := global_position + Vector3.UP * 1.15
+	var cover := PhysicsRayQueryParameters3D.create(origin, center + Vector3.UP * 0.37, PhysicsLayers.WORLD)
+	return center if world.intersect_ray(cover).is_empty() else Vector3.INF
+
+
+func _try_create_gravity() -> void:
+	var center := _gravity_target()
+	if center == Vector3.INF:
+		return
+	if not _gravity_timeline.activate(GRAVITY_WELL.duration_seconds,
+			GRAVITY_WELL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
+		return
+	_gravity_well = NovaGravityWell.new()
+	_gravity_well.name = &"PocoGravitacional"
+	get_parent().add_child(_gravity_well, true)
+	_gravity_well.setup(self, center, GRAVITY_WELL)
+	EventBus.ability_used.emit(GRAVITY_WELL.id, GRAVITY_WELL.slot)
+
+
+func _advance_gravity(delta: float) -> void:
+	if _gravity_requested:
+		_gravity_requested = false
+		if not _is_dead and is_combat_enabled() and _gravity_timeline.phase == VeilTimeline.Phase.READY:
+			_try_create_gravity()
+	var before := _gravity_timeline.phase
+	if before == VeilTimeline.Phase.ACTIVE and is_instance_valid(_gravity_well):
+		_gravity_well.advance(minf(delta, _gravity_timeline.seconds_left))
+	_gravity_timeline.advance(delta)
+	if before == VeilTimeline.Phase.ACTIVE and _gravity_timeline.phase != before:
+		_remove_gravity_well()
+	if before != VeilTimeline.Phase.READY and _gravity_timeline.phase == VeilTimeline.Phase.READY:
+		EventBus.ability_ready.emit(GRAVITY_WELL.id, GRAVITY_WELL.slot)
+
+
+func _remove_gravity_well() -> void:
+	if is_instance_valid(_gravity_well):
+		_gravity_well.close()
+	_gravity_well = null
+
+
+func _cancel_gravity() -> void:
+	_gravity_requested = false
+	var was_active := _gravity_timeline.phase == VeilTimeline.Phase.ACTIVE
+	_gravity_timeline.end_effect()
+	_remove_gravity_well()
+	if was_active and _gravity_timeline.phase == VeilTimeline.Phase.READY:
+		EventBus.ability_ready.emit(GRAVITY_WELL.id, GRAVITY_WELL.slot)
 
 
 func is_crouched() -> bool:
@@ -402,6 +485,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(InputActions.ABILITY_1):
 		activate_veil()
+	if event.is_action_pressed(InputActions.ABILITY_2):
+		request_gravity()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(InputActions.MELEE):
 		# D-pad direito também navega em menus; aqui só quando o combate está ativo.
 		get_viewport().set_input_as_handled()
@@ -531,6 +618,7 @@ static func _swap_step(event: InputEvent) -> int:
 
 func _physics_process(delta: float) -> void:
 	_advance_veil(delta)
+	_advance_gravity(delta)
 	_pulse_cooldown = maxf(_pulse_cooldown - delta, 0.0)
 	_punch_delay = maxf(_punch_delay - delta, 0.0)
 	_blade_delay = maxf(_blade_delay - delta, 0.0)
@@ -668,6 +756,7 @@ func respawn() -> void:
 	_cancel_pulse()
 	_cancel_melee()
 	_end_veil()
+	_cancel_gravity()
 	_stance.reset_request()
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
@@ -691,6 +780,7 @@ func set_combat_enabled(enabled: bool) -> void:
 		_cancel_pulse()
 		_cancel_melee()
 		_end_veil()
+		_cancel_gravity()
 		_weapon.set_trigger(false)
 		_weapon.cancel_reload()
 		_is_aiming = false
@@ -849,6 +939,7 @@ func board_exploration_vehicle(rover: ExplorationRover) -> bool:
 	_cancel_melee()
 	_cancel_pulse()
 	_end_veil()
+	_cancel_gravity()
 	_weapon.clear_trigger_intent()
 	_weapon.cancel_reload()
 	_is_aiming = false
@@ -1273,6 +1364,7 @@ func _on_health_died(_info: DamageInfo) -> void:
 	_cancel_pulse()
 	_cancel_melee()
 	_end_veil()
+	_cancel_gravity()
 	_is_dead = true
 	_is_aiming = false
 	_aim_toggled = false

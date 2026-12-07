@@ -28,7 +28,7 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD or _simulation_suspended:
 		return
 	# The imported skeleton owns hover/tilt. Remove the generic walking bob.
-	_visual.position.y = HOVER_HEIGHT
+	_visual.position.y = move_toward(_visual.position.y, 0.13 if is_gravity_pinned() else HOVER_HEIGHT, 4.1 * delta)
 	_visual.rotation.x = 0.0
 	_visual.rotation.z = 0.0
 

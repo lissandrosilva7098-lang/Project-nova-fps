@@ -388,7 +388,7 @@ theme_override_constants/separation = 5
 
 [node name="PowerStrip" type="Control" parent="Safe/Layout/CombatStack/CombatRows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(187, 65)
+custom_minimum_size = Vector2(228, 65)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("8_power")

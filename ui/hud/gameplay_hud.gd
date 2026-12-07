@@ -225,7 +225,8 @@ func _process(delta: float) -> void:
 		if _combat_stack.visible:
 			_power_strip.update_readout(_player.is_cloaked(), energy, _abilities[0].get_countdown_text(),
 				ceili(_player.get_pulse_cooldown_remaining()), _player.has_air_jump_charge(),
-				_player.get_punch_animation_progress() >= 0.0, _player.is_combat_enabled() and not _player.is_dead())
+				_player.get_punch_animation_progress() >= 0.0, _player.is_combat_enabled() and not _player.is_dead(),
+				_abilities[1])
 	else:
 		_super_bar.value = 0.0
 		_power_strip.update_readout(false, 0.0, "", 0, false, false, false)
@@ -423,7 +424,9 @@ func _style_contrast_meter(bar: ProgressBar, fill: Color) -> void:
 func _bind_player(player: Player) -> void:
 	_player = player
 	_abilities[0].bind_veil(player.get_veil_timeline())
-	_ability_slots[0].queue_redraw()
+	_abilities[1].bind_gravity(player.get_gravity_timeline())
+	for slot in _ability_slots:
+		slot.queue_redraw()
 	_health = player.get_health()
 	_weapon = player.get_weapon()
 	_active_blade = null
@@ -459,7 +462,9 @@ func _on_player_spawned(player: Node3D) -> void:
 
 func _on_player_despawned() -> void:
 	_abilities[0].bind_veil(null)
-	_ability_slots[0].queue_redraw()
+	_abilities[1].bind_gravity(null)
+	for slot in _ability_slots:
+		slot.queue_redraw()
 	_player = null
 	_health = null
 	_weapon = null
