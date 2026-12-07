@@ -8,6 +8,7 @@ const MAP_LIMIT := 144.0
 const GRID := 28
 const LANDMARKS := {
 	&"landing": "Campo de pouso",
+	&"mirante_s17": "Mirante S-17",
 	&"campaign_terminal": "Bastilha",
 	&"relay": "Relé Norte",
 	&"lab_surface": "Arquivo",

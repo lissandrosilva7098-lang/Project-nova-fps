@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EarthActivityDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://world/earth_activities/earth_activity_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_obj")
+type = 5
+text = "Recolha o registro de campo"
+target_id = &"earth_cache_open"
+
+[resource]
+script = ExtResource("1_def")
+id = &"earth_cache_mirante_s17"
+display_name = "Registro do Mirante"
+description = "Retire o registro lacrado da estação de escuta."
+scene_id = &"earth_frontier"
+terminal_anchor = &"mirante_s17_cache"
+recommended_level = 1
+reward_xp = 45
+max_alive_enemies = 4
+objective_transition_seconds = 0.6
+objectives = Array[ExtResource("2_obj")]([SubResource("obj_0")])
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard"])
+one_time = true
+cache_pickup = true

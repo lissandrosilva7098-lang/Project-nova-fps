@@ -1,6 +1,7 @@
 extends WorldRoot
 ## Fronteira terrestre original da NOVA. Quatro setores contíguos, sem carregamento
 ## ao cruzar suas fronteiras. A geometria e as colisões são determinísticas.
+const MIRANTE := preload("res://world/earth/mirante/mirante_s17.gd")
 const CHUNK := 48.0
 const GRID := 12
 const EXTENT := 144.0
@@ -24,7 +25,7 @@ const AURORA_GATE := preload("res://world/earth/megakit/aurora_passage.gd")
 const AURORA_ACCESS := Vector2(103.0, -34.0)
 const AURORA_TRAIL: Array[Vector2] = [Vector2(88.0, -29.0), Vector2(96.0, -26.1), Vector2(103.0, -28.0), AURORA_ACCESS]
 const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
-	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49), Rect2(98, -40, 10, 15)]
+	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49), Rect2(98, -40, 10, 15), MIRANTE.CLEARANCE]
 # Cada plataforma usa a cota da sua aproximação, em vez da crista original.
 const COBALTO_GRADES: Array[Vector4] = [
 	Vector4(111, 31, 109.2, 28), Vector4(121, 11, 121, 11), Vector4(121, 44, 117.9, 37.75)]
@@ -39,6 +40,8 @@ const TRAIL: Array[Vector2] = [Vector2(-32, 29), Vector2(-10, 15), Vector2(16, 9
 const RIDGE_TRAIL: Array[Vector2] = [Vector2(37, 10), Vector2(44, -11), Vector2(46, -36),
 	Vector2(30, -64), Vector2(21, -87)]
 const SITES := {
+	&"mirante_s17": MIRANTE.CENTER,
+	&"mirante_s17_cache": MIRANTE.CACHE,
 	&"landing": Vector2(0, 109),
 	&"cobalto": Vector2(108, 26),
 	&"cobalto_refuge": Vector2(121, 11),
@@ -137,6 +140,7 @@ func _ready() -> void:
 	_install_aurora_route()
 	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
 	_build_forest()
+	_build_ridge_ferns()
 	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
 	_forest_shelter.clear()
 	_build_boundaries()
@@ -229,6 +233,7 @@ func _base(p: Vector2) -> float:
 
 func ground_height(p: Vector2) -> float:
 	var base := _base(p)
+	base = lerpf(base, _base(MIRANTE.CENTER), 1.0 - smoothstep(6.6, 10.5, p.distance_to(MIRANTE.CENTER)))
 	var close := _nearest(ROAD, p)
 	base = lerpf(base, _base(close), 1.0 - smoothstep(3.9, 10.0, p.distance_to(close)))
 	for path: Array[Vector2] in [TRAIL, RIDGE_TRAIL, AURORA_TRAIL]:
@@ -590,6 +595,10 @@ func _build_sites() -> void:
 			_box(_built, Vector3(x, pad_y + 0.38, z), Vector3(0.55, 0.76, 0.55), _hull, false)
 			_box(_built, Vector3(x, pad_y + 0.75, z), Vector3(0.59, 0.12, 0.59), _beacon, false)
 	_site_label("POSTO DE POUSO // TERRA", "Vale da Fronteira", Vector3(-8, pad_y + 2.9, 105))
+	var mirante := MIRANTE.new()
+	_built.add_child(mirante)
+	mirante.install(surface_point)
+	get_anchor(&"mirante_s17_cache").position.y = mirante.deck_height
 	_build_outpost()
 	_build_east_ridge_rocks()
 	_build_relay()
@@ -861,6 +870,33 @@ func _clears_cobalto(p: Vector2) -> bool:
 		if footprint.has_point(p):
 			return true
 	return false
+
+
+func _build_ridge_ferns() -> void:
+	var parts := _load_parts("res://assets/thirdparty/earth_ferns/ridge_fern.glb", true)
+	if parts.is_empty():
+		return
+	# Small north and south pockets, outside the gameplay corridors.
+	var groups: Array[Array] = [
+		[Vector2(44, 14), Vector2(49, 13), Vector2(52, 10), Vector2(55, 11),
+			Vector2(58, 5), Vector2(62, 8), Vector2(66, 5), Vector2(68, 7)],
+		[Vector2(39, -19), Vector2(34, -23), Vector2(38, -28), Vector2(39, -32),
+			Vector2(37, -38), Vector2(39, -42), Vector2(32, -47), Vector2(34, -51)],
+	]
+	for i: int in groups.size():
+		var placements: Array[Transform3D] = []
+		for point: Vector2 in groups[i]:
+			if not _can_place_understory(point):
+				continue
+			var k := placements.size() + i * 3
+			var size := 0.58 + float(k % 5) * 0.11
+			var pose := Basis(Vector3.UP, float(k) * 2.39996).scaled(Vector3.ONE * size)
+			placements.append(Transform3D(pose, _terrain_point(point, -0.035)))
+		_batch_parts(_decor, parts, placements, "SamambaiasEncosta%02d_" % i)
+		for child in _decor.get_children():
+			if child is MultiMeshInstance3D and String(child.name).begins_with("SamambaiasEncosta%02d_" % i):
+				child.visibility_range_end = 92.0
+				child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _can_place_understory(p: Vector2) -> bool:

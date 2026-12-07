@@ -196,3 +196,7 @@ Godot, com licença BSD-3-Clause reproduzida em
 
 - **City Soldier (outdated)**, de **buh** ([Sketchfab](https://sketchfab.com/3d-models/city-soldier-outdated-636b5a7c7e0c400abda269ba382f3252)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Malha e texturas do Batedor da Bastilha. O NOVA removeu o armamento incorporado e objetos auxiliares, adaptou os materiais para Android e criou os ciclos de patrulha e combate no esqueleto do modelo. O protagonista não usa este modelo.
 - **Stone Pack**, de **ashkan.fancy** ([Sketchfab](https://sketchfab.com/3d-models/stone-pack-f3e0a67b9ca243b09119177649f21e17)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Duas rochas selecionadas, com geometria, atlas de texturas, escala e colisão ajustados para a Crista Leste.
+
+### Samambaias da Trilha da Neblina
+
+- **Fern 02**, de **Rico Cilliers** (modelagem) e **Rob Tuytel** (escaneamento), [Poly Haven](https://polyhaven.com/a/fern_02), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Variante A, com seleção de malha, atlas de materiais e recorte de folhas adaptados para a distribuição em lotes do NOVA.

@@ -260,6 +260,8 @@ static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> voi
 		var mission := definition as MissionDefinition
 		if mission == null or not DataRegistry.has_definition(SceneDefinition.CATEGORY, mission.scene_id):
 			continue
+		if mission is EarthActivityDefinition and (mission as EarthActivityDefinition).cache_pickup:
+			continue
 		var rewards := "Recompensa: %d XP" % mission.reward_xp
 		if not mission.reward_items.is_empty():
 			var names := PackedStringArray()

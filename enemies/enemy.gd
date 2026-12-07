@@ -59,6 +59,7 @@ const VISUAL_FOOT_CLEARANCE := {
 const ZenithRoutes := preload("res://world/arena/zenith_enemy_routes.gd")
 const MAX_ATTACK_ELEVATION := 0.75
 const Traversal := preload("res://enemies/enemy_traversal.gd")
+const BatedorStyle := preload("res://enemies/batedor_melee_style.gd")
 const CITY_SOLDIER_ID := &"city_soldier"
 const CITY_SOLDIER_MODEL := "res://assets/thirdparty/city_soldier/city_soldier_enemy.glb"
 const NATIVE_MODELS := {
@@ -90,6 +91,7 @@ var _sight_timer: float = 0.0
 var _has_line_of_sight: bool = false
 var _attack_elapsed: float = 0.0
 var _attack_struck: bool = false
+var _batedor_style: BatedorStyle = null
 var _traversal := Traversal.new()
 var _zenith_routes := ZenithRoutes.new()
 var _in_zenith := false
@@ -173,6 +175,8 @@ func _ready() -> void:
 		_update_eye_color()
 	_has_aurora_rig_motion = AuroraEnemyMotion.install(_visual, enemy_id)
 	_native_motion = (NATIVE_MODELS.has(enemy_id) or enemy_id == CITY_SOLDIER_ID) and _visual.has_animation(&"walk")
+	if enemy_id == CITY_SOLDIER_ID and _native_motion:
+		_batedor_style = BatedorStyle.new()
 	if _native_motion and enemy_id != CITY_SOLDIER_ID:
 		for mesh: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
 			if _native_material == null:
@@ -225,6 +229,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_visual_clearance = lerpf(_visual_clearance, _visual_floor_offset(), 1.0 - exp(-17.0 * delta))
 	_visual.position.y = _visual_clearance
+	if _batedor_style != null:
+		var lean := 0.0
+		if state == State.ATTACK and _attack_struck and is_on_floor():
+			lean = _batedor_style.recovery_lean(_attack_elapsed - definition.attack_windup_seconds,
+				definition.attack_cooldown_seconds)
+		_visual.rotation.z = lerpf(_visual.rotation.z, lean, 1.0 - exp(-20.0 * delta))
 	if _has_aurora_rig_motion or _native_motion:
 		_update_rigged_gait_speed()
 	elif enemy_id != &"crawler" and _visual.material == null:
@@ -435,7 +445,8 @@ func _process_attack(delta: float) -> void:
 		_set_eye_energy(IDLE_EYE_ENERGY)
 		_set_state(State.IDLE)
 		return
-	else:
+	var next_progress := (_attack_elapsed + delta) / maxf(definition.attack_windup_seconds, 0.01)
+	if _batedor_style == null or _batedor_style.can_track(next_progress, -global_basis.z):
 		_face(target.global_position, delta)
 	_attack_elapsed += delta
 	if not _attack_struck:
@@ -446,11 +457,20 @@ func _process_attack(delta: float) -> void:
 	elif _attack_elapsed >= definition.attack_windup_seconds + definition.attack_cooldown_seconds:
 		_set_eye_energy(IDLE_EYE_ENERGY)
 		_set_state(State.CHASE)
+	elif _batedor_style != null and is_on_floor():
+		var step := _batedor_style.recovery_velocity(_attack_elapsed - definition.attack_windup_seconds,
+			definition.attack_cooldown_seconds)
+		# Não iniciar o passo lateral para fora de um piso ou passarela.
+		if step.length_squared() > 0.0001 and test_move(global_transform.translated(step * 0.18), Vector3.DOWN * 0.40):
+			velocity.x = step.x
+			velocity.z = step.z
 
 
 func _begin_attack() -> void:
 	_attack_elapsed = 0.0
 	_attack_struck = false
+	if _batedor_style != null:
+		_batedor_style.begin(-global_basis.z)
 	_set_state(State.ATTACK)
 
 
@@ -458,6 +478,8 @@ func _strike() -> void:
 	_attack_struck = true
 	_set_eye_energy(IDLE_EYE_ENERGY)
 	if not _is_target_alive():
+		return
+	if _batedor_style != null and not _batedor_style.can_strike(target.global_position - global_position):
 		return
 	if not _can_reach_target(definition.attack_range * STRIKE_LENIENCY):
 		return
@@ -478,6 +500,8 @@ func _set_state(new_state: State) -> void:
 		return
 	var previous_state := state
 	state = new_state
+	if state == State.DEAD and _batedor_style != null and _visual != null:
+		_visual.rotation.z = 0.0
 	_update_animation()
 	state_changed.emit(state, previous_state)
 
@@ -497,7 +521,8 @@ func _update_animation() -> void:
 			var speed := AuroraEnemyMotion.STRIKE_TIME / maxf(definition.attack_windup_seconds, 0.05) if _has_aurora_rig_motion else 1.6
 			if _native_motion and _visual.has_animation(&"attack"):
 				var clip := _visual.get_animation_player().get_animation(&"attack")
-				speed = clip.length * 0.5 / maxf(definition.attack_windup_seconds, 0.05)
+				var strike_fraction := BatedorStyle.ANIMATION_STRIKE_FRACTION if _batedor_style != null else 0.5
+				speed = clip.length * strike_fraction / maxf(definition.attack_windup_seconds, 0.05)
 			_visual.play(&"attack", 0.1, speed)
 		State.DEAD:
 			_visual.play(&"hurt_heavy", 0.1)
