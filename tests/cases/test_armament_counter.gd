@@ -41,3 +41,44 @@ func test_armament_counter_differentiates_store_and_recipe_without_fabricating_s
 	check_eq(profile.inventory.get_amount(shards), 1, "troca atômica desconta exatamente o preço")
 	check_eq(profile.buy_weapon_from_vendor(&"relay"), Inventory.ExchangeResult.EXISTING_ITEM, "duplicata bloqueada no serviço")
 	check_eq(profile.inventory.get_amount(shards), 1, "duplicata não debita")
+
+
+func test_orion_terminals_show_real_3d_and_recipe_progress() -> void:
+	var profile := PlayerDataService.new()
+	profile.register_save_sections = false
+	profile.listen_global_events = false
+	profile.emit_global_events = false
+	add_node(profile)
+	var factory := COUNTER.new()
+	factory.setup(profile, false)
+	add_node(factory)
+	await wait_frames(2)
+	var choice := factory.find_child("SelectRecipe_meridian", true, false) as Button
+	check(choice != null, "a receita real segue selecionável")
+	if choice == null:
+		return
+	choice.pressed.emit()
+	var meter := factory.find_child("ArmamentMaterialsMeter", true, false) as ProgressBar
+	var requirements := factory.find_child("ArmamentRequirements", true, false) as Label
+	var availability := factory.find_child("ArmamentAvailability", true, false) as Label
+	var inspect := factory.find_child("InspectionModelRoot", true, false)
+	check(meter != null and requirements != null and availability != null, "contabilidade e estado visíveis no terminal")
+	check(inspect != null and inspect.get_child_count() == 1, "prévia instancia modelo 3D real")
+	if meter == null or requirements == null or availability == null:
+		return
+	var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, &"meridian") as WeaponDefinition
+	if inspect != null and definition != null and inspect.get_child_count() == 1:
+		check_eq(inspect.get_child(0).scene_file_path, definition.model_scene_path, "a mesma cena 3D usada pelo equipamento")
+	var cost := profile.get_synthesis_cost(&"meridian")
+	profile.grant_item(PlayerDataService.SALVAGE_ITEM_ID, cost - 1)
+	check_eq(int(meter.value), cost - 1, "medidor reflete recursos reais")
+	check_eq(int(meter.max_value), cost, "máximo é o preço real")
+	check(availability.text.contains("Falta 1 fragmento"), "a falta é explicada em vez de apenas desabilitar")
+	profile.grant_item(PlayerDataService.SALVAGE_ITEM_ID, 1)
+	var synth := factory.find_child("Synthesize_meridian", true, false) as Button
+	check(synth != null and not synth.disabled, "um fragmento a mais libera a síntese")
+	if synth != null:
+		synth.pressed.emit()
+		var notice := factory.find_child("ArmamentNotice", true, false) as Label
+		check(notice.visible and notice.text.contains("Síntese concluída"), "feedback distinto de conclusão")
+		check(profile.inventory.has_item(&"meridian"), "a interface não simula a entrega")

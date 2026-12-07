@@ -20,7 +20,7 @@ const SYNTHESIS_TERMINAL := &"farol_weapon_synthesis"
 const BAR_ORDER: Array[StringName] = [CHARACTER, ARSENAL, INVENTORY, ABILITIES, MAP]
 const TITLES := {
 	CHARACTER: "Personagem", ARSENAL: "Arsenal", INVENTORY: "Inventário", ABILITIES: "Habilidades",
-	MAP: "Mapa", ACTIVITIES: "Atividades", INFO: "Informações", SYNTHESIS: "Síntese de Armas", WEAPON_VENDOR: "Vendedor de Armas",
+	MAP: "Mapa", ACTIVITIES: "Atividades", INFO: "Informações", SYNTHESIS: "Síntese de Armas", WEAPON_VENDOR: "Loja de armas",
 }
 const ICONS := {
 	CHARACTER: LobbyIcon.CHARACTER, ARSENAL: LobbyIcon.ARSENAL, INVENTORY: LobbyIcon.INVENTORY,
@@ -160,11 +160,12 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	switch.call(true)
 	panel.set_initial_focus(builds.get_entry_focus())
 
-static func _expand_armory_stage(panel: LobbyPanel) -> void:
+static func _expand_armory_stage(panel: LobbyPanel, terminal_tint: Vector3 = Vector3.ZERO) -> void:
 	var backdrop := panel.get_child(0) as ColorRect
 	backdrop.color = Color.WHITE
 	var haze := ShaderMaterial.new()
 	haze.shader = preload("res://ui/lobby/arsenal_atmosphere.gdshader")
+	haze.set_shader_parameter(&"terminal_tint", terminal_tint)
 	backdrop.material = haze
 	var title := panel.find_child("Title", true, false) as Label
 	title.add_theme_font_override(&"font", LobbyStyle.FONT_LIGHT)
@@ -204,7 +205,8 @@ static func _expand_armory_stage(panel: LobbyPanel) -> void:
 static func _build_armament_counter(panel: LobbyPanel, data: PlayerDataService, id: StringName) -> void:
 	var vendor := id == WEAPON_VENDOR
 	var subtitle := "Intendente Brann-7 · posto de suprimentos" if vendor else "Farol de Órion · terminal de fabricação"
-	panel.setup(id, title_of(id), subtitle, ICONS[id])
+	panel.setup(id, title_of(id), subtitle, LobbyIcon.INVENTORY if vendor else LobbyIcon.SHARD)
+	_expand_armory_stage(panel, Vector3(0.064, 0.029, 0.0) if vendor else Vector3(-0.039, 0.020, 0.015))
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
 		return

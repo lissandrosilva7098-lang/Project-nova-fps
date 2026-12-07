@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+uniform vec3 terminal_tint = vec3(0.0);
 
 // Estúdio em grafite fumê e prata quente. Um passe 2D, sem imagem importada.
 void fragment() {
@@ -19,5 +20,6 @@ void fragment() {
 	shade *= mix(0.68, 1.0, smoothstep(0.015, 0.27, UV.y));
 	float strata = exp(-pow((UV.y + p.x * 0.28 - 0.71) * 8.0, 2.0));
 	shade += vec3(0.021, 0.018, 0.015) * strata * soft;
+	shade += terminal_tint * soft;
 	COLOR = vec4(shade + grain * 0.010, 1.0);
 }
