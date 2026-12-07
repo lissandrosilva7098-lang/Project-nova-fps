@@ -27,13 +27,14 @@ STANDARD = {
     "Walls": [
         "BottomMetal_Straight", "WallAstra_Straight_Flat", "WallBand_Straight",
         "WallWindow_Straight", "TopSimple_Straight", "TopCables_Straight",
-        "TopPlastic_Straight", "TopWindow_Straight",
+        "TopPlastic_Straight", "TopWindow_Straight", "ShortWall_DarkMetal2_Straight",
     ],
-    "Columns": ["Column_Pipes", "Column_Round", "Column_Astra", "Column_Simple"],
+    "Columns": ["Column_Pipes", "Column_Round", "Column_Astra", "Column_Simple", "Column_MetalSupport_Curve"],
     "Props": [
         "Prop_Computer", "Prop_Chest", "Prop_Crate3", "Prop_Crate4",
         "Prop_Barrel_Large", "Prop_ItemHolder", "Prop_Light_Small",
-        "Prop_Light_Wide", "Prop_Vent_Big", "Prop_AccessPoint",
+        "Prop_Light_Wide", "Prop_Vent_Big", "Prop_AccessPoint", "Prop_Fan_Small",
+        "Prop_Rail_Round_Big",
     ],
 }
 
