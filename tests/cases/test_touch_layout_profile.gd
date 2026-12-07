@@ -100,6 +100,16 @@ func test_mobile_ammo_button_is_movable_and_tap_cycles_light_weapons() -> void:
 	var swap := touch.get_elements()[TouchControls.ELEMENT_SWAP] as TouchButton
 	check(swap.is_visible_in_tree() and not (hud.get_node("%CombatStack") as Control).visible,
 		"somente o botão de munição assume a troca no mobile")
+	var safe := touch.get_layout_area()
+	var weapon_rect := swap.get_global_rect()
+	var grenade := touch.get_elements()[TouchControls.ELEMENT_PULSE] as Control
+	var veil := touch.get_elements()[TouchControls.ELEMENT_ABILITY_1] as Control
+	check(weapon_rect.get_center().x > safe.position.x + safe.size.x * 0.75
+		and weapon_rect.get_center().y < safe.position.y + safe.size.y * 0.2,
+		"munição de toque começa no canto superior direito")
+	check(grenade.get_global_rect().position.y > safe.get_center().y * 0.82
+		and veil.get_global_rect().position.y > safe.get_center().y * 0.82,
+		"Véu e granada continuam no grupo inferior")
 	var weapon := player.get_weapon()
 	var previous_id := weapon.definition.id
 	var press := InputEventScreenTouch.new()

@@ -12,8 +12,8 @@ A composição toma como referência a posição e a hierarquia visual do materi
 
 No modo automático, um periférico conectado mantém o HUD limpo; tocar em
 um menu não volta a exibir os botões de combate. Sem periférico, o modo
-toque agrupa Véu e granada perto da mão direita e usa o painel de munição
-como botão: toque alterna armas leves, segurar chama a pesada ou lâmina.
+toque agrupa Véu e granada perto da mão direita, separados do painel de
+munição no canto superior direito. O painel funciona como botão: toque alterna armas leves, segurar chama a pesada ou lâmina.
 
 Em **Configurações → Controles → Editar HUD**, é possível arrastar, mudar o
 tamanho e ocultar ou restaurar cada controle. A posição e a visibilidade

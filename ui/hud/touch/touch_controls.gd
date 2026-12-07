@@ -59,6 +59,7 @@ var _elements: Dictionary = {}
 var _groups: Dictionary = {}
 ## Centro e meia-dimensão padrão de cada elemento (relativos ao canto da âncora).
 var _default_centers: Dictionary = {}
+var _anchors: Dictionary = {}
 var _half_sizes: Dictionary = {}
 ## Retângulo (relativo ao canto) que cada grupo ocupa na escala 1.
 var _group_extents: Dictionary = {}
@@ -211,7 +212,8 @@ func _group_hits(group: StringName, group_scale: float, rect: Rect2, area: Vecto
 	for id: StringName in _elements:
 		if _groups[id] != group:
 			continue
-		var corner := Vector2(area.x if group == GROUP_COMBAT else 0.0, area.y)
+		var anchor: Vector2 = _anchors[id]
+		var corner := area * anchor
 		var center: Vector2 = corner + _default_centers[id] * group_scale
 		var half: Vector2 = _half_sizes[id] * group_scale
 		if Rect2(center - half, half * 2.0).intersects(rect):
@@ -241,11 +243,15 @@ func _register_elements() -> void:
 		var control: Control = _elements[id]
 		var group := GROUP_MOVE if control.anchor_left < 0.5 else GROUP_COMBAT
 		_groups[id] = group
+		_anchors[id] = Vector2(control.anchor_left, control.anchor_top)
 		var rect := Rect2(control.offset_left, control.offset_top,
 			control.offset_right - control.offset_left, control.offset_bottom - control.offset_top)
 		_default_centers[id] = rect.get_center()
 		_half_sizes[id] = rect.size * 0.5
-		# A extensão inclui o canto (0,0): a distância até a borda também escala.
+		# A placa superior usa a escala de combate, mas a sua âncora
+		# oposta não deve encolher o conjunto de botões inferiores.
+		if control.anchor_top < 0.5:
+			continue
 		var extent: Rect2 = _group_extents.get(group, Rect2())
 		extent = extent.merge(rect) if _group_extents.has(group) else rect.merge(Rect2())
 		_group_extents[group] = extent
@@ -263,7 +269,8 @@ func _apply_appearance() -> void:
 		var center: Vector2 = (_default_centers[id] + offset) * group_scale
 		var half: Vector2 = _half_sizes[id]
 		var element_scale := group_scale * float(entry.get(LAYOUT_SCALE, 1.0))
-		var corner := Vector2(area.x if _groups[id] == GROUP_COMBAT else 0.0, area.y)
+		var anchor: Vector2 = _anchors[id]
+		var corner := area * anchor
 		if entry.has(LAYOUT_POSITION):
 			var position: Vector2 = entry[LAYOUT_POSITION]
 			center = position * area - corner
