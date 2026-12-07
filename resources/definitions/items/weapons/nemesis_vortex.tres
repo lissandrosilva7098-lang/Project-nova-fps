@@ -11,4 +11,4 @@ droppable = false
 id = &"nemesis_vortex"
 display_name = "Vórtice Nêmesis"
 description = "Fuzil de pulso épico, semiautomático: cada toque dispara um pulso de energia do vórtice."
-tags = Array[StringName]([&"starter", &"weapon"])
+tags = Array[StringName]([&"weapon"])

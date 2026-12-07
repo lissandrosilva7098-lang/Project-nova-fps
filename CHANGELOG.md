@@ -1,3 +1,10 @@
+## 0.3.41 · 07/12/2026 — Arsenal e instalações
+
+- Challenger é a primária inicial e começa equipada nos jogos novos. Perfis anteriores ganham a arma sem custo. Outra primária escolhida pelo jogador fica onde está; o antigo padrão Nêmesis é migrado só uma vez. Nêmesis e builds salvas continuam disponíveis.
+- HitPoints (secundária especial), Point (pistola primária) e Codreanu (pesada) chegam à loja do Órion. Quatro modelos originais adaptados com mapas PBR, ícones, recarga e encaixes visuais independentes.
+- Na Terra, Céu fotográfico + Ultra usa o panorama nublado AllSky Overcast Low, 4096×2048 sem perdas a partir da edição oficial para Godot. Outros modos de céu permanecem.
+- Instalações de Marte recebem acabamentos industriais e um adereço CC0, sem mover piso, rotas ou pontos de missão.
+
 ## 0.3.40 · 07/12/2026 — Marte: Fenda Rubra
 
 - Marte é o segundo destino explorável do NOVA: navegue a partir do Bastião ou da Terra, caminhe pelas trilhas do vale e use a nave para voltar.

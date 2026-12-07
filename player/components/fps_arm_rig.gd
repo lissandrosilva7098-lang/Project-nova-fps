@@ -339,7 +339,7 @@ func _on_equip(definition: WeaponDefinition) -> void:
 				_vortex_draw_nodes.append(element)
 	_right_grip = _model.get_node_or_null(^"GripRight") as Node3D if _model != null else null
 	_left_grip = _model.get_node_or_null(^"GripLeft") as Node3D if _model != null else null
-	_magazine = _model.get_node_or_null(^"Magazine") as Node3D if _model != null else null
+	_magazine = _model.find_child("Magazine", true, false) as Node3D if _model != null else null
 	_magazine_contact = _find_magazine_contact()
 	_fire_age = INF
 	_weapon_finger_bones.clear()

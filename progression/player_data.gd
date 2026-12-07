@@ -50,11 +50,14 @@ const WEAPON_VENDOR_COSTS := {
 	&"lumen": 7,
 	&"vesper": 9,
 	&"relay": 11,
+	&"point": 8,
+	&"hitpoints": 18,
+	&"codreanu": 20,
 }
 
 ## Loadout de um jogo novo; os itens também entram no inventário.
 const STARTER_LOADOUT := {
-	LoadoutSlots.KINETIC: &"nemesis_vortex",
+	LoadoutSlots.KINETIC: WeaponController.DEFAULT_WEAPON_ID,
 	LoadoutSlots.ENERGY: &"zephyr_pulse",
 	LoadoutSlots.HELMET: &"vigil_helmet",
 	LoadoutSlots.ARMS: &"vigil_gauntlets",
@@ -63,7 +66,7 @@ const STARTER_LOADOUT := {
 	LoadoutSlots.CLASS_ITEM: &"vigil_cloak",
 }
 ## Itens do kit inicial que não começam equipados.
-const STARTER_EXTRA_ITEMS: Array[StringName] = []
+const STARTER_EXTRA_ITEMS: Array[StringName] = [&"nemesis_vortex"]
 const REWARD_KEY_XP := "xp"
 const REWARD_KEY_ITEMS := "items"
 const _TAG := "PlayerData"
@@ -186,11 +189,17 @@ func reconcile() -> int:
 			loadout.unequip(slot)
 			changes += 1
 	var starter_weapon: StringName = STARTER_LOADOUT[LoadoutSlots.KINETIC]
-	if loadout.get_equipped(LoadoutSlots.KINETIC) == &"" and catalog.has_item(starter_weapon):
-		if not inventory.has_item(starter_weapon):
+	if catalog.has_item(starter_weapon):
+		var current := loadout.get_equipped(LoadoutSlots.KINETIC)
+		var new_to_profile := not inventory.has_item(starter_weapon)
+		if new_to_profile:
 			inventory.add_item(starter_weapon, 1, true)
-		loadout.set_slot_unchecked(LoadoutSlots.KINETIC, starter_weapon)
-		changes += 1
+			changes += 1
+		# Atualiza uma vez o equipamento ativo da arma inicial anterior. Não
+		# altera outros slots nem os conjuntos salvos pela interface de builds.
+		if current == &"" or (new_to_profile and current == &"nemesis_vortex"):
+			loadout.set_slot_unchecked(LoadoutSlots.KINETIC, starter_weapon)
+			changes += 1
 	_muted = false
 	data_restored.emit()
 	return changes

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = &"epic"
+slot = &"glaive"
+weapon_id = &"codreanu"
+droppable = false
+id = &"codreanu"
+display_name = "Codreanu"
+description = "Canhão de energia compacto. Pulso forte e lento; consome munição pesada."
+tags = Array[StringName]([&"weapon"])

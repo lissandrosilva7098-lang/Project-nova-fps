@@ -9,7 +9,7 @@ func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
 	var rig := player.get_camera_rig()
 	var camera := rig.get_camera()
 	var old := GameSettings.get_float(SettingKeys.CAMERA_FOV)
-	var ids: Array[StringName] = [&"lumen", &"nemesis_vortex", &"vesper", &"caldera", &"zephyr_pulse", &"relay", &"meridian"]
+	var ids: Array[StringName] = [&"lumen", &"nemesis_vortex", &"vesper", &"caldera", &"zephyr_pulse", &"relay", &"meridian", &"challenger", &"hitpoints", &"point", &"codreanu"]
 	gun.set_loadout(ids)
 	for fov in [50.0,65.0,90.0]:
 		GameSettings.set_value(SettingKeys.CAMERA_FOV,fov)
@@ -42,7 +42,7 @@ func test_all_weapon_silhouettes_at_wide_and_narrow_fov() -> void:
 						blocks_reticle = true
 				var case_label := "%s, FOV %.0f, proporção %.2f" % [id, fov, aspect]
 				check(closest < -0.105, "sem atravessar o plano do visor: " + case_label)
-				check(coord_muzzle.x < coord_anchor.x and (id == &"lumen" or coord_muzzle.y > coord_anchor.y),
+				check(coord_muzzle.x < coord_anchor.x and (id in [&"lumen", &"point"] or coord_muzzle.y > coord_anchor.y),
 					"forma de repouso orientada para o canto esquerdo: " + case_label)
 				if id == &"nemesis_vortex" and is_equal_approx(fov, 65.0) and aspect < 1.9:
 					# Referência: foco do cano em ~55% da largura e 51% da altura.

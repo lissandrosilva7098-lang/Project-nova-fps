@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://inventory/data/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = &"common"
+slot = &"kinetic"
+weapon_id = &"challenger"
+droppable = false
+id = &"challenger"
+display_name = "Challenger"
+description = "Carabina de energia da tripulação NOVA. Primária inicial com reserva infinita."
+tags = Array[StringName]([&"starter", &"weapon"])

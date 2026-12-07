@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/weapons/a1mercet/codreanu.glb" id="1"]
+[sub_resource type="SphereMesh" id="flash"]
+radius = 0.023
+height = 0.046
+
+[node name="CodreanuModel" type="Node3D"]
+
+[node name="AuthoredModel" parent="." instance=ExtResource("1")]
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0.0, -0.08112, -0.0)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.01144, -0.0403, -0.5876)
+
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.17966, -0.1924)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.07202, -0.86658)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("flash")

@@ -21,7 +21,7 @@ const TARGET_HEALTH := 5000.0
 const TICK := 1.0 / 60.0
 ## Variações esperadas por evento no pacote da arte (1C).
 const EXPECTED_VARIATIONS := {
-	&"fire": 4, &"fire_energy": 2, &"impact_projectile": 2, &"impact_metal": 3, &"impact_enemy": 3,
+	&"fire": 4, &"fire_energy": 3, &"impact_projectile": 2, &"impact_metal": 3, &"impact_enemy": 3,
 	&"reload_start": 1, &"reload_mid": 1, &"reload_end": 1, &"equip": 1, &"dry_fire": 1,
 }
 ## Pico máximo aceito na mistura de pior caso (-0,5 dBFS).
@@ -117,16 +117,16 @@ func _spawn_player() -> Player:
 
 # --- Definição e arma inicial ---------------------------------------------------
 
-func test_the_starter_weapon_is_the_nemesis_vortex() -> void:
-	check_eq(WeaponController.DEFAULT_WEAPON_ID, NEMESIS, "id padrão da arma inicial")
+func test_the_starter_weapon_is_the_challenger() -> void:
+	check_eq(WeaponController.DEFAULT_WEAPON_ID, &"challenger", "id padrão da arma inicial")
 	var starters := DataRegistry.find_by_tag(WeaponDefinition.CATEGORY, WeaponController.STARTER_TAG)
 	check_eq(starters.size(), 1, "uma única arma com a tag 'starter'")
-	check(starters.size() == 1 and starters[0].id == NEMESIS, "a tag 'starter' está na Vórtice Nêmesis")
+	check(starters.size() == 1 and starters[0].id == &"challenger", "a tag vai para a Challenger")
 	var player := await _spawn_player()
 	var weapon := player.get_weapon()
-	check(weapon.definition != null and weapon.definition.id == NEMESIS, "o jogador surge com a Vórtice Nêmesis")
-	check(weapon.get_model() != null and weapon.get_model().name == "NemesisVortexModel", "com o modelo novo encaixado")
-	check_eq(weapon.magazine, weapon.definition.magazine_size, "pente cheio ao surgir")
+	check(weapon.definition != null and weapon.definition.id == &"challenger", "o jogador surge com a Challenger")
+	check(weapon.get_model() != null and weapon.get_model().name == "ChallengerModel", "com a cena licenciada encaixada")
+	check_eq(weapon.magazine, weapon.definition.magazine_size, "carregador cheio ao surgir")
 
 
 func test_nemesis_definition_is_valid_and_balanced() -> void:
@@ -538,7 +538,7 @@ func test_magazine_leaves_and_returns_during_reload() -> void:
 	var player := await _spawn_player()
 	var weapon := player.get_weapon()
 	var animator := weapon.get_model_animator()
-	var magazine := weapon.get_model().get_node("Magazine") as Node3D
+	var magazine := weapon.get_model().find_child("Magazine", true, false) as Node3D
 	var rest := magazine.transform
 	check(animator.has_magazine(), "o animador achou o Magazine")
 	weapon.magazine = 3
@@ -573,7 +573,7 @@ func test_cancelled_reload_restores_the_parts() -> void:
 	var player := await _spawn_player()
 	var weapon := player.get_weapon()
 	var animator := weapon.get_model_animator()
-	var magazine := weapon.get_model().get_node("Magazine") as Node3D
+	var magazine := weapon.get_model().find_child("Magazine", true, false) as Node3D
 	var rest := magazine.transform
 	var feedback := player.get_node("ViewmodelFeedback") as ViewmodelFeedback
 	weapon.magazine = 3

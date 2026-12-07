@@ -71,6 +71,10 @@ func test_orion_and_zenith_disable_expensive_clouds_without_replacing_terrain_or
 func test_earth_photo_reuses_the_4k_panorama_without_replacing_terrain_or_fog() -> void:
 	var settings := tree.root.get_node(^"GameSettings")
 	var previous: bool = settings.get_bool(SettingKeys.GRAPHICS_SKY_PHOTO)
+	var previous_ultra: bool = settings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	var previous_preset: String = settings.get_string(SettingKeys.GRAPHICS_PRESET)
+	settings.set_value(SettingKeys.GRAPHICS_PRESET, "high")
+	settings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, false)
 	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, true)
 	var scene := _attach_environment(EARTH, ^"Environment", ^"EnvironmentQuality")
 	var env := scene["environment"] as Environment
@@ -85,4 +89,37 @@ func test_earth_photo_reuses_the_4k_panorama_without_replacing_terrain_or_fog() 
 	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, false)
 	check_eq(sky.get_shader_parameter(&"static_photo_sky"), false, "restauração imediata")
 	check_eq(sky.get_shader_parameter(&"photo_sky_panorama"), null, "não segura a textura em memória fora do modo")
+	settings.set_value(SettingKeys.GRAPHICS_PRESET, previous_preset)
+	settings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, previous_ultra)
 	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, previous)
+
+
+func test_earth_allsky_ultra_is_opt_in_and_falls_back_deterministically() -> void:
+	var settings := tree.root.get_node(^"GameSettings")
+	var before: bool = settings.get_bool(SettingKeys.GRAPHICS_SKY_PHOTO)
+	var before_ultra: bool = settings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	var before_preset: String = settings.get_string(SettingKeys.GRAPHICS_PRESET)
+	settings.set_value(SettingKeys.GRAPHICS_PRESET, "high")
+	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, false)
+	settings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, true)
+	var scene := _attach_environment(EARTH, ^"Environment", ^"EnvironmentQuality")
+	var env := scene["environment"] as Environment
+	var sky := env.sky.sky_material as ShaderMaterial
+	check_eq(sky.get_shader_parameter(&"photo_sky_panorama"), null, "Ultra sozinho não prende panorama")
+	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, true)
+	var chosen := sky.get_shader_parameter(&"photo_sky_panorama") as Texture2D
+	check(chosen != null and chosen.resource_path == SkyPhotoMode.ALLSKY_EARTH_PATH, "Terra Ultra usa panorama AllSky")
+	check(chosen != null and chosen.get_size() == Vector2(4096, 2048), "panorama na resolução nativa em 2:1")
+	var viewport := scene["viewport"] as SubViewport
+	var node := viewport.get_node(^"Environment") as WorldEnvironment
+	SkyPhotoMode.apply(node, true, SkyPhotoMode.ALLSKY_EARTH_PATH + ".missing")
+	var fallback := sky.get_shader_parameter(&"photo_sky_panorama") as Texture2D
+	check(fallback != null and fallback.resource_path == SkyPhotoMode.PANORAMA_PATH, "fallback se ausência de pacote")
+	settings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, false)
+	check_eq(sky.get_shader_parameter(&"photo_sky_panorama"), fallback, "alternar Ultra preserva céu padrão")
+	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, false)
+	check_eq(sky.get_shader_parameter(&"photo_sky_panorama"), null, "desligar libera a textura")
+	check_eq(sky.get_shader_parameter(&"static_photo_sky"), false, "desligar restaura o céu procedural")
+	settings.set_value(SettingKeys.GRAPHICS_PRESET, before_preset)
+	settings.set_value(SettingKeys.GRAPHICS_ULTRA_TEXTURES, before_ultra)
+	settings.set_value(SettingKeys.GRAPHICS_SKY_PHOTO, before)

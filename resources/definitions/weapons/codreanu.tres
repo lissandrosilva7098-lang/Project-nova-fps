@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2")
+folder = "res://assets/audio/sfx/weapons/nemesis_vortex"
+volume_offset_db = -1.5
+energy_layer_on_every_shot = true
+
+[resource]
+script = ExtResource("1")
+sound_set = SubResource("SoundSet")
+weapon_category = 2
+firearm_ammo = 3
+fire_mode = 0
+damage = 68.0
+fire_rate_rpm = 132.0
+spread_degrees = 0.34
+magazine_size = 6
+reserve_ammo = 24
+reload_seconds = 2.28
+range_meters = 118.0
+sight_color = Color(1, 0.62, 0.19, 1)
+tracer_color = Color(1, 0.62, 0.19, 1)
+muzzle_flash_color = Color(1, 0.62, 0.19, 1)
+fps_mesh_scale = 0.77
+fps_aim_clearance = 0.21
+model_scene_path = "res://weapons/models/codreanu_model.tscn"
+id = &"codreanu"
+icon_path = "res://assets/ui/icons/weapon_codreanu.png"
+display_name = "Codreanu"
+description = "Canhão de energia compacto. Pulso forte e lento; consome munição pesada."
+tags = Array[StringName]([&"mercet"])

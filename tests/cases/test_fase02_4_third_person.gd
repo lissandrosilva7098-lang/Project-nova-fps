@@ -41,6 +41,9 @@ func _spawn_player(perspective: CameraRig.Perspective = CameraRig.Perspective.TH
 	add_node(player)
 	player.get_camera_rig().set_preview_perspective(perspective)
 	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3(0.0, GROUND_Y, 0.0)))
+	var weapon := player.get_weapon()
+	weapon.set_loadout([NEMESIS, &"zephyr_pulse"])
+	weapon.equip_by_id(NEMESIS)
 	_watch_skeleton(player)
 	await wait_physics_frames(45)
 	return player

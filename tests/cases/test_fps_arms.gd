@@ -225,9 +225,12 @@ func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> v
 	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
 	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var camera := rig.get_camera()
-	weapon.set_loadout([&"nemesis_vortex", &"vesper", &"caldera"])
-	for id: StringName in [&"nemesis_vortex", &"vesper", &"caldera"]:
+	var tested: Array[StringName] = [&"nemesis_vortex", &"vesper", &"caldera", &"challenger", &"hitpoints", &"point", &"codreanu"]
+	weapon.set_loadout(tested)
+	for id: StringName in tested:
 		check(weapon.equip_by_id(id), "modelo real equipado para a passada")
+		rig.set_ground_gait(0.0, 0.0, false)
+		await wait_physics_frames(24)
 		for sample in 32:
 			rig.set_ground_gait(sample * TAU / 32.0, 1.0, true)
 			arms._process(1.0 / 60.0)
@@ -244,7 +247,8 @@ func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> v
 			var gun_model := weapon.get_view_model()
 			var grip := gun_model.get_node(^"GripRight") as Node3D
 			var grip_world := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"fp_weapon")).origin)
-			check(grip_world.distance_to(grip.global_position) < 0.045, "mão direita segura a arma durante a corrida")
+			var error := grip_world.distance_to(grip.global_position)
+			check(error < 0.045, "mão direita segura %s durante a corrida (%.3f m)" % [id, error])
 
 
 func test_shared_anatomical_gloves_keep_visible_articulated_fingers() -> void:

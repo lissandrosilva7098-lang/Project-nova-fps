@@ -227,3 +227,14 @@ Godot, com licença BSD-3-Clause reproduzida em
 - **3D Aliens Pack**, de **Polyy.AI** ([fonte oficial](https://polyyai.itch.io/3d-aliens-pack), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Modelos *Alien Scout* e *Alien Soldier* adaptados para o Vigia de Hélio e o Semeador de Sílex. Geometria, pesos e esqueleto originais; cinco clipes por modelo, mapas PBR redimensionados e anexos/animações de combate feitos no NOVA. O pacote original não é redistribuído.
 
 - **20 CC0 Planets / 14.png**, de **Wisedawn** ([página oficial](https://wisedawn.itch.io/20-cc0-planets), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Recorte, saturação e WebP de 256 px para o ícone marciano na carta orbital. A animação de voo usa o shader próprio do NOVA.
+
+
+### Arsenal A1MERCet e céu fotográfico Ultra
+
+- **A1MERCet**: [Challenger](https://a1mercet.itch.io/sci-fi-challenger), [HitPoints](https://a1mercet.itch.io/sci-fi-weapon-hitpoints), [Point](https://a1mercet.itch.io/sci-fi-weapon-point) e [Codreanu](https://a1mercet.itch.io/sci-fi-weapon-codreanu), cada modelo sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) conforme as páginas oficiais. Adaptamos escala, orientação, materiais PBR, carregadores, encaixes, poses de câmera, ícones e fotos de bancada. As cenas de estúdio e arquivos Blender originais não são redistribuídos. Sons são reutilizações das bibliotecas do próprio NOVA.
+- **AllSky Free Godot Edition — Overcast Low**, de **Richard Whitelock / Distant Lantern** ([página oficial](https://distantlantern.itch.io/allsky-free-godot-edition), [licença MIT dos autores](https://github.com/rpgwhitelock/AllSkyFree_Godot/blob/634f1481a8c72451c818b983c6964b9267c70e59/LICENSE)). Panorama 4096 × 2048 convertido para WebP sem perdas, usado em Céu fotográfico + Ultra na Terra. A licença e a atribuição acompanham o jogo.
+
+### Instalações marcianas
+
+- **Texture Pack: Scifi 02**, de **Julio Sillet (JulioVII)** ([fonte e licença CC-BY declarada pelo autor](https://juliovii.itch.io/ftp-scifi-02)). Os painéis 07 e 14 foram adaptados de 4K para o acabamento da rampa, das soleiras e das escotilhas de Marte, com mapas de cor, normal OpenGL e canais de oclusão/rugosidade/metallic agrupados. Não inclui o pacote original.
+- **Free CC0 3D Sci-fi Props / Control Panel**, de **3dmodelscc0** ([fonte oficial](https://3dmodelscc0.itch.io/free-cc0-scifi-props), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Console de pressão do Habitat Argyre, com geometria original, mapas PBR e normal convertida para OpenGL. Elemento visual, não um terminal de missão.

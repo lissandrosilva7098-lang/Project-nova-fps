@@ -61,7 +61,7 @@ var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_grav
 @export var starting_weapon_id: StringName = WeaponController.DEFAULT_WEAPON_ID
 ## Armas dos espaços do loadout (Fase 3), na ordem dos espaços (1, 2...). A troca
 ## (`weapon_swap`, teclas 1/2) alterna entre elas preservando a munição de cada uma.
-@export var loadout_weapon_ids: Array[StringName] = [&"nemesis_vortex", &"zephyr_pulse"]
+@export var loadout_weapon_ids: Array[StringName] = [WeaponController.DEFAULT_WEAPON_ID, &"zephyr_pulse"]
 
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_dead: bool = false

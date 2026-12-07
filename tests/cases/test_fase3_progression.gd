@@ -508,7 +508,7 @@ func test_save_manager_old_save_and_isolated_corruption() -> void:
 	check(not data.inventory.has_item(&"starwolf_legs"), "sem inventário salvo: estado anterior descartado")
 	for item_id: StringName in VIGIL_SET:
 		check(data.inventory.has_item(item_id) and data.loadout.is_equipped(item_id), "kit inicial: %s" % item_id)
-	check_eq(data.get_equipped_weapon_id(LoadoutSlots.KINETIC), &"nemesis_vortex", "arma inicial equipada")
+	check_eq(data.get_equipped_weapon_id(LoadoutSlots.KINETIC), &"challenger", "arma inicial equipada")
 
 	# 2) Inventário ilegível; progressão e loadout íntegros.
 	check(_write_raw_save(path, {
@@ -542,7 +542,7 @@ func test_save_manager_old_save_and_isolated_corruption() -> void:
 	check_eq(data.loadout.get_equipped(LoadoutSlots.HELMET), &"", "nível 1 não mantém peça de nível 3")
 	check(data.inventory.has_item(&"starwolf_helmet"), "a peça continua no inventário")
 	check_eq(data.loadout.get_equipped(LoadoutSlots.CHEST), &"", "item no espaço errado sai")
-	check_eq(data.get_equipped_weapon_id(LoadoutSlots.KINETIC), &"nemesis_vortex", "sem arma válida → arma inicial")
+	check_eq(data.get_equipped_weapon_id(LoadoutSlots.KINETIC), &"challenger", "sem arma válida → arma inicial")
 
 	# 4) Ida e volta pelo SaveManager e jogo novo.
 	data.grant_xp(1000)
@@ -576,7 +576,7 @@ func test_reconcile_fixes_incoherent_loadout() -> void:
 	check(data.reconcile() >= 3, "três correções")
 	check_eq(data.loadout.get_equipped(LoadoutSlots.CHEST), &"", "nível baixo desequipa")
 	check_eq(data.loadout.get_equipped(LoadoutSlots.HELMET), &"", "item inexistente sai")
-	check_eq(data.loadout.get_equipped(LoadoutSlots.KINETIC), &"nemesis_vortex", "arma inicial volta")
+	check_eq(data.loadout.get_equipped(LoadoutSlots.KINETIC), &"challenger", "arma inicial volta")
 	check_eq(restored[0], 1, "data_restored avisa a gameplay")
 	check_eq(data.discard_item(&"eclipse_chest"), 1, "desequipado pode ser descartado")
 

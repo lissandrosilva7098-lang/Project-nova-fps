@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2")
+folder = "res://assets/audio/sfx/weapons/lumen"
+volume_offset_db = -1.5
+energy_layer_on_every_shot = false
+
+[resource]
+script = ExtResource("1")
+sound_set = SubResource("SoundSet")
+weapon_category = 0
+firearm_ammo = 0
+fire_mode = 0
+damage = 22.0
+fire_rate_rpm = 310.0
+spread_degrees = 0.48
+magazine_size = 13
+reserve_ammo = 78
+reload_seconds = 1.35
+range_meters = 66.0
+sight_color = Color(1, 0.72, 0.36, 1)
+tracer_color = Color(1, 0.72, 0.36, 1)
+muzzle_flash_color = Color(1, 0.72, 0.36, 1)
+fps_mesh_scale = 0.9
+fps_aim_clearance = 0.29
+model_scene_path = "res://weapons/models/point_model.tscn"
+id = &"point"
+icon_path = "res://assets/ui/icons/weapon_point.png"
+display_name = "Point"
+description = "Pistola semiautomática leve. Primária com reserva infinita para disparos precisos."
+tags = Array[StringName]([&"mercet"])

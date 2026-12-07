@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1"]
+[ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2"]
+
+[sub_resource type="Resource" id="SoundSet"]
+script = ExtResource("2")
+folder = "res://assets/audio/sfx/weapons/zephyr_pulse"
+volume_offset_db = -1.5
+energy_layer_on_every_shot = true
+
+[resource]
+script = ExtResource("1")
+sound_set = SubResource("SoundSet")
+weapon_category = 1
+firearm_ammo = 0
+fire_mode = 0
+damage = 18.0
+fire_rate_rpm = 420.0
+spread_degrees = 0.54
+magazine_size = 30
+reserve_ammo = 150
+reload_seconds = 1.76
+range_meters = 96.0
+sight_color = Color(0.27, 0.68, 1, 1)
+tracer_color = Color(0.27, 0.68, 1, 1)
+muzzle_flash_color = Color(0.27, 0.68, 1, 1)
+fps_mesh_scale = 0.70
+fps_aim_clearance = 0.41
+model_scene_path = "res://weapons/models/challenger_model.tscn"
+id = &"challenger"
+icon_path = "res://assets/ui/icons/weapon_challenger.png"
+display_name = "Challenger"
+description = "Carabina de energia da tripulação NOVA. Primária inicial com reserva infinita."
+tags = Array[StringName]([&"starter", &"mercet"])

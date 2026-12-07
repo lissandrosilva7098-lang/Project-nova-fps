@@ -34,6 +34,10 @@ const AIR_THRUST_DURATION := 0.32
 # axis: the muzzle projects left and above the optic, with the stock low right.
 # The real eye camera and the ADS optic keep their existing trajectories.
 const LOW_READY := {
+	&"challenger": [Vector3(21.0, 14.0, 8.0), Vector3(0.168, -0.084, -0.139)],
+	&"hitpoints": [Vector3(21.5, 17.0, 8.0), Vector3(0.163, -0.088, -0.082)],
+	&"point": [Vector3(16.0, 25.0, 7.0), Vector3(0.140, -0.062, -0.057)],
+	&"codreanu": [Vector3(15.0, 14.0, 8.0), Vector3(0.211, -0.097, -0.142)],
 	&"lumen": [Vector3(11.5, 28.0, 7.0), Vector3(0.145, 0.070, 0.051)],
 	&"nemesis_vortex": [Vector3(14.0, 21.5, 10.0), Vector3(0.151, -0.045, 0.004)],
 	&"vesper": [Vector3(13.0, 20.0, 7.0), Vector3(0.124, -0.054, 0.010)],
@@ -112,7 +116,9 @@ func _process(delta: float) -> void:
 			var rest: Transform3D = weapon_model.get_meta(&"fps_rest_transform", weapon_model.transform)
 			aimed_anchor = rest * anchor.position
 			has_aimed_anchor = true
-			socket_target = Vector3(0, 0, -0.31)
+			var definition: WeaponDefinition = player.get_weapon().definition
+			var clearance := definition.fps_aim_clearance if definition != null else 0.0
+			socket_target = Vector3(0, 0, -0.31 - clearance)
 		else:
 			socket_target = Vector3(0.0, -0.1, -0.3)
 	elif perspective == Perspective.FIRST_PERSON and player != null and player.get_active_blade_definition() == null:
@@ -127,7 +133,7 @@ func _process(delta: float) -> void:
 			var angles: Vector3 = ready[0] if not ready.is_empty() else DEFAULT_READY_ANGLES
 			var offset: Vector3 = ready[1] if not ready.is_empty() else DEFAULT_READY_OFFSET
 			var rightward := 0.043 if firearm.definition.id == &"nemesis_vortex" else 0.0
-			var reload_depth := -0.048
+			var reload_depth := offset.z - 0.070 if firearm.definition.fps_aim_clearance > 0.0 else -0.048
 			var reload_height := _reload_view_rise(firearm.definition.id, compact)
 			if firearm.definition.id == &"nemesis_vortex":
 				# During reload only, let the stock sit close to the body while

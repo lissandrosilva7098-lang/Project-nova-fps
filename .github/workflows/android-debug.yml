@@ -16,6 +16,7 @@ on:
       - ccr-8c2eba1e-5sc3c5
       - claude/nova-fase-02-4-540dd9
       - ccr-0ef3c016-6p3xap
+      - atelier/nova-fps-revisao-20261206
     # Versão de teste publicada como pré-lançamento (Releases): o coordenador só cria a
     # tag depois que um bloco foi integrado e a suíte passou. Filtros de caminho não valem para tags.
     tags:
@@ -435,7 +436,19 @@ jobs:
           EOF
           cat "$RUNNER_TEMP/apk/INSTALAR.txt"
 
+      - name: Disponibilizar o APK da branch de integração
+        if: github.ref == 'refs/heads/atelier/nova-fps-revisao-20261206'
+        uses: actions/upload-artifact@v4
+        with:
+          name: projeto-nova-android-arm64
+          path: |
+            ${{ runner.temp }}/apk/projeto-nova-debug.apk
+            ${{ runner.temp }}/apk/verificacao-apk.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Montar os pacotes (ZIP do APK e ZIP do projeto completo)
+        if: github.ref != 'refs/heads/atelier/nova-fps-revisao-20261206'
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/apk"
@@ -453,6 +466,7 @@ jobs:
           sha256sum "$out"/*.apk "$out"/*.zip | tee "$out/SHA256SUMS.txt"
 
       - name: Publicar APK completo em Releases
+        if: github.ref != 'refs/heads/atelier/nova-fps-revisao-20261206'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -227,7 +227,7 @@ func _capture_model() -> void:
 			_core_material = source.duplicate() as StandardMaterial3D
 			_core.material_override = _core_material
 			_core_rest_energy = _core_material.emission_energy_multiplier
-	_magazine = _model.get_node_or_null("Magazine") as Node3D
+	_magazine = _model.find_child("Magazine", true, false) as Node3D
 	if _magazine != null:
 		_magazine_rest = _magazine.transform
 

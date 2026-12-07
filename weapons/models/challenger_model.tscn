@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/weapons/a1mercet/challenger.glb" id="1"]
+[sub_resource type="SphereMesh" id="flash"]
+radius = 0.023
+height = 0.046
+
+[node name="ChallengerModel" type="Node3D"]
+
+[node name="AuthoredModel" parent="." instance=ExtResource("1")]
+
+[node name="GripRight" type="Marker3D" parent="."]
+position = Vector3(0.0, -0.07106, -0.0)
+
+[node name="GripLeft" type="Marker3D" parent="."]
+position = Vector3(-0.01122, 0.0272, -0.3128)
+
+[node name="SightAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.1581, -0.1224)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.07752, -0.54162)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Muzzle"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("flash")

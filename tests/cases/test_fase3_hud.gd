@@ -13,7 +13,7 @@ const RESOLUTIONS: Array[Vector2i] = [Vector2i(2400, 1080), Vector2i(1920, 1080)
 const BASE := Vector2(1280.0, 720.0)
 ## Área central que nada pode cobrir (mira e anel de dano ficam livres).
 const CENTER_FREE_HALF := Vector2(130.0, 90.0)
-const NEMESIS := &"nemesis_vortex"
+const PRIMARY := &"challenger"
 const ZEPHYR := &"zephyr_pulse"
 
 var _saved: Dictionary = {}
@@ -379,8 +379,8 @@ func test_weapon_swap_preserves_each_weapon_ammo_and_announces_it() -> void:
 	var player := await _spawn_player()
 	var weapon := player.get_weapon()
 	var feedback := player.get_node("ViewmodelFeedback") as ViewmodelFeedback
-	check_eq(weapon.get_loadout(), [NEMESIS, ZEPHYR] as Array[StringName], "loadout padrão: Vórtice Nêmesis e Pulso Zéfiro")
-	check_eq(weapon.definition.id, NEMESIS, "começa com a Vórtice Nêmesis")
+	check_eq(weapon.get_loadout(), [PRIMARY, ZEPHYR] as Array[StringName], "loadout padrão: Challenger e Pulso Zéfiro")
+	check_eq(weapon.definition.id, PRIMARY, "começa com a Challenger")
 	weapon.magazine = 7
 	weapon.reserve = 40
 	var switched: Array = []
@@ -412,11 +412,11 @@ func test_weapon_swap_preserves_each_weapon_ammo_and_announces_it() -> void:
 	check_eq(weapon.magazine, weapon.definition.magazine_size, "a Zéfiro nunca usada vem cheia")
 	check_eq(switched, [[ZEPHYR, 1]], "EventBus.weapon_switched(id, espaço) uma vez")
 	check_eq(equips, [ZEPHYR] as Array[StringName], "weapon_equipped uma vez (dispara o som 'equip')")
-	check_eq(weapon.get_ammo_for(NEMESIS), Vector2i(7, 40), "munição da Nêmesis guardada")
+	check_eq(weapon.get_ammo_for(PRIMARY), Vector2i(7, 40), "munição da Challenger guardada")
 	weapon.magazine = 12
 	# Tecla 1 = espaço 1 (a Nêmesis).
 	await _tap_key(KEY_1)
-	var done := await wait_until(func() -> bool: return not weapon.is_swapping() and weapon.definition.id == NEMESIS, 90)
+	var done := await wait_until(func() -> bool: return not weapon.is_swapping() and weapon.definition.id == PRIMARY, 90)
 	check(done, "a tecla 1 volta para a Nêmesis")
 	check_eq(Vector2i(weapon.magazine, weapon.reserve), Vector2i(7, 40), "a Nêmesis volta com a munição que tinha")
 	check_eq(weapon.get_ammo_for(ZEPHYR), Vector2i(12, 0), "e a Zéfiro guarda a dela")

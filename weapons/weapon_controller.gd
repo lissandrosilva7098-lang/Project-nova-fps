@@ -72,7 +72,7 @@ enum State { READY, RELOADING, SWAPPING }
 
 ## Arma inicial do protagonista (a definição com a tag `starter`). A Pulso
 ## Zéfiro (`zephyr_pulse`) continua no catálogo.
-const DEFAULT_WEAPON_ID := &"nemesis_vortex"
+const DEFAULT_WEAPON_ID := &"challenger"
 const STARTER_TAG := &"starter"
 ## Ponto de verificação do corpo: altura mínima e máxima acima dos pés de quem
 ## atira (dentro da cápsula do jogador, de 1,8 m).
@@ -708,6 +708,7 @@ func _spawn_model() -> void:
 	_view_model = _instantiate_model()
 	if _view_model == null:
 		return
+	_view_model.scale *= definition.fps_mesh_scale
 	_socket.add_child(_view_model)
 	_view_muzzle = _view_model.get_node_or_null("Muzzle") as Node3D
 	_view_flash = _view_model.find_child("MuzzleFlash", true, false) as Node3D

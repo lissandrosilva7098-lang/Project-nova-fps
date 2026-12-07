@@ -15,6 +15,7 @@ const SITES := {
 }
 const STRUCTURE_CLEARANCE := [Vector3(0, 0, 17), Vector3(-45, -77, 11), Vector3(34, -68, 13), Vector3(18, -108, 15), Vector3(49, -91, 9)]
 const REGOLITH := preload("res://world/mars/mars_regolith.gdshader")
+const INDUSTRY := preload("res://world/mars/mars_industry.gd")
 const PHYSICAL_LAYER := 1
 
 var _noise := FastNoiseLite.new()
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_make_horizon()
 	_scatter_basalt()
 	_make_zones()
+	INDUSTRY.mount(_structures)
 	_optimize_structures()
 	for id: StringName in SITES:
 		var marker := Marker3D.new()
@@ -412,6 +414,7 @@ func _make_zones() -> void:
 
 	var hab := _zone(&"HabitatFosso",&"habitat")
 	_tube(hab, 11.5, 3.45, "HABITAT  /  ARGYRE", _cyan)
+	preload("res://world/mars/mars_props.gd").mount(hab)
 	for side in [-1,1]:
 		_box(hab,Vector3(side*5.8,.68,2),Vector3(1.35,1.36,2.55),_inner,true)
 		_box(hab,Vector3(side*5.8,1.37,2),Vector3(1.35,.09,2.55),_hull)
@@ -429,9 +432,6 @@ func _make_zones() -> void:
 	_box(scope,Vector3(0,1.06,-6.65),Vector3(12,.38,7.7),_alloy,true)
 	var v := Vector3(0,0.54,-0.10)
 	_box(scope,v,Vector3(4.0,.24,5.6),_alloy,true,Vector3(13,0,0))
-	for i in 9:
-		var z := 2.15-i*.52
-		_box(scope,Vector3(0,.67-z*.231,z),Vector3(3.72,.035,.085),_hull)
 	for x in [-5.8,5.8]:
 		_box(scope,Vector3(x,1.91,-6.7),Vector3(.18,1.08,9.5),_hull,true)
 		_box(scope,Vector3(x,2.46,-6.7),Vector3(.23,.09,9.5),_cyan)

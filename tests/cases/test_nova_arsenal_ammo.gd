@@ -106,7 +106,7 @@ func test_old_equipment_is_remapped_without_consuming_owned_items() -> void:
 	var old := {"kinetic":"meridian", "energy":"caldera", "helmet":"vigil_helmet"}
 	kit.loadout_section.restore_state({"slots":old, "builds":{"0":old}}, 1)
 	kit.reconcile()
-	check_eq(kit.loadout.get_equipped(LoadoutSlots.KINETIC), &"nemesis_vortex", "primária inicial repõe espaço vazio após migração")
+	check_eq(kit.loadout.get_equipped(LoadoutSlots.KINETIC), &"challenger", "primária inicial repõe espaço vazio após migração")
 	check_eq(kit.loadout.get_equipped(LoadoutSlots.ENERGY), &"meridian", "Meridiano passa para o novo slot")
 	check_eq(kit.loadout.get_equipped(LoadoutSlots.GLAIVE), &"caldera", "Caldeira passa para pesada")
 	check(kit.inventory.has_item(&"meridian") and kit.inventory.has_item(&"caldera"), "inventário conserva as armas anteriores")

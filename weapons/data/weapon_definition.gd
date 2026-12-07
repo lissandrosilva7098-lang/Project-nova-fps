@@ -71,6 +71,9 @@ enum SightStyle { HOLOGRAPHIC_RING, CHEVRON }
 ## Cena do modelo da arma (precisa ter um nó `Muzzle`; `Core` e `Magazine`,
 ## se existirem, são animados no disparo e na recarga).
 @export_file("*.tscn") var model_scene_path: String = ""
+## Calibração do enquadramento FPS, independente do modelo de mundo.
+@export_range(0.5, 1.0, 0.01) var fps_mesh_scale := 1.0
+@export_range(0.0, 0.6, 0.01) var fps_aim_clearance := 0.0
 
 
 func get_category() -> StringName:
