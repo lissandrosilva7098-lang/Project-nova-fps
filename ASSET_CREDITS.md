@@ -149,3 +149,11 @@ para mapas 1K. [SHA-256 e processo](assets/thirdparty/nova_gloves/ATTRIBUTION.md
 ### Vista orbital da Terra
 
 - **Blue Marble: Next Generation / Equirectangular Projected Earth for “LARGEST”** (`assets/textures/travel/earth_blue_marble.webp`). Mapa do [NASA Scientific Visualization Studio](https://science.nasa.gov/svs/equirectangular-projected-earth-for-largest-2/), visualização de Greg Shirah (NASA/GSFC), dados Blue Marble de Reto Stöckli (NASA/GSFC) e composição de nuvens do Climate Prediction Center. A imagem original `flat_earth03.jpg` (2048 × 1024) foi convertida para WebP. Uso segundo as [orientações do NASA SVS](https://science.nasa.gov/svs/svs-help/); sem logotipos ou sugestão de endosso. Projeção esférica, iluminação e movimento feitos no NOVA.
+
+### Óculo companheiro
+
+O companheiro reaproveita o GLB Óculo Explorador e o ciclo de repouso que já
+estavam no projeto. A base da malha vem do Sci‑Fi Essentials Kit de Quaternius
+([licença CC0 incluída](assets/models/enemies/terra_oculo/LICENSE.txt)); montagem,
+aparência adaptada e lógica de voo seguem a identidade do NOVA. Não importa um
+novo modelo nem usa arte de Destiny.
