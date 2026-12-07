@@ -42,3 +42,22 @@ func test_orion_hum_uses_the_short_quiet_station_loop() -> void:
 	if wave != null:
 		check_near(wave.get_length(), 8.0, 0.01, "substitui o longo ambiente de vento por um motor discreto")
 		check(not wave.stereo, "laço mono leve")
+
+
+func test_recorded_weapon_takes_keep_pitch_and_fit_the_fire_cadence() -> void:
+	for id: StringName in [&"relay", &"lumen", &"vesper", &"meridian", &"caldera"]:
+		var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, id) as WeaponDefinition
+		check(definition != null and definition.sound_set != null, "%s: paleta própria" % id)
+		if definition == null or definition.sound_set == null:
+			continue
+		check(not definition.sound_set.energy_layer_on_every_shot, "%s: sem pulso eletrônico adicionado" % id)
+		var cue := AudioManager.get_cue(AudioManager.resolve_weapon_cue(definition, WeaponSoundSet.FIRE))
+		check(cue != null and cue.is_valid(), "%s: disparo com gravações válidas" % id)
+		if cue == null or not cue.is_valid():
+			continue
+		check_near(cue.pitch_min, 1.0, 0.001, "%s: tom gravado" % id)
+		check_near(cue.pitch_max, 1.0, 0.001, "%s: sem modulação de tom" % id)
+		var seconds_per_shot: float = 60.0 / definition.fire_rate_rpm
+		for stream in cue.streams:
+			check(stream.get_length() < seconds_per_shot * cue.max_voices,
+				"%s: as caudas não ocupam o limite de vozes da rajada" % id)

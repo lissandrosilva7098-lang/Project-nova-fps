@@ -50,6 +50,12 @@ const WEAPON_EVENT_RULES := {
 }
 
 
+# Recorded shots already have real take variation. Keep their pitch intact and
+# enough concurrent voices for the recorded tails at each weapon's cadence.
+const _RECORDED_FIRE_VOICES := {
+	&"lumen": 3, &"relay": 4, &"vesper": 4, &"meridian": 3, &"caldera": 5,
+}
+
 ## Monta todos os cues. Devolve { id -> AudioCue }.
 static func build() -> Dictionary:
 	var cues := {}
@@ -97,6 +103,9 @@ static func build_weapon_cues(definition: WeaponDefinition) -> Dictionary:
 		if paths.is_empty():
 			continue
 		var options: Dictionary = (WEAPON_EVENT_RULES.get(event, {}) as Dictionary).duplicate()
+		if event == WeaponSoundSet.FIRE and _RECORDED_FIRE_VOICES.has(definition.id):
+			options["pitch"] = [1.0, 1.0]
+			options["voices"] = _RECORDED_FIRE_VOICES[definition.id]
 		options["volume_db"] = float(options.get("volume_db", 0.0)) + sound_set.volume_offset_db
 		_add_paths(cues, weapon_cue_id(definition.id, event), paths, options)
 	return cues

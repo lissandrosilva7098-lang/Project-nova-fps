@@ -70,14 +70,13 @@ def save(weapon, name, signal):
 def make_firearms():
     events = ("reload_start", "reload_mid", "reload_end", "equip")
     for gun, (family, accent, gain, delay, length, controls) in FIREARMS.items():
-        for i in range(3):
-            main = ((SOURCE / "sfx" / f"weapon_pulse_fire_{i + 1}.wav") if family == "zephyr"
-                    else (SOURCE / "ordnance" / f"{family}_{i:03d}.ogg"))
-            layers = [(main, .85, 0, length),
-                      (pack("sci-fi-sounds", f"{accent}_{i:03d}"), gain, delay, length)]
-            if gun == "caldera":
-                layers.append((pack("sci-fi-sounds", f"lowFrequency_explosion_{i % 2:03d}"), .22, .015, .28))
-            save(gun, f"fire_{i + 1}", compose(length, *layers))
+        # Ballistic fire comes from prepare_ballistic_fire.py; don't overwrite
+        # those recorded shots with interface/Sci-Fi sounds when rebuilding foley.
+        if family == "zephyr":
+            for i in range(3):
+                main = SOURCE / "sfx" / f"weapon_pulse_fire_{i + 1}.wav"
+                save(gun, f"fire_{i + 1}", compose(length, (main, .85, 0, length),
+                     (pack("sci-fi-sounds", f"{accent}_{i:03d}"), gain, delay, length)))
         for i, (event, stem) in enumerate(zip(events, controls)):
             layers = [(pack("interface-sounds", stem), .52, 0, .15)]
             if gun in {"meridian", "caldera", "zephyr_pulse"}:
