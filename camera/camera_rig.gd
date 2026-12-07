@@ -166,6 +166,11 @@ func _process(delta: float) -> void:
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)
 				socket_target.y -= 0.090 * wide
 				angles.x += 3.0 * wide
+				# No retorno da mão de apoio, manter a parte alta da manga
+				# abaixo da tela. Deslocar o conjunto visual inteiro mantém
+				# a mão em contato com o carregador e não mexe na câmera real.
+				var settle := smoothstep(0.44, 0.63, reload) * (1.0 - smoothstep(0.86, 0.995, reload))
+				socket_target += Vector3(0.0, -0.098 * framing, 0.028) * settle
 			# A corrida parte da mesma composição de repouso. Só a oscilação escala com
 			# a passada real; sem arrancar a arma da pose ao apertar sprint.
 			var lateral := sin(_gait_phase)

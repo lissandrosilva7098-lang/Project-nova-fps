@@ -417,6 +417,7 @@ func test_rifle_reload_support_arm_enters_from_the_bottom_not_the_side() -> void
 	var sampled := 0
 	var returns := 0
 	var seated_samples := 0
+	var return_samples := 0
 	for i in range(ceili(weapon.definition.reload_seconds * Engine.physics_ticks_per_second) + 15):
 		await wait_physics_frames(1)
 		if not weapon.is_reloading():
@@ -438,6 +439,12 @@ func test_rifle_reload_support_arm_enters_from_the_bottom_not_the_side() -> void
 			"punho de apoio aparece no quadro de baixo, perto do rifle: fase %.2f, %s" % [phase, wrist])
 		check(elbow.y > 1.0 and absf(wrist.x - elbow.x) < 0.36,
 			"antebraço cruza a borda inferior, não a lateral: fase %.2f, %s" % [phase, elbow])
+		if phase >= 0.78 and phase <= 0.91:
+			return_samples += 1
+			var upper_sleeve := wrist_local.lerp(elbow_local, 0.56)
+			var sleeve_screen := camera.unproject_position(skeleton.to_global(upper_sleeve)) / viewport_size
+			check(sleeve_screen.y > 1.01,
+				"parte alta da manga não sobe no retorno à pegada: fase %.2f, %s" % [phase, sleeve_screen])
 		if phase >= 0.59 and phase <= 0.73:
 			seated_samples += 1
 			var cuff_end := wrist_local.lerp(elbow_local, 0.26)
@@ -449,6 +456,7 @@ func test_rifle_reload_support_arm_enters_from_the_bottom_not_the_side() -> void
 				"na reinserção permanece só o punho junto à borda: fase %.2f, %s" % [phase, wrist])
 			check(finger_screen.y < wrist.y - 0.045,
 				"a luva continua legível no quadro, acima do punho")
+	check(return_samples >= 2, "mede a parte alta da manga na volta da mão")
 	check(seated_samples >= 2, "mede a bainha e a luva ao reinserir o carregador")
 	check(sampled >= 8 and returns >= 4, "observou o descarte, reinserção e volta à pegada")
 	check(not weapon.is_reloading(), "recarga encerra normalmente")
