@@ -1,0 +1,14 @@
+name: Diagnóstico de alocação de runner NOVA
+on:
+  push:
+    branches: [diagnostico/nova-actions-runner-20261207]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirmar alocação sem baixar nem compilar o jogo
+        shell: bash
+        run: printf 'runner iniciado\n'
