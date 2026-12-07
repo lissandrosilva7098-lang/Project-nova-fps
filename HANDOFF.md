@@ -1,3 +1,9 @@
+## Handoff · NOVA 0.3.50 — Fronteiras
+
+- Base publicada: prévia 0.3.49 (`0db01eb582ff`). A Terra dobra a área percorrível, sem trocar as coordenadas das atividades antigas. Marte preserva as rotas e passa a usar relevo distante em camadas e um céu de poeira.
+- Consulte [mudanças, curadoria de packs e roteiro no RedMagic](docs/NOVA_0.3.50_FRONTEIRAS.md) e [regras das bases](docs/NOVA_PLANET_OUTPOSTS.md). FPS, travadas de chegada e controles físicos exigem teste no aparelho.
+- Qualquer APK para atualizar a prévia deve ter ID `com.projetonova.game.teste`, mesma assinatura e código de versão maior. Não exporte ou compartilhe as credenciais.
+
 ## Handoff · desempenho sobre NOVA 0.3.46
 
 - Branch [`atelier/nova-0.3.46-desempenho`](https://github.com/lissandrosilva7098-lang/Project-nova-fps/tree/atelier/nova-0.3.46-desempenho), baseada em `8df1a40`. Limiar carrega as texturas do perfil em segundo plano. Terra e Marte preparam a superfície durante o trânsito orbital e conservam a chegada pelo pad.

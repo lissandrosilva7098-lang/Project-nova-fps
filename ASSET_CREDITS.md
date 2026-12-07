@@ -242,7 +242,7 @@ Godot, com licença BSD-3-Clause reproduzida em
 ### Instalações marcianas
 
 - **Texture Pack: Scifi 02**, de **Julio Sillet (JulioVII)** ([fonte e licença CC-BY declarada pelo autor](https://juliovii.itch.io/ftp-scifi-02)). Os painéis 07 e 14 foram adaptados de 4K para o acabamento da rampa, das soleiras e das escotilhas de Marte, com mapas de cor, normal OpenGL e canais de oclusão/rugosidade/metallic agrupados. Não inclui o pacote original.
-- **Free CC0 3D Sci-fi Props / Control Panel**, de **3dmodelscc0** ([fonte oficial](https://3dmodelscc0.itch.io/free-cc0-scifi-props), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Console de pressão do Habitat Argyre, com geometria original, mapas PBR e normal convertida para OpenGL. Elemento visual, não um terminal de missão.
+- **Free CC0 3D Sci-fi Props / Control Panel**, de **3dmodelscc0** ([fonte oficial](https://3dmodelscc0.itch.io/free-cc0-scifi-props), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Console de pressão do Habitat Argyre, com geometria original, mapas PBR e normal convertida para OpenGL. Elemento visual, não um terminal de missão. O conjunto nativo já incluído no Convés de Apoio também fornece o gerador térmico do Relé 17, o banco de descontaminação do Habitat Argyre e o cilindro de reserva do Abrigo 06, com as texturas nativas compartilhadas e colisões simples NOVA.
 
 - **Polyy.AI / Alien Enforcer**, do [3D Aliens Pack](https://polyyai.itch.io/3d-aliens-pack), CC0 1.0. Terceiro modelo usado em Marte: o Tecelão da Poeira preserva esqueleto, malha e mapas originais adaptados; a animação Hand Over foi aproveitada no gesto de conjuração. O campo violeta e as regras de combate são originais do NOVA.
 
@@ -258,3 +258,8 @@ O Projetor de Hélio reutiliza o **Codreanu**, de **A1MERCet** ([página origina
 - **Kenney Space Station Kit 1.0**, [Kenney](https://kenney.nl/assets/space-station-kit), CC0. Originais oficiais de [OpenGameArt](https://opengameart.org/content/space-station-kit). 97 GLBs copiados byte a byte com o arquivo de licença original. Layouts físicos, montagem e objetivos pertencem ao NOVA.
 - **Day Sky HDRI 054 A**, [ambientCG](https://ambientcg.com/view?id=DaySkyHDRI054A), CC0. Par EXR HDR e JPEG tonemapeado original em 4K recuperado do ZIP oficial, idêntico ao anexo (SHA-256 `19fd33660839a003263ae35b808011d39982be43207a24a30d3dc309547bb3de`).
 - **Fern 02**, Rico Cilliers e Rob Tuytel via [Poly Haven](https://polyhaven.com/a/fern_02), CC0. Quatro malhas originais separadas por nó; cor e recorte alfa unidos sem reduzir as dimensões originais de 4096 px desta edição. Normal OpenGL e ARM mantidos.
+
+### Fronteiras da Terra e de Marte
+
+- **Modular Sci-Fi MegaKit Standard**, Quaternius, CC0 1.0. Quatro modelos nativos recuperados do ZIP verificado para o Estuário, Estufa e Espinha Norte: Column Metal Support Curve, Prop Fan Small, Prop Rail Round Big, Short Wall Dark Metal 2 Straight. Os buffers de malha são os originais; os materiais usam os atlas compartilhados da seleção Standard. Consulte o [manifesto e licença](assets/thirdparty/quaternius_megakit/ATTRIBUTION.md).
+- **3D Aliens Pack**, Polyy.AI, CC0 1.0. O GLB nativo de caçador e o de saqueador do conjunto já presente foram integrados aos grupos de Argyre. Lógica de proximidade, efeitos e combate pertencem ao NOVA.
