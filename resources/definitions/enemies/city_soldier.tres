@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/data/enemy_definition.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"city_soldier"
+display_name = "Batedor da Bastilha"
+description = "Batedor blindado que patrulha a Estrada Antiga."
+tags = Array[StringName]([&"human", &"melee"])
+max_health = 110
+move_speed = 3.2
+patrol_speed_factor = 0.47
+detection_range = 15.0
+lose_target_range = 23.0
+attack_range = 1.55
+attack_damage = 13.0
+attack_windup_seconds = 0.54
+attack_cooldown_seconds = 1.05
+patrol_radius = 4.4
+patrol_wait_seconds = 1.35
+difficulty_tier = 1
+body_color = Color(0.32, 0.4, 0.37, 1)
+eye_color = Color(1, 0.35, 0.17, 1)
+loot_table_id = &"aurora_guard"

@@ -10,7 +10,7 @@ const ROSTER := {
 	],
 	&"EstradaAntiga": [
 		[Vector2(-74, -33), &"knighty"], [Vector2(-77, -40), &"carapaca"],
-		[Vector2(-81, -37), &"wolf"],
+		[Vector2(-81, -37), &"city_soldier"],
 	],
 	&"ReleNorte": [
 		[Vector2(32, -104), &"trilobita"], [Vector2(36, -103), &"cyclop"],

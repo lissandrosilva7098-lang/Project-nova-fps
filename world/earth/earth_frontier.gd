@@ -591,6 +591,7 @@ func _build_sites() -> void:
 			_box(_built, Vector3(x, pad_y + 0.75, z), Vector3(0.59, 0.12, 0.59), _beacon, false)
 	_site_label("POSTO DE POUSO // TERRA", "Vale da Fronteira", Vector3(-8, pad_y + 2.9, 105))
 	_build_outpost()
+	_build_east_ridge_rocks()
 	_build_relay()
 	_build_vault()
 	for pair: Array in [[Vector2(-48, 13), "MATA DO PEREGRINO", "Rota oeste › Bastilha"],
@@ -648,6 +649,31 @@ func _build_outpost() -> void:
 	_box(_built, mast + Vector3(0, 9.55, 0), Vector3(2.05, 0.3, 0.8), _rust, false)
 	_box(_built, mast + Vector3(0, 10.15, 0), Vector3(0.25, 1.17, 0.34), _beacon, false)
 	_site_label("BASTILHA // 17", "Instalação militar desativada", Vector3(-55, y + 4.4, -61.9))
+
+
+func _build_east_ridge_rocks() -> void:
+	# Natural landmark east of the ridge trail; both rocks follow physical ground.
+	var stones := preload("res://assets/thirdparty/earth_stonepack/stones.glb").instantiate() as Node3D
+	stones.name = "EastRidgeStoneLandmark"
+	_decor.add_child(stones)
+	stones.position = _terrain_point(Vector2(55, -31))
+	stones.rotation.y = -0.32
+	for child in stones.get_children():
+		var stone := child as MeshInstance3D
+		if stone == null:
+			continue
+		var p := stone.global_position
+		stone.global_position.y = _terrain_point(Vector2(p.x, p.z), -0.12).y
+		var bounds := stone.get_aabb()
+		var shape := BoxShape3D.new()
+		shape.size = bounds.size * Vector3(0.64, 0.84, 0.64)
+		var hitbox := CollisionShape3D.new()
+		hitbox.position = bounds.get_center()
+		hitbox.shape = shape
+		var body := StaticBody3D.new()
+		body.collision_layer = PhysicsLayers.WORLD
+		body.add_child(hitbox)
+		stone.add_child(body)
 
 
 func _build_relay() -> void:

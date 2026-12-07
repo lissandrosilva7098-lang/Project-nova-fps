@@ -50,6 +50,7 @@ const ZENITH_CONTACT_SECONDS := 9.0
 # feet/lowest parts extend below their authored origins. Keep the collider
 # unchanged, calibrating only the visible model by clip.
 const VISUAL_FOOT_CLEARANCE := {
+	&"city_soldier": {&"default": 0.018},
 	&"crawler": {&"default": 0.028},
 	&"cyclop": {&"default": 0.086, &"walk": 0.106, &"run": 0.096, &"attack": 0.139},
 	&"scolitex": {&"default": 0.017, &"walk": 0.0, &"run": 0.068},
@@ -58,6 +59,8 @@ const VISUAL_FOOT_CLEARANCE := {
 const ZenithRoutes := preload("res://world/arena/zenith_enemy_routes.gd")
 const MAX_ATTACK_ELEVATION := 0.75
 const Traversal := preload("res://enemies/enemy_traversal.gd")
+const CITY_SOLDIER_ID := &"city_soldier"
+const CITY_SOLDIER_MODEL := "res://assets/thirdparty/city_soldier/city_soldier_enemy.glb"
 const NATIVE_MODELS := {
 	&"carapaca": ["res://assets/models/enemies/quaternius/carapaca.glb", 0.76, 0.98, 0.52],
 	&"trilobita": ["res://assets/models/enemies/quaternius/trilobita.glb", 0.65, 1.32, 0.52],
@@ -108,6 +111,16 @@ var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 
 func _enter_tree() -> void:
+	if enemy_id == CITY_SOLDIER_ID:
+		var soldier_scene := load(CITY_SOLDIER_MODEL) as PackedScene
+		if soldier_scene != null:
+			var soldier_visual := %Model as CharacterVisual
+			soldier_visual.model_scene = soldier_scene
+			soldier_visual.material = null
+			soldier_visual.scale = Vector3.ONE
+			soldier_visual.rotation.y = PI
+			(%EyeMesh as MeshInstance3D).hide()
+		return
 	if NATIVE_MODELS.has(enemy_id):
 		var props: Array = NATIVE_MODELS[enemy_id]
 		var native_visual := %Model as CharacterVisual
@@ -159,8 +172,8 @@ func _ready() -> void:
 		_eye_material = real_lens
 		_update_eye_color()
 	_has_aurora_rig_motion = AuroraEnemyMotion.install(_visual, enemy_id)
-	_native_motion = NATIVE_MODELS.has(enemy_id) and _visual.has_animation(&"walk")
-	if _native_motion:
+	_native_motion = (NATIVE_MODELS.has(enemy_id) or enemy_id == CITY_SOLDIER_ID) and _visual.has_animation(&"walk")
+	if _native_motion and enemy_id != CITY_SOLDIER_ID:
 		for mesh: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
 			if _native_material == null:
 				var source := mesh.get_active_material(0) as StandardMaterial3D

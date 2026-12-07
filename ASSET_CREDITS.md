@@ -191,3 +191,8 @@ Godot, com licença BSD-3-Clause reproduzida em
 
 - **Lowpoly Cupboard – Game Ready**, de **Rashad Ibrahimli** ([modelo original](https://sketchfab.com/3d-models/lowpoly-cupboard-game-ready-d7eaf8b1135a4c17a41953b093f9bb93)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Usado como armário de serviço na Bastilha 17. Escala, pivô, colisão e texturas PBR ajustados para o NOVA.
 - **Coniferous Shrub**, de **Dari**, extraído do [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sub-bosque na Terra. Seleção de malhas, pivô, texturas e recorte alfa adaptados ao Godot.
+
+### Batedor da Bastilha e afloramentos da Crista Leste
+
+- **City Soldier (outdated)**, de **buh** ([Sketchfab](https://sketchfab.com/3d-models/city-soldier-outdated-636b5a7c7e0c400abda269ba382f3252)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Malha e texturas do Batedor da Bastilha. O NOVA removeu o armamento incorporado e objetos auxiliares, adaptou os materiais para Android e criou os ciclos de patrulha e combate no esqueleto do modelo. O protagonista não usa este modelo.
+- **Stone Pack**, de **ashkan.fancy** ([Sketchfab](https://sketchfab.com/3d-models/stone-pack-f3e0a67b9ca243b09119177649f21e17)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Duas rochas selecionadas, com geometria, atlas de texturas, escala e colisão ajustados para a Crista Leste.
