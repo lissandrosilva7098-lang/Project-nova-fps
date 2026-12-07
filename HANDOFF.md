@@ -1,4 +1,11 @@
-## Handoff vigente · NOVA 0.3.35
+## Handoff vigente · NOVA 0.3.40 — Fenda Rubra
+
+- Branch de integração: `atelier/nova-fps-revisao-20261206`. A entrada no segundo planeta é pelo console de navegação e usa `mars_cinder` / `mars_landing`.
+- O mapa jogável de Marte é uma região delimitada (192 × 192 m), e não uma reprodução de todo o globo. As rotas físicas e âncoras são declaradas em `world/mars/mars_world.gd`; a carta lê a mesma geometria.
+- Os alienígenas são montados apenas na cena de Marte. As suas definições reutilizam a saúde, a detecção básica, o radar, o XP e o loot existentes. Os materiais originais e a licença constam em `ASSET_CREDITS.md`.
+- Teste no dispositivo: Órion → Marte, caminhada até o Relé e o Observatório, rover no vale, cobertura contra o Vigia, esquiva contra o Semeador, reabertura da carta e retorno para Órion. Conferir FPS e temperatura no RedMagic, incluindo Ultra.
+
+## Histórico · NOVA 0.3.35
 
 Versão cumulativa publicada em 06/12/2026. Fonte do APK: `d6cc34c7d35756818067e5c07528eae4ebfad853`. [Release](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-d6cc34c7d357) · [APK assinado](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/download/nova-android-d6cc34c7d357/projeto-nova-debug.apk) · [Validação Godot 4.7](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684823001) · [Exportação Android](https://github.com/lissandrosilva7098-lang/Project-nova-fps/actions/runs/47684851134). Na exportação: 549 testes e 7.082 verificações, zero falhas. Use este APK, não os links históricos abaixo.
 

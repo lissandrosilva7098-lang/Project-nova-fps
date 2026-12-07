@@ -16,6 +16,7 @@ const LANDMARKS := {
 }
 const HELP := "Planícies de Vidro · trilhas em azul, estrada antiga em dourado. Os pontos secretos não aparecem no mapa."
 
+var _profile: Dictionary
 var _panel: Control
 var _plot: AtlasPlot
 var _active := false
@@ -23,11 +24,12 @@ var _return_to_pause: Button
 var _close_button: Button
 
 
-static func install(world: WorldRoot, routes: Array) -> void:
+static func install(world: WorldRoot, routes: Array, profile: Dictionary = {}) -> void:
 	var atlas := NovaEarthAtlas.new()
-	atlas.name = "AtlasTerra"
+	atlas.name = String(profile.get("node_name", "AtlasTerra"))
+	atlas._profile = profile
 	world.add_child(atlas)
-	atlas._plot.configure(world, routes)
+	atlas._plot.configure(world, routes, profile)
 
 
 func _ready() -> void:
@@ -60,10 +62,11 @@ func _ready() -> void:
 
 	var bar := HBoxContainer.new()
 	layout.add_child(bar)
-	var title := LobbyStyle.label("TERRA / MAPA DE EXPLORAÇÃO", 25, ICE)
+	var accent: Color = _profile.get("accent", ICE)
+	var title := LobbyStyle.label(String(_profile.get("title", "TERRA / MAPA DE EXPLORAÇÃO")), 25, accent)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(title)
-	var close := LobbyStyle.button("VOLTAR", ICE, 18)
+	var close := LobbyStyle.button("VOLTAR", accent, 18)
 	close.custom_minimum_size = Vector2(120, 42)
 	bar.add_child(close)
 	# Um único controle no atlas: a navegação não deve vazar para o menu atrás dele.
@@ -80,7 +83,7 @@ func _ready() -> void:
 	_plot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(_plot)
 
-	var help := LobbyStyle.label(HELP, 16, Color("#a9b8c4"))
+	var help := LobbyStyle.label(String(_profile.get("help", HELP)), 16, Color("#a9b8c4"))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(help)
 
@@ -151,15 +154,28 @@ class AtlasPlot extends Control:
 	var _routes: Array
 	var _heights := PackedFloat32Array()
 	var _points: Dictionary = {}
+	var _names: Dictionary
+	var _accent: Color
+	var _shadow: Color
+	var _highland: Color
+	var _limit: float
+	var _center: Vector2
 
-	func configure(world: WorldRoot, routes: Array) -> void:
+	func configure(world: WorldRoot, routes: Array, profile: Dictionary) -> void:
 		_world = world
 		_routes = routes
+		_names = profile.get("landmarks", LANDMARKS)
+		_accent = profile.get("accent", ICE)
+		_shadow = profile.get("shadow", Color("#163847"))
+		_highland = profile.get("highland", Color("#6b8777"))
+		_limit = profile.get("limit", MAP_LIMIT)
+		_center = profile.get("center", Vector2.ZERO)
+		var sample: Callable = profile.get("height", func(p: Vector2) -> float: return float(world.call(&"ground_height", p)))
 		for z in GRID:
 			for x in GRID:
-				var p := (Vector2(x, z) / GRID * 2.0 - Vector2.ONE) * MAP_LIMIT
-				_heights.append(float(world.call(&"ground_height", p)))
-		for id: StringName in LANDMARKS:
+				var p := (Vector2(x, z) / GRID * 2.0 - Vector2.ONE) * _limit + _center
+				_heights.append(float(sample.call(p)))
+		for id: StringName in _names:
 			var marker := world.call(&"get_anchor", id) as Marker3D
 			if marker != null:
 				_points[id] = Vector2(marker.position.x, marker.position.z)
@@ -173,19 +189,19 @@ class AtlasPlot extends Control:
 		for z in GRID:
 			for x in GRID:
 				var elevation := _heights[z * GRID + x]
-				var tint := Color("#163847").lerp(Color("#6b8777"), clampf((elevation + 5.0) / 32.0, 0.0, 1.0))
+				var tint := _shadow.lerp(_highland, clampf((elevation + 5.0) / 32.0, 0.0, 1.0))
 				draw_rect(Rect2(box.position + Vector2(x, z) * pitch, Vector2.ONE * (pitch + 0.35)), tint)
-		draw_rect(box, ICE, false, 1.5)
+		draw_rect(box, _accent, false, 1.5)
 		for j in _routes.size():
 			var route: Array = _routes[j]
 			for i in range(1, route.size()):
-				draw_line(_point(box, route[i - 1]), _point(box, route[i]), ROAD_TINT if j == 0 else ICE * 0.72, 2.0, true)
+				draw_line(_point(box, route[i - 1]), _point(box, route[i]), ROAD_TINT if j == 0 else _accent * 0.72, 2.0, true)
 		var font := get_theme_default_font()
-		draw_string(font, box.position + Vector2(8, 20), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, ICE)
+		draw_string(font, box.position + Vector2(8, 20), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, _accent)
 		for id: StringName in _points:
 			var p := _point(box, _points[id])
 			draw_circle(p, 4.5, ROAD_TINT)
-			var label_text := str(LANDMARKS.get(id, ""))
+			var label_text := str(_names.get(id, ""))
 			var label_size := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14)
 			var label_pos := p + Vector2(7, -4)
 			label_pos.x = clampf(label_pos.x, box.position.x, box.end.x - label_size.x)
@@ -194,8 +210,8 @@ class AtlasPlot extends Control:
 		if is_instance_valid(_world.player):
 			var local := _world.to_local(_world.player.global_position)
 			var p := _point(box, Vector2(local.x, local.z))
-			draw_circle(p, 7.0, ICE, false, 2.0, true)
+			draw_circle(p, 7.0, _accent, false, 2.0, true)
 			draw_circle(p, 3.0, Color.WHITE)
 
 	func _point(box: Rect2, point: Vector2) -> Vector2:
-		return box.position + (point.clamp(Vector2.ONE * -MAP_LIMIT, Vector2.ONE * MAP_LIMIT) / (MAP_LIMIT * 2.0) + Vector2.ONE * 0.5) * box.size
+		return box.position + ((point - _center).clamp(Vector2.ONE * -_limit, Vector2.ONE * _limit) / (_limit * 2.0) + Vector2.ONE * 0.5) * box.size

@@ -9,6 +9,8 @@ var flight := -1.0
 var cinematic := false
 var use_mesh := false
 const EARTH_ORBIT := preload("res://world/travel/earth_orbit.gdshader")
+const MARS_ORBIT := preload("res://world/travel/mars_orbit.gdshader")
+const MARS_CHART := preload("res://assets/textures/travel/mars_chart_wisedawn.webp")
 const EARTH_MAP := preload("res://assets/textures/travel/earth_blue_marble.webp")
 
 var _globe: ColorRect
@@ -16,13 +18,15 @@ var _surface: ShaderMaterial
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if cinematic and active != null and active.id == &"earth_frontier":
+	if cinematic and active != null and active.id in [&"earth_frontier", &"mars_cinder"]:
+		var is_mars := active.id == &"mars_cinder"
 		_globe = ColorRect.new()
-		_globe.name = "OrbitalEarth"
+		_globe.name = "OrbitalMars" if is_mars else "OrbitalEarth"
 		_globe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_surface = ShaderMaterial.new()
-		_surface.shader = EARTH_ORBIT
-		_surface.set_shader_parameter(&"blue_marble", EARTH_MAP)
+		_surface.shader = MARS_ORBIT if is_mars else EARTH_ORBIT
+		if not is_mars:
+			_surface.set_shader_parameter(&"blue_marble", EARTH_MAP)
 		_globe.material = _surface
 		add_child(_globe)
 		resized.connect(_place_globe)
@@ -90,7 +94,12 @@ func _draw() -> void:
 	for port: TravelPortDefinition in ports:
 		var point := port.map_point * size
 		var selected := port == active
-		_draw_body(point, 16.0 if selected else 9.0, port.tint, port.surface_tint, port.id == &"earth_frontier")
+		if port.id == &"mars_cinder":
+			var r := 21.0 if selected else 15.0
+			draw_circle(point, r * 1.17, Color(port.tint, 0.20), true, -1.0, true)
+			draw_texture_rect(MARS_CHART, Rect2(point - Vector2.ONE * r, Vector2.ONE * 2.0 * r), false)
+		else:
+			_draw_body(point, 16.0 if selected else 9.0, port.tint, port.surface_tint, port.id == &"earth_frontier")
 		var color := port.tint if selected else Color(0.61, 0.73, 0.8)
 		draw_string(ThemeDB.fallback_font, point + Vector2(-46.0, 41.0), port.display_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, color)
 		if selected:
@@ -103,7 +112,7 @@ func _draw_flight() -> void:
 	var scale_factor := clampf(smoothstep(0.16, 0.9, flight), 0.0, 1.0)
 	var planet_radius := minf(size.x, size.y) * lerpf(0.024, 0.32, scale_factor)
 	if _globe == null:
-		_draw_body(end, planet_radius, active.tint, active.surface_tint, active.id == &"earth_frontier")
+		_draw_body(end, planet_radius, active.tint, active.surface_tint, active.id in [&"earth_frontier", &"mars_cinder"])
 	if use_mesh:
 		return
 	var ship := size * Vector2(0.2 + 0.47 * flight, 0.63 - 0.18 * flight)

@@ -72,6 +72,60 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 	LobbyTestSupport.restore(saved)
 
 
+func test_mars_route_registers_red_globe_and_returns_from_explorable_world() -> void:
+	var saved := LobbyTestSupport.backup()
+	var previous_presenter := SceneManager.get("_presenter") as TransitionPresenter
+	var presenter := FlightPresenterProbe.new()
+	add_node(presenter)
+	SceneManager.set_transition_presenter(presenter)
+	var cached_hub := load("res://world/hub/hub_orion.tscn") as PackedScene
+	check(cached_hub != null, "hub pode voltar a ser carregado sem perder os recursos")
+	var port := DataRegistry.get_definition(TravelPortDefinition.CATEGORY, &"mars_cinder") as TravelPortDefinition
+	check(port != null and port.spawn_id == &"mars_landing", "Marte está registrado como destino real")
+	if port != null:
+		check(NovaStarmapView.MARS_CHART.get_width() >= 240, "o ícone marciano carrega a arte licenciada em alta densidade")
+		var globe := NovaStarmapView.new()
+		globe.cinematic = true
+		globe.active = port
+		add_node(globe)
+		var face := globe.get_node_or_null(^"OrbitalMars") as ColorRect
+		check(face != null and face.material is ShaderMaterial, "a órbita de Marte usa seu próprio globo")
+		if face != null:
+			check((face.material as ShaderMaterial).shader.resource_path.ends_with("/mars_orbit.gdshader"),
+				"o planeta vermelho não reaproveita o material da Terra")
+	SceneManager.change_scene(SceneIds.LOBBY, {&"skip_arrival": true, &"spawn_id": &"orion_hangar"})
+	if await _await_landing(SceneIds.LOBBY):
+		var hub := tree.current_scene as WorldRoot
+		var orion_port := DataRegistry.get_definition(TravelPortDefinition.CATEGORY, &"hub_orion") as TravelPortDefinition
+		check(PlanetTravel.available_ports(orion_port).size() >= 2, "Terra e Marte coexistem na carta do Órion")
+		if await _fly_from(hub, &"mars_cinder"):
+			if await _await_landing(&"mars_cinder"):
+				var mars := tree.current_scene as WorldRoot
+				var landing := _spawn(mars, &"mars_landing")
+				check(landing != null and mars.player.global_position.distance_to(landing.global_position) < 3.0,
+					"o player pousa e ganha controle na Fenda Rubra")
+				check(mars.player.can_call_exploration_vehicle(), "Marte inclui suporte ao rover do jogo")
+				check(mars.player.is_combat_enabled(), "o pouso deixa o combate habilitado")
+				var map_layer := mars.get_node_or_null(^"AtlasMarte")
+				check(map_layer != null and map_layer.is_in_group(&"pause_map"), "a pausa oferece a carta de Marte")
+				if map_layer != null:
+					map_layer.call(&"_open")
+					check(GameManager.state == GameState.Id.PAUSED, "a carta pausa a exploração")
+					map_layer.call(&"_close")
+					check(GameManager.state == GameState.Id.GAMEPLAY, "fechar restaura os controles")
+				if await _fly_from(mars, &"hub_orion"):
+					if await _await_landing(SceneIds.LOBBY):
+						hub = tree.current_scene as WorldRoot
+						var hangar := _spawn(hub, &"orion_hangar")
+						check(hangar != null and hub.player.global_position.distance_to(hangar.global_position) < 4.0,
+							"voo de Marte para Órion retorna ao hangar")
+	check_eq(presenter.cover_count, 1, "só a entrada inicial usa a tela genérica")
+	check_eq(presenter.reveal_count, 1, "os voos seguem a própria transição")
+	SceneManager.set_transition_presenter(previous_presenter)
+	LobbyTestSupport.leave_current_scene(tree)
+	LobbyTestSupport.restore(saved)
+
+
 func _await_landing(id: StringName) -> bool:
 	var scene_ready := await wait_until(func() -> bool:
 		if SceneManager.get_current_scene_id() != id or SceneManager.is_changing_scene():

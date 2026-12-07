@@ -221,3 +221,9 @@ Godot, com licença BSD-3-Clause reproduzida em
 - **Space Station Kit 1.0**, de **Kenney** ([página oficial](https://kenney.nl/assets/space-station-kit), [arquivo publicado pelo autor](https://opengameart.org/content/space-station-kit)), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Três peças e um mapa de cores originais compõem os dutos de alimentação e retorno na galeria de serviço da Estação Aurora.
 
 - **Space Ambient Theme** (`ScifiAmbient.wav`), de **Theodore Kerr** ([fonte](https://theodore-kerr.itch.io/sci-fi-space-ambient-theme), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Trecho adaptado para o trânsito orbital: recorte, fades e compressão Ogg.
+
+### Marte — guarnição da Fenda Rubra
+
+- **3D Aliens Pack**, de **Polyy.AI** ([fonte oficial](https://polyyai.itch.io/3d-aliens-pack), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Modelos *Alien Scout* e *Alien Soldier* adaptados para o Vigia de Hélio e o Semeador de Sílex. Geometria, pesos e esqueleto originais; cinco clipes por modelo, mapas PBR redimensionados e anexos/animações de combate feitos no NOVA. O pacote original não é redistribuído.
+
+- **20 CC0 Planets / 14.png**, de **Wisedawn** ([página oficial](https://wisedawn.itch.io/20-cc0-planets), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Recorte, saturação e WebP de 256 px para o ícone marciano na carta orbital. A animação de voo usa o shader próprio do NOVA.

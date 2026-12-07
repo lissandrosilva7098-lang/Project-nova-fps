@@ -1,3 +1,11 @@
+## 0.3.40 · 07/12/2026 — Marte: Fenda Rubra
+
+- Marte é o segundo destino explorável do NOVA: navegue a partir do Bastião ou da Terra, caminhe pelas trilhas do vale e use a nave para voltar.
+- Fenda Rubra conecta a zona de pouso, a crista basáltica, o relé, o habitat e o observatório; há um abrigo fora da carta. A rota pode ser explorada sem trocas de cena dentro do vale.
+- A carta de Marte usa o relevo real e indica a posição do jogador. O rover pode ser chamado em áreas com piso livre.
+- Duas variantes alienígenas exclusivas de Marte: Vigia de Hélio com pulsos de energia desviáveis e Semeador de Sílex com lâmina de curto alcance. As derrotas usam o sistema de XP e inventário do NOVA.
+- Inclui também a trilha de trânsito orbital de Theodore Kerr, dutos da Estação Aurora e as melhorias de áudio, viagem e materiais posteriores à 0.3.39.
+
 ## 0.3.37 · 06/12/2026
 
 - Luvas FPS de couro grafite com painel e punho de tecido trançado: malhas separadas, grão, relevo e rugosidade próprios, sem brilho plástico ou mapas fictícios. Seis mapas 512 × 512 derivados de materiais ambientCG CC0, com créditos.

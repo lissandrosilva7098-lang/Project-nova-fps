@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TravelPortDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/travel/travel_port_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mars_cinder"
+display_name = "Marte"
+description = "Cruze os cânions da Fenda Rubra, explore as instalações e encontre a guarnição que controla o vale."
+scene_id = &"mars_cinder"
+spawn_id = &"mars_landing"
+region = "SOL  /  SETOR 04  /  FENDA RUBRA"
+map_point = Vector2(0.61, 0.19)
+tint = Color(1.0, 0.54, 0.29, 1)
+surface_tint = Color(0.66, 0.27, 0.14, 1)

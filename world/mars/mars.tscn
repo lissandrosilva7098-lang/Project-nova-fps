@@ -1,0 +1,22 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/mars/mars_world.gd" id="1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="3"]
+[ext_resource type="Script" path="res://world/spawn/spawn_point.gd" id="4"]
+[ext_resource type="Script" path="res://world/mars/mars_atlas.gd" id="5"]
+
+[node name="MarsCinder" type="Node3D" groups=["supports_exploration_rover"]]
+script = ExtResource("1")
+player_scene = ExtResource("2")
+
+[node name="Landing" type="Marker3D" parent="."]
+position = Vector3(0, 0.16, 0)
+script = ExtResource("4")
+spawn_id = &"mars_landing"
+is_default = true
+
+[node name="GameHUD" parent="." instance=ExtResource("3")]
+
+[node name="Cartography" type="Node" parent="."]
+script = ExtResource("5")

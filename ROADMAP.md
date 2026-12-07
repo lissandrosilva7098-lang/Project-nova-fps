@@ -1,3 +1,11 @@
+## Expansão planetária · 07/12/2026
+
+1. **Marte / Fenda Rubra:** primeira região conectada, dois alienígenas exclusivos, viagem real e carta local. Testar no RedMagic antes de ampliar a malha exterior.
+2. **Campanha de Marte:** transformar os marcos em objetivos encadeados; cada etapa precisa de regras claras, checkpoint e recompensa persistente. Separar a exploração livre da progressão narrativa.
+3. **Primeiro assalto marciano:** usar uma instalação com encontros próprios, inimigo de elite e recompensa final. Testar do ponto de partida à conclusão sem depender do fluxo da Terra.
+4. **Poderes por facção:** reservar ataques especiais para variantes distintas; sinalizar visualmente a área e a janela de esquiva. Validar em combate real antes de replicar em outro mapa.
+5. **Terceiro mundo:** só abrir novo destino quando houver rota, região navegável, atividade, identidade ambiental e pelo menos uma facção própria. Selecionar formatos Godot/GLB e licença comercial por arquivo no catálogo do itch.io, sem copiar conteúdo de Destiny.
+
 ## NOVA 0.3.7 · 30/11/2026
 
 A etapa atual inclui a revisão visual de Órion e Zênite, HUD, armas, personagem e primeira habilidade. A sequência é validar a entrega no Android e consolidar Assalto e Campanha.
