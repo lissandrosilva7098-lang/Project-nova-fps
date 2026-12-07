@@ -326,6 +326,33 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 				distal_vertices[v.snapped(Vector3.ONE * .00005)] = true
 		check(distal_vertices.size() >= 130 and radius < 0.044,
 			"dobras modeladas sem alargar a barra: %d vértices únicos, raio %.3f m" % [distal_vertices.size(), radius])
+		# Require several distinct depressions in the mesh itself. Checking only
+		# vertex count or the normal map would also pass on a smooth sleeve.
+		var sectors: Dictionary[int, Dictionary] = {}
+		for v: Vector3 in verts:
+			var p := wrist.affine_inverse() * v
+			var r := Vector2(p.x, p.z).length()
+			if r > .06 or r < .018 or p.y < -.22 or p.y > -.032:
+				continue
+			var sector := roundi(atan2(p.z, p.x) * 6.0 / PI)
+			if not sectors.has(sector):
+				sectors[sector] = {}
+			var row := roundi(p.y*10000.0)
+			sectors[sector][row] = maxf(r, sectors[sector].get(row, 0.0))
+		var deepest_profile := 0
+		for sector in sectors.values():
+			var rows: Array = sector.keys()
+			rows.sort()
+			var troughs := 0
+			for i in range(2, rows.size()-2):
+				var r: float = sector[rows[i]]
+				var low: float = maxf(sector[rows[i-2]], sector[rows[i-1]])
+				var high: float = maxf(sector[rows[i+2]], sector[rows[i+1]])
+				if r < sector[rows[i-1]] and r <= sector[rows[i+1]] and minf(low, high)-r > .003:
+					troughs += 1
+			deepest_profile = maxi(deepest_profile, troughs)
+		check(deepest_profile >= 5,
+			"o perfil tem pelo menos cinco vincos físicos de 3 mm: %d" % deepest_profile)
 		var material := sleeve.get_active_material(0) as StandardMaterial3D
 		check(material.resource_path.ends_with("protagonist_fp_vortex_draped_sleeve.tres"),
 			"corte da jaqueta usa seu próprio acabamento de tecido")
@@ -333,7 +360,7 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 	for part: MeshInstance3D in arms.find_children("*", "MeshInstance3D", true, false):
 		if part.is_visible_in_tree():
 			pilot_faces += part.mesh.get_faces().size() / 3
-	check(pilot_faces <= 6400, "volume e dobras não estouram o orçamento da jaqueta FPS")
+	check(pilot_faces <= 7800, "volume e dobras não estouram o orçamento da jaqueta FPS")
 	weapon.magazine = 3
 	check(weapon.request_reload(), "recarga exercita o tecido e o pulso em movimento")
 	await wait_physics_frames(53)
@@ -384,7 +411,7 @@ func test_vortex_glove_preserves_separate_fingers_and_replaces_the_legacy_shell(
 	for m: MeshInstance3D in arms.find_children("*", "MeshInstance3D", true, false):
 		if m.is_visible_in_tree():
 			pixels += m.mesh.get_faces().size() / 3
-	check(pixels <= 6400, "o piloto mostra só as próprias luvas e fica no orçamento móvel")
+	check(pixels <= 7800, "o piloto mostra só as próprias luvas e fica no orçamento móvel")
 	check(gun.equip_by_id(&"lumen"), "troca para arma que não faz parte do piloto")
 	await wait_physics_frames(14)
 	check(old.visible and not pilot.visible, "outras armas mantêm a malha anterior")

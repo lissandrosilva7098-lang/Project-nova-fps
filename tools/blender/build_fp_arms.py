@@ -557,41 +557,71 @@ def tailored_field_cuff(center, handedness):
         (-.022, .0324, .0302, .0),
         (PILOT_SLEEVE_HEM_Y, .0316, .0293, .0),
     ]
+    # Extra axial samples resolve the narrow valleys in the bunched fabric.
+    # Leave the four canelado rows and the two actual wrist edges untouched.
+    legacy_row = {ring[0]: i for i, ring in enumerate(rings)}
+    dense_rings = [rings[0]]
+    for lo, hi in zip(rings, rings[1:]):
+        n = math.ceil((hi[0]-lo[0])/.0066) if -.264 < lo[0] and hi[0] < -.031 else 1
+        for step in range(1, n):
+            f = step/n
+            dense_rings.append(tuple(x + (z-x)*f for x, z in zip(lo, hi)))
+        dense_rings.append(hi)
+    rings = dense_rings
+    # Crease group draped between elbow and ribbed cuff. Vary length,
+    # inclination and depth so the sleeve doesn't look like banded armor.
+    folds = (
+        (-.215, 1.78, .0092, .0136, .0200),
+        (-.186, 2.33, .0098, .0120, -.0190),
+        (-.161, 1.12, .0106, .0092, .0100),
+        (-.142, 2.45, .0109, .0098, -.0140),
+        (-.123, 1.70, .0108, .0087, .0120),
+        (-.103, 2.24, .0109, .0083, -.0125),
+        (-.085, 1.11, .0106, .0073, .0110),
+        (-.068, 2.24, .0106, .0070, -.0097),
+        (-.052, 1.65, .0104, .0062, .0065),
+        (-.039, 2.01, .0088, .0044, -.0052),
+    )
     sides = 12
-    verts, faces = [], []
+    verts, faces, creases = [], [], []
     for i, (y, rx, rz, drape) in enumerate(rings):
         for j in range(sides):
             a = math.tau * j / sides
-            # Long bends in alternating directions, overlaid with small
-            # creases. Do not put evenly spaced corrugations around the wrist.
-            wrinkle = drape * (0.54 * math.cos(3*a + handedness * (1.1 + i*.27))
-                               + 0.27 * math.sin(2*a - i*.37))
-            # Soft sweatshirt cloth buckles in arcs, like a compressed fold
-            # gathering behind the cuff. Alternate crest and valley rather
-            # than adding a second thick tube or printing full rings.
-            for mid, direction, amplitude, width in (
-                (-.111, 1.58, .0056, .0098),
-                (-.084, 2.41, .0069, .0086),
-                (-.062, 1.69, .0066, .0076),
-                (-.043, 2.21, .0054, .0068),
-            ):
+            wrinkle = drape * (.54*math.cos(3*a+handedness*(1.1+y*14.0))
+                              + .27*math.sin(2*a+y*24.0))
+            gather = 0.0
+            cavity = 0.0
+            for mid, direction, amplitude, width, bias in folds:
                 phi = a - direction*handedness
-                arc = max(0.0, .19 + .81*math.cos(phi))**1.35
-                d = y - mid + .0082*math.sin(phi)
-                crest = math.exp(-((d+.0029)/width)**2)
-                valley = math.exp(-((d-.0072)/(width*.90))**2)
-                wrinkle += amplitude*arc*(crest-.91*valley)*(1.0-bp._smooth(-.040,-.031,y))
-            # Rounded compression is mainly a change of curvature, not a
-            # swollen outline. Stay within the fitted cuff envelope.
-            if -.122 <= y <= -.031:
+                lobe = max(0.0, .28 + .72*math.cos(phi))**1.25
+                arc = .23 + .77*lobe
+                d = y - mid + bias*math.sin(phi) + .0034*(1.0-math.cos(2*phi))
+                roll = math.exp(-((d+.0032)/(width*1.08))**2)
+                trough = math.exp(-((d-.0049)/(width*.61))**2)
+                gather += amplitude*arc*(.58*roll-1.06*trough)
+                cavity = max(cavity, arc*trough)
+            taper = 1.0-bp._smooth(-.0365,-.031,y)
+            # Gain depth principally by pulling valleys in, not inflating
+            # the whole outer profile or adding a second skin of fabric.
+            wrinkle += max(-.0115, min(gather,.0055))*taper
+            t = y
+            sag = -.0007 * bp._smooth(-.24, -.12, y)*taper
+            if -.122 <= y < -.031:
                 wrinkle = min(wrinkle, .0428-max(rx,rz))
-            ease = min(1.0, i*.44, (len(rings)-1-i)*.46) * bp._smooth(-.24, -.12, y)
-            ease *= 1.0 - bp._smooth(-.038, -.029, y)
-            t = y + ease * (.0028 * math.sin(2*a + handedness*.42 + i*.53)
-                            + .0012 * math.cos(a - handedness*.65))
-            sag = -.0007 * ease
+            if y >= -.031:
+                # Keep the previously approved knit and sleeve/skin join
+                # byte-equivalent at the source vertices.
+                k = legacy_row[y]
+                wrinkle = drape * (.54*math.cos(3*a+handedness*(1.1+k*.27))
+                                  + .27*math.sin(2*a-k*.37))
+                ease = min(1.0, k*.44, (len(legacy_row)-1-k)*.46) * bp._smooth(-.24, -.12, y)
+                ease *= 1.0-bp._smooth(-.038,-.029,y)
+                t += ease*(.0028*math.sin(2*a+handedness*.42+k*.53)
+                           + .0012*math.cos(a-handedness*.65))
+                sag = -.0007*ease
             verts.append(center + Vector(((rx+wrinkle)*math.cos(a),
                                           t, (rz+wrinkle)*math.sin(a)+sag)))
+            creases.append(cavity*taper)
         if i:
             v = i*sides
             for j in range(sides):
@@ -619,7 +649,7 @@ def tailored_field_cuff(center, handedness):
         i, j = divmod(loop.vertex_index, sides)
         a = math.tau*j/sides
         # Fabric panel and a subtle gathered hem. Pigment stays black.
-        shade = .84 + .10*math.cos(a + handedness*.45) - (.10 if i == len(rings)-1 else 0)
+        shade = .88 + .075*math.cos(a + handedness*.45) - .23*creases[loop.vertex_index]
         color.data[loop.index].color = (shade, shade, shade, 1)
     # A single tailored seam with saddle stitches crosses the outer panel.
     # Sample the actual cloth quads so the stitch line follows the folds.

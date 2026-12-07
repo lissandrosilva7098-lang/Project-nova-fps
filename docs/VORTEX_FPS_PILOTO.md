@@ -61,13 +61,12 @@ A malha anterior fica oculta apenas enquanto está ativo o piloto.
 
 A abertura da luva tem uma linha plana com o couro virado para dentro. A
 faixa de pele conserva a espessura na recarga: a mistura de pesos acontece
-por baixo da barra da manga, e a parte visível acompanha mais o punho. As
-pequenas ondulações combinam um normal map derivado do tecido Fabric038
-com dobras procedurais suaves, sem aumentar a silhueta nem alterar a mão.
+por baixo da barra da manga, e a parte visível acompanha mais o punho. O
+mapa de normal do Fabric038 dá a trama fina, não a forma das pregas.
 
-As pregas de blusa de frio são modeladas em arcos assimétricos no tecido
-distal, com cristas e vales antes da barra que deixam o pano reunido sem
-voltar a alargar o antebraço. Não substituem nem atravessam a faixa de
+A manga de moletom reúne dez pregas assimétricas em relevo, do antebraço
+até a barra canelada. Os vales mais fundos definem as dobras sem que seja
+preciso engrossar o punho; a malha usa mais anéis só na área franzida. Não substituem nem atravessam a faixa de
 pele. A abertura da manga, a pele e o couro continuam sendo superfícies
 separadas. Este passe não altera a malha da luva ou a pose.
 
