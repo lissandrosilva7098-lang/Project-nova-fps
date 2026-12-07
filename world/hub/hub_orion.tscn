@@ -1,4 +1,4 @@
-[gd_scene load_steps=238 format=3]
+[gd_scene load_steps=241 format=3]
 
 [ext_resource type="Script" path="res://world/hub/hub_world.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="r2"]
@@ -103,6 +103,8 @@
 [ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="r101"]
 [ext_resource type="Script" path="res://world/interaction/interactable.gd" id="r102"]
 [ext_resource type="PackedScene" path="res://world/hub/orion_safety.tscn" id="r103"]
+
+[ext_resource type="Shader" path="res://world/hub/shaders/orion_vista_depth.gdshader" id="r_vista_depth"]
 
 [sub_resource type="ShaderMaterial" id="s1"]
 shader = ExtResource("r3")
@@ -671,12 +673,30 @@ size = Vector3(1.45, 1.2, 0.65)
 [sub_resource type="SphereShape3D" id="s134"]
 radius = 1.8
 
+[sub_resource type="ShaderMaterial" id="orion_vista_mat"]
+render_priority = -120
+shader = ExtResource("r_vista_depth")
+shader_parameter/natural_horizon = ExtResource("r8")
+
+[sub_resource type="SphereMesh" id="orion_vista_dome"]
+radius = 293.0
+height = 586.0
+radial_segments = 48
+rings = 14
+
 [node name="HubOrion" type="Node3D"]
 script = ExtResource("r1")
 player_scene = ExtResource("r2")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("s3")
+
+[node name="OrionVistaDepth" type="MeshInstance3D" parent="." groups=["no_batch"]]
+position = Vector3(0, 1.8, 0)
+mesh = SubResource("orion_vista_dome")
+material_override = SubResource("orion_vista_mat")
+cast_shadow = 0
+gi_mode = 0
 
 [node name="Moon" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819152, 0.383798, -0.42625, 0, 0.743145, 0.669131, 0.573576, -0.54812, 0.608749, 0, 30, 0)

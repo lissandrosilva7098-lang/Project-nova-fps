@@ -1,6 +1,7 @@
 shader_type sky;
 #include "res://world/environment/shaders/static_photo_sky.gdshaderinc"
 #include "res://world/environment/shaders/orion_clouds.gdshaderinc"
+#include "res://world/hub/shaders/orion_horizon.gdshaderinc"
 // Céu noturno do Bastião Órion (sem TIME: o mapa de radiância é calculado uma vez).
 // Camadas, de trás para a frente:
 //  - gradiente + nebulosa (textura equirretangular gerada por tools/generate_hub_textures.py);
@@ -172,20 +173,20 @@ void sky() {
 	landscape_uv.y = clamp(landscape_uv.y - 0.015, 0.001, 0.999);
 	float terrain_visibility = 1.0 - smoothstep(0.16, 0.34, d.y);
 	if (terrain_visibility > 0.001) {
-		// Realça bordas da foto existente sem mudar enquadramento, cores ou névoa.
-		// As amostras continuam com mipmaps: nitidez sem cintilar em movimento.
-		vec2 px = 1.35 / vec2(textureSize(natural_horizon, 0));
-		vec3 landscape = texture(natural_horizon, landscape_uv).rgb;
-		vec3 surrounding = (
-			texture(natural_horizon, landscape_uv + vec2(px.x, 0.0)).rgb +
-			texture(natural_horizon, landscape_uv - vec2(px.x, 0.0)).rgb +
-			texture(natural_horizon, landscape_uv + vec2(0.0, px.y)).rgb +
-			texture(natural_horizon, landscape_uv - vec2(0.0, px.y)).rgb
-		) * 0.25;
-		vec3 edge = clamp(landscape - surrounding, vec3(-0.07), vec3(0.07));
-		float elevation_mask = 1.0 - smoothstep(0.02, 0.16, d.y);
-		landscape = clamp(landscape + edge * (0.72 * elevation_mask), vec3(0.0), vec3(1.0));
-		float distance_haze = 0.10 * (1.0 - smoothstep(0.0, 0.28, abs(d.y)));
+		vec3 landscape;
+		if (AT_CUBEMAP_PASS) {
+			// Mantém a cor das reflexões e o mapa de iluminação anterior.
+			landscape = texture(natural_horizon, landscape_uv).rgb;
+		} else {
+			float detail_weight = mix(0.38, 1.08, 1.0 - smoothstep(0.015, 0.17, d.y));
+			landscape = orion_resolve_landscape(natural_horizon, orion_landscape_uv(d), detail_weight);
+		}
+		float haze_intensity = 0.10;
+		if (!AT_CUBEMAP_PASS) {
+			// Névoa estreita no horizonte; embaixo, o vale não fica lavado.
+			haze_intensity = 0.054;
+		}
+		float distance_haze = haze_intensity * (1.0 - smoothstep(0.0, 0.28, abs(d.y)));
 		landscape = mix(landscape, col, distance_haze);
 		col = mix(col, landscape, terrain_visibility);
 	}
