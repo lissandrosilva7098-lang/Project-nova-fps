@@ -15,8 +15,10 @@ const EARTH_MAP := preload("res://assets/textures/travel/earth_blue_marble.webp"
 
 var _globe: ColorRect
 var _surface: ShaderMaterial
+var _approach_longitude := 0.412
 
 func _ready() -> void:
+	set_process(false)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if cinematic and active != null and active.id in [&"earth_frontier", &"mars_cinder"]:
 		var is_mars := active.id == &"mars_cinder"
@@ -39,6 +41,19 @@ func set_flight_progress(value: float) -> void:
 	queue_redraw()
 
 
+## Keep a visible, light-weight motion cue during the actual terrain handoff.
+func begin_approach_hold() -> void:
+	if not cinematic or _surface == null:
+		return
+	_approach_longitude = 0.36 + 0.052 * flight
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	_approach_longitude = fposmod(_approach_longitude + delta * 0.017, 1.0)
+	_surface.set_shader_parameter(&"longitude", _approach_longitude)
+
+
 func _place_globe() -> void:
 	if not is_instance_valid(_globe):
 		return
@@ -55,7 +70,7 @@ func _place_globe() -> void:
 func _draw() -> void:
 	if size.x < 4.0 or size.y < 4.0:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#020712") if cinematic else Color("#07131f"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#020712") if cinematic else Color("#141311"))
 	if not cinematic:
 		var grid := Color(0.45, 0.72, 0.82, 0.095)
 		var stride := maxf(23.0, size.x / 24.0)

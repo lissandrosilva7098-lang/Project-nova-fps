@@ -1,3 +1,11 @@
+## 0.3.43 · 07/12/2026 — Estação Limiar e revisão de campo
+
+- Estação Limiar substitui o nome da base nos menus, na viagem e nos marcadores, sem alterar identificadores de saves. As duas asas da nave bloqueiam o jogador e o núcleo não emite mais o zumbido de proximidade.
+- Sabiá: LT freia e, mantido, recua; o aviso de embarque do controle mostra apenas Y. Sem faixa de desembarque na HUD. Painel de velocidade na cabine e motorista visível em primeira pessoa.
+- Configurações em grafite com detalhes de cobre. A câmera em terceira pessoa continua disponível em Configurações → Câmera → Perspectiva.
+- Ajuste lateral de ombro e enquadramento em primeira pessoa ao parar e andar, com encaixes de punho preservados. Granada com explosão espacial, resposta visual e dano ao próprio jogador; quedas altas descontam vida.
+- Navegação prepara a chegada à Terra durante a animação e distribui o trabalho visual da superfície, em vez de concentrá-lo em um único quadro.
+
 ## 0.3.42 · 07/12/2026 — Tecelões da Poeira
 
 - Marte ganha dois Tecelões da Poeira, uma variante exclusiva que conjura um campo violeta no ponto escolhido. O alerta fica visível por 1,21 s; sair do círculo, buscar cobertura sólida ou derrubar o Tecelão antes do pulso evita o dano.

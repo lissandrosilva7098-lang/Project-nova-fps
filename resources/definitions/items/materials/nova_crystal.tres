@@ -9,5 +9,5 @@ max_stack = 999
 droppable = false
 id = &"nova_crystal"
 display_name = "Cristal NOVA"
-description = "Moeda premium do Bastião."
+description = "Moeda premium da Estação Limiar."
 tags = Array[StringName]([&"material"])

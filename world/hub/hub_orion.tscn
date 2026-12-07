@@ -1,4 +1,4 @@
-[gd_scene load_steps=241 format=3]
+[gd_scene load_steps=240 format=3]
 
 [ext_resource type="Script" path="res://world/hub/hub_world.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="r2"]
@@ -98,7 +98,6 @@
 [ext_resource type="PackedScene" path="res://ui/lobby/lobby_hud.tscn" id="r96"]
 [ext_resource type="Script" path="res://world/hub/hub_ambience.gd" id="r97"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/hub_orion_ambience.wav" id="r98"]
-[ext_resource type="AudioStream" path="res://assets/audio/ambience/hub_sphere_hum.wav" id="r99"]
 [ext_resource type="Script" path="res://world/hub/hub_glint_batcher.gd" id="r100"]
 [ext_resource type="Script" path="res://world/static_mesh_batcher.gd" id="r101"]
 [ext_resource type="Script" path="res://world/interaction/interactable.gd" id="r102"]
@@ -504,9 +503,6 @@ size = Vector3(0.9, 0.9, 0.9)
 
 [sub_resource type="BoxShape3D" id="s98"]
 size = Vector3(0.9, 1.4, 0.7)
-
-[sub_resource type="BoxShape3D" id="s99"]
-size = Vector3(6, 3.2, 13)
 
 [sub_resource type="CylinderShape3D" id="s100"]
 radius = 6.92
@@ -2044,12 +2040,9 @@ layers = 4097
 cast_shadow = 0
 
 [node name="ParkedShipBody" type="StaticBody3D" parent="Colliders"]
-transform = Transform3D(-0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, -0.906308, -15.5, 1.6, -1)
+transform = Transform3D(-0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, -0.906308, -15.5, 0.3, -1)
 collision_layer = 1
 collision_mask = 0
-
-[node name="Shape" type="CollisionShape3D" parent="Colliders/ParkedShipBody"]
-shape = SubResource("s99")
 
 [node name="LandingPadBody" type="StaticBody3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0.15, -1)
@@ -2977,7 +2970,7 @@ shape = SubResource("s113")
 [node name="TowerMarker" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -92)
 script = ExtResource("r94")
-label = "Farol de Órion"
+label = "Farol do Limiar"
 role = "Torre central"
 max_distance = 400.0
 
@@ -3038,8 +3031,6 @@ camera = NodePath("../ArrivalCamera")
 script = ExtResource("r97")
 process_mode = 3
 ambience = ExtResource("r98")
-sphere_hum = ExtResource("r99")
-sphere_position = Vector3(0, 12.28, -27)
 
 [node name="GlintBatcher" type="Node" parent="."]
 script = ExtResource("r100")
@@ -3223,7 +3214,7 @@ shape = SubResource("s134")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, -84.6)
 script = ExtResource("r94")
 label = "Síntese de Armas"
-role = "Farol de Órion"
+role = "Farol do Limiar"
 max_distance = 65.0
 
 [node name="OrionSafety" parent="Geometry" instance=ExtResource("r103")]

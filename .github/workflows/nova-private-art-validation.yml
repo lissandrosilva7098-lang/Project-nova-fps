@@ -80,6 +80,13 @@ jobs:
           for test in test_aurora_station_rooms test_aurora_sector_objectives test_zz_aurora_sector_mission test_zz_aurora_route test_tangente_radar; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done
+      - name: Testar a Estação Limiar, a viagem, as configurações e as quedas
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in test_orion_safety test_zy_planet_travel test_settings_console test_fall_damage; do
+            "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
+          done
       - name: Testar Challenger e a guarnição marciana
         shell: bash
         run: |

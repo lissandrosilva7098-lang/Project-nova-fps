@@ -123,7 +123,7 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ARSENAL, title_of(ARSENAL), "NOVA     /     BASTIÃO ÓRION", LobbyIcon.EMBLEM)
+	panel.setup(ARSENAL, title_of(ARSENAL), "NOVA     /     ESTAÇÃO LIMIAR", LobbyIcon.EMBLEM)
 	_expand_armory_stage(panel)
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
@@ -204,7 +204,7 @@ static func _expand_armory_stage(panel: LobbyPanel, terminal_tint: Vector3 = Vec
 
 static func _build_armament_counter(panel: LobbyPanel, data: PlayerDataService, id: StringName) -> void:
 	var vendor := id == WEAPON_VENDOR
-	var subtitle := "Intendente Brann-7 · posto de suprimentos" if vendor else "Farol de Órion · terminal de fabricação"
+	var subtitle := "Intendente Brann-7 · posto de suprimentos" if vendor else "Farol do Limiar · terminal de fabricação"
 	panel.setup(id, title_of(id), subtitle, LobbyIcon.INVENTORY if vendor else LobbyIcon.SHARD)
 	_expand_armory_stage(panel, Vector3(0.064, 0.029, 0.0) if vendor else Vector3(-0.039, 0.020, 0.015))
 	if data == null:
@@ -244,7 +244,7 @@ static func _build_abilities(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_map(panel: LobbyPanel, tree: SceneTree) -> void:
-	panel.setup(MAP, title_of(MAP), "Bastião Órion · praça, terraço da esfera e postos", ICONS[MAP])
+	panel.setup(MAP, title_of(MAP), "Estação Limiar · praça, terraço da esfera e postos", ICONS[MAP])
 	var view := LobbyMapView.new()
 	view.name = "MapView"
 	panel.add_custom(view)
@@ -252,7 +252,7 @@ static func _build_map(panel: LobbyPanel, tree: SceneTree) -> void:
 
 
 static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ACTIVITIES, title_of(ACTIVITIES), "Operações disponíveis a partir do Bastião", ICONS[ACTIVITIES])
+	panel.setup(ACTIVITIES, title_of(ACTIVITIES), "Operações disponíveis a partir da Estação Limiar", ICONS[ACTIVITIES])
 	var level := data.get_level() if data != null else 1
 	var missions := DataRegistry.get_all(MissionDefinition.CATEGORY)
 	panel.add_section("Missões")

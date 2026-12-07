@@ -237,7 +237,7 @@ def build_scene() -> str:
             "inventory", (-19.0, 0, 17.8), 180, True)
     station("Equipment", "orion_outfit", "EQUIPAMENTOS · 02", "Abrir equipamento e builds",
             "character", (19.0, 0, 17.8), 180, False)
-    station("Cartography", "orion_cartography", "CARTOGRAFIA · 03", "Consultar mapa do Bastião",
+    station("Cartography", "orion_cartography", "CARTOGRAFIA · 03", "Consultar mapa da Estação Limiar",
             "map", (13.0, TERRACE_Y, -40.2), 0, False)
     seating("Lookout", (-13.4, TERRACE_Y, -42.7))
     return h.text()

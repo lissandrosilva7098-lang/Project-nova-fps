@@ -34,6 +34,7 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 			"o spawn de viagem no Bastião fica no hangar")
 		during_flight.clear()
 		if await _fly_from(hub, &"earth_frontier"):
+			await _check_earth_streams_behind_orbit()
 			if await _await_landing(&"earth_frontier"):
 				check(not during_flight.has(GameState.Id.PAUSED), "embarque e pouso nunca entram no menu de pausa")
 				check(during_flight.count(GameState.Id.CINEMATIC) == 2, "saída e chegada congelam o mundo sem pausar o menu")
@@ -124,6 +125,30 @@ func test_mars_route_registers_red_globe_and_returns_from_explorable_world() -> 
 	SceneManager.set_transition_presenter(previous_presenter)
 	LobbyTestSupport.leave_current_scene(tree)
 	LobbyTestSupport.restore(saved)
+
+
+func _check_earth_streams_behind_orbit() -> void:
+	var longitudes: Array[float] = []
+	var concealed: Array[bool] = []
+	var staged := await wait_until(func() -> bool:
+		var world := tree.current_scene as WorldRoot
+		if world == null or not world.has_method(&"is_flight_setup_pending") or not world.call(&"is_flight_setup_pending"):
+			return false
+		var curtain := tree.root.get_node_or_null(^"OrbitalFlightCurtain") as CanvasLayer
+		if curtain == null:
+			return false
+		var map := curtain.get_child(0) as NovaStarmapView
+		var globe := map.get_node_or_null(^"OrbitalEarth") as ColorRect if map != null else null
+		if globe == null:
+			return false
+		concealed.append(not world.visible and world.player == null and map.modulate.a >= 0.99)
+		longitudes.append(float((globe.material as ShaderMaterial).get_shader_parameter(&"longitude")))
+		return longitudes.size() >= 3,
+		1200)
+	check(staged, "a montagem da Terra avança por múltiplos quadros atrás da órbita")
+	if staged:
+		check(not concealed.has(false), "a órbita cobre terreno parcial sem liberar jogador antes da hora")
+		check(not is_equal_approx(longitudes.front(), longitudes.back()), "a Terra continua girando durante a montagem")
 
 
 func _await_landing(id: StringName) -> bool:

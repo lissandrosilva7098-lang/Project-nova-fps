@@ -1,5 +1,5 @@
 extends TestCase
-## Fase 3 (L1): ENTRAR -> lobby 3D "Bastião Órion" direto, sem o menu intermediário.
+## Fase 3 (L1): ENTRAR -> lobby 3D "Estação Limiar" direto, sem o menu intermediário.
 ##
 ## Cobre: definição e cena do lobby; primeira inicialização (sem save -> cria slot);
 ## save existente (carrega, não sobrescreve, mantém os dados); save ilegível
@@ -178,7 +178,7 @@ func test_lobby_scene_player_npcs_and_markers() -> void:
 		check_eq(rig.perspective, CameraRig.Perspective.FIRST_PERSON, "o lobby também usa primeira pessoa")
 		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, "third_person")
 		await wait_physics_frames(50)
-		check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "o Bastião também permite jogar em terceira pessoa")
+		check_eq(rig.perspective, CameraRig.Perspective.THIRD_PERSON, "a Estação Limiar também permite jogar em terceira pessoa")
 		check(player.is_body_visible(), "personagem aparece em terceira pessoa na praça")
 		GameSettings.set_value(SettingKeys.CAMERA_PERSPECTIVE, previous_perspective)
 		check(player.get_body_animator() != null, "o corpo do protagonista é o do jogo (animado)")
@@ -382,7 +382,7 @@ func test_menu_settings_open_and_close_and_android_back() -> void:
 	await wait_frames(2)
 	hud.get_menu().get_button(&"MapButton").pressed.emit()
 	await wait_frames(2)
-	check_eq(hud.get_open_panel_id(), LobbyPanels.MAP, "o menu de Órion mantém o botão Mapa")
+	check_eq(hud.get_open_panel_id(), LobbyPanels.MAP, "o menu da Estação Limiar mantém o botão Mapa")
 	hud.close_panel()
 	GameManager.set_paused(false)
 	await wait_frames(2)
@@ -450,7 +450,7 @@ func test_lobby_load_failure_returns_to_title_with_notice() -> void:
 	var title := tree.current_scene as TitleScreen
 	check(title != null, "falha no lobby volta à tela de entrada (sem tela preta)")
 	if title != null:
-		check(title.get_load_error_text().contains("Bastião"), "a tela de entrada avisa a falha (%s)" % title.get_load_error_text())
+		check(title.get_load_error_text().contains("Estação Limiar"), "a tela de entrada avisa a falha (%s)" % title.get_load_error_text())
 		check_eq(GameManager.state, GameState.Id.MAIN_MENU, "a entrada fica fora do gameplay, pronta para tentar de novo")
 	await _end()
 
@@ -520,9 +520,11 @@ func test_lobby_mobile_budget() -> void:
 		glint_batcher.get_batch_count() if glint_batcher != null else 0))
 	check((hub.get_node(^"Glints") as Node3D).get_child_count() <= 4, "poucos objetos de rastro depois da união")
 	var ambience := hub.get_node_or_null(^"Ambience") as HubAmbience
-	check(ambience != null and ambience.ambience != null and ambience.sphere_hum != null, "ambiência sonora do hub na cena")
+	check(ambience != null and ambience.ambience != null, "ambiência sonora do hub na cena")
 	if ambience != null:
 		check(ambience.is_playing(), "a ambiência toca em laço")
+		check(ambience.find_children("*", "AudioStreamPlayer3D", false, false).is_empty(),
+			"a esfera central não emite zumbido nem outros sons localizados")
 	check(hub.find_children("*", "HubFigurant", true, false).is_empty(),
 		"figurantes puramente decorativos foram retirados")
 	check_eq(hub.get_npcs().size(), 3, "os três vendedores continuam funcionais")
@@ -578,7 +580,7 @@ func test_assault_completion_returns_to_lobby() -> void:
 	var back := await wait_until(func() -> bool:
 		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \
 			and GameManager.state == GameState.Id.GAMEPLAY, LOAD_TIMEOUT_FRAMES)
-	check(back, "concluir o assalto volta ao Bastião Órion")
+	check(back, "concluir o assalto volta à Estação Limiar")
 	await _end()
 
 

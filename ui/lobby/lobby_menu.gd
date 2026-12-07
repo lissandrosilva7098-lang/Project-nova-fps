@@ -1,6 +1,6 @@
 class_name LobbyMenu
 extends Control
-## Menu do lobby (é o "menu de pausa" do Bastião Órion): tudo o que o antigo menu
+## Menu do lobby (é o "menu de pausa" da Estação Limiar): tudo o que o antigo menu
 ## principal oferecia, mais os painéis.
 ##
 ## - Continuar (fecha o menu);
@@ -70,7 +70,7 @@ func _build() -> void:
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override(&"separation", -2)
 	head.add_child(titles)
-	titles.add_child(LobbyStyle.label("BASTIÃO ÓRION", 26, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM))
+	titles.add_child(LobbyStyle.label("ESTAÇÃO LIMIAR", 26, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM))
 	titles.add_child(LobbyStyle.label("Menu", 16, LobbyStyle.MUTED))
 	var line := ColorRect.new()
 	line.color = Color(LobbyStyle.GOLD, 0.5)

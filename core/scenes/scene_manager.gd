@@ -23,6 +23,8 @@ signal flight_change_aborted
 
 ## Parâmetro da cena de recuperação com o texto da falha (lido pela tela de entrada).
 const LOAD_ERROR_PARAM := &"load_error"
+## Opt-in scene preparation during the still-opaque orbital shot.
+const FLIGHT_STAGE_PARAM := &"staged_flight_bootstrap"
 const _TAG := "SceneManager"
 const _LOAD_STALL_MSEC := 45000
 
@@ -182,7 +184,7 @@ func _recover_after_failure(failed_scene_id: StringName) -> void:
 	var fallback_id := SceneIds.TITLE if failed_scene_id == SceneIds.LOBBY else SceneIds.LOBBY
 	var params := {}
 	if fallback_id == SceneIds.TITLE:
-		params[LOAD_ERROR_PARAM] = "Não foi possível carregar o Bastião Órion. Tente de novo."
+		params[LOAD_ERROR_PARAM] = "Não foi possível carregar a Estação Limiar. Tente de novo."
 	if failed_scene_id != SceneIds.TITLE:
 		var fallback := DataRegistry.get_definition(SceneDefinition.CATEGORY, fallback_id) as SceneDefinition
 		var packed: PackedScene = null
@@ -248,7 +250,13 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	_is_changing = true
 	warm_flight_scene(scene_id)
 	var path := definition.scene_path
+	var started := Time.get_ticks_msec()
 	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if Time.get_ticks_msec() - started >= _LOAD_STALL_MSEC:
+			Log.warn(_TAG, "Rota de voo sem resposta: %s." % scene_id)
+			_is_changing = false
+			flight_change_aborted.emit()
+			return
 		await get_tree().process_frame
 	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_LOADED:
 		Log.warn(_TAG, "Destino de voo não disponível: %s." % scene_id)
@@ -263,7 +271,27 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	curtain.reparent(get_tree().root)
 	EventBus.scene_change_started.emit(scene_id)
 	await _unload_current_scene()
-	_activate_scene(packed, scene_id, params)
+	var flight_params := params.duplicate()
+	flight_params[FLIGHT_STAGE_PARAM] = true
+	_activate_scene(packed, scene_id, flight_params)
+	# Only the initial _ready sees this internal flag; a normal restart of
+	# this world must not build asynchronously behind a nonexistent curtain.
+	_current_params.erase(FLIGHT_STAGE_PARAM)
+	var destination := get_tree().current_scene
+	# Some worlds create procedural meshes and collisions on the main thread.
+	# Wait for their staged builder before handing off to the landing camera.
+	if destination.has_method(&"is_flight_setup_pending"):
+		var setup_started := Time.get_ticks_msec()
+		while is_instance_valid(destination) and bool(destination.call(&"is_flight_setup_pending")):
+			if Time.get_ticks_msec() - setup_started >= _LOAD_STALL_MSEC:
+				_fail(scene_id, "preparação do pouso não terminou")
+				await _unload_current_scene()
+				await _recover_after_failure(scene_id)
+				if is_instance_valid(curtain):
+					curtain.queue_free()
+				_is_changing = false
+				return
+			await get_tree().process_frame
 	await get_tree().process_frame
 	EventBus.scene_change_finished.emit(scene_id)
 	# Arrival owns its camera by now. Fade the actual orbital image into

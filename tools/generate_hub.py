@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera o lobby "Bastião Órion" (world/hub/hub_orion.tscn) e os materiais do hub.
+"""Gera o lobby "Estação Limiar" (world/hub/hub_orion.tscn) e os materiais do hub.
 
 Peças: tools/blender/build_hub.py (assets/models/hub/*.obj) + o kit da arena
 (assets/models/arena) e os materiais PBR existentes (assets/materials). Texturas
@@ -479,7 +479,7 @@ def centerpiece(h: Hub) -> None:
         "light_energy = 3.2", "omni_range = 19.0", "omni_attenuation = 1.4", f"light_cull_mask = {ZONE_TERRACE}"])
     h.glint("HoloGlint", (center[0], TERRACE_Y + 0.02, center[2] + 6.5), "hub_glint_ice")
     h.glint("HoloGlintPlaza", (0, 0.015, -9.0), "hub_glint_ice")
-    # Torre do Farol de Órion, feixe de luz e anel elevado ao fundo.
+    # Torre do Farol do Limiar, feixe de luz e anel elevado ao fundo.
     tower = (0, -8, TOWER_Z)
     h.piece("Tower", g, tower, 0, "hub_tower", "hub_tower_metal", "hub_glow_ice", scale=TOWER_SCALE, shadow=False)
     top = TOWER_HEIGHT * TOWER_SCALE - 8
@@ -548,7 +548,10 @@ def flanks(h: Hub) -> None:
     ship_yaw = 205.0
     h.piece("ParkedShip", g, (PAD_POS[0], 0.3, PAD_POS[2]), ship_yaw, "hub_ship", "hub_ship_hull", "hub_glow_ice",
             layers=LAYER_WORLD | ZONE_HANGAR)
-    h.collider("ParkedShipBody", "Colliders", (PAD_POS[0], 1.6, PAD_POS[2]), (6.0, 3.2, 13.0), yaw=ship_yaw)
+    # HubWorld attaches the fitted hull collision; use the exact mesh transform.
+    h.node("ParkedShipBody", "StaticBody3D", "Colliders", [
+        f"transform = {xf((PAD_POS[0], 0.3, PAD_POS[2]), ship_yaw)}",
+        "collision_layer = 1", "collision_mask = 0"])
     pad_shape = h.sub("CylinderShape3D", "radius = 6.92\nheight = 0.3")
     h.node("LandingPadBody", "StaticBody3D", "Colliders", [f"transform = {xf((PAD_POS[0], 0.15, PAD_POS[2]))}",
                                                            "collision_layer = 1", "collision_mask = 0"])
@@ -835,7 +838,7 @@ def npcs_and_markers(h: Hub) -> None:
         h.node(name, "Area3D", "Npcs", [f"transform = {xf(pos, yaw_toward(pos, target))}", f'script = ExtResource("{npc_script}")',
                                         f'npc_id = &"{npc_id}"'])
         h.node("Shape", "CollisionShape3D", f"Npcs/{name}", [f'shape = SubResource("{shape}")'])
-    for name, label, role, pos, max_distance in (("TowerMarker", "Farol de Órion", "Torre central", (0, 40, TOWER_Z), 400.0),
+    for name, label, role, pos, max_distance in (("TowerMarker", "Farol do Limiar", "Torre central", (0, 40, TOWER_Z), 400.0),
                                                  ("HangarMarker", "Plataforma de pouso", "Hangar oeste", (PAD_POS[0], 6.0, PAD_POS[2]), 60.0)):
         h.node(name, "Marker3D", "Markers", [f"transform = {xf(pos)}", f'script = ExtResource("{marker_script}")',
                                              f'label = "{label}"', f'role = "{role}"', f"max_distance = {max_distance}"])
@@ -910,7 +913,7 @@ def farol_access(h: Hub) -> None:
     marker = h.res("Script", "res://world/hub/hub_marker.gd")
     h.node("WeaponSynthesisMarker", "Marker3D", "Markers", [
         f"transform = {xf((0, TERRACE_Y + 2.35, FAROL_SYNTH_Z))}", f'script = ExtResource("{marker}")',
-        'label = "Síntese de Armas"', 'role = "Farol de Órion"', 'max_distance = 65.0'])
+        'label = "Síntese de Armas"', 'role = "Farol do Limiar"', 'max_distance = 65.0'])
 
 
 def hud_and_tools(h: Hub) -> None:
@@ -918,13 +921,10 @@ def hud_and_tools(h: Hub) -> None:
     h.node("Arrival", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_arrival.gd")}")',
                                     'camera = NodePath("../ArrivalCamera")'], extra_header=' node_paths=PackedStringArray("camera")')
     h.instance("LobbyHud", ".", "res://ui/lobby/lobby_hud.tscn")
-    # Ambiência sonora (tools/generate_hub_audio.py): laço da cidade + zumbido 3D da esfera.
-    sphere = (HOLO_POS[0], HOLO_POS[1] + HOLO_SPHERE_LOCAL_Y * HOLO_SCALE, HOLO_POS[2])
+    # Ambiência sonora discreta; a esfera não tem emissor próprio.
     h.node("Ambience", "Node", ".", [
         f'script = ExtResource("{h.res("Script", "res://world/hub/hub_ambience.gd")}")', "process_mode = 3",
-        f'ambience = ExtResource("{h.res("AudioStream", "res://assets/audio/ambience/hub_orion_ambience.wav")}")',
-        f'sphere_hum = ExtResource("{h.res("AudioStream", "res://assets/audio/ambience/hub_sphere_hum.wav")}")',
-        f"sphere_position = Vector3({sphere[0]:g}, {sphere[1]:g}, {sphere[2]:g})"])
+        f'ambience = ExtResource("{h.res("AudioStream", "res://assets/audio/ambience/hub_orion_ambience.wav")}")'])
     h.node("GlintBatcher", "Node", ".", [f'script = ExtResource("{h.res("Script", "res://world/hub/hub_glint_batcher.gd")}")',
                                          'source_root = NodePath("../Glints")'])
     h.node("StaticMeshBatcher", "Node", ".", [

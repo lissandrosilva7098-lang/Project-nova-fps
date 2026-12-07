@@ -10,7 +10,7 @@ func test_orion_safety_geometry_chassis_and_openings() -> void:
 	var entered := await wait_until(func() -> bool:
 		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \
 			and GameManager.state == GameState.Id.GAMEPLAY, 1200)
-	check(entered, "Órion abriu pelo fluxo normal")
+	check(entered, "A Estação Limiar abriu pelo fluxo normal")
 	var hub := tree.current_scene as HubWorld
 	if hub != null and hub.player != null:
 		await _verify_physics(hub)
@@ -44,6 +44,8 @@ func _verify_physics(hub: HubWorld) -> void:
 		"não resta piso invisível atrás do limite visual")
 	check(not hub.has_node(^"Colliders/BoundsWest") and not hub.has_node(^"Colliders/BoundsNorth"),
 		"os antigos muros invisíveis foram retirados")
+
+	await _verify_parked_ship(hub, space)
 
 	var player := hub.player
 	var start := Vector3(0, .10, 18.8)
@@ -100,7 +102,36 @@ func _verify_physics(hub: HubWorld) -> void:
 	check(not maintenance.can_interact(player), "não é possível acionar o painel pelo lado de trás")
 
 
+
+func _verify_parked_ship(hub: HubWorld, space: PhysicsDirectSpaceState3D) -> void:
+	var hull := hub.get_node(^"Geometry/ParkedShip") as MeshInstance3D
+	for side: float in [-1.0, 1.0]:
+		# Both wing rays are outside the old three-metre-half-width box.
+		_check_hit(space, hull.to_global(Vector3(4.35 * side, 2.5, 3.0)),
+			hull.to_global(Vector3(4.35 * side, 1.25, 3.0)), &"ParkedShipBody")
+		check(_ray(space, hull.to_global(Vector3(4.35 * side, 2.5, -.25)),
+			hull.to_global(Vector3(4.35 * side, 1.25, -.25))).is_empty(),
+			"o espaço livre à frente de cada asa não ficou bloqueado")
+		check(_ray(space, hull.to_global(Vector3(2.8 * side, 2.5, -3.0)),
+			hull.to_global(Vector3(2.8 * side, 1.25, -3.0))).is_empty(),
+			"a caixa invisível antiga não impede contornar a fuselagem")
+
+	var start := hull.to_global(Vector3(5.68, .04, 3.0))
+	var direction := (hull.global_basis * Vector3.LEFT).normalized()
+	hub.player.place_at_spawn(Transform3D(Basis.IDENTITY, start).looking_at(start + direction))
+	await wait_physics_frames(5)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_physics_frames(50)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	var stopped_x := hull.to_local(hub.player.global_position).x
+	check(stopped_x > 4.7 and stopped_x < 5.62,
+		"o jogador anda até a asa no jogo e não passa através dela (x local=%.2f)" % stopped_x)
+
+
 func _verify_hub_finish(hub: HubWorld) -> void:
+	var ambience := hub.get_node_or_null(^"Ambience") as HubAmbience
+	check(ambience != null and ambience.is_playing(), "a ventilação da estação continua em laço")
+	check(ambience != null and not ambience.has_node(^"SphereHum"), "a esfera central ficou silenciosa")
 	check(hub.find_children("Figurant*", "Node3D", true, false).is_empty(),
 		"figurantes decorativos não aparecem mais na praça nem no terraço")
 	check_eq(hub.get_npcs().size(), 3, "permanecem os três NPCs com serviços")

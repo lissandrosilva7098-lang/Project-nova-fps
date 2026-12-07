@@ -98,7 +98,7 @@ func test_full_flow_enter_arena_fight_pause_and_return_to_lobby() -> void:
 	await wait_frames(2)
 	if pause_menu != null:
 		var lobby_button := pause_menu.get_node("%LobbyButton") as Button
-		check(lobby_button != null and lobby_button.text.contains("Bastião"), "a pausa oferece voltar ao Bastião Órion")
+		check(lobby_button != null and lobby_button.text.contains("Estação Limiar"), "a pausa oferece voltar ao Bastião Órion")
 		lobby_button.pressed.emit()
 	var at_lobby := await wait_until(func() -> bool:
 		return SceneManager.get_current_scene_id() == SceneIds.LOBBY and not SceneManager.is_changing_scene() \

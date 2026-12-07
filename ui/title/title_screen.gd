@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Control
-## Tela de entrada animada (ref. 1): boot -> ESTA TELA -> lobby (Bastião Órion).
+## Tela de entrada animada (ref. 1): boot -> ESTA TELA -> lobby (Estação Limiar).
 ##
 ## Abertura cinematográfica (fade, câmera assentando, estrela acendendo,
 ## letras, órbita, linha, reflexo), depois "TOQUE PARA COMEÇAR" pulsando
@@ -183,7 +183,7 @@ func proceed() -> void:
 	proceed_requested.emit()
 	AudioManager.play_ui(UiToneFactory.CONFIRM)
 	_finish_intro()
-	_prompt.text = "CARREGANDO BASTIÃO ÓRION…"
+	_prompt.text = "CARREGANDO ESTAÇÃO LIMIAR…"
 	_layout()
 	await get_tree().process_frame
 	GameManager.enter_lobby()
@@ -191,7 +191,7 @@ func proceed() -> void:
 
 func _on_load_progress(progress: float) -> void:
 	if _is_leaving:
-		_prompt.text = "CARREGANDO BASTIÃO ÓRION · %d%%" % clampi(roundi(progress * 100.0), 0, 99)
+		_prompt.text = "CARREGANDO ESTAÇÃO LIMIAR · %d%%" % clampi(roundi(progress * 100.0), 0, 99)
 
 
 # --- Abertura --------------------------------------------------------------

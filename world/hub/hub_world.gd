@@ -1,13 +1,13 @@
 class_name HubWorld
 extends WorldRoot
-## Lobby 3D principal, o "Bastião Órion" (`world/hub/hub_orion.tscn`, gerado por
+## Lobby 3D principal, a "Estação Limiar" (`world/hub/hub_orion.tscn`, gerado por
 ## tools/generate_hub.py).
 ##
 ## Decisões (docs/ESPECIFICACOES/hub.md):
 ## - estado do jogo = GAMEPLAY com o combate desligado (`Player.set_combat_enabled`):
 ##   movimento, câmera, interação, captura do mouse e controles de toque continuam
 ##   iguais aos do jogo; o "pausar" abre o menu do lobby (o menu de pausa do hub);
-## - câmera travada em 3ª pessoa (sem gravar nas configurações);
+## - perspectiva do jogador segue a configuração da câmera;
 ## - chegada com travelling (`HubArrival`), pulável; depois a câmera do jogador;
 ## - o protagonista é o `player.tscn` de sempre (uma única referência ao GLB do
 ##   protagonista, em `player/player.tscn`).
@@ -39,6 +39,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var ship_body := get_node_or_null(^"Colliders/ParkedShipBody") as StaticBody3D
+	if ship_body != null:
+		ParkedShipCollision.attach(ship_body)
 	_prepare_hangar_spawn()
 	super()
 	add_to_group(&"hub_world")
@@ -112,7 +115,8 @@ func _prepare_hangar_spawn() -> void:
 	hangar_spawn.name = "HangarTravelSpawn"
 	hangar_spawn.spawn_id = &"orion_hangar"
 	add_child(hangar_spawn)
-	var exit_point := ship.to_global(Vector3(5.1, 0.0, 2.4))
+	# Ao lado da consola, à frente da asa sólida, sem sobrepor o casco.
+	var exit_point := ship.to_global(Vector3(5.35, 0.0, -0.55))
 	exit_point.y = ship.global_position.y + 0.12
 	var facing := ship.to_global(Vector3(4.15, 0.0, 0.0))
 	facing.y = exit_point.y

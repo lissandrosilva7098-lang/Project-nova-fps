@@ -4,7 +4,7 @@ extends Control
 ## Quando esta cena fica pronta todos os autoloads já foram inicializados, na
 ## ordem declarada em Project Settings > Autoload. O boot apenas confere se o
 ## mínimo necessário existe e abre a tela de entrada (`TitleScreen`); o ENTRAR
-## dela leva direto ao lobby (Bastião Órion). Sem a definição da tela de
+## dela leva direto ao lobby (Estação Limiar). Sem a definição da tela de
 ## entrada, vai direto ao lobby.
 
 const _MIN_SPLASH_SECONDS := 0.8
@@ -34,7 +34,7 @@ func _ready() -> void:
 func _collect_startup_problems() -> PackedStringArray:
 	var problems := PackedStringArray()
 	if not DataRegistry.has_definition(SceneDefinition.CATEGORY, SceneIds.LOBBY):
-		problems.append("Lobby (Bastião Órion) não registrado em resources/definitions/scenes.")
+		problems.append("Lobby (Estação Limiar) não registrado em resources/definitions/scenes.")
 	if DataRegistry.get_count(GraphicsPreset.CATEGORY) == 0:
 		problems.append("Nenhum preset gráfico em resources/definitions/graphics_presets.")
 	return problems

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"hub_orion"
-display_name = "Bastião Órion"
+display_name = "Estação Limiar"
 description = "Retorne ao hangar oeste da base para acessar a praça, seu arsenal e as estações de serviço."
 scene_id = &"hub_orion"
 spawn_id = &"orion_hangar"

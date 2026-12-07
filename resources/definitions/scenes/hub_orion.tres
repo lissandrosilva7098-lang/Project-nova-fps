@@ -6,7 +6,7 @@
 script = ExtResource("1_scene")
 scene_path = "res://world/hub/hub_orion.tscn"
 kind = 1
-loading_hint = "Chegando ao Bastião Órion..."
+loading_hint = "Chegando à Estação Limiar..."
 id = &"hub_orion"
-display_name = "Bastião Órion"
+display_name = "Estação Limiar"
 description = "Lobby 3D principal: praça noturna, NPCs de missões e de arsenal, menu e painéis do jogador."

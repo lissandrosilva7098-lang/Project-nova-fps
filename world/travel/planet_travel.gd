@@ -25,6 +25,7 @@ var _label: Label
 var _in_flight := false
 var _warm_id: StringName
 var _space_ship: Node3D
+var _parked_body: StaticBody3D
 var _hidden_hud: Array[CanvasLayer] = []
 var _owns_cinematic := false
 
@@ -69,15 +70,13 @@ func _build_pad() -> void:
 	_ship.add_child(glow)
 	_ship.visible = _original == null
 	if _original == null:
-		var body := StaticBody3D.new()
-		body.collision_layer = 1
-		body.collision_mask = 0
-		_ship.add_child(body)
-		body.position.y = 1.19
-		var collision := CollisionShape3D.new()
-		collision.shape = BoxShape3D.new()
-		(collision.shape as BoxShape3D).size = Vector3(5.6, 2.4, 11.0)
-		body.add_child(collision)
+		_parked_body = StaticBody3D.new()
+		_parked_body.name = "ParkedShipCollision"
+		_parked_body.collision_layer = PhysicsLayers.WORLD
+		_parked_body.collision_mask = 0
+		# Keep the parked hull fixed while only the cinematic mesh moves.
+		add_child(_parked_body)
+		ParkedShipCollision.attach(_parked_body)
 	_console = Interactable.new()
 	_console.name = "NavigationConsole"
 	_console.interaction_id = INTERACTION_ID
@@ -254,6 +253,12 @@ func _cross_space(port: TravelPortDefinition) -> void:
 			_set_caption("04   /   APROXIMAÇÃO", port.region),
 		0.0, 1.0, 3.65)
 	await tween.finished
+	if is_instance_valid(hull_window):
+		# Do not render the now-invisible orbital ship subviewport during
+		# heavier ground preparation and first-frame material setup.
+		hull_window.queue_free()
+		_space_ship = null
+	space.begin_approach_hold()
 	orbital_audio.queue_free()
 
 func _make_space_ship() -> SubViewportContainer:
@@ -409,6 +414,8 @@ func _show_parked_ship() -> void:
 
 func _setup_caption(title: String, subtitle: String) -> void:
 	_overlay = CanvasLayer.new()
+	_overlay.name = "OrbitalFlightCurtain"
+	_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_overlay.layer = 90
 	add_child(_overlay)
 	var margin := MarginContainer.new()

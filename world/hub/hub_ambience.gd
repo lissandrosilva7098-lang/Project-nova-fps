@@ -1,19 +1,15 @@
 class_name HubAmbience
 extends Node
-## Ambiência sonora do Bastião Órion (tools/generate_hub_audio.py, síntese original):
-## um laço 2D discreto (motor/ventilação da estação, sem ondas ou vento) e o zumbido 3D da esfera holográfica.
+## Ambiência sonora da Estação Limiar (tools/generate_hub_audio.py, síntese original):
+## um laço 2D discreto (motor/ventilação da estação), sem emissor na esfera.
 ## Os WAV são laços sem emenda; o laço é ligado aqui (não depende do .import, que não
 ## é versionado). Barramento SFX (o volume segue as configurações). Continua tocando
 ## atrás do menu do lobby (process_mode ALWAYS na cena).
 
 @export var ambience: AudioStream = null
-@export var sphere_hum: AudioStream = null
-@export var sphere_position: Vector3 = Vector3.ZERO
 @export var ambience_db: float = -14.0
-@export var sphere_db: float = -6.0
 
 var _ambience_player: AudioStreamPlayer = null
-var _sphere_player: AudioStreamPlayer3D = null
 
 
 func _ready() -> void:
@@ -25,17 +21,6 @@ func _ready() -> void:
 		_ambience_player.bus = AudioManager.BUS_SFX
 		add_child(_ambience_player)
 		_ambience_player.play()
-	if sphere_hum != null:
-		_sphere_player = AudioStreamPlayer3D.new()
-		_sphere_player.name = "SphereHum"
-		_sphere_player.stream = _looped(sphere_hum)
-		_sphere_player.volume_db = sphere_db
-		_sphere_player.unit_size = 6.0
-		_sphere_player.max_distance = 45.0
-		_sphere_player.bus = AudioManager.BUS_SFX
-		add_child(_sphere_player)
-		_sphere_player.global_position = sphere_position
-		_sphere_player.play()
 
 
 func is_playing() -> bool:

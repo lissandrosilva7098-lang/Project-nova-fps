@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 id = &"fio_boreal"
 display_name = "Fio Boreal"
-description = "Lâmina de energia lendária. Fabrique na Síntese do Bastião Orion e equipe no espaço Pesada."
+description = "Lâmina de energia lendária. Fabrique na Síntese da Estação Limiar e equipe no espaço Pesada."
 icon_path = "res://assets/ui/icons/weapon_fio_boreal.png"
 rarity = &"legendary"
 slot = &"glaive"

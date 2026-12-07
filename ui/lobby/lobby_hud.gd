@@ -1,6 +1,6 @@
 class_name LobbyHud
 extends CanvasLayer
-## Interface do lobby (Bastião Órion), enxuta como nos conceitos e com identidade
+## Interface do lobby (Estação Limiar), enxuta como nos conceitos e com identidade
 ## própria:
 ## - canto superior esquerdo: perfil (emblema, nome, nível e barra de XP do
 ##   `PlayerData`) e a missão principal atual;
@@ -32,7 +32,7 @@ const TOUCH_SUPPRESSED: Array[StringName] = [
 const TOAST_SECONDS := 5.0
 const SAVE_UNREADABLE_TEXT := "O save deste perfil não pôde ser lido e foi PRESERVADO sem alterações. O progresso desta sessão não será gravado; \"Novo jogo\" no menu recomeça (e apaga o arquivo danificado)."
 const SAVE_UNAVAILABLE_TEXT := "Não foi possível criar o save no armazenamento do aparelho: o progresso desta sessão não será gravado."
-const FIRST_RUN_TEXT := "Bem-vindo ao Bastião Órion. Fale com a Estrategista para a primeira operação."
+const FIRST_RUN_TEXT := "Bem-vindo à Estação Limiar. Fale com a Estrategista para a primeira operação."
 
 var _custom_panels: Dictionary = {}
 var _open_panel: Control = null
@@ -541,7 +541,7 @@ func _build_caption() -> void:
 	line.custom_minimum_size = Vector2(90, 3)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_caption.add_child(line)
-	_caption.add_child(LobbyStyle.label("BASTIÃO ÓRION", 48, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM))
+	_caption.add_child(LobbyStyle.label("ESTAÇÃO LIMIAR", 48, LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM))
 	_caption.add_child(LobbyStyle.label("Cidade-farol sob o planeta Velaris · último porto do Corredor Órion", 18, LobbyStyle.MUTED))
 	var skip := LobbyStyle.label("", 15, LobbyStyle.GOLD_DIM)
 	skip.name = "SkipHint"
@@ -724,7 +724,7 @@ func _refresh_mission() -> void:
 			giver = npc.display_name
 			break
 	if missions.is_empty():
-		_mission_title.text = "Explore o Bastião Órion"
+		_mission_title.text = "Explore a Estação Limiar"
 		_mission_hint.text = "Nenhuma missão registrada"
 		return
 	_mission_title.text = missions[0].display_name

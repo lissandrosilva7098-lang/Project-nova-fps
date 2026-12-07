@@ -23,7 +23,7 @@ var _plant_mesh: ArrayMesh
 
 
 func install(parent: Node3D, height: Callable, permits_cover: Callable,
-		shelter: PackedVector2Array) -> void:
+		shelter: PackedVector2Array, frame_budget_usec: int = 0) -> void:
 	var root := Node3D.new()
 	root.name = "CoberturaRasteira"
 	parent.add_child(root)
@@ -44,8 +44,14 @@ func install(parent: Node3D, height: Callable, permits_cover: Callable,
 		if not shelters.has(key):
 			shelters[key] = PackedVector2Array()
 		shelters[key].append(p)
+	var slice_started := Time.get_ticks_usec()
 	for z: int in range(-6, 6):
 		for x: int in range(-6, 6):
+			# The landing curtain remains animated while large grass buffers
+			# are generated and uploaded a few independent cells at a time.
+			if frame_budget_usec > 0 and Time.get_ticks_usec() - slice_started >= frame_budget_usec:
+				await parent.get_tree().process_frame
+				slice_started = Time.get_ticks_usec()
 			var tile := Vector2i(x, z)
 			var corner := Vector2(x, z) * TILE
 			var center := corner + Vector2.ONE * TILE * 0.5

@@ -85,6 +85,27 @@ const DIRT := Color(0.137, 0.116, 0.081)
 const RUST := Color(0.38, 0.21, 0.15)
 const BEACON := Color(0.23, 0.83, 0.92)
 
+## Fast rejection for the many ground-cover samples away from any path.
+## Bounds are derived from the authored routes; the exact exclusion remains.
+class CoverRoute:
+	var path: Array[Vector2]
+	var bounds: Rect2
+	var clearance: float
+
+	func _init(route: Array[Vector2], radius: float) -> void:
+		path = route
+		clearance = radius
+		bounds = Rect2(route[0], Vector2.ZERO)
+		for point: Vector2 in route:
+			bounds = bounds.expand(point)
+		bounds = bounds.grow(radius)
+
+
+var _cover_routes: Array[CoverRoute] = [
+	CoverRoute.new(AURORA_TRAIL, 1.47), CoverRoute.new(ROAD, 4.1),
+	CoverRoute.new(TRAIL, 1.44), CoverRoute.new(RIDGE_TRAIL, 1.28),
+	CoverRoute.new(CITY_APPROACH, 2.7),
+]
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
 var _anchors: Node3D
@@ -108,9 +129,30 @@ var _masked_meshes: Dictionary = {}
 var _tree_batches: Array[MultiMeshInstance3D] = []
 var _leaves: Array[StandardMaterial3D] = []
 var _terrain_height_cache: Dictionary[Vector2i, float] = {}
+const FLIGHT_FRAME_BUDGET_USEC := 4200
+var _flight_setup_pending := false
+var _flight_slice_started := 0
+
+
+func is_flight_setup_pending() -> bool:
+	return _flight_setup_pending
+
+
+func _flight_checkpoint(force: bool = false) -> void:
+	if not _flight_setup_pending:
+		return
+	if force or Time.get_ticks_usec() - _flight_slice_started >= FLIGHT_FRAME_BUDGET_USEC:
+		await get_tree().process_frame
+		_flight_slice_started = Time.get_ticks_usec()
 
 
 func _ready() -> void:
+	_flight_setup_pending = bool(SceneManager.get_scene_param(SceneManager.FLIGHT_STAGE_PARAM, false))
+	# Keep partial geometry out of the render passes while the orbit covers it.
+	if _flight_setup_pending:
+		hide()
+	# Start generating after the orbital curtain has rendered the first frame.
+	await _flight_checkpoint(true)
 	_noise.seed = 6138
 	_noise.frequency = 0.018
 	_noise.fractal_octaves = 3
@@ -133,19 +175,26 @@ func _ready() -> void:
 	spawn.is_default = true
 	spawn.position = surface_point(Vector2(-2, 111), 0.28)
 	add_child(spawn)
-	_build_terrain()
-	_build_mountain_ring()
+	await _build_terrain()
+	await _build_mountain_ring()
+	await _flight_checkpoint()
 	_build_roads()
-	_build_sites()
+	await _build_sites()
+	await _flight_checkpoint()
 	_build_city_district()
+	await _flight_checkpoint()
 	_build_cobalto()
+	await _flight_checkpoint()
 	preload("res://world/earth/cobalto_ambience.gd").new().install(_built, surface_point)
 	_install_collector_route()
 	_install_aurora_route()
+	await _flight_checkpoint()
 	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
-	_build_forest()
+	await _build_forest()
 	_build_ridge_ferns()
-	UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter)
+	await _flight_checkpoint()
+	var grass_budget := FLIGHT_FRAME_BUDGET_USEC if _flight_setup_pending else 0
+	await UNDERSTORY.new().install(_decor, ground_height, _can_place_understory, _forest_shelter, grass_budget)
 	_forest_shelter.clear()
 	_build_boundaries()
 	add_to_group(&"earth_frontier")
@@ -165,6 +214,9 @@ func _ready() -> void:
 		activities.name = "EarthActivities"
 		activities.set_script(load(ACTIVITIES_PATH))
 		add_child(activities)
+	if _flight_setup_pending:
+		show()
+		_flight_setup_pending = false
 
 
 static func camera_far_for(preset: String, configured_distance: float) -> float:
@@ -350,13 +402,14 @@ func _build_terrain() -> void:
 			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_terrain.add_child(view)
 			view.create_trimesh_collision()
+			await _flight_checkpoint()
 
 
 func _build_mountain_ring() -> void:
 	# Duas cadeias visualmente contínuas. A segunda é mais alpina e mais
 	# alta; nenhuma altera o terreno pisável ou interfere nas patrulhas.
-	_mountain_layer("CordilheiraDistante", 0.0, 235.0, 104.0, 42)
-	_mountain_layer("CordilheiraExterior", 235.0, 265.0, 184.0, 36)
+	await _mountain_layer("CordilheiraDistante", 0.0, 235.0, 104.0, 42)
+	await _mountain_layer("CordilheiraExterior", 235.0, 265.0, 184.0, 36)
 
 
 func _mountain_layer(label: String, start: float, span: float, height: float, rows: int) -> void:
@@ -418,12 +471,14 @@ func _mountain_layer(label: String, start: float, span: float, height: float, ro
 					if not foothills.has(cluster):
 						foothills[cluster] = []
 					foothills[cluster].append(Transform3D(basis, position - Vector3.UP * 0.27))
+		await _flight_checkpoint()
 	for row: int in rows:
 		for col: int in SEGMENTS:
 			var i := row * SEGMENTS + col
 			var j := row * SEGMENTS + (col + 1) % SEGMENTS
 			for index: int in [i, i + SEGMENTS, j, j, i + SEGMENTS, j + SEGMENTS]:
 				horizon.add_index(index)
+		await _flight_checkpoint()
 	horizon.generate_normals()
 	var view := MeshInstance3D.new()
 	view.name = label
@@ -618,8 +673,10 @@ func _build_sites() -> void:
 	mirante.install(surface_point)
 	get_anchor(&"mirante_s17_cache").position.y = mirante.deck_height
 	_build_outpost()
+	await _flight_checkpoint()
 	_build_east_ridge_rocks()
 	_build_relay()
+	await _flight_checkpoint()
 	_build_vault()
 	for pair: Array in [[Vector2(-48, 13), "MATA DO PEREGRINO", "Rota oeste › Bastilha"],
 			[Vector2(52, 9), "TRILHA DA NEBLINA", "Rota leste › Arquivo abissal"]]:
@@ -865,6 +922,7 @@ func _build_forest() -> void:
 				_batch_parts(region, rock_parts, stones, "Rochas")
 			_batch(region, scrub, shrubs, "SubBosque")
 			_batch_parts(region, conifer_scrub, conifer_shrubs, "SubBosqueConiferas")
+			await _flight_checkpoint()
 
 
 func _can_place_decor(p: Vector2) -> bool:
@@ -918,12 +976,9 @@ func _build_ridge_ferns() -> void:
 
 
 func _can_place_understory(p: Vector2) -> bool:
-	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 1.47:
-		return false
-	if (p.distance_to(_nearest(ROAD, p)) < 4.1 or p.distance_to(_nearest(TRAIL, p)) < 1.44
-			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 1.28
-			or p.distance_to(_nearest(CITY_APPROACH, p)) < 2.7):
-		return false
+	for route: CoverRoute in _cover_routes:
+		if route.bounds.has_point(p) and p.distance_to(_nearest(route.path, p)) < route.clearance:
+			return false
 	for bounds: Rect2 in PROTECTED_SITES:
 		if bounds.grow(0.30).has_point(p):
 			return false

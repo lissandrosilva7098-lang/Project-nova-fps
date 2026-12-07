@@ -9,5 +9,5 @@ max_stack = 999
 droppable = false
 id = &"ion_shard"
 display_name = "Fragmento Iônico"
-description = "Energia condensada de núcleos inimigos. Vem de drops e de equipamento repetido; reservado para aprimoramentos no Bastião Órion."
+description = "Energia condensada de núcleos inimigos. Vem de drops e de equipamento repetido; reservado para aprimoramentos na Estação Limiar."
 tags = Array[StringName]([&"material"])

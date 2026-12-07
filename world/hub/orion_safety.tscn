@@ -2977,7 +2977,7 @@ position = Vector3(0, 1.05, 0.67)
 script = ExtResource("r8")
 interaction_id = &"orion_cartography"
 kind = &"terminal"
-prompt_text = "Consultar mapa do Bastião"
+prompt_text = "Consultar mapa da Estação Limiar"
 panel_id = &"map"
 
 [node name="Shape" type="CollisionShape3D" parent="Stations/Cartography/ConsoleArea"]

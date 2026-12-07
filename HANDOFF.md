@@ -1,4 +1,11 @@
-## Handoff vigente · NOVA 0.3.40 — Fenda Rubra
+## Handoff vigente · NOVA 0.3.43 — Estação Limiar
+
+- Nome de exibição atualizado; `hub_orion` e demais identificadores dos saves permanecem.
+- Prioridades no RedMagic: LT do Sabiá freando antes de dar ré; câmera em terceira pessoa e corpo na cabine; colisão das asas e ausência de zumbido junto ao núcleo; granada sob os pés e quedas altas; transição fria e repetida à Terra.
+- Em Configurações → Câmera → Perspectiva, selecione Terceira pessoa. Em teclado também existe T.
+- Não inferir FPS ou tempo de chegada no RedMagic de testes headless. Conferir perfis Ultra e padrão no aparelho.
+
+## Histórico · NOVA 0.3.40 — Fenda Rubra
 
 - Branch de integração: `atelier/nova-fps-revisao-20261206`. A entrada no segundo planeta é pelo console de navegação e usa `mars_cinder` / `mars_landing`.
 - O mapa jogável de Marte é uma região delimitada (192 × 192 m), e não uma reprodução de todo o globo. As rotas físicas e âncoras são declaradas em `world/mars/mars_world.gd`; a carta lê a mesma geometria.

@@ -5,8 +5,8 @@ extends CanvasLayer
 signal canceled
 signal confirmed(port: TravelPortDefinition)
 
-const CYAN := Color("#8ff2ef")
-const SUBTEXT := Color("#9bb5c7")
+const ACCENT := Color("#efcb84")
+const SUBTEXT := Color("#b6aea1")
 
 var _origin: TravelPortDefinition
 var _ports: Array[TravelPortDefinition] = []
@@ -26,7 +26,7 @@ func _ready() -> void:
 	layer = 80
 	var shade := ColorRect.new()
 	add_child(shade)
-	shade.color = Color(0.012, 0.026, 0.055, 0.985)
+	shade.color = Color(0.027, 0.025, 0.023, 0.985)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := MarginContainer.new()
 	shade.add_child(frame)
@@ -36,10 +36,10 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	frame.add_child(column)
 	column.add_theme_constant_override(&"separation", 12)
-	column.add_child(_label("NOVA   /   CONTROLE ORBITAL", 17, CYAN))
+	column.add_child(_label("NOVA   /   CONTROLE ORBITAL", 17, ACCENT))
 	var title := HBoxContainer.new()
 	column.add_child(title)
-	var heading := _label("Carta de navegação", 33, Color("#edf8ff"))
+	var heading := _label("Carta de navegação", 33, Color("#f4eee3"))
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(heading)
 	var close := _button("Voltar")
@@ -58,7 +58,7 @@ func _ready() -> void:
 	var card := PanelContainer.new()
 	card.custom_minimum_size.x = 335.0
 	content.add_child(card)
-	var skin := _skin(Color("#0c1e30"), Color("#34516a"), 17)
+	var skin := _skin(Color("#1d1b19"), Color("#625543"), 17)
 	card.add_theme_stylebox_override(&"panel", skin)
 	var route := VBoxContainer.new()
 	route.add_theme_constant_override(&"separation", 9)
@@ -75,7 +75,7 @@ func _ready() -> void:
 			_first_button = chip
 	var rule := HSeparator.new()
 	route.add_child(rule)
-	_destination_name = _label("Selecione um destino", 21, CYAN)
+	_destination_name = _label("Selecione um destino", 21, ACCENT)
 	_destination_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	route.add_child(_destination_name)
 	_info = _label("Selecione uma rota para ver os detalhes do pouso.", 17, SUBTEXT)
@@ -121,11 +121,11 @@ static func _button(value: String) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size.y = 43
-	button.add_theme_stylebox_override(&"normal", _skin(Color("#142e45"), Color("#386b83"), 9))
-	button.add_theme_stylebox_override(&"hover", _skin(Color("#1c4560"), CYAN, 9))
-	button.add_theme_stylebox_override(&"pressed", _skin(Color("#246575"), CYAN, 9))
-	button.add_theme_stylebox_override(&"focus", _skin(Color(0, 0, 0, 0), CYAN, 9))
-	button.add_theme_stylebox_override(&"disabled", _skin(Color("#102033"), Color("#22384b"), 9))
+	button.add_theme_stylebox_override(&"normal", _skin(Color("#2a2724"), Color("#655645"), 9))
+	button.add_theme_stylebox_override(&"hover", _skin(Color("#3a3329"), ACCENT, 9))
+	button.add_theme_stylebox_override(&"pressed", _skin(Color("#4b3c28"), ACCENT, 9))
+	button.add_theme_stylebox_override(&"focus", _skin(Color(0, 0, 0, 0), ACCENT, 9))
+	button.add_theme_stylebox_override(&"disabled", _skin(Color("#21201f"), Color("#423e36"), 9))
 	button.add_theme_font_size_override(&"font_size", 18)
 	return button
 

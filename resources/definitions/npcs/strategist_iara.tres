@@ -16,5 +16,5 @@ model_scale = 1.04
 prompt_text = "Falar com a Estrategista"
 id = &"strategist_iara"
 display_name = "Estrategista Iara Vex"
-description = "Coordena as operações do Bastião Órion por projeção holográfica, direto da sala de comando."
+description = "Coordena as operações da Estação Limiar por projeção holográfica, direto da sala de comando."
 
