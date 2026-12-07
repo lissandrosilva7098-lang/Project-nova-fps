@@ -196,7 +196,7 @@ func _process(delta: float) -> void:
 				# Aproxima a mão e a carabina juntas. A manga sai pelo
 				# quadro inferior, preservando a pega e a pose de recarga.
 				var cuff_crop := smoothstep(55.0, 69.0, configured_fov) * (1.0 - lift)
-				socket_target += Vector3(0.006, -0.039 * framing, 0.035) * cuff_crop
+				socket_target += Vector3(0.006, -0.086 * framing, 0.043) * cuff_crop
 			if firearm.definition.id == &"nemesis_vortex":
 				# Lentes muito abertas não devem revelar a manga inteira.
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)

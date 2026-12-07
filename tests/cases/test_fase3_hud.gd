@@ -140,7 +140,7 @@ func _check_layout(hud: GameplayHud, touch: TouchControls, screen: Vector2, labe
 	var panels := _hud_panels(hud)
 	var buttons := _touch_rects(touch)
 	check(panels.size() == 6, "%s: os 6 painéis informativos estão visíveis (%d)" % [label, panels.size()])
-	check(buttons.size() == 14, "%s: 14 controles úteis, sem habilidade vazia (%d)" % [label, buttons.size()])
+	check(buttons.size() == 15, "%s: 15 posições editáveis, incluindo os dois tipos de poder (%d)" % [label, buttons.size()])
 	var all := {}
 	for key: String in panels:
 		all["hud:" + key] = panels[key]
@@ -180,6 +180,22 @@ func test_layout_fits_without_overlap_in_every_reference_resolution() -> void:
 		(setup["viewport"] as Node).queue_free()
 		await wait_frames(2)
 	_restore_settings()
+
+
+func test_only_equipped_power_is_shown_during_play() -> void:
+	var kit := tree.root.get_node("PlayerData") as PlayerDataService
+	var previous := kit.loadout.equipped_power
+	kit.loadout.equip_power(NovaPower.DEFAULT)
+	var player := await _spawn_player()
+	var setup := await _make_hud_viewport(BASE)
+	var touch := setup["touch"] as TouchControls
+	touch._bind_player(player)
+	var veil := touch.get_elements()[TouchControls.ELEMENT_ABILITY_1] as Control
+	var gravity := touch.get_elements()[TouchControls.ELEMENT_ABILITY_2] as Control
+	check(veil.visible and not gravity.visible, "só o botão do Véu fica disponível")
+	kit.loadout.equip_power(&"gravity_repel")
+	check(gravity.visible and not veil.visible, "mudar a build troca o botão para o poder equipado")
+	kit.loadout.equip_power(previous)
 
 
 func test_safe_scale_limits_each_group_and_scales_positions_together() -> void:

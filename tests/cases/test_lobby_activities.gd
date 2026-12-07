@@ -30,6 +30,9 @@ func test_lobby_activities_grouping_and_controls() -> void:
 		check(broken_start.has_focus(), "pressionar para baixo no controle real foca o cartão")
 		var still := broken_start.get_parent().find_child("LocationStill", true, false) as TextureRect
 		check(broken_start.get_global_rect().has_point(still.get_global_rect().get_center()), "a foto faz parte do alvo de toque")
+		check_eq(broken_start.mouse_filter, Control.MOUSE_FILTER_PASS, "o botão passa gestos de rolagem")
+		check_eq((broken_start.get_parent() as Control).mouse_filter, Control.MOUSE_FILTER_PASS,
+			"o cartão não interrompe o arrasto antes da área rolável")
 	check(active.find_child("Card_earth_cache_signal", true, false) == null, "achado oculto não aparece como missão")
 	if DataRegistry.has_definition(MissionDefinition.CATEGORY, &"quarantine_archive"):
 		check(story.has_node(^"Card_quarantine_archive"), "Arquivo de Quarentena entra na Campanha pelo registro")
@@ -91,7 +94,9 @@ func test_lobby_activities_dispatches_only_confirmed_real_scenes() -> void:
 	var start := panel.find_child("Start_assault_zenith_core", true, false) as Button
 	start.grab_focus()
 	await _tap_pad(JOY_BUTTON_A)
-	check(confirm.visible and confirm.has_focus(), "cartão abre e foca Começar")
+	check(confirm.is_visible_in_tree() and confirm.has_focus(), "cartão abre e foca Começar")
+	if not confirm.is_visible_in_tree():
+		return
 	check(requests.is_empty(), "selecionar o cartão ainda não troca de cena")
 	check_eq(confirm.find_valid_focus_neighbor(SIDE_LEFT), cancel, "controle volta de Começar a Cancelar")
 	await _tap_pad(JOY_BUTTON_B)
@@ -116,11 +121,11 @@ func test_lobby_activities_dispatches_only_confirmed_real_scenes() -> void:
 		check_eq(requests.back(), [&"quarantine_archive", &"quarantine_archive"], "o Arquivo aciona a cena real de Campanha")
 
 
-func test_lobby_activities_direct_earth_start_and_insertion() -> void:
+func test_lobby_activities_travel_earth_starts_at_selected_insertion() -> void:
 	var mission_id := &"earth_patrol_recover"
 	LobbyPanels.start_activity(ActivityLaunch.EARTH, mission_id)
 	var reached := await wait_until(func() -> bool:
-		return not SceneManager.is_changing_scene() and SceneManager.get_current_scene_id() == ActivityLaunch.EARTH, 480)
+		return not SceneManager.is_changing_scene() and SceneManager.get_current_scene_id() == ActivityLaunch.EARTH, 3600)
 	check(reached, "confirmação chega ao mundo configurado")
 	if not reached:
 		return
@@ -138,7 +143,7 @@ func test_lobby_activities_direct_earth_start_and_insertion() -> void:
 	await wait_until(func() -> bool: return not SceneManager.is_changing_scene(), 360)
 
 
-func test_lobby_activities_direct_aurora_starts_reactor_sequence() -> void:
+func test_lobby_activities_travel_aurora_starts_reactor_sequence() -> void:
 	LobbyPanels.start_activity(ActivityLaunch.AURORA, ActivityLaunch.REACTOR_RECOVERY)
 	var reached := await wait_until(func() -> bool:
 		return not SceneManager.is_changing_scene() and SceneManager.get_current_scene_id() == ActivityLaunch.AURORA, 420)
@@ -159,6 +164,12 @@ func test_lobby_activities_direct_aurora_starts_reactor_sequence() -> void:
 
 
 func _tap_pad(button: JoyButton) -> void:
+	# A tela inicial aceita qualquer tecla antes da GUI. A tela real de
+	# Atividades nunca é aberta em cima dela, mas outra suite pode deixá-la ativa.
+	var title := tree.current_scene if SceneManager.get_current_scene_id() == SceneIds.TITLE else null
+	var title_had_input: bool = title != null and title.is_processing_input()
+	if title_had_input:
+		title.set_process_input(false)
 	var down := InputEventJoypadButton.new()
 	down.button_index = button
 	down.pressed = true
@@ -170,3 +181,5 @@ func _tap_pad(button: JoyButton) -> void:
 	Input.parse_input_event(up)
 	Input.flush_buffered_events()
 	await wait_frames(2)
+	if title_had_input and is_instance_valid(title):
+		title.set_process_input(true)
