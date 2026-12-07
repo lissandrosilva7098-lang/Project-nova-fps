@@ -49,16 +49,19 @@ var _arc: MeshInstance3D
 var _accent := Color("#ffa34e")
 
 
+static func model_resource_path(id: StringName) -> String:
+	if id == CASTER:
+		return POLYY + "mars_alien_enforcer.glb"
+	return POLYY + ("mars_alien_scout.glb" if id == VIGIA else "mars_alien_soldier.glb")
+
+
 func _enter_tree() -> void:
 	super()
 	_caster = enemy_id == CASTER
 	_ranged = enemy_id == VIGIA or _caster
 	_accent = Color("#d596f9") if _caster else (Color("#68ede5") if _ranged else Color("#ffa34e"))
 	var visual := %Model as CharacterVisual
-	var filename := "mars_alien_scout.glb" if _ranged else "mars_alien_soldier.glb"
-	if _caster:
-		filename = "mars_alien_enforcer.glb"
-	var source := POLYY + filename
+	var source := model_resource_path(enemy_id)
 	if ResourceLoader.exists(source, "PackedScene"):
 		var model := load(source) as PackedScene
 		if model != null:

@@ -185,21 +185,28 @@ func _load_packed_scene(path: String, is_hub: bool = false) -> PackedScene:
 	return await _load_in_background(path, "PackedScene", use_sub_threads, true) as PackedScene
 
 
-func _prepare_station_textures(scene_id: StringName) -> Array[Texture2D]:
-	var textures: Array[Texture2D] = []
+func _prepare_station_textures(scene_id: StringName) -> Array[Resource]:
 	if scene_id != SceneIds.LOBBY:
-		return textures
+		return []
 	var ultra := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
 	var photo := GameSettings.get_bool(SettingKeys.GRAPHICS_SKY_PHOTO)
 	var surfaces := load("res://world/environment/orion_surface_quality.gd") as Script
-	for path: String in surfaces.station_texture_paths(ultra, photo):
-		var texture := ResourceLoader.get_cached_ref(path) as Texture2D
-		if texture == null:
-			texture = await _load_in_background(path, "Texture2D", false, false) as Texture2D
-		if texture != null:
-			# A referência mantém os arquivos disponíveis até o _ready da estação.
-			textures.append(texture)
-	return textures
+	return await prepare_resources(surfaces.station_texture_paths(ultra, photo), "Texture2D")
+
+
+## Prepara apenas os arquivos do trecho ativo. O chamador mantém as referências
+## até aplicar materiais ou instanciar os modelos, sem carregá-los outra vez.
+func prepare_resources(paths: PackedStringArray, resource_type: String) -> Array[Resource]:
+	var resources: Array[Resource] = []
+	for path: String in paths:
+		if not ResourceLoader.exists(path, resource_type):
+			continue
+		var resource := ResourceLoader.get_cached_ref(path)
+		if resource == null:
+			resource = await _load_in_background(path, resource_type, false, false)
+		if resource != null:
+			resources.append(resource)
+	return resources
 
 
 func _load_in_background(path: String, resource_type: String, use_sub_threads: bool, report_progress: bool) -> Resource:

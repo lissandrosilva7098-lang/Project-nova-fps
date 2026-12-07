@@ -34,7 +34,7 @@ func test_console_charts_earth_then_lands_at_the_correct_pad_and_returns() -> vo
 			"o spawn de viagem no Bastião fica no hangar")
 		during_flight.clear()
 		if await _fly_from(hub, &"earth_frontier"):
-			await _check_earth_streams_behind_orbit()
+			await _check_planet_streams_behind_orbit(&"earth_frontier", ^"OrbitalEarth")
 			if await _await_landing(&"earth_frontier"):
 				check(not during_flight.has(GameState.Id.PAUSED), "embarque e pouso nunca entram no menu de pausa")
 				check(during_flight.count(GameState.Id.CINEMATIC) == 2, "saída e chegada congelam o mundo sem pausar o menu")
@@ -100,6 +100,7 @@ func test_mars_route_registers_red_globe_and_returns_from_explorable_world() -> 
 		var orion_port := DataRegistry.get_definition(TravelPortDefinition.CATEGORY, &"hub_orion") as TravelPortDefinition
 		check(PlanetTravel.available_ports(orion_port).size() >= 2, "Terra e Marte coexistem na carta do Órion")
 		if await _fly_from(hub, &"mars_cinder"):
+			await _check_planet_streams_behind_orbit(&"mars_cinder", ^"OrbitalMars")
 			if await _await_landing(&"mars_cinder"):
 				var mars := tree.current_scene as WorldRoot
 				var landing := _spawn(mars, &"mars_landing")
@@ -127,7 +128,7 @@ func test_mars_route_registers_red_globe_and_returns_from_explorable_world() -> 
 	LobbyTestSupport.restore(saved)
 
 
-func _check_earth_streams_behind_orbit() -> void:
+func _check_planet_streams_behind_orbit(scene_id: StringName, globe_path: NodePath) -> void:
 	var longitudes: Array[float] = []
 	var concealed: Array[bool] = []
 	var sampled_frames: Array[int] = []
@@ -136,13 +137,14 @@ func _check_earth_streams_behind_orbit() -> void:
 		if sampled_frames.has(process_frame):
 			return false
 		var world := tree.current_scene as WorldRoot
-		if world == null or not world.has_method(&"is_flight_setup_pending") or not world.call(&"is_flight_setup_pending"):
+		if world == null or SceneManager.get_current_scene_id() != scene_id \
+				or not world.has_method(&"is_flight_setup_pending") or not world.call(&"is_flight_setup_pending"):
 			return false
 		var curtain := tree.root.get_node_or_null(^"OrbitalFlightCurtain") as CanvasLayer
 		if curtain == null:
 			return false
 		var map := curtain.get_child(0) as NovaStarmapView
-		var globe := map.get_node_or_null(^"OrbitalEarth") as ColorRect if map != null else null
+		var globe := map.get_node_or_null(globe_path) as ColorRect if map != null else null
 		if globe == null:
 			return false
 		sampled_frames.append(process_frame)
@@ -150,10 +152,10 @@ func _check_earth_streams_behind_orbit() -> void:
 		longitudes.append(float((globe.material as ShaderMaterial).get_shader_parameter(&"longitude")))
 		return longitudes.size() >= 3,
 		1200)
-	check(staged, "a montagem da Terra avança por múltiplos quadros atrás da órbita")
+	check(staged, "a montagem de %s avança por múltiplos quadros atrás da órbita" % scene_id)
 	if staged:
 		check(not concealed.has(false), "a órbita cobre terreno parcial sem liberar jogador antes da hora")
-		check(not is_equal_approx(longitudes.front(), longitudes.back()), "a Terra continua girando durante a montagem")
+		check(not is_equal_approx(longitudes.front(), longitudes.back()), "o planeta continua girando durante a montagem")
 
 
 func _await_landing(id: StringName) -> bool:
@@ -167,6 +169,8 @@ func _await_landing(id: StringName) -> bool:
 		return travel != null and not bool(travel.get("_in_flight")) and GameManager.state == GameState.Id.GAMEPLAY,
 		1600)
 	check(scene_ready, "SceneManager conclui a troca e devolve o controle em " + String(id))
+	if scene_ready:
+		check(not tree.root.disable_3d, "o viewport do mundo volta a desenhar em " + String(id))
 	return scene_ready
 
 
@@ -202,12 +206,15 @@ func _fly_from(world: WorldRoot, destination: StringName) -> bool:
 	choice.pressed.emit()
 	check(not confirm.disabled, "selecionar habilita a decolagem")
 	confirm.pressed.emit()
+	check(not tree.root.disable_3d, "a confirmação mantém o cenário da decolagem visível")
 	var hears_orbit := await wait_until(func() -> bool:
 		var track := flight.get_node_or_null(^"OrbitalAmbient") as AudioStreamPlayer
 		return (track != null and track.playing and track.bus == AudioManager.BUS_MUSIC
 			and track.stream is AudioStreamOggVorbis),
 		700)
 	check(hears_orbit, "trânsito real toca o trecho de Kerr no barramento de música")
+	var covered := await wait_until(func() -> bool: return tree.root.disable_3d, 180)
+	check(covered, "a órbita opaca suspende só a renderização 3D do mundo de origem")
 	check(bool(flight.get("_in_flight")), "confirmar inicia o embarque")
 	return true
 

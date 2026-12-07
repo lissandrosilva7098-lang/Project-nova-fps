@@ -30,7 +30,17 @@ const ROSTER := {
 }
 
 
-static func install(root: Node3D, terrain_point: Callable) -> void:
+static func model_paths() -> PackedStringArray:
+	var paths := PackedStringArray()
+	for members: Array in ROSTER.values():
+		for member: Array in members:
+			var path := Enemy.model_resource_path(member[1])
+			if not path.is_empty() and not paths.has(path):
+				paths.append(path)
+	return paths
+
+
+static func install(root: Node3D, terrain_point: Callable, checkpoint := Callable()) -> void:
 	var scene := preload("res://enemies/enemy.tscn")
 	for squad: StringName in ROSTER:
 		var members: Array = ROSTER[squad]
@@ -42,3 +52,5 @@ static func install(root: Node3D, terrain_point: Callable) -> void:
 			enemy.simulation_radius = ACTIVE_RADIUS
 			enemy.position = terrain_point.call(member[0], 0.16)
 			root.add_child(enemy)
+			if checkpoint.is_valid():
+				await checkpoint.call()

@@ -15,7 +15,16 @@ const LOCATIONS := [
 ]
 
 
-static func mount(world: Node3D) -> Node3D:
+static func model_paths() -> PackedStringArray:
+	var paths := PackedStringArray()
+	for pair: Array in LOCATIONS:
+		var path := ACTOR.model_resource_path(pair[0])
+		if not paths.has(path):
+			paths.append(path)
+	return paths
+
+
+static func mount(world: Node3D, checkpoint := Callable()) -> Node3D:
 	if not world.has_method(&"surface_point"):
 		return null
 	var existing := world.get_node_or_null(^"PatrulhasMarcianas") as Node3D
@@ -33,4 +42,6 @@ static func mount(world: Node3D) -> Node3D:
 		var at: Vector3 = world.call(&"surface_point", pair[1], 0.25)
 		actor.position = roster.to_local(world.to_global(at))
 		roster.add_child(actor)
+		if checkpoint.is_valid():
+			await checkpoint.call()
 	return roster

@@ -24,6 +24,7 @@ var _overlay: CanvasLayer
 var _label: Label
 var _in_flight := false
 var _warm_id: StringName
+var _covered_viewport: Viewport
 var _space_ship: Node3D
 var _parked_body: StaticBody3D
 var _hidden_hud: Array[CanvasLayer] = []
@@ -50,6 +51,7 @@ func _ready() -> void:
 	EventBus.scene_change_finished.connect(_on_scene_ready)
 
 func _exit_tree() -> void:
+	_restore_world_rendering()
 	_discard_warmup()
 	GameManager.remove_back_handler(_cancel_panel)
 	GameManager.remove_back_handler(_ignore_back)
@@ -131,9 +133,6 @@ func _open_navigation(by: Node) -> void:
 	_panel = NovaNavigationPanel.new()
 	var destinations := available_ports(_origin)
 	_panel.configure(_origin, destinations)
-	if destinations.size() == 1:
-		_warm_id = destinations[0].scene_id
-		SceneManager.warm_flight_scene(_warm_id)
 	_panel.canceled.connect(_cancel_panel)
 	_panel.confirmed.connect(_confirm_departure)
 	_begin_flight_lock()
@@ -142,7 +141,6 @@ func _open_navigation(by: Node) -> void:
 
 func _cancel_panel() -> void:
 	_close_panel()
-	_discard_warmup()
 	if not _in_flight:
 		_end_flight_lock()
 	InputService.clear_look_delta()
@@ -159,10 +157,6 @@ func _confirm_departure(port: TravelPortDefinition) -> void:
 		return
 	_in_flight = true
 	_close_panel()
-	if _warm_id != &"" and _warm_id != port.scene_id:
-		_discard_warmup()
-	_warm_id = &""
-	SceneManager.warm_flight_scene(port.scene_id)
 	GameManager.push_back_handler(_ignore_back)
 	GameManager.save_progress()
 	_set_player_hidden(true)
@@ -183,6 +177,8 @@ func _confirm_departure(port: TravelPortDefinition) -> void:
 	await _cross_space(port)
 	if not is_inside_tree():
 		return
+	# O SceneManager consome a solicitação durante a transferência da cortina.
+	_warm_id = &""
 	SceneManager.flight_change_aborted.connect(_on_flight_aborted, CONNECT_ONE_SHOT)
 	SceneManager.change_scene_in_flight(port.scene_id, {
 		&"spawn_id": port.spawn_id,
@@ -239,6 +235,8 @@ func _cross_space(port: TravelPortDefinition) -> void:
 	tween.tween_method(func(value: float) -> void:
 		space.set_flight_progress(value)
 		space.modulate.a = smoothstep(0.0, 0.12, value)
+		if value >= 0.12 and _warm_id == &"":
+			_cover_world_during_orbit(port.scene_id)
 		if is_instance_valid(hull_window):
 			# Passa perto da lente, inclina para a nova órbita e some junto
 			# ao limbo antes do corte para a aproximação no solo.
@@ -307,6 +305,23 @@ func _make_space_ship() -> SubViewportContainer:
 	rim.light_energy = 1.30
 	return container
 
+func _cover_world_during_orbit(scene_id: StringName) -> void:
+	# O mapa já cobre o quadro inteiro. Só o viewport do mundo é suspenso;
+	# o viewport próprio da nave orbital continua desenhando seu modelo.
+	var viewport := get_viewport()
+	if not viewport.disable_3d:
+		_covered_viewport = viewport
+		viewport.disable_3d = true
+	_warm_id = scene_id
+	SceneManager.warm_flight_scene(scene_id)
+
+
+func _restore_world_rendering() -> void:
+	if is_instance_valid(_covered_viewport):
+		_covered_viewport.disable_3d = false
+	_covered_viewport = null
+
+
 func _discard_warmup() -> void:
 	if _warm_id != &"":
 		SceneManager.discard_flight_warmup(_warm_id)
@@ -352,6 +367,7 @@ func _landing_shot(t: float) -> void:
 	_camera.fov = lerpf(65.0, 58.0, smoothstep(0.08, 0.95, t))
 
 func _restore_controls() -> void:
+	_restore_world_rendering()
 	_world.player.get_camera_rig().get_camera().make_current()
 	if is_instance_valid(_camera):
 		_camera.queue_free()

@@ -19,10 +19,12 @@ const SITES := {
 const STRUCTURE_CLEARANCE := [Vector3(0, 0, 17), Vector3(-45, -77, 11), Vector3(34, -68, 13), Vector3(18, -108, 15), Vector3(49, -91, 9)]
 const REGOLITH := preload("res://world/mars/mars_regolith.gdshader")
 const INDUSTRY := preload("res://world/mars/mars_industry.gd")
+const ENCOUNTERS := preload("res://world/mars/mars_enemies.gd")
 const SURFACE_ART := preload("res://world/mars/mars_surface_art.gd")
 const ROCK_COLOR := preload("res://assets/earth/terrain/rock_face_03_diff_1k.webp")
 const ROCK_NORMAL := preload("res://assets/earth/terrain/rock_face_03_nor_gl_1k.webp")
 const PHYSICAL_LAYER := 1
+const FLIGHT_FRAME_BUDGET_USEC := 4200
 
 var _noise := FastNoiseLite.new()
 var _grit := FastNoiseLite.new()
@@ -36,8 +38,30 @@ var _inner: StandardMaterial3D
 var _glass: StandardMaterial3D
 var _light: StandardMaterial3D
 var _cyan: StandardMaterial3D
+var _flight_setup_pending := false
+var _flight_slice_started := 0
+
+
+func is_flight_setup_pending() -> bool:
+	return _flight_setup_pending
+
+
+func _flight_checkpoint(force: bool = false) -> void:
+	if _flight_setup_pending and (force or Time.get_ticks_usec() - _flight_slice_started >= FLIGHT_FRAME_BUDGET_USEC):
+		await get_tree().process_frame
+		_flight_slice_started = Time.get_ticks_usec()
+
 
 func _ready() -> void:
+	_flight_setup_pending = bool(SceneManager.get_scene_param(SceneManager.FLIGHT_STAGE_PARAM, false))
+	var saved_process_mode := process_mode
+	if _flight_setup_pending:
+		hide()
+		process_mode = Node.PROCESS_MODE_DISABLED
+	await _flight_checkpoint(true)
+	var resources: Array[Resource] = []
+	if _flight_setup_pending:
+		resources = await SceneManager.prepare_resources(ENCOUNTERS.model_paths(), "PackedScene")
 	_noise.seed = 1312
 	_noise.frequency = 0.027
 	_noise.fractal_octaves = 3
@@ -48,27 +72,34 @@ func _ready() -> void:
 	_anchors = _container(&"ArgyreAnchors")
 	_make_palette()
 	_make_atmosphere()
-	_make_ground()
+	await _make_ground()
+	await _flight_checkpoint()
 	_make_horizon()
 	_scatter_basalt()
+	await _flight_checkpoint()
 	_make_zones()
 	INDUSTRY.mount(_structures)
+	await _flight_checkpoint()
 	SURFACE_ART.mount(_terrain, _structures, _surface_mesh_point, _road_distance)
+	await _flight_checkpoint()
 	_optimize_structures()
 	for id: StringName in SITES:
 		var marker := Marker3D.new()
 		marker.name = String(id)
 		marker.position = surface_point(SITES[id], 0.035)
 		_anchors.add_child(marker)
+	await _flight_checkpoint(true)
 	super._ready()
 	var ship := get_anchor(&"return_ship")
 	if ship != null:
 		PlanetTravel.install(self, ship.global_transform, &"mars_cinder")
-	var encounters_path := "res://world/mars/mars_enemies.gd"
-	if ResourceLoader.exists(encounters_path):
-		var encounters := load(encounters_path) as Script
-		if encounters != null:
-			encounters.mount(self)
+	await _flight_checkpoint()
+	await ENCOUNTERS.mount(self, _flight_checkpoint)
+	resources.clear()
+	if _flight_setup_pending:
+		process_mode = saved_process_mode
+		show()
+		_flight_setup_pending = false
 
 func _container(label: StringName) -> Node3D:
 	var node := Node3D.new()
@@ -208,7 +239,8 @@ func _make_atmosphere() -> void:
 func _make_ground() -> void:
 	for cz in 4:
 		for cx in 4:
-			_make_chunk(cx, cz)
+			await _make_chunk(cx, cz)
+			await _flight_checkpoint()
 	for i in 4:
 		var wall_size := Vector3(1, 38, SIZE) if i < 2 else Vector3(SIZE, 38, 1)
 		var p := Vector3(-95 + 190*i, 13, -53) if i < 2 else Vector3(0, 13, -148 + 190*(i-2))
@@ -219,6 +251,7 @@ func _make_chunk(cx: int, cz: int) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in STEPS+1:
+		await _flight_checkpoint()
 		for i in STEPS+1:
 			var x := GRID_START.x + float(cx*STEPS+i)*SIZE/float(GRID)
 			var z := GRID_START.y + float(cz*STEPS+j)*SIZE/float(GRID)

@@ -112,9 +112,19 @@ var _ray_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 @onready var _eye_mesh: MeshInstance3D = %EyeMesh
 
 
+static func model_resource_path(id: StringName) -> String:
+	if id == CITY_SOLDIER_ID:
+		return CITY_SOLDIER_MODEL
+	if NATIVE_MODELS.has(id):
+		return String(NATIVE_MODELS[id][0])
+	if id in [&"cyclop", &"scolitex", &"knighty", &"wolf"]:
+		return "res://assets/models/enemies/aurora/%s.glb" % id
+	return ""
+
+
 func _enter_tree() -> void:
 	if enemy_id == CITY_SOLDIER_ID:
-		var soldier_scene := load(CITY_SOLDIER_MODEL) as PackedScene
+		var soldier_scene := load(model_resource_path(enemy_id)) as PackedScene
 		if soldier_scene != null:
 			var soldier_visual := %Model as CharacterVisual
 			soldier_visual.model_scene = soldier_scene
@@ -126,7 +136,7 @@ func _enter_tree() -> void:
 	if NATIVE_MODELS.has(enemy_id):
 		var props: Array = NATIVE_MODELS[enemy_id]
 		var native_visual := %Model as CharacterVisual
-		native_visual.model_scene = load(String(props[0])) as PackedScene
+		native_visual.model_scene = load(model_resource_path(enemy_id)) as PackedScene
 		native_visual.material = null
 		native_visual.scale = Vector3.ONE * float(props[1])
 		native_visual.rotation.y = PI
@@ -142,7 +152,7 @@ func _enter_tree() -> void:
 		return
 	if enemy_id in [&"cyclop", &"scolitex", &"knighty", &"wolf"]:
 		var visual := %Model as CharacterVisual
-		var asset_path := "res://assets/models/enemies/aurora/%s.glb" % enemy_id
+		var asset_path := model_resource_path(enemy_id)
 		if not ResourceLoader.exists(asset_path):
 			return
 		visual.model_scene = load(asset_path)

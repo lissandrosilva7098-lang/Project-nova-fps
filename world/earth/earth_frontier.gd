@@ -18,6 +18,7 @@ const CONIFER := "res://assets/earth/conifer.glb"
 const DECIDUOUS := "res://assets/earth/deciduous.glb"
 const ROCK := "res://assets/earth/boulder.glb"
 const DARI_SHRUB := "res://assets/thirdparty/earth_bastille/coniferous_shrub.glb"
+const RIDGE_FERN := "res://assets/thirdparty/earth_ferns/ridge_fern.glb"
 const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
 const CITY_DISTRICT := preload("res://world/earth/earth_city_district.gd")
 const CITY_CENTER := Vector2(51, 59)
@@ -25,6 +26,8 @@ const CITY_APPROACH: Array[Vector2] = [Vector2(38, 11), Vector2(40, 21), Vector2
 const COBALTO: Array[Vector2] = [Vector2(65, 0), Vector2(77, 13), Vector2(88, 22), Vector2(108, 26), Vector2(121, 43)]
 const REFUGIO: Array[Vector2] = [Vector2(108, 26), Vector2(112, 15), Vector2(121, 11)]
 const AURORA_GATE := preload("res://world/earth/megakit/aurora_passage.gd")
+const AURORA_FRAME := "res://assets/thirdparty/quaternius_megakit/Platforms/Door_Frame_SquareTall.gltf"
+const PATROL_ROSTER := preload("res://enemies/earth_patrol_roster.gd")
 const AURORA_ACCESS := Vector2(103.0, -34.0)
 const AURORA_TRAIL: Array[Vector2] = [Vector2(88.0, -29.0), Vector2(96.0, -26.1), Vector2(103.0, -28.0), AURORA_ACCESS]
 const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
@@ -149,10 +152,17 @@ func _flight_checkpoint(force: bool = false) -> void:
 func _ready() -> void:
 	_flight_setup_pending = bool(SceneManager.get_scene_param(SceneManager.FLIGHT_STAGE_PARAM, false))
 	# Keep partial geometry out of the render passes while the orbit covers it.
+	var saved_process_mode := process_mode
 	if _flight_setup_pending:
 		hide()
+		process_mode = Node.PROCESS_MODE_DISABLED
 	# Start generating after the orbital curtain has rendered the first frame.
 	await _flight_checkpoint(true)
+	var resources: Array[Resource] = []
+	if _flight_setup_pending:
+		var paths := PATROL_ROSTER.model_paths()
+		paths.append_array(PackedStringArray([AURORA_FRAME, TREE, CONIFER, DECIDUOUS, ROCK, DARI_SHRUB, RIDGE_FERN]))
+		resources = await SceneManager.prepare_resources(paths, "PackedScene")
 	_noise.seed = 6138
 	_noise.frequency = 0.018
 	_noise.fractal_octaves = 3
@@ -198,12 +208,16 @@ func _ready() -> void:
 	_forest_shelter.clear()
 	_build_boundaries()
 	add_to_group(&"earth_frontier")
+	await _flight_checkpoint(true)
 	super()
+	await _flight_checkpoint()
 	# O adaptador compartilhado continua cuidando da qualidade das sombras e
 	# glow. O alcance maior só vale para a câmera da Terra.
 	GameSettings.setting_changed.connect(_on_earth_quality_changed)
 	_apply_earth_quality()
-	_spawn_patrols()
+	await _spawn_patrols()
+	resources.clear()
+	await _flight_checkpoint()
 	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO, AURORA_TRAIL, CITY_APPROACH])
 	var ship_marker := get_anchor(&"return_ship")
 	if ship_marker != null:
@@ -215,6 +229,7 @@ func _ready() -> void:
 		activities.set_script(load(ACTIVITIES_PATH))
 		add_child(activities)
 	if _flight_setup_pending:
+		process_mode = saved_process_mode
 		show()
 		_flight_setup_pending = false
 
@@ -949,7 +964,7 @@ func _clears_cobalto(p: Vector2) -> bool:
 
 
 func _build_ridge_ferns() -> void:
-	var parts := _load_parts("res://assets/thirdparty/earth_ferns/ridge_fern.glb", true)
+	var parts := _load_parts(RIDGE_FERN, true)
 	if parts.is_empty():
 		return
 	# Small north and south pockets, outside the gameplay corridors.
@@ -1159,8 +1174,7 @@ func _scrub_mesh() -> Mesh:
 
 
 func _spawn_patrols() -> void:
-	var roster := preload("res://enemies/earth_patrol_roster.gd")
-	roster.install(_container("PatrulhasLocais"), _terrain_point)
+	await PATROL_ROSTER.install(_container("PatrulhasLocais"), _terrain_point, _flight_checkpoint)
 	# Batedores novos nos acessos da estação, sem entrar no refúgio seguro.
 	var scouts := _container("PatrulhaOculoCobalto")
 	const SCOUT := preload("res://enemies/terra_oculo/terra_oculo.tscn")
@@ -1170,6 +1184,7 @@ func _spawn_patrols() -> void:
 		scout.name = "OculoCobalto%d" % (i + 1)
 		scout.position = surface_point(positions[i], 0.22)
 		scouts.add_child(scout)
+		await _flight_checkpoint()
 
 
 func _build_cobalto() -> void:
@@ -1259,9 +1274,8 @@ func _install_aurora_route() -> void:
 	ramp.rotation.x = slope
 	_box(frame, door + Vector3(0.0, 1.33, -0.49), Vector3(5.42, 2.66, 0.63), _wall)
 	_box(frame, door + Vector3(0.0, 1.40, -0.145), Vector3(2.86, 2.43, 0.17), _hull, false)
-	const MODULE := "res://assets/thirdparty/quaternius_megakit/Platforms/Door_Frame_SquareTall.gltf"
-	if ResourceLoader.exists(MODULE, "PackedScene"):
-		var shell := (load(MODULE) as PackedScene).instantiate() as Node3D
+	if ResourceLoader.exists(AURORA_FRAME, "PackedScene"):
+		var shell := (load(AURORA_FRAME) as PackedScene).instantiate() as Node3D
 		shell.name = &"AuroraFramework"
 		frame.add_child(shell)
 		shell.position = door + Vector3(0.0, 0.0, 0.03)
