@@ -130,7 +130,11 @@ func test_mars_route_registers_red_globe_and_returns_from_explorable_world() -> 
 func _check_earth_streams_behind_orbit() -> void:
 	var longitudes: Array[float] = []
 	var concealed: Array[bool] = []
+	var sampled_frames: Array[int] = []
 	var staged := await wait_until(func() -> bool:
+		var process_frame := Engine.get_process_frames()
+		if sampled_frames.has(process_frame):
+			return false
 		var world := tree.current_scene as WorldRoot
 		if world == null or not world.has_method(&"is_flight_setup_pending") or not world.call(&"is_flight_setup_pending"):
 			return false
@@ -141,6 +145,7 @@ func _check_earth_streams_behind_orbit() -> void:
 		var globe := map.get_node_or_null(^"OrbitalEarth") as ColorRect if map != null else null
 		if globe == null:
 			return false
+		sampled_frames.append(process_frame)
 		concealed.append(not world.visible and world.player == null and map.modulate.a >= 0.99)
 		longitudes.append(float((globe.material as ShaderMaterial).get_shader_parameter(&"longitude")))
 		return longitudes.size() >= 3,

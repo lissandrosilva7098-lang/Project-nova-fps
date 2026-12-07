@@ -1,4 +1,10 @@
-## Handoff vigente · NOVA 0.3.44 — Fenda Rubra
+## Handoff vigente · NOVA 0.3.45
+
+- No RedMagic, revise: velocidade do Sabiá em descida e giro; câmera sem olhar livre ao volante; mudança da cor dos ícones persistindo depois de fechar o jogo; cartas da Terra e de Marte; transição fria e repetida; instruções, rumo e metros nos objetivos.
+- Estação Limiar → Atividades → Campanha → Arquivo de Quarentena. O [inventário de kits](docs/ARQUIVO_QUARENTENA_PACOTES.md) separa peças usadas de material ainda não integrado. Não confundir a presença do arquivo-fonte com um mapa jogável.
+- O gráfico, as transições e os controles físicos precisam de confirmação no aparelho; automação headless não mede FPS Android.
+
+## Histórico · NOVA 0.3.44 — Fenda Rubra
 
 - No RedMagic: recolha itens andando, encha a reserva para verificar que munição sobrando fica no chão, depois gaste munição e atravesse a área de coleta novamente. Não confundir saque físico com baús ou recompensas diretas de missão.
 - Teste a patrulha de Marte perto da crista, saia a pé do fundo da ravina pelos dois caminhos e confira os encaixes de Codreanu e Fio de Sílex. Veja o rendimento visual com Ultra e Órion/Terra com a mesma configuração.

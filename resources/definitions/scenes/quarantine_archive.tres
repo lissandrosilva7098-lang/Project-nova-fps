@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/scenes/scene_definition.gd" id="1_scene"]
+
+[resource]
+script = ExtResource("1_scene")
+scene_path = "res://world/missions/quarantine/quarantine_archive.tscn"
+kind = 2
+loading_hint = "Aberta a frequência do Arquivo de Quarentena..."
+id = &"quarantine_archive"
+display_name = "Campanha: Arquivo de Quarentena"
+description = "Operação de resgate no subsolo isolado das Planícies de Vidro."

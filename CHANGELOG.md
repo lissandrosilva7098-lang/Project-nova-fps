@@ -1,3 +1,12 @@
+## 0.3.45 · 07/12/2026 — Cartografia e Arquivo de Quarentena
+
+- Sabiá com câmera presa à direção do carro e limite real de 50 km/h. O direcional esquerdo ainda alterna a perspectiva, sem ativar visão lateral durante a condução.
+- Menus OLED pretos com texto branco e ícones vermelhos por padrão. A cor dos ícones pode ser trocada nas configurações e fica salva.
+- A Terra e Marte usam cartas vetoriais que seguem relevo e rotas físicas. Objetivos ativos mostram instrução, rumo e distância quando há um alvo espacial.
+- Painel de atividades com cartões para Campanha e Assaltos, além das atividades existentes. Arquivo de Quarentena adiciona um interior de campanha feito com peças PBR selecionadas do APOLLO e do MegaKit.
+- Trocas diretas de cena usam uma dissolução sem a antiga barra de carregamento. O voo pelo hangar preserva a animação orbital.
+- Na Challenger em primeira pessoa, o antebraço dominante fica mais visível ao repousar, sem deslocar a mira ou o ponto do disparo.
+
 ## 0.3.44 · 07/12/2026 — Revisão da Fenda Rubra
 
 - Saque no chão entra no inventário ao passar perto, sem botão. Se o inventário ou a reserva de munição estiverem cheios, o excedente permanece no local; baús e terminais continuam por interação.

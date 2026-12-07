@@ -4,12 +4,12 @@ extends Node
 ## Fluxo de `change_scene()`:
 ##   1. cobre a tela (TransitionPresenter);
 ##   2. descarrega a cena atual e espera a liberação efetiva;
-##   3. carrega a próxima em threads (ResourceLoader), reportando progresso;
-##   4. instancia, torna-a a cena atual e revela a tela.
+##   3. reutiliza um destino já preparado ou carrega em segundo plano;
+##   4. instancia, termina a preparação do mundo e revela a cena.
 ##
-## A cena antiga é liberada ANTES de a nova ser carregada. Isso mantém baixo o
-## pico de memória, o que importa em celulares; a tela de carregamento esconde
-## o intervalo.
+## Cenas frias liberam a instância anterior antes de ler a próxima em threads.
+## Cenas já em cache não repetem a leitura. Em nenhum caso convivem duas
+## instâncias de mundo, preservando o orçamento de memória no celular.
 ##
 ## As cenas são identificadas pelo `id` de uma `SceneDefinition` registrada no
 ## `DataRegistry`.
@@ -23,7 +23,7 @@ signal flight_change_aborted
 
 ## Parâmetro da cena de recuperação com o texto da falha (lido pela tela de entrada).
 const LOAD_ERROR_PARAM := &"load_error"
-## Opt-in scene preparation during the still-opaque orbital shot.
+## Opt-in world preparation during the still-opaque orbital shot.
 const FLIGHT_STAGE_PARAM := &"staged_flight_bootstrap"
 const _TAG := "SceneManager"
 const _LOAD_STALL_MSEC := 45000
@@ -89,13 +89,19 @@ func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
 	# que pertence à cena que será removida).
 	await get_tree().process_frame
 	var inline_title := _current_scene_id == SceneIds.TITLE and scene_id == SceneIds.LOBBY
-	if not inline_title and is_instance_valid(_presenter):
+	var has_curtain := not inline_title and is_instance_valid(_presenter)
+	# Keep a strong reference only when the packed resource was already
+	# resident or the threaded request has finished. This never blocks.
+	var packed := _take_ready_scene(definition.scene_path)
+	if has_curtain:
 		await _presenter.cover(definition)
 
 	if not inline_title:
 		await _unload_current_scene()
-
-	var packed: PackedScene = await _load_packed_scene(definition.scene_path, scene_id == SceneIds.LOBBY)
+	if packed != null:
+		_report_progress(1.0)
+	else:
+		packed = await _load_packed_scene(definition.scene_path, scene_id == SceneIds.LOBBY)
 	if packed == null:
 		if inline_title:
 			await _unload_current_scene()
@@ -105,15 +111,51 @@ func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
 
 	if inline_title:
 		await _unload_current_scene()
-	_activate_scene(packed, scene_id, params)
-	# Dois quadros: `_ready` da cena e o primeiro quadro renderizado, que é
-	# quando shaders e materiais novos costumam ser preparados.
+	# The plain dissolve should not stretch a complete destination's
+	# world setup over extra frames. That pacing is for the orbital movie.
+	if not await _stage_destination(packed, scene_id, params, false):
+		await _unload_current_scene()
+		await _recover_after_failure(scene_id)
+		return
+	# First rendered frames let the destination prepare shaders and materials
+	# behind the dissolve instead of delaying gameplay for a fixed minimum.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if not inline_title and is_instance_valid(_presenter):
+	if has_curtain and is_instance_valid(_presenter):
 		await _presenter.reveal()
 	Log.info(_TAG, "Cena '%s' ativa." % scene_id)
 	EventBus.scene_change_finished.emit(scene_id)
+
+
+func _take_ready_scene(path: String) -> PackedScene:
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		return ResourceLoader.load_threaded_get(path) as PackedScene
+	if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE and ResourceLoader.has_cached(path):
+		return ResourceLoader.get_cached_ref(path) as PackedScene
+	return null
+
+
+func _stage_destination(packed: PackedScene, scene_id: StringName, params: Dictionary, stage_world: bool) -> bool:
+	var staged_params := params.duplicate()
+	if stage_world:
+		staged_params[FLIGHT_STAGE_PARAM] = true
+	_activate_scene(packed, scene_id, staged_params)
+	# Only the first _ready observes the internal flag. Reloading never
+	# leaves it in saved/runtime context or waits behind an absent curtain.
+	_current_params.erase(FLIGHT_STAGE_PARAM)
+	var destination := get_tree().current_scene
+	if not is_instance_valid(destination):
+		_fail(scene_id, "a cena de destino não foi instanciada")
+		return false
+	if destination.has_method(&"is_flight_setup_pending"):
+		var started := Time.get_ticks_msec()
+		while is_instance_valid(destination) and bool(destination.call(&"is_flight_setup_pending")):
+			if Time.get_ticks_msec() - started >= _LOAD_STALL_MSEC:
+				_fail(scene_id, "preparação da cena não terminou")
+				return false
+			await get_tree().process_frame
+	return is_instance_valid(destination)
 
 
 func _unload_current_scene() -> void:
@@ -271,27 +313,13 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	curtain.reparent(get_tree().root)
 	EventBus.scene_change_started.emit(scene_id)
 	await _unload_current_scene()
-	var flight_params := params.duplicate()
-	flight_params[FLIGHT_STAGE_PARAM] = true
-	_activate_scene(packed, scene_id, flight_params)
-	# Only the initial _ready sees this internal flag; a normal restart of
-	# this world must not build asynchronously behind a nonexistent curtain.
-	_current_params.erase(FLIGHT_STAGE_PARAM)
-	var destination := get_tree().current_scene
-	# Some worlds create procedural meshes and collisions on the main thread.
-	# Wait for their staged builder before handing off to the landing camera.
-	if destination.has_method(&"is_flight_setup_pending"):
-		var setup_started := Time.get_ticks_msec()
-		while is_instance_valid(destination) and bool(destination.call(&"is_flight_setup_pending")):
-			if Time.get_ticks_msec() - setup_started >= _LOAD_STALL_MSEC:
-				_fail(scene_id, "preparação do pouso não terminou")
-				await _unload_current_scene()
-				await _recover_after_failure(scene_id)
-				if is_instance_valid(curtain):
-					curtain.queue_free()
-				_is_changing = false
-				return
-			await get_tree().process_frame
+	if not await _stage_destination(packed, scene_id, params, true):
+		await _unload_current_scene()
+		await _recover_after_failure(scene_id)
+		if is_instance_valid(curtain):
+			curtain.queue_free()
+		_is_changing = false
+		return
 	await get_tree().process_frame
 	EventBus.scene_change_finished.emit(scene_id)
 	# Arrival owns its camera by now. Fade the actual orbital image into

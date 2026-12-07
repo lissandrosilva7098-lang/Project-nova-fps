@@ -183,7 +183,7 @@ func proceed() -> void:
 	proceed_requested.emit()
 	AudioManager.play_ui(UiToneFactory.CONFIRM)
 	_finish_intro()
-	_prompt.text = "CARREGANDO ESTAÇÃO LIMIAR…"
+	_prompt.text = "ESTAÇÃO LIMIAR  ·  PREPARANDO ACESSO"
 	_layout()
 	await get_tree().process_frame
 	GameManager.enter_lobby()
@@ -191,7 +191,7 @@ func proceed() -> void:
 
 func _on_load_progress(progress: float) -> void:
 	if _is_leaving:
-		_prompt.text = "CARREGANDO ESTAÇÃO LIMIAR · %d%%" % clampi(roundi(progress * 100.0), 0, 99)
+		_prompt.text = "ESTAÇÃO LIMIAR  ·  %d%%" % clampi(roundi(progress * 100.0), 0, 99)
 
 
 # --- Abertura --------------------------------------------------------------

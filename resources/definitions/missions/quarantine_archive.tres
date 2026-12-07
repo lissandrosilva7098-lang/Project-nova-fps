@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://missions/data/mission_definition.gd" id="1"]
+[ext_resource type="Script" path="res://missions/data/objective_definition.gd" id="2"]
+[ext_resource type="Script" path="res://missions/data/wave_definition.gd" id="3"]
+
+[sub_resource type="Resource" id="wave_patrol"]
+script = ExtResource("3")
+enemy_id = &"cyclop"
+count = 2
+delay_seconds = 0.15
+marker_group = &"archive_decon"
+aggro_range = 28.0
+
+[sub_resource type="Resource" id="wave_oculo"]
+script = ExtResource("3")
+enemy_id = &"terra_oculo"
+count = 1
+delay_seconds = 1.35
+marker_group = &"archive_decon_rear"
+scene_path = "res://enemies/terra_oculo/terra_oculo.tscn"
+aggro_range = 25.0
+
+[sub_resource type="Resource" id="wave_guard"]
+script = ExtResource("3")
+enemy_id = &"terra_coletor_guardiao"
+count = 1
+delay_seconds = 1.8
+marker_group = &"archive_vault_guard"
+scene_path = "res://enemies/terra_coletor_guardiao/terra_coletor_guardiao.tscn"
+
+[sub_resource type="Resource" id="wave_reinforce"]
+script = ExtResource("3")
+enemy_id = &"knighty"
+count = 1
+delay_seconds = 3.0
+marker_group = &"archive_vault_side"
+aggro_range = 26.0
+
+[sub_resource type="Resource" id="reconnect"]
+script = ExtResource("2")
+type = 5
+target_id = &"archive_pressure"
+text = "Equalize a pressão na eclusa de serviço"
+beacon_ids = Array[StringName]([&"archive_pressure"])
+
+[sub_resource type="Resource" id="reach_decon"]
+script = ExtResource("2")
+type = 2
+target_id = &"archive_decon_entry"
+text = "Atravesse a eclusa e entre na ala de descontaminação"
+beacon_ids = Array[StringName]([&"archive_decon_entry"])
+
+[sub_resource type="Resource" id="clear_patrol"]
+script = ExtResource("2")
+type = 0
+count = 3
+text = "Libere a ala de descontaminação"
+checkpoint_id = &"archive_cp_decon"
+waves = Array[ExtResource("3")]([SubResource("wave_patrol"), SubResource("wave_oculo")])
+
+[sub_resource type="Resource" id="repair_interlock"]
+script = ExtResource("2")
+type = 3
+target_ids = Array[StringName]([&"archive_seal_a", &"archive_seal_b"])
+count = 2
+text = "Sincronize os dois selos para abrir o arquivo"
+beacon_ids = Array[StringName]([&"archive_seal_a", &"archive_seal_b"])
+
+[sub_resource type="Resource" id="clear_vault"]
+script = ExtResource("2")
+type = 0
+count = 2
+text = "Neutralize o guardião e o reforço do arquivo"
+checkpoint_id = &"archive_cp_vault"
+waves = Array[ExtResource("3")]([SubResource("wave_guard"), SubResource("wave_reinforce")])
+
+[sub_resource type="Resource" id="extract"]
+script = ExtResource("2")
+type = 5
+target_id = &"archive_extract"
+text = "Transmita o dossiê pelo terminal de extração"
+beacon_ids = Array[StringName]([&"archive_extract"])
+
+[resource]
+script = ExtResource("1")
+id = &"quarantine_archive"
+display_name = "Campanha: Arquivo de Quarentena"
+description = "A ligação caiu no subsolo da Terra. Abra a eclusa, retome a ala isolada e transmita o último dossiê científico de volta à Estação Limiar."
+scene_id = &"quarantine_archive"
+return_scene_id = &"hub_orion"
+recommended_level = 3
+reward_xp = 185
+reward_items = Array[StringName]([&"ion_shard", &"ion_shard", &"ion_shard", &"ion_shard"])
+max_alive_enemies = 3
+objective_transition_seconds = 0.65
+objectives = Array[ExtResource("2")]([SubResource("reconnect"), SubResource("reach_decon"), SubResource("clear_patrol"), SubResource("repair_interlock"), SubResource("clear_vault"), SubResource("extract")])

@@ -94,6 +94,13 @@ jobs:
           for test in test_redmagic_pickup_readability test_ground_step; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done
+      - name: Testar cartografia, atividades, menus e transições
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in test_atlas_waypoints test_lobby_activities test_zz_quarantine_archive test_scene_dissolve; do
+            "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
+          done
       - name: Testar Challenger e a guarnição marciana
         shell: bash
         run: |
