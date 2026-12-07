@@ -157,3 +157,12 @@ estavam no projeto. A base da malha vem do Sci‑Fi Essentials Kit de Quaternius
 ([licença CC0 incluída](assets/models/enemies/terra_oculo/LICENSE.txt)); montagem,
 aparência adaptada e lógica de voo seguem a identidade do NOVA. Não importa um
 novo modelo nem usa arte de Destiny.
+
+### Paletas exclusivas de áudio das armas
+
+As paletas usam seleções de [Interface Sounds](https://kenney.nl/assets/interface-sounds) e [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) de Kenney (CC0 1.0), gravações CC0 da The Free Firearm Sound Library e efeitos originais do NOVA. As [fontes, downloads, hashes, licenças e receita de montagem estão registrados](assets/audio/sfx/weapons/README.md).
+
+### Reconstrução espacial Snapdragon GSR 1
+Adaptação do shader oficial Qualcomm Innovation Center, Inc. para o pipeline
+Godot, com licença BSD-3-Clause reproduzida em
+[assets/thirdparty/snapdragon_gsr/LICENSE.txt](assets/thirdparty/snapdragon_gsr/LICENSE.txt).

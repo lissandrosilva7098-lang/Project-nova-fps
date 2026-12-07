@@ -2,17 +2,16 @@ class_name AudioCueLibrary
 extends RefCounted
 ## Catálogo dos efeitos sonoros do jogo.
 ##
-## Todos os arquivos de `res://assets/audio/sfx/` são ORIGINAIS do projeto,
-## sintetizados por `tools/generate_audio.py` (ver `ASSET_CREDITS.md`). Para
-## trocar um som por outro, mude só o arquivo ou a lista aqui; quem toca usa
-## apenas o id do cue.
+## Os efeitos genéricos ficam em `res://assets/audio/sfx/`; os específicos
+## também usam amostras de terceiros licenciadas sob CC0 (ver `ASSET_CREDITS.md`).
+## Para trocar um som, mude o arquivo ou a lista de amostras.
 ##
 ## Sons POR ARMA: uma `WeaponDefinition` com `sound_set` ganha um cue por
 ## evento encontrado na pasta da arma (`build_weapon_cues`), com id
 ## `<id_da_arma>.<evento>` (ex.: `nemesis_vortex.fire`). As regras de volume,
 ## vozes e intervalo de cada evento ficam em `WEAPON_EVENT_RULES` (iguais para
 ## todas as armas; o conjunto só soma `volume_offset_db`). Evento que a arma não
-## tem cai no cue genérico de `generic_weapon_cue` (é o caso da Pulso Zéfiro).
+## tem cai no cue genérico de `generic_weapon_cue`.
 
 const WEAPON_PULSE_FIRE := &"weapon_pulse_fire"
 const WEAPON_RELOAD_START := &"weapon_reload_start"

@@ -12,8 +12,6 @@ const DAGGER_SWEEP_DEGREES := [-16.0, -10.0, -5.0, 0.0, 5.0, 10.0, 16.0]
 const DAMAGE_FRAME := 0.26
 const FINISH_FRAME := 0.58
 const TARGET_SWEEP_DEGREES := [-32.0, -24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0, 32.0]
-const SWING_SOUNDS := ["res://assets/audio/sfx/katana/swing_a.wav", "res://assets/audio/sfx/katana/swing_b.wav"]
-const IMPACT_SOUNDS := ["res://assets/audio/sfx/katana/impact_a.wav", "res://assets/audio/sfx/katana/impact_b.wav"]
 
 ## A cena importada em produção vem do pack original, não de uma malha genérica.
 ## Permite que os testes exercitem o componente com uma cena mínima.
@@ -36,7 +34,6 @@ var _elapsed := -1.0
 var _drawn := false
 var _strike_applied := false
 var _third_person := false
-var _rng := RandomNumberGenerator.new()
 
 
 static func model_is_available() -> bool:
@@ -60,7 +57,6 @@ func bind(player: CharacterBody3D, gun: WeaponController, rig: CameraRig, body: 
 	_gun.swap_started.connect(_on_firearm_swap)
 	_gun.weapon_equipped.connect(_on_firearm_equipped)
 	PlayerData.loadout.equipped_changed.connect(_on_slot_equipped)
-	_rng.randomize()
 
 
 func is_swinging() -> bool:
@@ -88,6 +84,7 @@ func toggle_drawn() -> bool:
 	_drawn = true
 	_prepare_blade_view()
 	_update_blades()
+	AudioManager.play_weapon_cue(definition, WeaponSoundSet.EQUIP)
 	return true
 
 
@@ -134,7 +131,7 @@ func advance(delta: float) -> void:
 	var sound_frame := 0.05 if is_dagger_active() else 0.08
 	var damage_frame := DAGGER_DAMAGE_FRAME if is_dagger_active() else DAMAGE_FRAME
 	if before < sound_frame and _elapsed >= sound_frame:
-		_play_sample(SWING_SOUNDS, -5.0 if is_dagger_active() else -2.0)
+		AudioManager.play_weapon_cue(_blade_definition, WeaponSoundSet.FIRE)
 	if not _strike_applied and _elapsed >= damage_frame:
 		_strike_applied = true
 		_sweep()
@@ -320,7 +317,7 @@ func _sweep() -> void:
 	var max_range := _blade_definition.melee_reach_meters
 	var chosen: Dictionary = {}
 	var closest := max_range + 0.01
-	var struck_surface := false
+	var surface_point: Variant = null
 	var space := _player.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * max_range,
 		PhysicsLayers.WORLD | PhysicsLayers.ENEMIES, [_player.get_rid()])
@@ -337,7 +334,8 @@ func _sweep() -> void:
 				continue
 			var health := HealthComponent.find_on(collider)
 			if health == null or health.is_dead:
-				struck_surface = true
+				if surface_point == null:
+					surface_point = hit["position"]
 				continue
 			var point: Vector3 = hit["position"]
 			var distance := origin.distance_to(point)
@@ -350,12 +348,6 @@ func _sweep() -> void:
 		var info := DamageInfo.create(power, _player, chosen["position"])
 		info.hit_normal = chosen["normal"]
 		target.apply_damage(info)
-		_play_sample(IMPACT_SOUNDS, -5.0)
-	elif struck_surface:
-		_play_sample(IMPACT_SOUNDS, -8.0)
-
-
-func _play_sample(samples: Array, gain: float) -> void:
-	var sample := load(samples[_rng.randi_range(0, samples.size() - 1)]) as AudioStream
-	if sample != null:
-		AudioManager.play_sfx(sample, gain, _rng.randf_range(0.92, 1.08))
+		AudioManager.play_weapon_cue(_blade_definition, WeaponSoundSet.IMPACT_ENEMY, chosen["position"])
+	elif surface_point != null:
+		AudioManager.play_weapon_cue(_blade_definition, WeaponSoundSet.IMPACT_SURFACE, surface_point)

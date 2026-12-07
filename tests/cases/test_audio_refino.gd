@@ -18,7 +18,7 @@ func test_ballistic_families_use_different_recordings() -> void:
 			used[stream.resource_path] = true
 			check(stream.get_length() > 0.08 and stream.get_length() <= 0.65, "cauda curta para mobile")
 
-func test_default_arsenal_resolves_to_the_new_distinct_profiles() -> void:
+func test_personal_weapon_cues_override_the_category_fallback() -> void:
 	var weapon_to_profile := {
 		"lumen": NovaCombatProfiles.PISTOL, "relay": NovaCombatProfiles.RIFLE,
 		"vesper": NovaCombatProfiles.SMG, "meridian": NovaCombatProfiles.PRECISION,
@@ -29,7 +29,12 @@ func test_default_arsenal_resolves_to_the_new_distinct_profiles() -> void:
 		check(weapon != null, "definição presente")
 		if weapon != null:
 			check_eq(AudioManager.resolve_weapon_cue(weapon, WeaponSoundSet.FIRE),
-				weapon_to_profile[name], "evento real de disparo %s" % name)
+				AudioCueLibrary.weapon_cue_id(weapon.id, WeaponSoundSet.FIRE),
+				"toca o disparo próprio de %s" % name)
+			var without_palette := weapon.duplicate() as WeaponDefinition
+			without_palette.sound_set = null
+			check_eq(AudioManager.resolve_weapon_cue(without_palette, WeaponSoundSet.FIRE),
+				weapon_to_profile[name], "sem paleta, usa perfil da classe de %s" % name)
 
 func test_orion_hum_uses_the_short_quiet_station_loop() -> void:
 	var wave := load("res://assets/audio/ambience/hub_orion_ambience.wav") as AudioStreamWAV

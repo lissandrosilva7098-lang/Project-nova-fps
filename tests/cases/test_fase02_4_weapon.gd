@@ -160,7 +160,7 @@ func test_zephyr_still_loads_without_being_the_starter() -> void:
 		return
 	check_eq(zephyr.validate().size(), 0, "e continua válida")
 	check(not zephyr.has_tag(WeaponController.STARTER_TAG), "sem a tag 'starter'")
-	check(zephyr.sound_set == null, "sem conjunto próprio (usa os sons genéricos)")
+	check(zephyr.sound_set != null, "tem a própria paleta de áudio sem mudar o equipamento padrão")
 	var rig := await _make_rig(zephyr)
 	var weapon := rig["weapon"] as WeaponController
 	check(weapon.equip_by_id(ZEPHYR), "equipa pelo id")
@@ -282,9 +282,9 @@ func test_resolve_uses_the_weapon_set_and_falls_back_to_generic() -> void:
 	var zephyr := _zephyr()
 	check_eq(AudioManager.resolve_weapon_cue(nemesis, WeaponSoundSet.FIRE), &"nemesis_vortex.fire", "Nêmesis: disparo próprio")
 	check_eq(AudioManager.resolve_weapon_cue(nemesis, WeaponSoundSet.IMPACT_SURFACE), &"nemesis_vortex.impact_metal", "Nêmesis: impacto no cenário próprio")
-	check_eq(AudioManager.resolve_weapon_cue(zephyr, WeaponSoundSet.FIRE), AudioCueLibrary.WEAPON_PULSE_FIRE, "Zéfiro: disparo genérico")
+	check_eq(AudioManager.resolve_weapon_cue(zephyr, WeaponSoundSet.FIRE), &"zephyr_pulse.fire", "Zéfiro: disparo próprio")
 	check_eq(AudioManager.resolve_weapon_cue(zephyr, WeaponSoundSet.IMPACT_SURFACE), AudioCueLibrary.IMPACT_WORLD, "Zéfiro: impacto genérico")
-	check_eq(AudioManager.resolve_weapon_cue(zephyr, WeaponSoundSet.RELOAD_START), AudioCueLibrary.WEAPON_RELOAD_START, "Zéfiro: recarga genérica")
+	check_eq(AudioManager.resolve_weapon_cue(zephyr, WeaponSoundSet.RELOAD_START), &"zephyr_pulse.reload_start", "Zéfiro: recarga própria")
 	check_eq(AudioManager.resolve_weapon_cue(zephyr, WeaponSoundSet.FIRE_ENERGY), &"", "Zéfiro: sem camada de energia")
 	# Arma nova com pasta incompleta: o que falta cai no genérico, sem travar.
 	var partial := nemesis.duplicate() as WeaponDefinition
@@ -315,7 +315,7 @@ func test_each_event_plays_the_right_cue_of_the_weapon() -> void:
 	check_eq(_count(AudioCueLibrary.HIT_MARKER), 1, "aviso de acerto continua")
 	check_eq(_count(AudioCueLibrary.ENEMY_HURT), 0, "o impacto da arma substitui o 'enemy_hurt' genérico")
 	check_eq(_count(&"nemesis_vortex.impact_metal"), 0, "sem impacto de cenário")
-	check_eq(_count(AudioCueLibrary.WEAPON_PULSE_FIRE), 0, "nenhum som da Zéfiro")
+	check_eq(_count(&"zephyr_pulse.fire"), 0, "nenhum som da Zéfiro")
 	check_eq(_count(AudioCueLibrary.IMPACT_ENEMY), 0, "nem o impacto genérico")
 	# Tiro na parede: impacto de superfície.
 	(rig["target"] as Node).queue_free()
@@ -346,13 +346,13 @@ func test_each_event_plays_the_right_cue_of_the_weapon() -> void:
 	check_eq(_count(&"nemesis_vortex.fire"), 0, "sem som de disparo")
 
 
-func test_zephyr_keeps_the_generic_sounds() -> void:
+func test_zephyr_personal_sounds_keep_generic_impact_feedback() -> void:
 	var rig := await _make_rig(_nemesis(), true)
 	var weapon := rig["weapon"] as WeaponController
 	weapon.equip(_zephyr())
 	AudioManager.reset_cue_stats()
 	_tap(weapon)
-	check_eq(_count(AudioCueLibrary.WEAPON_PULSE_FIRE), 1, "Zéfiro: disparo genérico")
+	check_eq(_count(&"zephyr_pulse.fire"), 1, "Zéfiro: disparo próprio")
 	check_eq(_count(AudioCueLibrary.IMPACT_ENEMY), 1, "Zéfiro: impacto genérico em inimigo")
 	check_eq(_count(AudioCueLibrary.ENEMY_HURT), 1, "Zéfiro: 'enemy_hurt' como antes")
 	check_eq(_count(AudioCueLibrary.HIT_MARKER), 1, "Zéfiro: aviso de acerto")
@@ -361,8 +361,9 @@ func test_zephyr_keeps_the_generic_sounds() -> void:
 	AudioManager.reset_cue_stats()
 	weapon.request_reload()
 	_run_seconds(weapon, weapon.definition.reload_seconds + 0.1)
-	check_eq(_count(AudioCueLibrary.WEAPON_RELOAD_START), 1, "Zéfiro: recarga genérica (início)")
-	check_eq(_count(AudioCueLibrary.WEAPON_RELOAD_END), 1, "Zéfiro: recarga genérica (fim)")
+	check_eq(_count(&"zephyr_pulse.reload_start"), 1, "Zéfiro: recarga própria (início)")
+	check_eq(_count(&"zephyr_pulse.reload_mid"), 1, "Zéfiro: encaixe do carregador")
+	check_eq(_count(&"zephyr_pulse.reload_end"), 1, "Zéfiro: recarga própria (fim)")
 
 
 ## Amostras (mono, -1..1) de um arquivo WAV PCM de 16 bits.
