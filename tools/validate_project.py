@@ -280,7 +280,7 @@ def check_scene_nodes(p: Path, text: str, scripts: dict[Path, ScriptInfo]) -> No
 ENGINE_PROPS = set("""layout_mode anchors_preset anchor_left anchor_top anchor_right anchor_bottom offset_left offset_top
 offset_right offset_bottom grow_horizontal grow_vertical mouse_filter visible process_mode transform unique_name_in_owner
 size_flags_horizontal size_flags_vertical custom_minimum_size theme theme_override_constants/margin_left layer
-collision_layer collision_mask text horizontal_alignment vertical_alignment""".split())
+collision_layer collision_mask text horizontal_alignment vertical_alignment icon alignment""".split())
 
 
 # --- 4. Definições de dados ----------------------------------------------------

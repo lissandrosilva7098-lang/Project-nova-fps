@@ -1,7 +1,68 @@
-[gd_scene format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://ui/pause/pause_menu.gd" id="1_pause"]
 [ext_resource type="Script" path="res://ui/common/nova_button.gd" id="2_button"]
+[ext_resource type="Script" path="res://ui/common/safe_area_container.gd" id="3_safe"]
+[ext_resource type="Shader" path="res://ui/pause/pause_scrim.gdshader" id="4_scrim"]
+[ext_resource type="Script" path="res://ui/pause/pause_field_mark.gd" id="5_mark"]
+[ext_resource type="Texture2D" path="res://ui/pause/pause_symbols.svg" id="6_glyphs"]
+[ext_resource type="FontVariation" path="res://ui/title/title_font_medium.tres" id="7_medium"]
+[ext_resource type="FontVariation" path="res://ui/title/title_font_light.tres" id="8_light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_scrim"]
+shader = ExtResource("4_scrim")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rail"]
+content_margin_left = 25.0
+content_margin_top = 21.0
+content_margin_right = 25.0
+content_margin_bottom = 14.0
+bg_color = Color(0.080, 0.083, 0.073, 0.965)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52, 0.56, 0.42, 0.53)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.44)
+shadow_size = 16
+shadow_offset = Vector2(3, 8)
+
+[sub_resource type="AtlasTexture" id="Atlas_continue"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_settings"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_map"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_rover"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_arsenal"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_capture"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_save"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_lobby"]
+atlas = ExtResource("6_glyphs")
+region = Rect2(224, 0, 32, 32)
+
 
 [node name="PauseMenu" type="Control"]
 process_mode = 3
@@ -15,15 +76,7 @@ grow_vertical = 2
 script = ExtResource("1_pause")
 
 [node name="Dim" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.01, 0.015, 0.03, 0.8)
-
-[node name="Center" type="CenterContainer" parent="."]
+material = SubResource("ShaderMaterial_scrim")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,86 +84,227 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(440, 0)
-layout_mode = 2
+[node name="Center" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_safe")
+minimum_margin = 34
 
-[node name="Root" type="VBoxContainer" parent="Center/Panel"]
+[node name="Frame" type="HBoxContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/separation = 10
+mouse_filter = 2
+theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="Center/Panel/Root"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "PAUSADO"
-horizontal_alignment = 1
-
-[node name="ResumeButton" type="Button" parent="Center/Panel/Root"]
+[node name="Panel" type="PanelContainer" parent="Center/Frame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(425, 0)
 layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
+
+[node name="Root" type="VBoxContainer" parent="Center/Frame/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Brand" type="Label" parent="Center/Frame/Panel/Root"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_colors/font_color = Color(0.75, 0.79, 0.62, 1)
+theme_override_font_sizes/font_size = 13
+text = "N O V A   /   C O M A N D O   D E   C A M P O"
+
+[node name="Title" type="Label" parent="Center/Frame/Panel/Root"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_light")
+theme_override_colors/font_color = Color(0.94, 0.94, 0.88, 1)
+theme_override_font_sizes/font_size = 47
+text = "Pausa"
+
+[node name="Rule" type="ColorRect" parent="Center/Frame/Panel/Root"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.57, 0.59, 0.48, 0.42)
+
+[node name="Section" type="Label" parent="Center/Frame/Panel/Root"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_colors/font_color = Color(0.62, 0.66, 0.55, 1)
+theme_override_font_sizes/font_size = 12
+text = "O P E R A Ç Õ E S"
+
+[node name="ResumeButton" type="Button" parent="Center/Frame/Panel/Root"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 45)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Continuar"
+icon = SubResource("Atlas_continue")
+alignment = 0
 script = ExtResource("2_button")
 sound_id = &"confirm"
 
-[node name="SettingsButton" type="Button" parent="Center/Panel/Root"]
+[node name="SettingsButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Configurações"
+icon = SubResource("Atlas_settings")
+alignment = 0
 script = ExtResource("2_button")
 
-[node name="MapButton" type="Button" parent="Center/Panel/Root"]
+[node name="MapButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Mapa"
+icon = SubResource("Atlas_map")
+alignment = 0
 script = ExtResource("2_button")
 
-[node name="VehicleButton" type="Button" parent="Center/Panel/Root"]
+[node name="VehicleButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Chamar veículo"
+icon = SubResource("Atlas_rover")
+alignment = 0
 script = ExtResource("2_button")
 sound_id = &"confirm"
 
-[node name="ArsenalButton" type="Button" parent="Center/Panel/Root"]
+[node name="ArsenalButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Arsenal"
+icon = SubResource("Atlas_arsenal")
+alignment = 0
 script = ExtResource("2_button")
 
-[node name="CaptureButton" type="Button" parent="Center/Panel/Root"]
+[node name="CaptureButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Capturar sem HUD"
+icon = SubResource("Atlas_capture")
+alignment = 0
 script = ExtResource("2_button")
 
-[node name="SaveButton" type="Button" parent="Center/Panel/Root"]
+[node name="SaveButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Salvar agora"
+icon = SubResource("Atlas_save")
+alignment = 0
 script = ExtResource("2_button")
 
-[node name="LobbyButton" type="Button" parent="Center/Panel/Root"]
+[node name="LobbyButton" type="Button" parent="Center/Frame/Panel/Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 12
+theme_override_constants/icon_max_width = 23
 text = "Voltar ao Bastião Órion"
+icon = SubResource("Atlas_lobby")
+alignment = 0
 script = ExtResource("2_button")
 sound_id = &"back"
 
-[node name="Status" type="Label" parent="Center/Panel/Root"]
+[node name="Status" type="Label" parent="Center/Frame/Panel/Root"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.83, 0.79, 0.59, 1)
+text_overrun_behavior = 3
+
+[node name="Stage" type="Control" parent="Center/Frame"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-horizontal_alignment = 1
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("5_mark")
+
+[node name="FieldCaption" type="VBoxContainer" parent="Center/Frame/Stage"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = -116.0
+offset_right = -32.0
+offset_bottom = -30.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="FieldTag" type="Label" parent="Center/Frame/Stage/FieldCaption"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.79, 0.82, 0.68, 1)
+text = "N O V A   /   O P E R A Ç Ã O"
+
+[node name="FieldLocation" type="Label" parent="Center/Frame/Stage/FieldCaption"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_light")
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.95, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.035, 0.9)
+theme_override_constants/outline_size = 3
+text = "Operação em curso"
+text_overrun_behavior = 3
+
+[node name="FieldNotes" type="Label" parent="Center/Frame/Stage/FieldCaption"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("7_medium")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.86, 0.88, 0.80, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.035, 0.9)
+theme_override_constants/outline_size = 3
+text = "SESSÃO PAUSADA"
+text_overrun_behavior = 3
 
 [node name="OverlayHost" type="Control" parent="."]
 unique_name_in_owner = true

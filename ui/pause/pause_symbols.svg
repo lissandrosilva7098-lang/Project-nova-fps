@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="32" viewBox="0 0 256 32"><g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0,0)"><path d="M10 7l13 9-13 9z"/></g>
+<g transform="translate(32,0)"><path d="M5 8h22M5 16h22M5 24h22M11 5v6M22 13v6M14 21v6"/></g>
+<g transform="translate(64,0)"><path d="M4 9l8-4 8 4 8-4v19l-8 4-8-4-8 4zM12 5v19M20 9v19"/></g>
+<g transform="translate(96,0)"><path d="M4 20v-5l5-1 5-6h7l4 6 3 2v4h-4m-6 0h-6m-6 0H4m4-6h17"/><circle cx="9" cy="21" r="3"/><circle cx="21" cy="21" r="3"/></g>
+<g transform="translate(128,0)"><path d="M5 11h22v15H5zM12 11V6h8v5M5 18h22M14 16h4v4h-4z"/></g>
+<g transform="translate(160,0)"><path d="M5 5h7M5 5v7M27 5h-7m7 0v7M5 27h7m-7 0v-7m22 7h-7m7 0v-7"/><circle cx="16" cy="16" r="5"/></g>
+<g transform="translate(192,0)"><path d="M6 6h17l3 3v17H6zM10 6v7h12V6m-12 20v-8h12v8"/></g>
+<g transform="translate(224,0)"><path d="M13 6h13v20H13M18 16H4m0 0l6-5m-6 5l6 5"/></g>
+</g></svg>
