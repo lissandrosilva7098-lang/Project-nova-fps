@@ -62,6 +62,7 @@ func _ready() -> void:
 	var resources: Array[Resource] = []
 	if _flight_setup_pending:
 		resources = await SceneManager.prepare_resources(ENCOUNTERS.model_paths(), "PackedScene")
+		await _flight_checkpoint(true)
 	_noise.seed = 1312
 	_noise.frequency = 0.027
 	_noise.fractal_octaves = 3
@@ -75,14 +76,17 @@ func _ready() -> void:
 	await _make_ground()
 	await _flight_checkpoint()
 	_make_horizon()
+	await _flight_checkpoint()
 	_scatter_basalt()
 	await _flight_checkpoint()
 	_make_zones()
+	await _flight_checkpoint()
 	INDUSTRY.mount(_structures)
 	await _flight_checkpoint()
 	SURFACE_ART.mount(_terrain, _structures, _surface_mesh_point, _road_distance)
 	await _flight_checkpoint()
 	_optimize_structures()
+	await _flight_checkpoint()
 	for id: StringName in SITES:
 		var marker := Marker3D.new()
 		marker.name = String(id)

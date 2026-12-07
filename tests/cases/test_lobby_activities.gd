@@ -20,8 +20,16 @@ func test_lobby_activities_grouping_and_controls() -> void:
 	check(assaults.custom_minimum_size.y >= 44.0, "categoria tem alvo de toque adequado")
 	check(story.has_node(^"Card_earth_campaign_broken_signal"), "Sinal Partido é Campanha")
 	check(story.has_node(^"Card_collector_calibration"), "Poço permanece na sequência de Campanha")
-	check(active.find_child("Start_earth_campaign_broken_signal", true, false) == null,
-		"missão física não finge começar automaticamente com uma viagem")
+	var broken_start := active.find_child("Start_earth_campaign_broken_signal", true, false) as Button
+	check(broken_start != null, "Sinal Partido pode ser selecionada direto pelo cartão")
+	check_eq(campaign.find_valid_focus_neighbor(SIDE_BOTTOM), broken_start, "aba Campanha leva o D-pad ao cartão em vez de Fechar")
+	if broken_start != null:
+		check_eq(broken_start.find_valid_focus_neighbor(SIDE_TOP), campaign, "para cima no primeiro cartão retorna à aba de Campanha")
+		campaign.grab_focus()
+		await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+		check(broken_start.has_focus(), "pressionar para baixo no controle real foca o cartão")
+		var still := broken_start.get_parent().find_child("LocationStill", true, false) as TextureRect
+		check(broken_start.get_global_rect().has_point(still.get_global_rect().get_center()), "a foto faz parte do alvo de toque")
 	check(active.find_child("Card_earth_cache_signal", true, false) == null, "achado oculto não aparece como missão")
 	if DataRegistry.has_definition(MissionDefinition.CATEGORY, &"quarantine_archive"):
 		check(story.has_node(^"Card_quarantine_archive"), "Arquivo de Quarentena entra na Campanha pelo registro")
@@ -67,23 +75,98 @@ func test_lobby_activities_grouping_and_controls() -> void:
 	GameSettings.set_value(SettingKeys.INTERFACE_ICON_ACCENT, previous)
 
 
-func test_lobby_activities_dispatches_only_real_scenes() -> void:
+func test_lobby_activities_dispatches_only_confirmed_real_scenes() -> void:
 	var panel := LobbyPanel.new().setup(LobbyPanels.ACTIVITIES, "Atividades", "Operações", LobbyIcon.ACTIVITIES)
 	var activity := DOSSIER.new()
 	panel.add_custom(activity)
-	var requests: Array[StringName] = []
-	activity.setup(panel, PlayerData, func(id: StringName) -> void: requests.append(id), LobbyPanels.TRAINING_SCENE_ID)
+	var requests: Array = []
+	activity.setup(panel, PlayerData, func(id: StringName, mission: StringName) -> void:
+		requests.append([id, mission]), LobbyPanels.TRAINING_SCENE_ID)
 	add_node(panel)
 	await wait_frames(2)
+	var confirm := panel.find_child("ConfirmActivity", true, false) as Button
+	var cancel := panel.find_child("CancelActivity", true, false) as Button
 	var tab := panel.find_child("Tab_assaults", true, false) as Button
 	tab.pressed.emit()
 	var start := panel.find_child("Start_assault_zenith_core", true, false) as Button
+	start.grab_focus()
+	await _tap_pad(JOY_BUTTON_A)
+	check(confirm.visible and confirm.has_focus(), "cartão abre e foca Começar")
+	check(requests.is_empty(), "selecionar o cartão ainda não troca de cena")
+	check_eq(confirm.find_valid_focus_neighbor(SIDE_LEFT), cancel, "controle volta de Começar a Cancelar")
+	await _tap_pad(JOY_BUTTON_B)
+	check(requests.is_empty() and start.has_focus(), "B cancela sem iniciar e volta ao cartão")
 	start.pressed.emit()
-	check_eq(requests, [&"assault_zenith_core"], "o botão do Assalto envia o id de cena registrado ao fluxo real")
+	confirm.pressed.emit()
+	check_eq(requests, [[&"assault_zenith_core", &"assault_zenith_core"]], "Assalto confirmado envia mapa e missão")
 	(panel.find_child("Tab_training", true, false) as Button).pressed.emit()
 	(panel.find_child("Start_training", true, false) as Button).pressed.emit()
-	check_eq(requests.back(), LobbyPanels.TRAINING_SCENE_ID, "o botão do Treino usa o fluxo de cena existente")
+	confirm.pressed.emit()
+	check_eq(requests.back(), [LobbyPanels.TRAINING_SCENE_ID, &""], "Treino envia a cena sem missão")
+	(panel.find_child("Tab_campaign", true, false) as Button).pressed.emit()
+	(panel.find_child("Start_earth_campaign_broken_signal", true, false) as Button).pressed.emit()
+	confirm.pressed.emit()
+	check_eq(requests.back(), [&"earth_frontier", &"earth_campaign_broken_signal"], "Sinal Partido mantém o id da atividade ao entrar na Terra")
+	(panel.find_child("Start_collector_calibration", true, false) as Button).pressed.emit()
+	check(confirm.disabled, "não pula o pré-requisito do Coletor")
+	cancel.pressed.emit()
 	if DataRegistry.has_definition(MissionDefinition.CATEGORY, &"quarantine_archive"):
-		(panel.find_child("Tab_campaign", true, false) as Button).pressed.emit()
 		(panel.find_child("Start_quarantine_archive", true, false) as Button).pressed.emit()
-		check_eq(requests.back(), &"quarantine_archive", "o Arquivo aciona a cena real de Campanha")
+		confirm.pressed.emit()
+		check_eq(requests.back(), [&"quarantine_archive", &"quarantine_archive"], "o Arquivo aciona a cena real de Campanha")
+
+
+func test_lobby_activities_direct_earth_start_and_insertion() -> void:
+	var mission_id := &"earth_patrol_recover"
+	LobbyPanels.start_activity(ActivityLaunch.EARTH, mission_id)
+	var reached := await wait_until(func() -> bool:
+		return not SceneManager.is_changing_scene() and SceneManager.get_current_scene_id() == ActivityLaunch.EARTH, 480)
+	check(reached, "confirmação chega ao mundo configurado")
+	if not reached:
+		return
+	var earth := tree.current_scene as WorldRoot
+	check(earth != null, "Terra fornece personagem jogável")
+	if earth != null:
+		var director := earth.get_node_or_null(^"EarthActivities") as EarthActivityDirector
+		check(director != null and director.mission_runner.is_running(), "atividade já está em execução sem tocar no terminal")
+		if director != null and director.mission_runner != null:
+			check_eq(director.mission_runner.mission_id, mission_id, "na Terra, outras atividades não começam juntas")
+		var terminal := earth.call(&"get_anchor", &"recover") as Marker3D
+		check(earth.player.global_position.distance_to(terminal.global_position) < 8.0,
+			"jogador chega no setor da missão, não no pouso genérico")
+	SceneManager.change_scene(SceneIds.TITLE)
+	await wait_until(func() -> bool: return not SceneManager.is_changing_scene(), 360)
+
+
+func test_lobby_activities_direct_aurora_starts_reactor_sequence() -> void:
+	LobbyPanels.start_activity(ActivityLaunch.AURORA, ActivityLaunch.REACTOR_RECOVERY)
+	var reached := await wait_until(func() -> bool:
+		return not SceneManager.is_changing_scene() and SceneManager.get_current_scene_id() == ActivityLaunch.AURORA, 420)
+	check(reached, "Pulso de Reserva chega à instalação real")
+	if not reached:
+		return
+	var station := tree.current_scene as WorldRoot
+	check(station != null, "Aurora dá controle do personagem")
+	if station != null:
+		var objectives := station.get_node_or_null(^"SectorObjectives")
+		check(objectives != null and bool(objectives.call(&"is_reactor_powered")),
+			"chegada ativa o mesmo reator do terminal, com o primeiro objetivo já processado")
+		var console := station.call(&"get_anchor", &"ReactorConsole") as Marker3D
+		check(station.player.global_position.distance_to(console.global_position) < 5.0,
+			"jogador entra perto do reator, não na eclusa distante")
+	SceneManager.change_scene(SceneIds.TITLE)
+	await wait_until(func() -> bool: return not SceneManager.is_changing_scene(), 360)
+
+
+func _tap_pad(button: JoyButton) -> void:
+	var down := InputEventJoypadButton.new()
+	down.button_index = button
+	down.pressed = true
+	Input.parse_input_event(down)
+	Input.flush_buffered_events()
+	await wait_frames(2)
+	var up := down.duplicate() as InputEventJoypadButton
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	await wait_frames(2)

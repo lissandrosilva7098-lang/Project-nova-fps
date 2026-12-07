@@ -84,6 +84,17 @@ const SITES := {
 	&"defense_zone": Vector2(15, -83),
 	&"relay_target": Vector2(-58, -69),
 }
+# Approach points stand outside walls/terminal props and face the operation.
+const ACTIVITY_APPROACH := {
+	&"campaign": Vector2(-46, -89),
+	&"cobalto_mission_start": Vector2(105, 22),
+	&"eliminate": Vector2(-20, 55),
+	&"investigate": Vector2(84, -29),
+	&"recover": Vector2(-55, -19),
+	&"defend": Vector2(16, -77),
+	&"destroy": Vector2(-62, -64),
+	&"find": Vector2(64, 3),
+}
 const DIRT := Color(0.137, 0.116, 0.081)
 const RUST := Color(0.38, 0.21, 0.15)
 const BEACON := Color(0.23, 0.83, 0.92)
@@ -162,7 +173,19 @@ func _ready() -> void:
 	if _flight_setup_pending:
 		var paths := PATROL_ROSTER.model_paths()
 		paths.append_array(PackedStringArray([AURORA_FRAME, TREE, CONIFER, DECIDUOUS, ROCK, DARI_SHRUB, RIDGE_FERN]))
-		resources = await SceneManager.prepare_resources(paths, "PackedScene")
+		paths.append_array(PackedStringArray([
+			"res://assets/thirdparty/quaternius_space/roof_radar.glb",
+			"res://assets/thirdparty/terra_library/moss_rock_a.glb",
+			"res://assets/thirdparty/terra_library/concrete_outpost.tres",
+		]))
+		for file in ["cargo_body.obj", "navigation_body.obj", "navigation_accent.obj",
+			"cupola_body.obj", "cupola_accent.obj"]:
+			paths.append(APOLLO + file)
+		for surface in ["deck", "hull", "wall"]:
+			for channel in ["color", "normal", "orm"]:
+				paths.append(STATION + surface + "_" + channel + ".jpg")
+		resources = await SceneManager.prepare_resources(paths, "")
+		await _flight_checkpoint(true)
 	_noise.seed = 6138
 	_noise.frequency = 0.018
 	_noise.fractal_octaves = 3
@@ -185,6 +208,7 @@ func _ready() -> void:
 	spawn.is_default = true
 	spawn.position = surface_point(Vector2(-2, 111), 0.28)
 	add_child(spawn)
+	_add_activity_insertion()
 	await _build_terrain()
 	await _build_mountain_ring()
 	await _flight_checkpoint()
@@ -196,11 +220,15 @@ func _ready() -> void:
 	_build_cobalto()
 	await _flight_checkpoint()
 	preload("res://world/earth/cobalto_ambience.gd").new().install(_built, surface_point)
+	await _flight_checkpoint()
 	_install_collector_route()
+	await _flight_checkpoint()
 	_install_aurora_route()
 	await _flight_checkpoint()
 	preload("res://world/earth/varzea_vegetation.gd").new().install(_decor, surface_point)
+	await _flight_checkpoint()
 	await _build_forest()
+	await _flight_checkpoint()
 	_build_ridge_ferns()
 	await _flight_checkpoint()
 	var grass_budget := FLIGHT_FRAME_BUDGET_USEC if _flight_setup_pending else 0
@@ -232,6 +260,28 @@ func _ready() -> void:
 		process_mode = saved_process_mode
 		show()
 		_flight_setup_pending = false
+
+
+func _add_activity_insertion() -> void:
+	var selected := ActivityLaunch.selected_id()
+	if selected == &"":
+		return
+	var activity := DataRegistry.get_definition(MissionDefinition.CATEGORY, selected) as EarthActivityDefinition
+	if activity == null or activity.cache_pickup or not ActivityLaunch.block_reason(activity).is_empty():
+		return
+	var terminal := get_anchor(activity.terminal_anchor)
+	if terminal == null:
+		return
+	var approach: Vector2 = ACTIVITY_APPROACH.get(activity.terminal_anchor,
+		Vector2(terminal.position.x + 3.0, terminal.position.z + 2.0))
+	var spawn := SpawnPoint.new()
+	spawn.name = "ActivityInsertion"
+	spawn.spawn_id = ActivityLaunch.INSERTION
+	add_child(spawn)
+	spawn.position = surface_point(approach, 0.24)
+	var face := terminal.global_position
+	face.y = spawn.global_position.y
+	spawn.look_at(face)
 
 
 static func camera_far_for(preset: String, configured_distance: float) -> float:

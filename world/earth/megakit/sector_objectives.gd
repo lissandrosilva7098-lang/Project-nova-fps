@@ -103,6 +103,15 @@ func _install() -> void:
 	PlayerData.inventory.cleared.connect(_refresh_chest)
 	_reset_devices_to_saved_state()
 	_resume_claim_if_pending()
+	var by := (_world as WorldRoot).player if _world is WorldRoot else null
+	match ActivityLaunch.selected_id():
+		MISSION_ID:
+			if not record.cleared and not record.claimed:
+				reactor.interact(by)
+		DIAGNOSTIC_ID:
+			var readout := get_device(READOUT_ID)
+			if record.claimed and not record.diagnostic_read and readout != null:
+				readout.interact(by)
 
 
 ## O elevador pode carregar este estado quando o armazenamento falhar.

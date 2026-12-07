@@ -17,6 +17,7 @@ func get_anchor(anchor: StringName) -> Node3D:
 
 
 func _ready() -> void:
+	_add_activity_insertion()
 	super._ready()
 	var backdrop := get_node_or_null(^"WorldEnvironment") as WorldEnvironment
 	if backdrop != null and backdrop.environment != null:
@@ -42,6 +43,24 @@ func _ready() -> void:
 				controller.connect(&"reactor_power_changed", _on_reactor_power_changed)
 				if controller.has_method(&"is_reactor_powered"):
 					_on_reactor_power_changed(bool(controller.call(&"is_reactor_powered")))
+
+
+func _add_activity_insertion() -> void:
+	var mission_id := ActivityLaunch.selected_id()
+	if mission_id not in [ActivityLaunch.COLD_LINES, ActivityLaunch.REACTOR_RECOVERY]:
+		return
+	var diagnostic := mission_id == ActivityLaunch.COLD_LINES
+	var target := get_anchor(&"ColdReadoutA" if diagnostic else &"ReactorConsole")
+	if target == null:
+		return
+	var spawn := SpawnPoint.new()
+	spawn.name = "ActivityInsertion"
+	spawn.spawn_id = ActivityLaunch.INSERTION
+	spawn.position = Vector3(-2.2, 0.18, -24.25) if diagnostic else Vector3(0.45, 0.18, -8.75)
+	add_child(spawn)
+	var face := target.global_position
+	face.y = spawn.global_position.y
+	spawn.look_at(face)
 
 
 ## A energia do cenário responde à conclusão da primeira etapa real, sem

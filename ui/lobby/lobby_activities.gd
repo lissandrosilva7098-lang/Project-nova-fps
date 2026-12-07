@@ -1,6 +1,6 @@
 extends VBoxContainer
 ## Dossiê de operações: definições registradas, vistas reais das missões e
-## acesso físico preservado nas atividades de mundo. Nenhuma recompensa do menu.
+## confirmação antes de viajar, mantendo os pré-requisitos e recompensas reais.
 const GROUPS: Array[StringName] = [&"campaign", &"assaults", &"patrols", &"training"]
 const HEADINGS := {
 	&"campaign": ["Campanha", "Siga os sinais da expedição e avance pela história.", LobbyIcon.EMBLEM],
@@ -17,13 +17,6 @@ const ORDER := {
 	&"collector_calibration": 3,
 	&"quarantine_archive": 4,
 }
-const ROUTES := {
-	&"earth_campaign_broken_signal": "Na Terra, procure o terminal de campanha no Arquivo de Pesquisa.",
-	&"earth_cobalto_echo": "Começa no terminal físico da Estação Cobalto, na Terra.",
-	&"collector_calibration": "Conclua Eco da Várzea e desça pelo elevador do Coletor, na Terra.",
-	&"estacao_aurora": "Na Terra, siga pelo ramal a leste do Arquivo e use a eclusa A–07.",
-	&"quarantine_archive": "Na Terra, use o acesso de quarentena no Arquivo.",
-}
 
 var _panel: LobbyPanel
 var _training_scene_id := &""
@@ -33,6 +26,15 @@ var _tabs: Dictionary = {}
 var _grids: Dictionary = {}
 var _groups: Dictionary = {}
 var _buttons: Array[Button] = []
+var _card_buttons: Dictionary = {}
+var _confirmation: Control
+var _confirm_start: Button
+var _confirm_cancel: Button
+var _confirm_title: Label
+var _confirm_details: Label
+var _confirm_source: Button
+var _confirm_scene := &""
+var _confirm_mission := &""
 var _stills: Array[TextureRect] = []
 var _glyphs: Array[LobbyIcon] = []
 var _rails: Dictionary = {}
@@ -85,6 +87,7 @@ func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, trainin
 	right.add_child(_caption)
 	for group: StringName in GROUPS:
 		_groups[group] = []
+		_card_buttons[group] = []
 		var grid := GridContainer.new()
 		grid.name = "Cards_%s" % group
 		grid.add_theme_constant_override(&"h_separation", 14)
@@ -128,6 +131,7 @@ func setup(panel: LobbyPanel, data: PlayerDataService, launch: Callable, trainin
 	panel.get_close_button().custom_minimum_size.y = 44
 	_buttons.append(panel.get_close_button())
 	_mount_backdrop(panel)
+	_build_confirmation()
 	scroll.resized.connect(_fit_width)
 	_fit_width()
 	_select(&"campaign")
@@ -140,7 +144,7 @@ static func classify(mission: MissionDefinition) -> StringName:
 		return &"campaign" if (mission as EarthActivityDefinition).campaign else &"patrols"
 	if String(mission.id).begins_with("assault_"):
 		return &"assaults"
-	if mission.scene_id == &"estacao_aurora":
+	if mission.scene_id == ActivityLaunch.AURORA:
 		return &"patrols"
 	return &"campaign"
 
@@ -181,29 +185,16 @@ func _mission_card(mission: MissionDefinition, group: StringName, index: int) ->
 		column.add_child(loot)
 	_card_spacer(column)
 
-	# In-world objectives have access directions rather than a fake launch or
-	# bypass of their terminals/exploration and saved prerequisites.
-	if has_direct_launch(mission):
-		var start := _button("Iniciar operação", 15)
-		start.name = "Start_%s" % mission.id
-		start.pressed.connect(_launch.bind(mission.scene_id))
-		column.add_child(start)
-	else:
-		var anchor := String(mission.get("terminal_anchor")) if mission is EarthActivityDefinition else ""
-		var fallback := "Inicie no terminal da operação em %s." % scene.display_name
-		if anchor.contains("patrol"):
-			fallback = "Na Terra, inicie no terminal de patrulha com este nome."
-		var route := str(ROUTES.get(mission.id, ROUTES.get(mission.scene_id, fallback)))
-		var info := LobbyStyle.label(route, 14, MenuPalette.MUTED)
-		info.name = "WorldAccess"
-		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(info)
+	var status := ActivityLaunch.block_reason(mission)
+	var info := LobbyStyle.label("Selecionar missão" if status.is_empty() else status, 14, MenuPalette.MUTED)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(info)
+	_wire_card(card, group, scene.id, mission.id, title)
 	return card
 
 
 static func has_direct_launch(mission: MissionDefinition) -> bool:
-	var scene := _scene(mission)
-	return scene != null and scene.kind == SceneDefinition.Kind.MISSION and not mission is EarthActivityDefinition
+	return ActivityLaunch.supports(mission)
 
 
 func _training_card() -> PanelContainer:
@@ -211,11 +202,122 @@ func _training_card() -> PanelContainer:
 	var column := _card_column(card, &"training", 0, "SIMULAÇÃO", &"training", _training_scene_id)
 	_card_title(column, "Arena Zênite", "Inimigos reaparecem para você treinar com o próprio equipamento.")
 	_card_spacer(column)
-	var start := _button("Entrar no treino", 15)
-	start.name = "Start_training"
-	start.pressed.connect(_launch.bind(_training_scene_id))
-	column.add_child(start)
+	column.add_child(LobbyStyle.label("Selecionar treino", 14, MenuPalette.MUTED))
+	_wire_card(card, &"training", _training_scene_id, &"", "Arena Zênite")
 	return card
+
+
+func _wire_card(card: PanelContainer, group: StringName, scene_id: StringName,
+		mission_id: StringName, title: String) -> void:
+	# A foto e todo o cartão são clicáveis; o foco fica na parte visível
+	# do cartão, não em um botão abaixo da dobra ou de uma área sem ações.
+	var target := Button.new()
+	target.name = "Start_%s" % (mission_id if mission_id != &"" else &"training")
+	target.flat = true
+	target.focus_mode = Control.FOCUS_ALL
+	target.mouse_filter = Control.MOUSE_FILTER_PASS
+	for style: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		target.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	target.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	target.tooltip_text = title
+	var focus := _box(Color.TRANSPARENT, MenuPalette.accent(), 2, 0.0, 0.0)
+	focus.draw_center = false
+	target.add_theme_stylebox_override(&"focus", focus)
+	target.pressed.connect(_open_confirmation.bind(target, scene_id, mission_id, title))
+	card.add_child(target)
+	(_card_buttons[group] as Array).append(target)
+
+
+func _build_confirmation() -> void:
+	var curtain := ColorRect.new()
+	curtain.name = "ActivityConfirmation"
+	curtain.color = Color(0.006, 0.009, 0.016, 0.82)
+	_panel.add_child(curtain)
+	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var centered := CenterContainer.new()
+	curtain.add_child(centered)
+	centered.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := PanelContainer.new()
+	box.custom_minimum_size.x = 380
+	box.add_theme_stylebox_override(&"panel", _box(Color("#0e131a"), MenuPalette.accent(), 1, 22, 18))
+	centered.add_child(box)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override(&"separation", 12)
+	box.add_child(stack)
+	stack.add_child(LobbyStyle.label("CONFIRMAR OPERAÇÃO", 14, MenuPalette.MUTED, LobbyStyle.FONT_MEDIUM))
+	_confirm_title = LobbyStyle.label("", 28, MenuPalette.TEXT, LobbyStyle.FONT_LIGHT)
+	_confirm_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(_confirm_title)
+	_confirm_details = LobbyStyle.label("", 16, MenuPalette.MUTED)
+	_confirm_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(_confirm_details)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override(&"separation", 12)
+	stack.add_child(actions)
+	_confirm_cancel = _button("Cancelar", 17)
+	_confirm_cancel.name = "CancelActivity"
+	_confirm_cancel.pressed.connect(_cancel_confirmation)
+	actions.add_child(_confirm_cancel)
+	_confirm_start = _button("Começar", 17)
+	_confirm_start.name = "ConfirmActivity"
+	_confirm_start.pressed.connect(_confirm_activity)
+	actions.add_child(_confirm_start)
+	_confirmation = curtain
+	_confirmation.hide()
+
+
+func _open_confirmation(source: Button, scene_id: StringName, mission_id: StringName, title: String) -> void:
+	if _confirmation.visible or SceneManager.is_changing_scene():
+		return
+	_confirm_source = source
+	_confirm_scene = scene_id
+	_confirm_mission = mission_id
+	_confirm_title.text = title
+	var mission: MissionDefinition
+	if mission_id != &"":
+		mission = DataRegistry.get_definition(MissionDefinition.CATEGORY, mission_id) as MissionDefinition
+	var reason := ActivityLaunch.block_reason(mission) if mission != null else ""
+	var destination := DataRegistry.get_definition(SceneDefinition.CATEGORY, scene_id) as SceneDefinition
+	if destination == null:
+		reason = "O local desta atividade não está disponível."
+	var place := destination.display_name if destination != null else ""
+	_confirm_details.text = reason if not reason.is_empty() else (
+		"Destino: %s. A missão começa na chegada." % place if mission != null else "Destino: %s." % place)
+	_confirm_start.disabled = not reason.is_empty()
+	for button: Button in [_confirm_cancel, _confirm_start]:
+		var next := _confirm_cancel if button == _confirm_start or _confirm_start.disabled else _confirm_start
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			_set_neighbor(button, side, next)
+		button.focus_next = button.get_path_to(next)
+		button.focus_previous = button.focus_next
+	_confirmation.show()
+	GameManager.push_back_handler(_cancel_confirmation)
+	(_confirm_cancel if _confirm_start.disabled else _confirm_start).grab_focus()
+
+
+func _cancel_confirmation() -> void:
+	if not _confirmation.visible:
+		return
+	_close_confirmation()
+	if is_instance_valid(_confirm_source):
+		_confirm_source.grab_focus()
+
+
+func _confirm_activity() -> void:
+	if not _confirmation.visible or _confirm_start.disabled:
+		return
+	_close_confirmation()
+	_launch.call(_confirm_scene, _confirm_mission)
+
+
+func _close_confirmation() -> void:
+	_confirmation.hide()
+	GameManager.remove_back_handler(_cancel_confirmation)
+
+
+func _exit_tree() -> void:
+	GameManager.remove_back_handler(_cancel_confirmation)
 
 
 static func _sector(scene: SceneDefinition) -> String:
@@ -334,7 +436,47 @@ func _select(group: StringName) -> void:
 		(_grids[key] as GridContainer).visible = key == group
 	_heading.text = str(HEADINGS[group][0])
 	_caption.text = str(HEADINGS[group][1])
+	var scroll := _panel.get_content().get_parent() as ScrollContainer
+	scroll.set_deferred(&"scroll_vertical", 0)
+	_wire_navigation()
 	_refresh_accent()
+
+
+func _wire_navigation() -> void:
+	var cards := _card_buttons[_selected] as Array
+	var columns := maxi(1, (_grids[_selected] as GridContainer).columns)
+	var close := _panel.get_close_button()
+	var anchor := _tabs[_selected] as Button
+	for index: int in GROUPS.size():
+		var tab := _tabs[GROUPS[index]] as Button
+		var left := _tabs[GROUPS[maxi(index - 1, 0)]] as Button
+		var right := _tabs[GROUPS[mini(index + 1, GROUPS.size() - 1)]] as Button
+		_set_neighbor(tab, SIDE_LEFT, left)
+		_set_neighbor(tab, SIDE_RIGHT, right)
+		_set_neighbor(tab, SIDE_TOP, tab)
+		_set_neighbor(tab, SIDE_BOTTOM, cards[mini(index, mini(columns, cards.size()) - 1)] if not cards.is_empty() else close)
+	for i: int in cards.size():
+		var card := cards[i] as Button
+		_set_neighbor(card, SIDE_LEFT, cards[i - 1] if i % columns > 0 else card)
+		_set_neighbor(card, SIDE_RIGHT, cards[i + 1] if i % columns < columns - 1 and i + 1 < cards.size() else card)
+		_set_neighbor(card, SIDE_TOP, cards[i - columns] if i >= columns else anchor)
+		_set_neighbor(card, SIDE_BOTTOM, cards[mini(i + columns, cards.size() - 1)]
+			if int(i / float(columns)) < int((cards.size() - 1) / float(columns)) else close)
+		card.focus_previous = card.get_path_to(cards[i - 1] if i > 0 else anchor)
+		card.focus_next = card.get_path_to(cards[i + 1] if i + 1 < cards.size() else close)
+	_set_neighbor(close, SIDE_TOP, cards.back() if not cards.is_empty() else anchor)
+	close.focus_previous = close.get_path_to(cards.back() if not cards.is_empty() else anchor)
+	close.focus_next = close.get_path_to(anchor)
+	for index: int in GROUPS.size():
+		var tab := _tabs[GROUPS[index]] as Button
+		var next := _tabs[GROUPS[index + 1]] as Button if index + 1 < GROUPS.size() else (
+			cards[0] as Button if not cards.is_empty() else close)
+		tab.focus_next = tab.get_path_to(next)
+		tab.focus_previous = tab.get_path_to(_tabs[GROUPS[index - 1]] if index > 0 else close)
+
+
+static func _set_neighbor(source: Control, side: Side, target: Control) -> void:
+	source.set_focus_neighbor(side, source.get_path_to(target))
 
 
 func _fit_width() -> void:
@@ -352,6 +494,7 @@ func _fit_width() -> void:
 			grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if available >= 565.0 else Control.SIZE_FILL
 			grid.get_child(0).custom_minimum_size.x = clampf((available - 90.0) / float(columns), 210.0, 465.0)
 
+	_wire_navigation()
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
 	if key == SettingKeys.INTERFACE_ICON_ACCENT:
@@ -362,6 +505,10 @@ func _refresh_accent() -> void:
 	var accent := MenuPalette.accent()
 	for button: Button in _buttons:
 		_skin_button(button, accent)
+	for cards: Array in _card_buttons.values():
+		for button: Button in cards:
+			var outline := button.get_theme_stylebox(&"focus") as StyleBoxFlat
+			outline.border_color = accent
 	for glyph: LobbyIcon in _glyphs:
 		glyph.tint = accent
 	for group: StringName in GROUPS:

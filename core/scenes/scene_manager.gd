@@ -112,9 +112,10 @@ func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
 	var station_textures := await _prepare_station_textures(scene_id)
 	if inline_title:
 		await _unload_current_scene()
-	# The plain dissolve should not stretch a complete destination's
-	# world setup over extra frames. That pacing is for the orbital movie.
-	var ready := await _stage_destination(packed, scene_id, params, false)
+	# A direct activity insertion on a planet has the same world-generation
+	# cost as an orbital arrival. Spread it across frames under the dissolve.
+	var streamed_planet := has_curtain and scene_id in [&"earth_frontier", &"mars_cinder"]
+	var ready := await _stage_destination(packed, scene_id, params, streamed_planet)
 	station_textures.clear()
 	if not ready:
 		await _unload_current_scene()
@@ -357,11 +358,12 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 			curtain.queue_free()
 		_is_changing = false
 		return
+	# Let arrival mount its actual camera, then submit early surface frames
+	# beneath the opaque orbital layer rather than during its fade.
 	await get_tree().process_frame
 	EventBus.scene_change_finished.emit(scene_id)
-	# Arrival owns its camera by now. Fade the actual orbital image into
-	# the first landing shot; never expose a generic loading frame.
-	await get_tree().process_frame
+	for frame in 3:
+		await get_tree().process_frame
 	if is_instance_valid(curtain):
 		var dissolve := get_tree().create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		var count := 0

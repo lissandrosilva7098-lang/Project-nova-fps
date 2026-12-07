@@ -259,12 +259,17 @@ static func _build_activities(panel: LobbyPanel, data: PlayerDataService) -> voi
 
 
 ## Sai do lobby para uma atividade (salva antes; o `GameManager` despausa na troca).
-static func start_activity(scene_id: StringName) -> void:
+static func start_activity(scene_id: StringName, mission_id: StringName = &"") -> void:
 	if not DataRegistry.has_definition(SceneDefinition.CATEGORY, scene_id):
 		Log.warn("LobbyPanels", "Atividade sem cena registrada: %s" % scene_id)
 		return
+	var mission: MissionDefinition
+	if mission_id != &"":
+		mission = DataRegistry.get_definition(MissionDefinition.CATEGORY, mission_id) as MissionDefinition
+		if mission == null or mission.scene_id != scene_id or not ActivityLaunch.block_reason(mission).is_empty():
+			return
 	GameManager.save_progress()
-	SceneManager.change_scene(scene_id)
+	SceneManager.change_scene(scene_id, ActivityLaunch.params_for(mission))
 
 
 static func _build_info(panel: LobbyPanel) -> void:

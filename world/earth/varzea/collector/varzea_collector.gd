@@ -40,6 +40,13 @@ func _ready() -> void:
 	spawn.is_default = true
 	spawn.position = Vector3(0,0.10,1)
 	add_child(spawn)
+	if ActivityLaunch.selected_id() == ActivityLaunch.COLLECTOR_CALIBRATION:
+		var insertion := SpawnPoint.new()
+		insertion.name = "ActivityInsertion"
+		insertion.spawn_id = ActivityLaunch.INSERTION
+		insertion.position = Vector3(-1.8, -3.85, -25.0)
+		add_child(insertion)
+		insertion.look_at(get_anchor(&"RelayIntake").global_position + Vector3.UP * 0.15)
 	_build()
 	super()
 	const GATE := "res://world/earth/varzea/collector_gate.gd"

@@ -87,6 +87,10 @@ func _install() -> void:
 	PlayerData.inventory.cleared.connect(_refresh_chest)
 	_reset_devices_to_saved_state()
 	_resume_claim_if_pending()
+	if ActivityLaunch.selected_id() == MISSION_ID and not record.cleared and not record.claimed:
+		# Same interaction as the physical route; this starts the runner and
+		# completes its intake objective exactly once.
+		intake.interact((_world as WorldRoot).player if _world is WorldRoot else null)
 
 
 func _prepare_encounter(definition: MissionDefinition) -> MissionDefinition:

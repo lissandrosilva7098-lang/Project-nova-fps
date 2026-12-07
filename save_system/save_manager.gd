@@ -75,6 +75,16 @@ func get_active_slot() -> int:
 	return _active_slot
 
 
+## Consulta sem registrar outra seção nem substituir a instância do mundo.
+func get_section_snapshot(section_id: StringName) -> Dictionary:
+	var live := _sections.get(section_id) as SaveSection
+	if live != null:
+		return live.capture_state().duplicate(true)
+	var entry: Variant = _raw_sections.get(String(section_id), {})
+	var stored: Variant = entry.get("data", {}) if entry is Dictionary else {}
+	return stored.duplicate(true) if stored is Dictionary else {}
+
+
 ## Cabeçalho do slot (data, versão, resumo) sem carregar o save inteiro.
 func get_slot_header(slot: int) -> Dictionary:
 	if not is_valid_slot(slot):

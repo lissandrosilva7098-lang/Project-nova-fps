@@ -84,6 +84,11 @@ func _install() -> void:
 		if activity != null:
 			_install_start(activity)
 	_refresh_starts()
+	var selected := ActivityLaunch.selected_id()
+	if _starts.has(selected):
+		var activity := _starts[selected]["def"] as EarthActivityDefinition
+		if not activity.cache_pickup:
+			_start((_world as WorldRoot).player if _world is WorldRoot else null, activity)
 
 
 func _install_start(activity: EarthActivityDefinition) -> void:
