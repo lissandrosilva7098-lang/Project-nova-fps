@@ -311,16 +311,16 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 		var sk := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		var wrist := sk.get_bone_global_rest(sk.find_bone(&"hand.L"))
 		var radius := 0.0
-		var distal_vertices := 0
+		var distal_vertices: Dictionary[Vector3, bool] = {}
 		for v: Vector3 in verts:
 			var d := v - wrist.origin
 			var lengthwise := d.dot(wrist.basis.y.normalized())
 			if absf(d.x) <= 0.065 and lengthwise <= -0.030 and lengthwise >= -0.105:
 				var projected := d - lengthwise * wrist.basis.y.normalized()
 				radius = maxf(radius, projected.length())
-				distal_vertices += 1
-		check(distal_vertices > 20 and radius < 0.044,
-			"manga distal não incha: %d vértices, raio %.3f m" % [distal_vertices, radius])
+				distal_vertices[v.snapped(Vector3.ONE * .00005)] = true
+		check(distal_vertices.size() >= 130 and radius < 0.044,
+			"dobras modeladas sem alargar a barra: %d vértices únicos, raio %.3f m" % [distal_vertices.size(), radius])
 		var material := sleeve.get_active_material(0) as StandardMaterial3D
 		check(material.resource_path.ends_with("protagonist_fp_vortex_draped_sleeve.tres"),
 			"corte da jaqueta usa seu próprio acabamento de tecido")

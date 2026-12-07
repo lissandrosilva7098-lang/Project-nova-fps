@@ -534,11 +534,17 @@ def tailored_field_cuff(center, handedness):
         (-.263, .0429, .0428, .0013),
         (-.190, .0407, .0405, .0009),
         (-.122, .0396, .0380, .0013),
-        (-.093, .0388, .0361, .0019),
-        (-.071, .0372, .0350, .0013),
-        (-.053, .0375, .0346, .0018),
-        (-.039, .0349, .0323, .0011),
-        (-.031, .0339, .0319, .0010),
+        (-.109, .0392, .0374, .0014),
+        (-.099, .0389, .0366, .0014),
+        (-.091, .0385, .0360, .0014),
+        (-.083, .0379, .0357, .0013),
+        (-.074, .0373, .0352, .0011),
+        (-.066, .0369, .0350, .0011),
+        (-.058, .0368, .0346, .0013),
+        (-.051, .0363, .0341, .0013),
+        (-.044, .0355, .0332, .0011),
+        (-.037, .0346, .0321, .0009),
+        (-.031, .0339, .0319, .0008),
         (-.026, .0332, .0309, .0005),
         (-.020, .0324, .0300, .0003),
         (-.017, .0316, .0293, .0),
@@ -550,8 +556,26 @@ def tailored_field_cuff(center, handedness):
             a = math.tau * j / sides
             # Long bends in alternating directions, overlaid with small
             # creases. Do not put evenly spaced corrugations around the wrist.
-            wrinkle = drape * (0.75 * math.cos(3*a + handedness * (1.1 + i*.38))
-                               + 0.32 * math.sin(2*a - i*.43))
+            wrinkle = drape * (0.54 * math.cos(3*a + handedness * (1.1 + i*.27))
+                               + 0.27 * math.sin(2*a - i*.37))
+            # Soft sweatshirt cloth buckles in arcs, like a compressed fold
+            # gathering behind the cuff. Alternate crest and valley rather
+            # than adding a second thick tube or printing full rings.
+            for mid, direction, amplitude, width in (
+                (-.107, 1.56, .0051, .0094),
+                (-.076, 2.34, .0060, .0078),
+                (-.050, 1.17, .0049, .0067),
+            ):
+                phi = a - direction*handedness
+                arc = max(0.0, .19 + .81*math.cos(phi))**1.35
+                d = y - mid + .0082*math.sin(phi)
+                crest = math.exp(-((d+.0029)/width)**2)
+                valley = math.exp(-((d-.0072)/(width*.90))**2)
+                wrinkle += amplitude*arc*(crest-.73*valley)*(1.0-bp._smooth(-.032,-.022,y))
+            # Rounded compression is mainly a change of curvature, not a
+            # swollen outline. Stay within the fitted cuff envelope.
+            if -.122 <= y <= -.031:
+                wrinkle = min(wrinkle, .0428-max(rx,rz))
             ease = min(1.0, i*.44, (len(rings)-1-i)*.46) * bp._smooth(-.24, -.12, y)
             t = y + ease * (.0028 * math.sin(2*a + handedness*.42 + i*.53)
                             + .0012 * math.cos(a - handedness*.65))
