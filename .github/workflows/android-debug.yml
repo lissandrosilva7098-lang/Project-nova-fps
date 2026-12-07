@@ -16,6 +16,7 @@ on:
       - ccr-8c2eba1e-5sc3c5
       - claude/nova-fase-02-4-540dd9
       - ccr-0ef3c016-6p3xap
+      - entrega/nova-0.3.38-redmagic
     # Versão de teste publicada como pré-lançamento (Releases): o coordenador só cria a
     # tag depois que um bloco foi integrado e a suíte passou. Filtros de caminho não valem para tags.
     tags:
@@ -462,6 +463,9 @@ jobs:
           version=$(sed -n 's/^version\/name="\([^"]*\)"/\1/p' export_presets.cfg | head -1)
           summary=$(git log -1 --format=%s)
           printf '%s\n\nCommit %s. APK de teste Android. Fontes restritas omitidas do ZIP conforme ASSET_CREDITS.md.\n' "$summary" "$GITHUB_SHA" > "$RUNNER_TEMP/notas.txt"
+          if [ "${GITHUB_REF_NAME:-}" = "entrega/nova-0.3.38-redmagic" ]; then
+            cat docs/NOVA_0.3.38_TESTE.md >> "$RUNNER_TEMP/notas.txt"
+          fi
           gh release create "$tag" "$out/projeto-nova-debug.apk" "$out/projeto-nova-fase02-4-projeto-completo.zip" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "NOVA $version — $summary" --notes-file "$RUNNER_TEMP/notas.txt"
