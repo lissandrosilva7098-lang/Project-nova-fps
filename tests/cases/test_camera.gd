@@ -251,7 +251,11 @@ func test_view_socket_follows_pitch_and_the_first_person_presentation() -> void:
 	var in_camera := rig.get_camera().to_local(combat_muzzle.global_position)
 	check(fps_offset.length() < 0.29 and in_camera.x > 0.035,
 		"a arma de repouso fica à direita da mira depois da transição")
-	check(socket.position.z < -0.42, "mantém margem para a arma recuar na tela")
+	# O novo enquadramento muda a origem do encaixe. O suporte de câmera
+	# é medido na profundidade do cano; test_fps_ready_framing testa também
+	# a margem de toda a geometria visível durante o recuo real.
+	check(in_camera.z < -(rig.get_camera().near + ViewmodelFeedback.KICK_BACK_METERS),
+		"mantém o cano além do plano próximo durante a folga de recuo")
 	var forward_before := -socket.global_basis.z
 	rig.add_pitch(30.0)
 	var forward_after := -socket.global_basis.z

@@ -91,12 +91,21 @@ func test_challenger_support_sleeve_leaves_the_frame_without_losing_the_grip() -
 	var wrist := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L"))
 	var elbow := skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.L"))
 	var model := weapon.get_view_model()
-	var left_grip := model.get_node(^"GripLeft") as Node3D
 	var right_grip := model.get_node(^"GripRight") as Node3D
 	var left_palm := skeleton.to_global(wrist * FpsArmRig.LEFT_PALM)
 	var right_attachment := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"fp_weapon")).origin)
 	check(camera.is_position_in_frustum(left_palm), "a mão de apoio continua visível")
-	check(left_palm.distance_to(left_grip.global_position) < 0.045, "a palma apoia a carabina")
+	# A pose apoia a mão em outra parte do guarda-mão. Compare a malha real
+	# em vez do marcador antigo, que não é a superfície da arma.
+	var triangles := _world_grip_triangles(model)
+	var palm_gap := _grip_mesh_distance(triangles, left_palm)
+	check(palm_gap < 0.032, "a palma apoia a superfície da carabina: %.3f m" % palm_gap)
+	var pads := 0
+	for digit: String in ["index", "middle", "ring", "pinky"]:
+		var tip := _visible_finger_pad(skeleton, digit + ".03.L")
+		if _grip_mesh_distance(triangles, tip) < 0.030:
+			pads += 1
+	check(pads >= 2, "os dedos de apoio acompanham a superfície: %d" % pads)
 	check(right_attachment.distance_to(right_grip.global_position) < 0.040, "a mão principal acompanha o cabo")
 	var arm_midpoint := skeleton.to_global(wrist.origin.lerp(elbow.origin, 0.48))
 	var midpoint := camera.unproject_position(arm_midpoint).y / camera.get_viewport().get_visible_rect().size.y

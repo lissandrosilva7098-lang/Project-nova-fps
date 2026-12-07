@@ -165,6 +165,41 @@ func test_challenger_glove_and_muzzle_at_rest_and_reload() -> void:
 	GameSettings.set_value(SettingKeys.CAMERA_FOV, previous)
 
 
+func test_challenger_real_recoil_keeps_weapon_outside_the_near_plane() -> void:
+	add_node(make_floor())
+	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	add_node(player)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, Vector3.UP * 0.047))
+	var gun := player.get_weapon()
+	var camera := player.get_camera_rig().get_camera()
+	var old := GameSettings.get_float(SettingKeys.CAMERA_FOV)
+	gun.set_loadout([&"challenger"])
+	check(gun.equip_by_id(&"challenger"), "carabina equipada para medir o recuo real")
+	for fov: float in [50.0, 65.0, 90.0]:
+		GameSettings.set_value(SettingKeys.CAMERA_FOV, fov)
+		await wait_physics_frames(25)
+		var rounds := gun.magazine
+		gun.set_trigger(true)
+		await wait_physics_frames(2)
+		gun.set_trigger(false)
+		check_eq(gun.magazine, rounds - 1, "disparo real pós-transição em FOV %.0f" % fov)
+		var hit_near := false
+		for i: int in 6:
+			var view := camera.global_transform.affine_inverse()
+			for mesh: MeshInstance3D in gun.get_view_model().find_children("*", "MeshInstance3D", true, false):
+				if mesh.mesh == null or not mesh.is_visible_in_tree() or str(mesh.name).contains("Muzzle"):
+					continue
+				var pose := view * mesh.global_transform
+				var aabb := pose * mesh.get_aabb()
+				if aabb.end.z < -(camera.near + 0.012):
+					continue
+				hit_near = hit_near or _mesh_in_frustum(mesh, pose, camera.fov, 16.0 / 9.0,
+					1.0, 0.003, camera.near + 0.012)
+			await wait_physics_frames(1)
+		check(not hit_near, "nenhuma parte da arma atravessa o plano de visão com recuo em FOV %.0f" % fov)
+	GameSettings.set_value(SettingKeys.CAMERA_FOV, old)
+
+
 func _screen_uv(point: Vector3, fov: float, aspect: float) -> Vector2:
 	return Vector2(0.5, 0.5) + _ndc(point, fov, aspect) * Vector2(0.5, -0.5)
 
