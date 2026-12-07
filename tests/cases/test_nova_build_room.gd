@@ -47,11 +47,17 @@ func test_profile_and_arsenal_open_on_equipment_with_three_real_models() -> void
 		var orbit3 := display.find_child("WeaponOrbit3", true, false) as Node3D
 		check(orbit1.scale.length() > orbit2.scale.length() and orbit1.position.z > orbit2.position.z,
 			"a selecionada ganha profundidade e escala de protagonista")
-		check(absf(orbit2.position.y - orbit3.position.y) > 1.6 and absf(orbit1.rotation.z) > 0.3,
-			"as três silhuetas usam uma composição diagonal, não uma pilha")
+		check(is_equal_approx(orbit1.position.x, orbit2.position.x) and is_equal_approx(orbit2.position.x, orbit3.position.x),
+			"os três modelos formam uma só coluna")
+		check(orbit1.position.y > orbit2.position.y + 1.0 and orbit2.position.y > orbit3.position.y + 1.0,
+			"espaço suficiente na ordem primária, secundária e pesada")
+		var primary_y := orbit1.position.y
+		var heavy_y := orbit3.position.y
 		display.highlight(2)
 		check(orbit3.scale.length() > orbit1.scale.length() and orbit3.position.z > orbit1.position.z,
 			"selecionar a Pesada muda o destaque sem trocar o loadout")
+		check_near(orbit1.position.y, primary_y, 0.001, "a primária mantém a posição")
+		check_near(orbit3.position.y, heavy_y, 0.001, "a pesada mantém a posição")
 		display.queue_free()
 		if entry == LobbyPanels.ARSENAL:
 			var builds_tab := panel.find_child("OpenArsenalBuilds", true, false) as Button
@@ -143,4 +149,38 @@ func test_every_playable_inventory_weapon_can_show_its_real_model() -> void:
 			display.set_equipped(0, weapon, item, Color.WHITE)
 			check(orbit.find_children("*", "MeshInstance3D", true, false).size() > 0,
 				"modelo real montado para %s" % item.id)
+	await wait_frames(2)
+
+
+func test_only_two_live_builds_and_legacy_third_survives_save() -> void:
+	var profile := LobbyPanels.player_data(tree)
+	var target := Loadout.new(profile.catalog, profile.inventory, profile.progression)
+	var old := {"slots": {"kinetic": "nemesis_vortex"}, "builds": {
+		"2": {"kinetic": "nemesis_vortex", "_weapons_only": true}}}
+	var section := LoadoutSaveSection.new(target)
+	section.restore_state(old, section.get_section_version())
+	check_eq(Loadout.BUILD_COUNT, 2, "há só duas builds ativas")
+	check_eq(target.apply_build(2, true), Loadout.Result.UNKNOWN_ITEM, "o terceiro espaço não pode ser aplicado")
+	target.save_build(2, true)
+	check_eq(section.capture_state()["builds"]["2"], old["builds"]["2"], "versão anterior ainda pode recuperar a terceira build")
+	var panel := LobbyPanels.build(LobbyPanels.ARSENAL, tree)
+	add_node(panel)
+	await wait_frames(2)
+	check(panel.find_child("SelectBuild1", true, false) != null and panel.find_child("SelectBuild2", true, false) != null, "os dois espaços fazem parte da UI")
+	check(panel.find_child("SelectBuild3", true, false) == null, "não renderiza terceiro botão")
+
+
+func test_display_reloads_same_weapon_when_art_variant_points_to_new_model() -> void:
+	var data := LobbyPanels.player_data(tree)
+	var display := preload("res://ui/lobby/arsenal_display.gd").new()
+	add_node(display)
+	var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, &"nemesis_vortex") as WeaponDefinition
+	var item := data.catalog.get_item(&"nemesis_vortex")
+	var tuned := weapon.duplicate() as WeaponDefinition
+	tuned.model_scene_path = "res://weapons/models/relay_model.tscn"
+	display.set_equipped(0, weapon, item, Color.WHITE)
+	var orbit := display.find_child("WeaponOrbit1", true, false)
+	check_eq(orbit.get_child(0).get_child(0).scene_file_path, weapon.model_scene_path, "a vitrine instancia o mesmo recurso de cena do jogo")
+	display.set_equipped(0, tuned, item, Color.WHITE)
+	check_eq(orbit.get_child(0).get_child(0).scene_file_path, tuned.model_scene_path, "o visual muda até quando o id continua igual")
 	await wait_frames(2)

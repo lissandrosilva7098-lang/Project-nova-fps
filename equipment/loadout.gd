@@ -30,7 +30,9 @@ var progression: PlayerProgression
 
 ## espaço -> id do item (todos os espaços presentes; `&""` = vazio)
 var _equipped: Dictionary = {}
-const BUILD_COUNT := 3
+const BUILD_COUNT := 2
+# Ler e regravar a terceira build histórica sem oferecê-la como espaço ativo.
+const _LEGACY_BUILD_COUNT := 3
 var saved_builds: Dictionary = {}
 ## ID de arma de fogo -> [pente, reserva]. Preserva cartuchos ao mudar de área.
 var limited_ammo: Dictionary = {}
@@ -193,6 +195,8 @@ func save_build(index: int, weapons_only: bool = false) -> void:
 
 
 func apply_build(index: int, weapons_only: bool = false) -> Result:
+	if index < 0 or index >= BUILD_COUNT:
+		return Result.UNKNOWN_ITEM
 	var key := str(index)
 	if not saved_builds.has(key):
 		return Result.UNKNOWN_ITEM
@@ -215,7 +219,7 @@ func restore_builds(value: Variant) -> void:
 	saved_builds.clear()
 	if not value is Dictionary:
 		return
-	for i in BUILD_COUNT:
+	for i in _LEGACY_BUILD_COUNT:
 		var saved: Variant = value.get(str(i))
 		if not saved is Dictionary:
 			continue

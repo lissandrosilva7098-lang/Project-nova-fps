@@ -1,19 +1,19 @@
 extends Control
 ## Three equipped weapon models in one small, isolated showroom viewport.
 const MODEL_TOOLS := preload("res://ui/lobby/weapon_workbench_preview.gd")
-# Palco sem caixas: arma selecionada em primeiro plano, as outras em meia-lua.
-const FORMATION := [Vector3(-0.36, -0.02, 0.52), Vector3(1.09, 1.23, -0.30), Vector3(1.04, -1.24, -0.24)]
-const FORMATION_SCALE := [1.62, 0.80, 0.79]
-const FACE_ANGLES := [0.48, -0.14, 0.18]
+# A coluna permanece em ordem Primária / Secundária / Pesada ao inspecionar.
+const RACK_Y := [1.19, 0.0, -1.19]
+const SLOT_TAGS := ["01   PRIMÁRIA", "02   SECUNDÁRIA", "03   PESADA"]
 
 var _view: SubViewport
 var _camera: Camera3D
 var _racks: Array[Node3D] = []
 var _keys: Array[StringName] = [&"", &"", &""]
+var _paths := PackedStringArray(["", "", ""])
+var _rarity_tints: Array[Color] = [Color.WHITE, Color.WHITE, Color.WHITE]
 var _time := 0.0
 var _active := 0
 var _pending := {}
-var _tints: Array[Color] = [Color("#6c92a7"), Color("#6c92a7"), Color("#6c92a7")]
 
 
 func _ready() -> void:
@@ -70,21 +70,25 @@ func set_equipped(index: int, weapon: WeaponDefinition, item: ItemDefinition, ti
 		_pending[index] = [weapon, item, tint]
 		return
 	var key := item.id if item != null else &""
-	if _keys[index] == key and _tints[index] == tint:
+	var path := weapon.model_scene_path if weapon != null else ""
+	if path.is_empty() and weapon != null and weapon.id == WeaponDefinition.CRIMSON_KATANA_ID:
+		path = WeaponDefinition.CRIMSON_KATANA_MODEL
+	if path.is_empty() and item != null:
+		path = item.inspection_scene_path
+	if _rarity_tints[index] != tint:
+		_rarity_tints[index] = tint
+		queue_redraw()
+	# A mesma arma pode adotar outro modelo sem mudar id, raridade ou slot.
+	if _keys[index] == key and _paths[index] == path:
 		return
 	_keys[index] = key
-	_tints[index] = tint
+	_paths[index] = path
 	var rack := _racks[index]
 	rack.rotation = Vector3.ZERO
 	rack.position = Vector3.ZERO
 	for child: Node in rack.get_children():
 		rack.remove_child(child)
 		child.queue_free()
-	var path := weapon.model_scene_path if weapon != null else ""
-	if path.is_empty() and weapon != null and weapon.id == WeaponDefinition.CRIMSON_KATANA_ID:
-		path = WeaponDefinition.CRIMSON_KATANA_MODEL
-	if path.is_empty() and item != null:
-		path = item.inspection_scene_path
 	var scene := load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path, "PackedScene") else null
 	if scene != null:
 		var model := scene.instantiate()
@@ -98,11 +102,11 @@ func set_equipped(index: int, weapon: WeaponDefinition, item: ItemDefinition, ti
 				model.reparent(holder, false)
 				model.position -= bounds.get_center()
 				var major := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-				holder.scale = Vector3.ONE * minf(2.30 / major, 0.67 / maxf(0.001, bounds.size.y))
+				holder.scale = Vector3.ONE * minf(2.90 / major, 0.91 / maxf(0.001, bounds.size.y))
 				# Fusis apontam no eixo Z, lâminas verticais viram na diagonal.
 				if bounds.size.y > maxf(bounds.size.x, bounds.size.z):
 					holder.rotation_degrees.z = -72.0
-					holder.scale = Vector3.ONE * (2.20 / major)
+					holder.scale = Vector3.ONE * (2.83 / major)
 				elif bounds.size.z > bounds.size.x:
 					holder.rotation_degrees.y = 84.0
 			else:
@@ -121,7 +125,7 @@ func highlight(index: int) -> void:
 
 func _fit_camera() -> void:
 	var aspect := float(_view.size.x) / maxf(1.0, _view.size.y)
-	_camera.size = maxf(3.83, 4.94 / maxf(0.01, aspect))
+	_camera.size = maxf(3.91, 3.68 / maxf(0.01, aspect))
 	_camera.position.y = 0.0
 	queue_redraw()
 
@@ -140,13 +144,12 @@ func _process(delta: float) -> void:
 func _animate_models() -> void:
 	for i in _racks.size():
 		var rack := _racks[i]
-		var role := posmod(i - _active, _racks.size())
-		var motion := _time * (0.75 + 0.1 * i)
-		rack.position = FORMATION[role] + Vector3(0, sin(motion + i * 1.3) * 0.065, 0)
-		rack.scale = Vector3.ONE * float(FORMATION_SCALE[role])
-		# Volta lenta em torno do próprio centro de massa, mais flutuação vertical.
-		rack.rotation = Vector3(-0.10 + cos(motion) * 0.05,
-			-0.26 + _time * (0.19 + 0.025 * i) + sin(motion * 0.43 + i) * 0.10, float(FACE_ANGLES[role]) + sin(motion) * 0.035)
+		var motion := _time * (0.68 + 0.1 * i)
+		var highlight_scale := 1.09 if i == _active else 1.0
+		rack.position = Vector3(0, RACK_Y[i] + sin(motion + i * 1.3) * 0.038, 0.23 if i == _active else 0.0)
+		rack.scale = Vector3.ONE * highlight_scale
+		rack.rotation = Vector3(-0.10 + cos(motion) * 0.035,
+			-0.26 + _time * (0.13 + 0.025 * i) + sin(motion * 0.43 + i) * 0.08, 0.07 + sin(motion) * 0.025)
 
 
 func _light(angles: Vector3, tint: Color, energy: float) -> void:
@@ -158,20 +161,40 @@ func _light(angles: Vector3, tint: Color, energy: float) -> void:
 
 
 func _draw() -> void:
-	var ink := Color(0.95, 0.91, 0.82, 0.22)
-	var center := size * Vector2(0.48, 0.49)
-	var radius := minf(size.x, size.y)
-	# Medalhão NOVA original, fino e discreto; sem retícula sobre as armas.
-	for f: float in [0.155, 0.271, 0.362, 0.435]:
-		draw_arc(center, radius * f, 0, TAU, 100, Color(ink, ink.a * 0.62), 1.0, true)
-	for index in 60:
-		var angle := TAU * float(index) / 60.0
-		var ray := Vector2.from_angle(angle)
-		var r := radius * 0.435
-		draw_line(center + ray * r, center + ray * (r - (8.0 if index % 5 == 0 else 3.0)), ink, 1.0, true)
-	draw_arc(center, radius * 0.392, 0.28, 2.32, 55, Color(ink, 0.30), 1.0, true)
-	draw_arc(center, radius * 0.392, 3.43, 5.46, 55, Color(ink, 0.30), 1.0, true)
-	for i in 10:
-		var t := float(i) / 9.0
-		draw_circle(center + Vector2((t - 0.5) * radius * 1.16, radius * 0.46),
-			1.2 if i % 3 == 0 else 0.75, Color(ink, 0.30), true, -1.0, true)
+	var ink := Color(0.49, 0.73, 0.80, 0.27)
+	var axis := size.x * 0.50
+	var left := size.x * 0.12
+	var right := size.x * 0.88
+	var h := _camera.size if _camera != null else 3.91
+	var main_font := LobbyStyle.FONT_MEDIUM
+	var tech := Color("#a5cedb")
+	draw_line(Vector2(left, 12), Vector2(left, size.y - 12), Color(ink, 0.13), 1.0)
+	draw_line(Vector2(right, 12), Vector2(right, size.y - 12), Color(ink, 0.13), 1.0)
+	for i in RACK_Y.size():
+		var y: float = size.y * (0.5 - float(RACK_Y[i]) / h)
+		var active := i == _active
+		var hue := _rarity_tints[i].lightened(0.25)
+		var tint := Color("#8af9ea").lerp(hue, 0.38) if active else tech.lerp(hue, 0.34)
+		var floor_y := y + size.y * 0.096
+		var half_width := (right - left) * 0.31
+		draw_colored_polygon([
+			Vector2(axis - half_width, y - 30), Vector2(axis + half_width, y - 30),
+			Vector2(axis + half_width + 17, y), Vector2(axis + half_width, floor_y),
+			Vector2(axis - half_width, floor_y), Vector2(axis - half_width - 17, y)
+		], Color(tint, 0.072 if active else 0.043))
+		draw_line(Vector2(axis - half_width, floor_y), Vector2(axis + half_width, floor_y),
+			Color(tint, 0.28 if active else 0.16), 1.0, true)
+		# Indicador de seleção e acoplamento, sem simular estatísticas.
+		draw_string(main_font, Vector2(left + 8, y - 22), SLOT_TAGS[i],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(tint, 0.84 if active else 0.61))
+		draw_circle(Vector2(left, y), 3.0 if active else 2.0, tint, active, -1.0 if active else 1.0, true)
+		draw_line(Vector2(left + 6, y), Vector2(axis - half_width - 23, y), ink, 1.0, true)
+		draw_line(Vector2(axis + half_width + 23, y), Vector2(right - 6, y), ink, 1.0, true)
+		draw_arc(Vector2(right, y), 7.0, -1.1, 1.1, 18, Color(tint, 0.68), 1.0, true)
+		if _keys[i].is_empty():
+			var empty := "SEM ARMA EQUIPADA"
+			var text_size := main_font.get_string_size(empty, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+			draw_string(main_font, Vector2(axis - text_size.x * 0.5, y + 5), empty,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(tech, 0.73))
+		for j in 6:
+			draw_rect(Rect2(Vector2(right - 38 + j * 4, floor_y - 4), Vector2(2, 3)), Color(tint, 0.30))

@@ -123,7 +123,7 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ARSENAL, title_of(ARSENAL), "CARGA DE CAMPO     /     NOVA", ICONS[ARSENAL])
+	panel.setup(ARSENAL, title_of(ARSENAL), "TERMINAL DE ARMAMENTO     /     BASTIÃO ÓRION", ICONS[ARSENAL])
 	_expand_armory_stage(panel)
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
@@ -175,6 +175,16 @@ static func _expand_armory_stage(panel: LobbyPanel) -> void:
 	frame.add_theme_stylebox_override(&"panel", rim)
 	var scroll := panel.get_content().get_parent() as ScrollContainer
 	scroll.custom_minimum_size.y = 540.0
+	var bar := scroll.get_v_scroll_bar()
+	var rail := StyleBoxFlat.new()
+	rail.bg_color = Color(0.34, 0.58, 0.69, 0.15)
+	rail.content_margin_left = 2
+	rail.content_margin_right = 2
+	bar.add_theme_stylebox_override(&"scroll", rail)
+	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		var grip := rail.duplicate() as StyleBoxFlat
+		grip.bg_color = Color("#70a7b8") if state == &"grabber" else Color("#a3e7e5")
+		bar.add_theme_stylebox_override(state, grip)
 	# O foco continua alcançável em telas compactas; em paisagem há espaço para os três modelos.
 	var fit_width := func() -> void:
 		scroll.custom_minimum_size.x = clampf(panel.size.x - 108.0, 850.0, 1370.0)

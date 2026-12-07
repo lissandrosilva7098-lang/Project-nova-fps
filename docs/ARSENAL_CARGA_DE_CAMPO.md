@@ -23,8 +23,13 @@ A unidade aliada reaproveita o modelo já usado na Terra. Segue o personagem flu
 
 ### Composição da vitrine
 
-A arma do espaço em foco ocupa o primeiro plano na diagonal. As outras duas
-flutuam atrás, com rotação lenta independente. As miniaturas quadradas tomam
-a cor da raridade; o fundo e o medalhão são originais do NOVA. A revisão é
-limitada ao menu: não muda o modelo de combate, os materiais em primeira
-pessoa, a munição, os saves nem o comportamento do Óculo.
+As três armas flutuam em coluna fixa: Primária, Secundária, Pesada. A
+selecionada recebe foco, luz e um pequeno aumento de escala sem trocar de
+posição com as outras duas. O visual usa a cena 3D indicada pela definição
+da arma, a mesma usada no jogo. Alterar o recurso de modelo atualiza a
+vitrine sem precisar criar uma segunda versão da arma para o menu.
+
+Há dois espaços de build ativos. A antiga terceira build continua intacta
+nos dados do perfil para compatibilidade, mas não pode ser aplicada nem
+sobrescrita neste menu. A revisão não muda o combate, o balanceamento da
+munição nem o comportamento do Óculo.

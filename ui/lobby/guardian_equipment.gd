@@ -123,6 +123,8 @@ func _add_badge(col: VBoxContainer, title: String, subtitle: String, texture: Te
 
 func _build_controls() -> void:
 	var controls := HBoxContainer.new()
+	controls.name = "BuildControls"
+	controls.add_child(LobbyStyle.label("BUILDS", 12, SEC, LobbyStyle.FONT_MEDIUM))
 	controls.add_theme_constant_override(&"separation", 6)
 	add_child(controls)
 	for i in Loadout.BUILD_COUNT:
