@@ -647,6 +647,42 @@ func _build_relay() -> void:
 	_box(_built, mast + Vector3(0, 18.85, 2.2), Vector3(0.35, 2.7, 0.29), _beacon, false)
 	_box(_built, mast + Vector3(-2.9, 10.6, 0.3), Vector3(1.4, 13.6, 0.55), _hull, false, 0.2)
 	_site_label("RELÉ TANGENTE", "Crista das antenas", Vector3(21, y + 2.4, -79))
+	_add_tangente_auxiliary_radar(y)
+
+
+func _add_tangente_auxiliary_radar(deck_height: float) -> void:
+	const ROOF_RADAR := "res://assets/thirdparty/quaternius_space/roof_radar.glb"
+	const PLINTH_HEIGHT := 0.36
+	const RADAR_HEIGHT := 2.35
+	var parts := _load_parts(ROOF_RADAR)
+	if parts.is_empty():
+		return
+	# No canto leste da plataforma: longe da aproximação por sul,
+	# dos pontos de objetivo e da faixa central abaixo do mastro.
+	var station := Node3D.new()
+	station.name = "ReceptorAuxiliarTangente"
+	station.position = Vector3(27.25, deck_height, -86.2)
+	station.rotation.y = deg_to_rad(24.0)
+	_built.add_child(station)
+	var pedestal := _box(station, Vector3.UP * (PLINTH_HEIGHT * 0.5), Vector3(1.5, PLINTH_HEIGHT, 1.5), _hull)
+	pedestal.name = "Plinto"
+	var id_strip := _box(station, Vector3(0.0, 0.25, 0.753), Vector3(0.45, 0.028, 0.007), _beacon, false)
+	id_strip.name = "FaixaIdentificadora"
+	var fit := Transform3D(Basis.from_scale(Vector3.ONE * RADAR_HEIGHT), Vector3.UP * PLINTH_HEIGHT)
+	for part: Dictionary in parts:
+		var panel := MeshInstance3D.new()
+		panel.name = "Radar"
+		panel.mesh = part["mesh"] as Mesh
+		panel.transform = fit * (part["transform"] as Transform3D)
+		var source := panel.get_active_material(0) as StandardMaterial3D
+		if source != null:
+			var painted := source.duplicate() as StandardMaterial3D
+			painted.albedo_color = Color(0.77, 0.83, 0.88, 1.0)
+			painted.roughness = 0.80
+			painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			panel.set_surface_override_material(0, painted)
+		panel.visibility_range_end = 155.0
+		station.add_child(panel)
 
 
 func _build_vault() -> void:

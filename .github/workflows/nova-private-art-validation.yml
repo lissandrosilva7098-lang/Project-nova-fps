@@ -77,6 +77,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in test_aurora_station_rooms test_aurora_sector_objectives test_zz_aurora_sector_mission test_zz_aurora_route; do
+          for test in test_aurora_station_rooms test_aurora_sector_objectives test_zz_aurora_sector_mission test_zz_aurora_route test_tangente_radar; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done

@@ -1,3 +1,7 @@
+## Radar auxiliar do Relé Tangente
+
+**Roof Radar**, de **Quaternius**, do [Ultimate Space Kit listado no Sketchfab](https://sketchfab.com/3d-models/ultimate-space-kit-84c108ff2bcf4d4cbf2adff74a942822). Licença [CC0](https://quaternius.com/packs/ultimatespacekit.html), corroborada na [página do modelo do autor](https://poly.pizza/m/V7XQDxF8JC). O modelo foi obtido na [edição GLB do OpenGameArt](https://opengameart.org/content/ultimate-space-kit-by-quaternius) e posicionado no Relé Tangente com pedestal e colisões próprios; ver [procedência](assets/thirdparty/quaternius_space/README.md). Esse kit é distinto da coleção MotionStreamStudios.
+
 ## APOLLO · estação de manutenção do Bastião Órion
 
 **APOLLO — Modular Space Station Collection, Collection 01**, de **RBGamedesign (2026)**. [Godot Asset Store](https://store.godotengine.org/asset/rbgamedesign/apollo-collection-01/) · [página do autor](https://rbgamedesign.itch.io/apollo-collection-01) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Peças selecionadas da edição Godot foram reposicionadas e importadas com texturas otimizadas para o cenário do NOVA. Colisões, integração de iluminação e terminal são do projeto; não foram adicionados os scripts de demonstração do pacote. O ZIP oficial de origem corresponde byte a byte ao anexo verificado do repositório. [Crédito completo, alterações e licença](assets/thirdparty/apollo_orion/ATTRIBUTION.md).
