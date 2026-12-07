@@ -1,11 +1,11 @@
 [gd_scene format=3]
-[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/relay_atelier.glb" id="model"]
-[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/relay_atelier_cell.glb" id="cell"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/estudio/relay_main.glb" id="model"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/estudio/relay_mag.glb" id="cell"]
 [ext_resource type="Script" path="res://weapons/models/atelier_field_finish.gd" id="finish"]
 [ext_resource type="ArrayMesh" path="res://assets/models/weapons/atelier_marks/relay_mark.obj" id="atelier_mesh"]
 [ext_resource type="Material" path="res://assets/models/weapons/atelier_marks/maker_ink.tres" id="atelier_ink"]
 
-[ext_resource type="PackedScene" path="res://assets/models/weapons/atelier_top/relay_trim.glb" id="top_trim"]
+[ext_resource type="PackedScene" path="res://assets/models/weapons/aurora/estudio/relay_trim.glb" id="top_trim"]
 
 [sub_resource type="SphereMesh" id="flash"]
 radius = 0.04
