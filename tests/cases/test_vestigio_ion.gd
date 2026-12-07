@@ -119,5 +119,5 @@ func test_vestigio_retains_a_compact_mapped_model_for_first_person() -> void:
 			var material := part.get_active_material(i) as StandardMaterial3D
 			if material != null and material.normal_enabled and material.normal_texture != null and material.roughness_texture != null:
 				mapped += 1
-	check(faces > 500 and faces < 1100, "malha detalhada continua no orçamento da adaga")
-	check(mapped >= 3, "borracha e placas recebem normal e rugosidade reais")
+	check(faces >= 3000 and faces <= 3800, "malha curva permanece abaixo de 3.800 triângulos")
+	check(mapped == 4, "borracha e placas recebem normal e rugosidade reais")

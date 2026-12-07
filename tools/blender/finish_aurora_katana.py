@@ -1,5 +1,5 @@
 """Bake UV/textile PBR onto the Blender-authored Carmesim prop without editing geometry.
-Usage: python3 finish_aurora_katana.py INPUT_0.3.28.glb FINAL.glb
+Usage: python3 finish_aurora_katana.py INPUT.glb FINAL.glb
 Uses only the stdlib; every original position/normal/index accessor stays bit-identical.
 """
 from pathlib import Path
@@ -17,7 +17,22 @@ doc = json.loads(raw[20:20 + jlen])
 data = bytearray(raw[28 + jlen:])
 assert len(doc['meshes']) == 1
 assert doc['nodes'][0]['name'] == 'CrimsonKatana_Carmesim_Atelie'
-assert len(doc['materials']) == 9 and 'images' not in doc
+assert len(doc['materials']) == 9
+# Also accept the existing Atelier build. Strip its appended map/accessor
+# data so the finishing step remains reproducible without the raw glTF.
+if 'images' in doc:
+    assert doc['images'][0]['name'] == 'carmesim_twill_albedo'
+    original_accessors = 27
+    first_uv_view = doc['accessors'][original_accessors]['bufferView']
+    del data[doc['bufferViews'][first_uv_view]['byteOffset']:]
+    del doc['bufferViews'][first_uv_view:]
+    del doc['accessors'][original_accessors:]
+    for prim in doc['meshes'][0]['primitives']:
+        prim['attributes'].pop('TEXCOORD_0', None)
+    for m in doc['materials']:
+        m.pop('normalTexture', None)
+        m['pbrMetallicRoughness'].pop('baseColorTexture', None)
+        m['pbrMetallicRoughness'].pop('metallicRoughnessTexture', None)
 TAU = math.tau
 
 def buf(blob, target=None):
@@ -43,7 +58,7 @@ def uv_for(ribbon, steel=False):
         # y changes mainly around the wrapped section; no camera-space effect.
         mid = .0013 - .040 * length
         transverse = (y-mid)*.64 + x*.49
-        coords.extend([length*2.6, y*29.0] if steel else [length*98.0, transverse*195.0])
+        coords.extend([length*2.6, y*38.0] if steel else [length*98.0, transverse*195.0])
     block = struct.pack('<'+'f'*len(coords), *coords)
     doc['accessors'].append({'bufferView': buf(block,34962), 'componentType':5126, 'count':p['count'], 'type':'VEC2'})
     prim['attributes']['TEXCOORD_0'] = len(doc['accessors'])-1
@@ -57,7 +72,7 @@ def tex_height(x,y):
     return (.55+.40*w)*swap + (.55+.40*f)*(1.0-swap)
 
 def image(kind):
-    size=128
+    size = 512 if kind.startswith('steel') else 256
     rows=[]
     def clamp(v):return max(0,min(255,int(round(v))))
     for j in range(size):
@@ -65,16 +80,20 @@ def image(kind):
         for i in range(size):
             x,y=i/size,j/size
             hv=tex_height(x,y)
-            if kind=='steel_rough':
-                # Separate satin burnish and rough valleys. The effect is
-                # restrained and elongated, readable only where light glances.
-                fine = .5+.5*math.sin(TAU*(22*y+.18*math.sin(TAU*3*x)))
-                broad = .5+.5*math.sin(TAU*(5*y+.22*math.sin(TAU*2*x)))
-                color=(255,84+38*fine+19*broad,255) # glTF metallic/roughness shared channels
-            elif kind=='steel_normal':
-                fine = .5+.5*math.sin(TAU*(18*y + .28*math.sin(2*TAU*x)))
-                slope = math.cos(TAU*(18*y+.28*math.sin(2*TAU*x)))
-                color=(127.5+2.8*(fine-.5),127.5+15*slope,253.7)
+            if kind.startswith('steel'):
+                # Fine longitudinal marks break up into long and short passes.
+                # Integral phase frequencies keep all four map borders periodic.
+                def phase(rate, drift, depth):
+                    return TAU*(rate*y + depth*math.sin(TAU*drift*x))
+                a, b, c = phase(41, 2, .11), phase(67, 3, .17), phase(11, 1, .10)
+                pass_mask = .70 + .30*math.sin(TAU*x + math.cos(TAU*3*y))
+                grain = .56*math.sin(a)+.27*math.sin(b)+.17*math.sin(c)
+                if kind == 'steel_rough':
+                    color = (255, 114 + 26*grain*pass_mask + 15*math.sin(c), 255)
+                else:
+                    slope = .60*math.cos(a)+.29*math.cos(b)+.11*math.cos(c)
+                    color = (127.5 + 2*math.cos(TAU*x)*grain,
+                             127.5 + 13*slope*pass_mask, 254.5)
             elif kind=='albedo':
                 warm = .5 + .5*math.sin(TAU*(4*x + y))
                 color=(174+52*hv+10*warm, 167+61*hv, 172+59*hv)
@@ -97,12 +116,12 @@ for name in ('albedo','normal','steel_rough','steel_normal'):
     doc['textures'].append({'sampler':0,'source':len(doc['images'])-1})
 
 finishes=[
-    ((.255,.30,.36),.73,.39), # satin body, broad restrained reflections
-    ((.49,.54,.59),.84,.27),  # highest polish only on the bevel
+    ((.266,.313,.364),.77,.38), # satin body, broad restrained reflections
+    ((.51,.56,.61),.87,.24),  # highest polish only on the bevel
     ((.070,.094,.131),.61,.51), # recessed relief, not black paint
     ((.185,.221,.265),.73,.44),
     ((.034,.023,.028),.00,.86),   # dry leather substrate
-    ((.205,.015,.028),.00,.76),   # woven dyed fibers, no metal specular
+    ((.226,.014,.027),.00,.76),   # woven dyed fibers, no metal specular
     ((.310,.024,.037),.00,.68),
     ((.048,.058,.075),.59,.48),   # graphite hardware
     ((.254,.103,.067),.66,.50),   # small amber NOVA-style hardware accent
@@ -115,10 +134,10 @@ for i,(rgb,metal,rough) in enumerate(finishes):
         uv_for(i, steel=True)
         p['roughnessFactor'] = min(1.0,rough*2.35)
         p['metallicRoughnessTexture']={'index':2}
-        material['normalTexture']={'index':3,'scale':.34 if i in (0,2) else .19}
+        material['normalTexture']={'index':3,'scale':.45 if i in (0,2) else .23}
     if i in (5,6):
         uv_for(i)
-        material['normalTexture']={'index':1,'scale':.36}
+        material['normalTexture']={'index':1,'scale':.34}
         p['baseColorTexture']={'index':0}
 data.extend(bytes((-len(data))%4))
 doc['buffers'][0]['byteLength']=len(data)

@@ -4,13 +4,18 @@ extends TestCase
 
 const LM := "res://weapons/models/lumen_model.tscn"
 const VT := "res://weapons/models/nemesis_vortex_model.tscn"
-const LM_SURFACE := "res://assets/materials/nova_field_forge/lumen_shell.tres"
+const LM_PAINT_PREFIX := "res://assets/materials/refinamento_aurora/paint_2k_"
 const VT_SURFACE := "res://assets/materials/weapon_nemesis_shell.tres"
 
 
 func test_field_forge_lumen_contract() -> void:
+	var quality_key := SettingKeys.GRAPHICS_ULTRA_TEXTURES
+	var saved_quality := GameSettings.get_bool(quality_key)
+	GameSettings.set_value(quality_key, true)
 	var model := _model(LM)
+
 	if model == null:
+		GameSettings.set_value(quality_key, saved_quality)
 		return
 	_check_marker(model, "GripRight", Vector3(0.0, -0.075, 0.015))
 	_check_marker(model, "GripLeft", Vector3(-0.059, -0.087, 0.001))
@@ -23,6 +28,7 @@ func test_field_forge_lumen_contract() -> void:
 	var magazine := model.get_node_or_null("Magazine") as Node3D
 	check(dynamic_slide != null and magazine != null, "Módulo e cassete originais continuam independentes")
 	if dynamic_slide == null:
+		GameSettings.set_value(quality_key, saved_quality)
 		return
 	for node: Node in dynamic_slide.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
@@ -35,12 +41,17 @@ func test_field_forge_lumen_contract() -> void:
 			var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 			tris += int((indices.size() if not indices.is_empty() else points.size()) / 3.0)
 			var material := part.get_active_material(s) as StandardMaterial3D
-			if material != null and material.resource_path == LM_SURFACE:
+			if material != null and material.resource_name.to_lower().contains("cerâmica resina polar lúmen"):
 				coat = material
 				check(not (arrays[Mesh.ARRAY_TANGENT] as PackedFloat32Array).is_empty(), "Revestimento Lúmen tem tangentes")
-	check_eq(tris, 720, "O módulo móvel adiciona apenas 88 triângulos de chanfro cosmético")
-	check_eq(surfaces, 5, "O módulo móvel mantém cinco superfícies de renderização")
-	_check_maps(coat, "lumen")
+	check(tris >= 2500 and tris <= 4200, "Módulo móvel esculpido dentro do orçamento de malha")
+	check(surfaces <= 8, "O módulo móvel limita a quantidade de superfícies")
+	check(coat != null and coat.normal_enabled and coat.uv1_triplanar,
+		"A cerâmica polar usa textura de relevo com projeção que acompanha os chanfros")
+	if coat != null:
+		for map in [coat.albedo_texture, coat.normal_texture, coat.roughness_texture]:
+			check(map != null and map.resource_path.begins_with(LM_PAINT_PREFIX)
+				and map.get_width() == 2048, "A cerâmica usa os mapas de acabamento compartilhados em Ultra")
 	var receiver := model.get_node("Core") as Node3D
 	var painted := false
 	var body_tris := 0
@@ -60,17 +71,18 @@ func test_field_forge_lumen_contract() -> void:
 		for s in part.mesh.get_surface_count():
 			body_surfaces += 1
 			var material := part.get_active_material(s) as StandardMaterial3D
-			painted = painted or (material != null and material.resource_path == LM_SURFACE)
+			painted = painted or (material != null and material.normal_enabled and material.roughness_texture != null)
 			var arrays := part.mesh.surface_get_arrays(s)
 			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 			var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 			body_tris += int((indices.size() if not indices.is_empty() else points.size()) / 3.0)
-	check(painted, "O receptor usa o mesmo atlas, sem alocação de outro material por arma")
-	check_eq(body_tris, 2136, "O casco da empunhadura permanece com os mesmos triângulos")
-	check_eq(body_surfaces, 6, "Uma única superfície extra separa as placas de cima do restante da empunhadura")
-	check(body_bounds.position.is_equal_approx(Vector3(-.032,-.142,-.275))
-			and body_bounds.end.is_equal_approx(Vector3(.032,.13428225,.056)),
-			"Nenhum limite da malha fixa da Lúmen cresce em direção à luva")
+	check(painted, "O receptor conserva o acabamento PBR")
+	check(body_tris >= 2500 and body_tris <= 3700, "O receptor afilado permanece no orçamento")
+	check(body_surfaces <= 7, "O receptor limita a quantidade de superfícies")
+	check(body_bounds.position.x >= -.033 and body_bounds.end.x <= .033
+			and body_bounds.position.y >= -.143 and body_bounds.end.z <= .057,
+			"O receptor não invade a folga da luva da Lúmen")
+	GameSettings.set_value(quality_key, saved_quality)
 
 
 func test_field_forge_vortex_contract() -> void:
@@ -86,7 +98,7 @@ func test_field_forge_vortex_contract() -> void:
 	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 	var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 	var faces := int((indices.size() if not indices.is_empty() else points.size()) / 3.0)
-	check_eq(faces, 4070, "O Vórtice preserva todas as faces originais de carenagem")
+	check(faces >= 1800 and faces <= 4070, "As carenagens esculpidas do Vórtice mantêm o orçamento de close")
 	var coat := body.get_active_material(0) as StandardMaterial3D
 	check(coat != null and coat.resource_path == VT_SURFACE, "Vórtice manteve material independente")
 	_check_maps(coat, "vortex")

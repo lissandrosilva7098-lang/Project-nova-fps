@@ -75,15 +75,15 @@ def _silhouette_plate(nb, name, outline, x_in, x_out, edge=.0024):
 
 
 def _forged_panel(nb, name, outline, side, mount, rim, face, bias=(0.0, 0.0)):
-    """Four longitudinal sections create a shallow rounded face and machined rim."""
+    """Crowned ceramic with a multi-stage rolled lip, bounded by the former envelope."""
     import bmesh
     bm = bmesh.new()
     span = len(outline)
     cy = sum(p[0] for p in outline) / span
     cz = sum(p[1] for p in outline) / span
     rings = []
-    for thickness, taper, drift in ((mount, .86, .0), (rim, 1.0, .0),
-                                    (face-.0016, .91, .38), (face, .79, 1.0)):
+    for thickness, taper, drift in ((mount, .86, .0), (rim-.0006, .985, .0), (rim, 1.0, .0),
+                                    (face-.0024, .94, .22), (face-.0005, .86, .70), (face, .73, 1.0)):
         row = [bm.verts.new((side*thickness, cy+(y-cy)*taper+bias[0]*drift,
                             cz+(z-cz)*taper+bias[1]*drift)) for y,z in outline]
         rings.append(row)
@@ -95,7 +95,7 @@ def _forged_panel(nb, name, outline, side, mount, rim, face, bias=(0.0, 0.0)):
             bm.faces.new((inner[i], inner[j], outer[j], outer[i]))
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     panel = nb.mesh_object(name, bm)
-    nb.add_bevel(panel, .00075, segments=1, angle=41.0)
+    bm.free()
     return panel
 
 
@@ -107,10 +107,10 @@ def body(nb):
             (-.128, -.020), (-.150, -.004)]
     forward = [(-.031, -.023), (.010, .022), (.057, .050), (.112, .049),
                (.145, .038), (.169, .013), (.145, -.004), (.093, -.032),
-               (.044, -.038), (.003, -.032)]
+               (.044, -.0377), (.003, -.032)]
     fairing = [(.242, .039), (.269, .060), (.320, .064), (.355, .053),
-                (.399, .036), (.451, .030), (.515, .011), (.491, -.004),
-                (.447, -.009), (.398, .002), (.348, .006), (.290, -.008),
+                (.393, .041), (.448, .029), (.486,.021), (.515, .011), (.491, -.004),
+                (.447, -.009), (.398, .002), (.348, .006), (.315,-.002), (.290, -.008),
                 (.266, .006)]
     for side in (-1, 1):
         parts.append(_forged_panel(nb, f"vortex_rear{side}", rear, side, .023, .038, .043, (-.002, .001)))
@@ -128,7 +128,7 @@ def body(nb):
         nb.cut(cover, cuts)
         parts.append(cover)
         tine = [(.443, .033), (.469, .050), (.507, .044), (.559, .026),
-                (.565, .014), (.542, .012), (.515, .024), (.467, .021)]
+                (.5641, .014), (.542, .012), (.515, .024), (.467, .021)]
         parts.append(_forged_panel(nb, f"vortex_tip{side}", tine, side, .018, .029, .032))
         # Fine contour around the polymer/dielectric division.
         fine = [(-.142,-.009),(-.123,-.020),(-.091,-.019),(-.043,.001),(-.055,-.010),
@@ -227,7 +227,7 @@ def stock(nb):
     ]
     # Profiled heel braces and a sculpted cheek pad around the existing dimensions.
     for side in (-1, 1):
-        shoulder = [(-.323, .050), (-.299, .050), (-.232, .035), (-.199, .039),
+        shoulder = [(-.3214, .050), (-.299, .050), (-.232, .035), (-.199, .039),
                     (-.196, .019), (-.258, .005), (-.296, -.036), (-.318, -.041),
                     (-.312, -.022), (-.274, .015)]
         parts.append(_forged_panel(nb, f"heel_brace{side}", shoulder, side, .006, .012, .016, (-.003,.0015)))

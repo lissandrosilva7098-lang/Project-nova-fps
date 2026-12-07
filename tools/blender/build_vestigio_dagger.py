@@ -60,33 +60,54 @@ def form(rings, slot, cap):
             faces.append((a,b,b+k,a+k)); mids.append(slot(j,i))
     faces.append(tuple(n+(len(rings)-1)*k+i for i in range(k))); mids.append(cap)
 def section(y,x,z,zcenter=0):
-    shape=[(1,.45),(.55,1),(-.55,1),(-1,.45),(-1,-.45),(-.55,-1),(.55,-1),(1,-.45)]
-    return [(a*x,y,zcenter+b*z) for a,b in shape]
+    # Rounded superellipse: follows the old hand envelope at full width
+    # and depth, without the abrupt facets of the eight-point grip.
+    def curve(a):
+        return math.copysign(abs(a)**.75,a)
+    angles=[math.tau*i/20 for i in range(20)]
+    return [(curve(math.cos(a))*x,y,zcenter+curve(math.sin(a))*z) for a in angles]
 def cuff(stations,slot,cap):
     form([section(*coords) for coords in stations],slot,cap)
 # Sculpted main shell: angular ceramic panels flank a recessed dark blade channel.
-stations=[(.065,-.018,.020,.0087),(.080,-.026,.024,.0087),(.108,-.039,.025,.0105),
-          (.141,-.039,.023,.0100),(.182,-.029,.019,.0090),(.241,-.025,.020,.0072),
-          (.286,-.012,.015,.0054),(.323,.003,.013,.0031),(.343,.010,.0104,.00055)]
+stations=[(.065,-.018,.020,.0087),(.073,-.021,.0225,.0089),(.080,-.026,.024,.0094),
+          (.092,-.034,.0248,.010),(.108,-.039,.025,.0105),(.126,-.039,.0245,.0104),
+          (.141,-.0385,.023,.0100),(.159,-.0348,.0208,.0097),(.182,-.030,.019,.0090),
+          (.210,-.027,.0195,.0082),(.241,-.023,.020,.0072),(.264,-.0185,.0185,.0063),
+          (.286,-.012,.015,.0054),(.308,-.003,.0137,.0042),(.323,.003,.013,.0031),
+          (.334,.0073,.0119,.0018),(.340,.0092,.0109,.0009),(.343,.010,.0104,.00055)]
 rings=[]
+# Physical ridges, not fake seams: satin curves into ceramic, then down
+# into the inlaid bed. Both sides share mirrored material assignments.
+profile=[(0,.04),(.033,.175),(.085,.44),(.145,.70),(.205,.92),(.246,.987),
+         (.29,1.),(.326,.884),(.366,.644),(.40,.49),(.59,.49),(.634,.664),
+         (.68,.93),(.721,.902),(.79,.81),(.856,.63),(.94,.27),(.976,.123),(1,.04)]
+edge_slots=[2,2,2,0,0,0,1,1,1,3,1,1,0,0,0,2,2,2]
 for y,l,r,t in stations:
-    # Outer shoulder and real two-step relief. The narrower center stays dark.
-    xs=[(0,.04),(.085,.44),(.205,.92),(.29,1.),(.40,.49),(.59,.49),(.68,.93),(.79,.81),(.94,.27),(1,.04)]
-    side=[(t*h,y,l+f*(r-l)) for f,h in xs]
-    rings.append(side+[( -x,yy,z) for x,yy,z in reversed(side)])
-blade_slots=[2,2,0,1,3,1,0,0,2,2,2,2,0,0,1,3,1,0,2,2]
-form(rings,lambda j,i: blade_slots[i] if j not in (0,7) else (2 if i in (0,1,7,8,9,10,11,17,18,19) else 1),1)
+    side=[(t*h,y,l+f*(r-l)) for f,h in profile]
+    rings.append(side+[(-x,yy,z) for x,yy,z in reversed(side)])
+k=len(profile)
+def blade_material(j,i):
+    if i in (k-1,2*k-1):
+        return 2
+    idx=i if i<k-1 else 2*k-2-i
+    if j==len(stations)-2 and edge_slots[idx]!=2:
+        return 1
+    return edge_slots[idx]
+form(rings,blade_material,1)
 # Stepped bolster. Keep hand envelope and leave visual air below both shoulders.
-cuff([(.045,.011,.017,.001),(.049,.015,.027,.003),(.054,.016,.029,.004),
-      (.058,.016,.029,.004),(.062,.014,.025,.004),(.065,.013,.017,.002),(.076,.009,.018,.002)],
-     lambda j,i: ([3,1,5,1,3,3][j]),3)
+cuff([(.045,.011,.017,.001),(.047,.013,.021,.002),(.050,.015,.026,.003),
+      (.053,.0158,.0285,.004),(.055,.016,.029,.004),(.058,.016,.029,.004),
+      (.060,.0156,.0278,.004),(.063,.014,.023,.003),(.065,.013,.017,.002),
+      (.076,.009,.018,.002)],lambda j,i: [3,1,1,5,5,1,1,3,3][j],3)
 # Model grips as nested sculpted layers, leaving the exact palm origin centered on the core.
 cuff([(-.065,.010,.014,-.001),(-.060,.013,.016),(-.039,.0115,.0145),
       (.018,.0113,.0145),(.045,.0115,.0145),(.052,.0088,.0120)],lambda j,i:4,3)
 for a in range(5):
     y=-.042+a*.016
-    cuff([(y,.0116,.0146),(y+.002,.0133,.0162),
-          (y+.007,.0135,.0162),(y+.009,.0117,.0147)],lambda j,i: 1 if j==1 and i in (1,5) else 3,3)
+    cuff([(y,.0116,.0146),(y+.001,.0123,.0151),(y+.003,.0132,.0160),
+          (y+.005,.0135,.0162),(y+.007,.0131,.0159),
+          (y+.008,.0125,.0154),(y+.009,.0117,.0147)],
+          lambda j,i: 1 if j in (2,3) and i in (0,9,10,19) else 3,3)
 cuff([(-.076,.010,.014),(-.072,.014,.017),(-.067,.014,.017),(-.064,.012,.015)],lambda j,i: [3,1,5][j],3)
 # Exposed articulated inlay within the shallow central bed, geometry on
 # the prop only. Approximate the local blade section so decals never float.
@@ -113,9 +134,17 @@ for side in (-1,1):
 
 geo=bpy.data.meshes.new('Vestigio | volumetria unica'); geo.from_pydata(verts,[],faces); geo.update()
 for material in PALETTE: geo.materials.append(material)
-for p,idx in zip(geo.polygons,mids):p.material_index=idx
+for p,idx in zip(geo.polygons,mids):
+    p.material_index=idx
+    p.use_smooth=(len(p.vertices)==4)
 import bmesh
-bm=bmesh.new(); bm.from_mesh(geo); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(geo); bm.free()
+bm=bmesh.new()
+bm.from_mesh(geo)
+bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+for edge in bm.edges:
+    edge.smooth=edge.is_manifold and edge.calc_face_angle(0.)<math.radians(46)
+bm.to_mesh(geo)
+bm.free()
 # Physical UV density follows the long axis. The hard machined edge marks the
 # seam and the finer scale on the grip carries the tactile pattern.
 uv=geo.uv_layers.new(name='Aco e borracha')
@@ -132,7 +161,7 @@ model.select_set(True); bpy.context.view_layer.objects.active=model
 bpy.ops.export_scene.gltf(filepath=target,export_format='GLB',use_selection=True,export_image_format="AUTO")
 geo.calc_loop_triangles(); print('VISIBLE TRIANGLES:',len(geo.loop_triangles))
 if renders:
-    s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.use_denoising=False
+    s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=64; s.cycles.use_denoising=False
     s.render.resolution_x=1100; s.render.resolution_y=580; s.render.resolution_percentage=100
     s.world=bpy.data.worlds.new('Atelie')
     s.world.use_nodes=True

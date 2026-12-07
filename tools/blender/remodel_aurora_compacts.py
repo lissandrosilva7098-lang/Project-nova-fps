@@ -15,14 +15,14 @@ OUT = ROOT / "assets/models/weapons/aurora/estudio"
 OUT.mkdir(parents=True, exist_ok=True)
 
 PALETTES = {
-    "relay": [("cerâmica azul ardósia","426977",.10,.54),("grafite óxido","333d42",.32,.48),
-              ("titânio queimado","9daca7",.64,.37),("bronze das aletas","a97745",.49,.46),
+    "relay": [("cerâmica azul ardósia","426977",.10,.54),("grafite óxido","333d42",.31,.56),
+              ("titânio queimado","9daca7",.58,.43),("bronze das aletas","a97745",.49,.46),
               ("polímero de empunhadura","202728",.04,.8),("Guia azul relé","58cdf3",.06,.31,1.25)],
     "zephyr": [("cerâmica porcelana zéfiro","aeb7b6",.10,.52),("grafite polido a seco","404f56",.30,.48),
-               ("titânio polido claro","96aab0",.68,.34),("pintura azul ultramar","39506e",.12,.48),
+               ("titânio polido claro","96aab0",.64,.44),("pintura azul ultramar","39506e",.12,.48),
                ("polímero texturizado","232c31",.04,.79),("Celula do feixe zéfiro","5cdbe5",.09,.34,1.18)],
     "vesper": [("cerâmica petróleo","4c6964",.10,.51),("grafite estrutural","333a42",.27,.49),
-               ("titânio cetim","8d9a98",.62,.37),("âmbar oxidado","b37c50",.36,.44),
+               ("titânio cetim","8d9a98",.57,.43),("âmbar oxidado","b37c50",.36,.44),
                ("polímero fosco","242a2e",.04,.82),("Luz de ionização vesper","72bfdb",.07,.36,.87)],
 }
 
@@ -90,6 +90,22 @@ class Prop:
         faces.extend((8*k+i,8*k+(i+1)%8,8*(k+1)+(i+1)%8,8*(k+1)+i)
                      for k in range(count-1) for i in range(8))
         self.add(group,mat,positions,faces,bevel)
+
+    def sculpt_cell(self, mat, rings, *, group="mag", sides=16):
+        # Circular sections shaped into a rounded oblong. Lower sections lean
+        # and taper independently of the seam on the static receiver.
+        positions=[]
+        for y,z,w,d,twist in rings:
+            for i in range(sides):
+                a=tau*i/sides+twist
+                x, zz=cos(a), sin(a)
+                positions.append((w*abs(x)**.72*(1 if x >= 0 else -1),y,
+                                  z+d*abs(zz)**.82*(1 if zz >= 0 else -1)))
+        n=len(rings)
+        faces=[tuple(reversed(range(sides))),tuple(range(sides*(n-1),sides*n))]
+        faces.extend((sides*k+i,sides*k+(i+1)%sides,sides*(k+1)+(i+1)%sides,sides*(k+1)+i)
+                     for k in range(n-1) for i in range(sides))
+        self.add(group,mat,positions,faces,smooth=True)
 
     def panel(self, mat, path, x0, x1, *, sign=1, group="main", bevel=.0016):
         n=len(path)
@@ -172,11 +188,13 @@ def relay(p):
     # unmistakably Relé, but the bulbous continuous shell has been eliminated.
     p.skin(1,[(-.528,.025,-.018,.044,0),(-.466,.040,-.029,.059,0),(-.395,.054,-.043,.064,0),
         (-.305,.052,-.052,.072,0),(-.214,.048,-.053,.090,0),(-.108,.056,-.050,.086,0),
-        (.040,.052,-.042,.075,0),(.125,.034,-.032,.053,0),(.179,.022,-.014,.026,0)],cut=.45,bevel=.003)
+        (.040,.052,-.042,.075,0),(.125,.034,-.032,.053,0),(.179,.022,-.014,.026,0)],cut=.58,bevel=.0042)
     p.skin(0,[(-.427,.037,.023,.069,0),(-.313,.047,.028,.079,0),(-.254,.055,.038,.101,0),
         (-.183,.034,.045,.098,0),(-.107,.045,.042,.086,0),(.039,.052,.038,.087,0),
-        (.122,.041,.020,.056,0)],cut=.48,bevel=.0032)
-    p.skin(4,[(-.070,.034,-.125,-.008,0),(-.037,.036,-.147,-.013,0),(.021,.031,-.153,-.015,0),(.066,.021,-.123,-.009,0)],bevel=.0032)
+        (.122,.041,.020,.056,0)],cut=.61,bevel=.0040)
+    p.sculpt_cell(4,[(-.008,-.007,.028,.063,0),(-.021,.005,.030,.047,0),
+        (-.046,.014,.028,.038,.018),(-.074,.024,.026,.031,.020),(-.109,.039,.023,.032,.020),
+        (-.136,.045,.023,.036,.026),(-.144,.047,.019,.030,.032)],group="main")
     p.skin(4,[(-.358,.029,-.069,-.029,0),(-.306,.040,-.080,-.032,0),(-.212,.044,-.072,-.027,0),
         (-.162,.035,-.057,-.023,0)],bevel=.003)
     for s in (-1,1):
@@ -232,9 +250,10 @@ def zephyr(p):
     p.skin(0,[(-.425,.027,.037,.079,0),(-.371,.035,.043,.087,0),(-.285,.039,.050,.094,0),
         (-.222,.044,.049,.100,0),(-.177,.038,.050,.102,0),(-.105,.039,.051,.087,0),
         (-.021,.047,.055,.090,0),(.059,.041,.042,.080,0),(.108,.028,.026,.061,0)],
-        cut=.48,bevel=.0032)
-    p.skin(4,[(-.015,.024,-.121,-.024,0),(.028,.033,-.159,-.025,0),(.080,.028,-.158,-.023,0),
-        (.111,.024,-.136,-.018,0)],bevel=.0028)
+        cut=.61,bevel=.0040)
+    p.sculpt_cell(4,[(-.020,.045,.029,.047,0),(-.040,.049,.029,.039,0),
+        (-.068,.055,.028,.032,.018),(-.094,.065,.026,.028,.020),(-.125,.075,.024,.025,.030),
+        (-.151,.083,.025,.027,.035),(-.156,.084,.021,.022,.04)],group="main")
     p.skin(4,[(-.400,.026,-.054,-.016,0),(-.326,.042,-.071,-.030,0),(-.254,.041,-.069,-.025,0),
         (-.198,.033,-.057,-.016,0)],bevel=.0028)
     for s in (-1,1):
@@ -282,42 +301,33 @@ def zephyr(p):
 def cell(p,z,w,y,h,name):
     g="mag"
     top=y+h
-    # Fixed magazine seat makes the reload seam readable instead of leaving
-    # the separate mesh hanging beneath the chassis in the inspection view.
-    p.skin(6,[(z-.062,w*.77,top-.006,top+.052,0),(z-.028,w*.82,top-.004,top+.050,0),
-        (z+.027,w*.80,top-.006,top+.044,0),(z+.052,w*.66,top-.011,top+.036,0)],bevel=.0018)
-    sharp=name=="vesper"
-    taper=0.71 if sharp else 0.94
-    p.skin(1,[(z-.061,w*.81,y-h*.60,y+h*.66,0),(z-.030,w,y-h,y+h,0),
-        (z+.027,w*taper,y-h*.97,y+h*.75,0),
-        (z+.055,w*.72,y-h*.73,y+h*.68,0)],group=g,bevel=.0027)
-    p.skin(4,[(z-.054,w*.86,y-h-.018,y-h+.006,0),(z-.021,w*1.02,y-h-.023,y-h+.013,0),
-        (z+.035,w*.89,y-h-.018,y-h+.009,0),(z+.058,w*.72,y-h-.012,y-h+.004,0)],group=g,bevel=.0025)
-    for s in (-1,1):
-        p.panel(2 if name=="zephyr" else 0,[(z-.056,y+.010),(z-.026,y+.048),
-            (z+.038,y+.045),(z+.042,y-.027),(z+.009,y-.051),(z-.039,y-.040)],
-            w*.90,w*1.024,sign=s,group=g,bevel=.0023)
-        if name=="relay":
-            p.panel(6,[(z-.036,y+.012),(z-.025,y+.035),(z+.012,y+.032),(z+.023,y+.011),
-                (z+.006,y-.028),(z-.028,y-.022)],w*1.015,w*1.041,sign=s,group=g,bevel=.001)
-            p.panel(3,[(z-.046,y-.035),(z-.040,y-.045),(z+.016,y-.048),(z+.034,y-.032),
-                (z+.027,y-.029),(z+.010,y-.039),(z-.040,y-.035)],w*.92,w*1.037,sign=s,group=g,bevel=.001)
-            for i in range(2):
-                q=z-.021+i*.022
-                p.panel(5,[(q,y+.004),(q+.002,y+.023),(q+.008,y+.021),
-                    (q+.004,y-.015),(q-.002,y-.013)],w*1.042,w*1.063,sign=s,group=g,bevel=.0005)
-        elif name=="zephyr":
-            p.panel(3,[(z-.049,y+.008),(z-.019,y+.037),(z+.031,y+.031),(z+.040,y+.020),
-                (z+.012,y+.004),(z-.028,y-.014)],w*1.021,w*1.043,sign=s,group=g,bevel=.0013)
-            p.panel(5,[(z-.030,y+.007),(z-.009,y+.025),(z+.018,y+.022),(z+.024,y+.019),
-                (z+.010,y+.014),(z-.014,y+.005)],w*1.044,w*1.060,sign=s,group=g,bevel=.00045)
-            p.badge(s,w*1.041,y-.027,z-.018,.009,group=g)
+    # Shape cues carry through the fixed cradle and mobile shell, rather
+    # than joining a separate rectangular extrusion under the frame.
+    bias, belly, shell, accent = {
+        "relay": (.18,.92,0,3), "zephyr":(-.09,.88,2,3), "vesper":(.27,.82,0,3)
+    }[name]
+    p.sculpt_cell(6,[(top-.008,z,w*.80,.050,.018),(top+.006,z,w*.94,.060,.010),
+                    (top+.027,z-.006,w*.91,.070,0),(top+.050,z-.012,w*.71,.068,0)],group="main")
+    p.sculpt_cell(1,[(top+.005,z,w*.79,.049,.02),(top-.010,z,w*.86,.052,.02),
+                    (y+.024,z+bias*.010,w*.96,.054,.04),(y-.009,z+bias*.026,w*belly,.051,.07),
+                    (y-h*.72,z+bias*.064,w*.70,.041,.07),(y-h*.94,z+bias*.078,w*.57,.033,.06)])
+    p.sculpt_cell(4,[(y-h*.67,z+bias*.064,w*.73,.043,.07),(y-h*.76,z+bias*.078,w*.70,.042,.07),
+                    (y-h*.94,z+bias*.080,w*.59,.035,.06),(y-h*1.04,z+bias*.083,w*.48,.028,.05)])
+    for side in (-1,1):
+        p.panel(shell,[(z-.042,y+.011,-.004),(z-.029,y+.032,-.003),
+            (z+.019,y+.043,-.004),(z+.038,y+.030,-.007),(z+.029,y-.005,-.002),
+            (z+.008+bias*.024,y-h*.59,-.009),(z-.021+bias*.024,y-h*.46,-.006)],
+            w*.87,w*.99,sign=side,group=g,bevel=.0017)
+        p.panel(accent,[(z-.031,y+.022,-.002),(z+.017,y+.034,-.001),(z+.023,y+.027,-.002),
+            (z+.011,y+.019,0),(z-.025,y+.015,-.001)],w*.99,w*1.015,sign=side,group=g,bevel=.00065)
+        if name=="vesper":
+            p.collar(6,(side*w*.98,y+.006,z+.003),.010,.005,side*.0017,zaxis=False,sides=16,group=g)
+            p.collar(9,(side*w*1.04,y+.006,z+.003),.0075,.0057,side*.0009,zaxis=False,sides=16,group=g)
         else:
-            q=y+.012
-            p.collar(6,(s*w*1.02,q,z-.008),.015,.008,s*.0016,zaxis=False,sides=16,group=g)
-            p.collar(3,(s*w*1.05,q,z-.008),.012,.009,s*.0014,zaxis=False,sides=16,group=g)
-            p.collar(9,(s*w*1.067,q,z-.008),.0086,.0068,s*.0010,zaxis=False,sides=16,group=g)
-        p.screw(s,w*1.019,y-.029,z+.012,.0034,group=g)
+            for i in range(3 if name=="relay" else 2):
+                q=z-.020+i*.010
+                p.panel(5,[(q,y+.012),(q+.004,y+.015),(q+.008,y+.009),
+                    (q+.003,y+.001)],w*.981,w*1.018,sign=side,group=g,bevel=.00038)
 
 
 def vesper(p):
@@ -326,11 +336,13 @@ def vesper(p):
     p.skin(1,[(-.463,.020,-.020,.030,0),(-.404,.026,-.036,.048,0),(-.331,.036,-.046,.048,0),
         (-.244,.037,-.049,.043,0),(-.175,.034,-.053,.046,0),(-.117,.040,-.045,.051,0),
         (-.050,.040,-.040,.053,0),(.032,.033,-.039,.052,0),(.074,.021,-.023,.033,0)],cut=.48,bevel=.0025)
-    p.skin(4,[(-.087,.027,-.100,-.014,0),(-.050,.031,-.136,-.019,0),(.012,.029,-.147,-.024,0),
-        (.065,.024,-.103,-.018,0)],bevel=.0028)
+    p.sculpt_cell(4,[(-.015,-.026,.025,.044,0),(-.031,-.023,.028,.042,0),
+        (-.051,-.010,.028,.034,.012),(-.075,.012,.025,.032,.018),
+        (-.107,.026,.022,.030,.027),(-.135,.029,.023,.028,.031),
+        (-.142,.030,.019,.024,.035)],group="main")
     p.skin(0,[(-.274,.026,.017,.052,0),(-.253,.035,.020,.064,0),(-.185,.037,.026,.074,0),
         (-.097,.041,.029,.083,0),(-.019,.038,.024,.083,0),(.030,.030,.025,.071,0),
-        (.058,.024,.020,.055,0)],group="slide",bevel=.003,cut=.45)
+        (.058,.024,.020,.055,0)],group="slide",bevel=.0038,cut=.60)
     p.skin(2,[(-.245,.022,.057,.064,0),(-.178,.024,.071,.081,0),(-.092,.027,.080,.088,0),
         (.013,.022,.077,.085,0),(.054,.013,.049,.060,0)],group="slide",bevel=.0013)
     for s in (-1,1):
