@@ -54,3 +54,47 @@ func test_sabia_finished_armor_is_batched_and_dashboard_reads_speed() -> void:
 	check_eq(display.text, "000", "painel parado inicia em zero")
 	visual.call(&"update_drive", 1.0 / 60.0, 12.0, 0.0, Vector3.UP)
 	check_eq(display.text, "043", "painel acompanha a velocidade de condução em km/h")
+
+
+func test_sabia_steering_wheel_turns_with_front_axle_and_releases_to_center() -> void:
+	add_node(make_floor())
+	var rover := add_node(ROVER.instantiate()) as ExplorationRover
+	await wait_physics_frames(5)
+	var visual := rover.get_node("Visual") as Node3D
+	var chassis := visual.get_node("SuspendedMonocoque") as Node3D
+	var column := chassis.get_node("SteeringColumn") as Node3D
+	var rim := column.get_node("SteeringWheel") as Node3D
+	var fixed_column := column.transform
+	var left_front := chassis.get_node("LF") as Node3D
+	var right_front := chassis.get_node("RF") as Node3D
+	var stationary_rear := chassis.get_node("RR") as Node3D
+	for i: int in 31:
+		visual.call(&"update_drive", 1.0 / 60.0, 9.0, 1.0, Vector3.UP)
+	check(rim.rotation.z < -0.85, "direita gira o volante visivelmente no sentido horário na cabine")
+	check(left_front.rotation.y < -0.31 and right_front.rotation.y < -0.40, "eixo dianteiro aponta à direita junto")
+	check_near(stationary_rear.rotation.y, 0.0, 0.001, "eixo traseiro não esterça")
+	for i: int in 35:
+		visual.call(&"update_drive", 1.0 / 60.0, 9.0, -1.0, Vector3.UP)
+	check(rim.rotation.z > 0.85, "esquerda espelha a rotação do volante")
+	check(left_front.rotation.y > 0.40 and right_front.rotation.y > 0.31, "eixo dianteiro troca sentido")
+	check_eq(column.transform, fixed_column, "coluna fixa, só o aro e os raios giram")
+	for i: int in 45:
+		visual.call(&"update_drive", 1.0 / 60.0, 9.0, 0.0, Vector3.UP)
+	check_near(rim.rotation.z, 0.0, 0.004, "soltar o comando volta ao centro suavemente")
+	check_near(right_front.rotation.y, 0.0, 0.004, "roda dianteira acompanha o centro")
+
+
+func test_sabia_bucket_seat_has_supported_cushion_and_fitted_back() -> void:
+	var rover := add_node(ROVER.instantiate()) as ExplorationRover
+	var seat := rover.get_node("Visual/SuspendedMonocoque/BucketSeat") as Node3D
+	var cushion := seat.get_node("SeatCushion") as MeshInstance3D
+	var back := seat.get_node("SculptedBucketBack") as MeshInstance3D
+	var pad := seat.get_node("LumbarCushion") as MeshInstance3D
+	var neck := seat.get_node("HeadrestCushion") as MeshInstance3D
+	var shell_box := back.mesh.get_aabb()
+	var base_box := cushion.mesh.get_aabb()
+	check(base_box.intersects(shell_box), "encosto apoiado de forma contínua na parte traseira da almofada")
+	check(base_box.position.z < 0.0 and base_box.end.z > 0.65, "assento moldado ocupa a baia sem se deslocar")
+	check(shell_box.size.x > 0.46 and shell_box.size.x < 0.52, "largura proporcional do encosto")
+	check(not pad.mesh.get_aabb().intersects(neck.mesh.get_aabb()), "almofada lombar não invade o apoio de cabeça")
+	check(pad.material_override != neck.material_override, "diferentes acabamentos nos apoios, sem pôr uma malha sobre a outra")

@@ -8,11 +8,13 @@ const FIELD_COATING := preload("res://world/vehicle/sabia_field_coating.gdshader
 const PAINT_COLOR := preload("res://assets/materials/refinamento_aurora/paint_2k_color.webp")
 const ALLOY_NORMAL := preload("res://assets/materials/refinamento_aurora/alloy_2k_normal.webp")
 const PAINT_NORMAL := preload("res://assets/materials/refinamento_aurora/paint_2k_normal.webp")
+const LEATHER_GRAIN := preload("res://assets/thirdparty/nova_gloves/leather_ambient032_normal_combat_1024.webp")
 const TIRE_RADIUS := 0.352
 const REST_HEIGHT := 0.359
 const COMPRESSION := 0.105
 const DROOP := 0.115
 const STEER_ANGLE := 0.38
+const WHEEL_TURN_RATIO := 2.55
 const CONTACT_RATE := 30.0
 const FRONT_AXLE := -0.965
 const REAR_AXLE := 0.966
@@ -45,7 +47,9 @@ var _arch_enamel: ShaderMaterial
 var _speed_digits: Label3D
 var _speed_displayed := -1
 var _shell: Node3D
-var _yoke: Node3D
+var _steering_wheel: Node3D
+var _upholstery: StandardMaterial3D
+var _uplift_trim: StandardMaterial3D
 var _steer := 0.0
 var _speed_previous := 0.0
 var _g_force := 0.0
@@ -81,6 +85,10 @@ func _ready() -> void:
 	_surface(_carbon, ALLOY_NORMAL, 2.35, 0.24)
 	_rubber = _mat("#1f2323", 0.0, 0.84)
 	_surface(_rubber, ALLOY_NORMAL, 3.25, 0.24)
+	_upholstery = _mat("#344140", 0.0, 0.72)
+	_surface(_upholstery, LEATHER_GRAIN, 3.05, 0.30)
+	_uplift_trim = _mat("#55584b", 0.0, 0.77)
+	_surface(_uplift_trim, LEATHER_GRAIN, 3.35, 0.31)
 	_machined = _mat("#939b96", 0.90, 0.30)
 	_surface(_machined, ALLOY_NORMAL, 1.15, 0.35)
 	_accent = _mat("#a36a43", 0.52, 0.40)
@@ -285,22 +293,7 @@ func _field_enamel(color: String, alloy: String, roughness: float, grit: float) 
 
 
 func _assemble_cockpit() -> void:
-	_panel([Vector4(-0.10, 0.21, 0.652, 0.678), Vector4(0.15, 0.30, 0.574, 0.660),
-		Vector4(0.37, 0.30, 0.560, 0.639), Vector4(0.59, 0.29, 0.60, 0.735),
-		Vector4(0.71, 0.277, 0.66, 0.870), Vector4(0.80, 0.235, 0.72, 0.934),
-		Vector4(0.861, 0.11, 0.797, 0.892)], _rubber, 0.75, 0.65)
-	# Upright seatback is cut on a separate y-axis loft. Its narrow integrated
-	# headrest is scalloped, not a round flat dish.
-	var seat_frame := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.0, 0.0))
-	_batch(Kit.shell([Vector4(0.69, 0.24, -0.80, -0.59), Vector4(0.81, 0.262, -0.826, -0.632),
-		Vector4(0.964, 0.245, -0.869, -0.707), Vector4(1.035, 0.189, -0.899, -0.743),
-		Vector4(1.090, 0.137, -0.923, -0.765), Vector4(1.128, 0.073, -0.900, -0.805),
-		Vector4(1.138, 0.039, -0.871, -0.820)], 0.56, 0.71), seat_frame, _rubber)
-	for side: float in [-1.0, 1.0]:
-		_wire([Vector3(side * 0.21, 0.745, 0.622), Vector3(side * 0.184, 0.860, 0.678),
-			Vector3(side * 0.14, 0.971, 0.724), Vector3(side * 0.09, 1.045, 0.752)], 0.017, _rubber)
-	_wire([Vector3(-0.086, 1.023, 0.751), Vector3(0, 1.029, 0.744),
-		Vector3(0.086, 1.023, 0.751)], 0.0045, _accent)
+	_assemble_drivers_seat()
 	_panel([Vector4(-0.42, 0.151, 0.849, 0.902), Vector4(-0.32, 0.326, 0.809, 0.960),
 		Vector4(-0.17, 0.349, 0.754, 0.948), Vector4(-0.112, 0.281, 0.768, 0.904)], _carbon)
 	_panel([Vector4(-0.315, 0.157, 0.941, 0.952), Vector4(-0.255, 0.182, 0.945, 0.969),
@@ -327,22 +320,93 @@ func _assemble_cockpit() -> void:
 	_speed_digits.outline_size = 0
 	_speed_digits.modulate = Color("#a9dfd2")
 	_shell.add_child(_speed_digits)
-	_yoke = Node3D.new()
-	_yoke.name = "SteeringYoke"
-	_yoke.position = Vector3(0, 0.860, 0.013)
-	_shell.add_child(_yoke)
-	var wheel_path: Array[Vector3] = [
-		Vector3(-0.216, 0.092, -0.016), Vector3(-0.224, 0.034, -0.003),
-		Vector3(-0.185, -0.069, 0.019), Vector3(-0.108, -0.113, 0.025),
-		Vector3(0, -0.116, 0.028), Vector3(0.108, -0.113, 0.025),
-		Vector3(0.185, -0.069, 0.019), Vector3(0.224, 0.034, -0.003),
-		Vector3(0.216, 0.092, -0.016),
-	]
-	_inst(_yoke, Kit.tube(_spline(wheel_path), 0.025, 12), _rubber)
-	_inst(_yoke, Kit.tube(_spline([Vector3(-0.19, -0.034, 0.019), Vector3(0, -0.009, 0.018),
-		Vector3(0.19, -0.034, 0.019)]), 0.015), _machined)
-	_inst(_yoke, Kit.tube(_spline([Vector3(0, -0.010, -0.092), Vector3(0, 0, -0.03),
-		Vector3(0, 0.003, 0.052)]), 0.032), _trim)
+	_assemble_steering_wheel()
+
+
+func _assemble_drivers_seat() -> void:
+	var seat := Node3D.new()
+	seat.name = "BucketSeat"
+	_shell.add_child(seat)
+	# Fixed pan and a firm anatomical back. One continuous chair shell under
+	# the upholstery, with a supported seat base instead of an overlapping blob.
+	var base := Kit.shell([Vector4(-0.065, 0.126, 0.632, 0.669),
+		Vector4(0.038, 0.251, 0.618, 0.718), Vector4(0.206, 0.274, 0.585, 0.676),
+		Vector4(0.355, 0.282, 0.576, 0.666), Vector4(0.517, 0.257, 0.597, 0.682),
+		Vector4(0.655, 0.217, 0.626, 0.674), Vector4(0.716, 0.124, 0.634, 0.662)], 0.49, 0.59)
+	var cushion := _inst(seat, base, _upholstery)
+	cushion.name = "SeatCushion"
+	var profile := Kit.sampled_profile([
+		Vector4(0.626, 0.124, 0.573, 0.749), Vector4(0.678, 0.235, 0.555, 0.790),
+		Vector4(0.755, 0.248, 0.578, 0.815), Vector4(0.844, 0.231, 0.638, 0.850),
+		Vector4(0.924, 0.205, 0.694, 0.881), Vector4(0.981, 0.174, 0.730, 0.897),
+		Vector4(1.050, 0.163, 0.755, 0.905), Vector4(1.106, 0.134, 0.784, 0.916),
+		Vector4(1.150, 0.062, 0.822, 0.906), Vector4(1.161, 0.021, 0.851, 0.878),
+	])
+	var seatback := _inst(seat, Kit.bucket_back(profile), _trim)
+	seatback.name = "SculptedBucketBack"
+	var pad := _inst(seat, Kit.seat_pad(profile, Vector4(0.653, 0.989, -1.04, 1.04), 0.026), _upholstery)
+	pad.name = "LumbarCushion"
+	var neck := _inst(seat, Kit.seat_pad(profile, Vector4(0.998, 1.143, -0.82, 0.82), 0.024), _uplift_trim)
+	neck.name = "HeadrestCushion"
+	for sign: float in [-1.0, 1.0]:
+		var seam := PackedVector3Array()
+		for i: int in 19:
+			var t := float(i) / 18.0
+			var theta := sign * (0.92 + sin(PI * t) * 0.085)
+			seam.append(Kit.seat_frame(profile, lerpf(0.690, 0.970, t), theta, 0.034).origin)
+		_inst(seat, Kit.tube(seam, 0.0035, 7), _uplift_trim)
+		_wire([Vector3(0.22 * sign, 0.615, 0.275), Vector3(0.229 * sign, 0.639, 0.471),
+			Vector3(0.221 * sign, 0.650, 0.684)], 0.015, _trim)
+
+
+func _assemble_steering_wheel() -> void:
+	var column := Node3D.new()
+	column.name = "SteeringColumn"
+	column.transform = Transform3D(Basis(Vector3.RIGHT, -0.34), Vector3(0.0, 1.127, -0.417))
+	_shell.add_child(column)
+	# The spindle stays planted in the dashboard; only the wheel on the
+	# spindle turns. A thin amber top marker makes direction unambiguous.
+	_wire([Vector3(0.0, 0.909, -0.550), Vector3(0.0, 1.016, -0.518),
+		Vector3(0.0, 1.084, -0.464), Vector3(0.0, 1.119, -0.425)], 0.047, _trim, 14)
+	var collar := _inst(column, _cylinder(0.057, 0.062, 0.065, 22), _machined)
+	collar.rotation.x = PI * 0.5
+	collar.position.z = -0.028
+	_steering_wheel = Node3D.new()
+	_steering_wheel.name = "SteeringWheel"
+	column.add_child(_steering_wheel)
+	var wheel_path := PackedVector3Array()
+	for i: int in 61:
+		var angle := TAU * float(i) / 60.0
+		wheel_path.append(_steering_rim_point(angle))
+	_inst(_steering_wheel, Kit.tube(wheel_path, 0.020, 11), _upholstery)
+	for rotation: float in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+		var spoke := PackedVector3Array()
+		var end := _steering_rim_point(rotation - PI * 0.5)
+		for i: int in 11:
+			var t := float(i) / 10.0
+			var axis := end * t
+			axis.z += 0.014 * sin(PI * t)
+			spoke.append(axis)
+		_inst(_steering_wheel, Kit.tube(spoke, 0.021, 8), _trim)
+	for side: float in [-1.0, 1.0]:
+		var grip := PackedVector3Array()
+		for i: int in 13:
+			grip.append(_steering_rim_point(side * lerpf(1.21, 1.95, float(i) / 12.0)))
+		_inst(_steering_wheel, Kit.tube(grip, 0.0235, 9), _upholstery)
+	var marker := PackedVector3Array()
+	for i: int in 8:
+		marker.append(_steering_rim_point(lerpf(-0.088, 0.088, float(i) / 7.0)))
+	_inst(_steering_wheel, Kit.tube(marker, 0.0215, 9), _accent)
+	var horn := _inst(_steering_wheel, _cylinder(0.049, 0.061, 0.034, 18), _trim)
+	horn.rotation.x = PI * 0.5
+	horn.position.z = 0.013
+	var cap := _inst(_steering_wheel, _cylinder(0.030, 0.044, 0.009, 18), _machined)
+	cap.rotation.x = PI * 0.5
+	cap.position.z = 0.032
+
+
+func _steering_rim_point(angle: float) -> Vector3:
+	return Vector3(sin(angle) * 0.194, maxf(cos(angle) * 0.166, -0.128), 0.018 - 0.008 * cos(angle))
 
 
 func _assemble_wheel_art() -> void:
@@ -469,7 +533,7 @@ func update_drive(delta: float, speed: float, steering: float, floor_normal: Vec
 	var target_roll := -atan2(floor_local.x, floor_local.y) * 0.72 - _steer * absf(speed) * 0.0092
 	_shell.rotation.x = lerpf(_shell.rotation.x, clampf(target_pitch, -0.26, 0.26), blend)
 	_shell.rotation.z = lerpf(_shell.rotation.z, clampf(target_roll, -0.23, 0.23), blend)
-	_yoke.rotation.z = _steer * 0.72
+	_steering_wheel.rotation.z = _steer * WHEEL_TURN_RATIO
 	for rig: WheelRig in _wheels:
 		var desired := clampf(rig.contact_y, REST_HEIGHT - DROOP, REST_HEIGHT + COMPRESSION)
 		rig.suspension_velocity += ((desired - rig.corner_y) * 143.0 - 17.0 * rig.suspension_velocity) * delta

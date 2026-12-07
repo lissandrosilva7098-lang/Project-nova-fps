@@ -126,6 +126,81 @@ static func crescent_plate(side: float, z: float) -> ArrayMesh:
 	return mesh.commit()
 
 
+## Ergonomic bucket back along Y: each drafted row defines mill-to-mill width
+## and the FRONT/BACK faces. Side bolsters are part of its curve, never a
+## loose tube laid over a second upright mesh.
+static func bucket_back(profile: Array[Vector4]) -> ArrayMesh:
+	var tool := _tool()
+	var low := profile[0].x
+	var high := profile[-1].x
+	for i: int in 38:
+		for j: int in SIDES:
+			var a := Vector2i(i, j)
+			var b := Vector2i(i, j + 1)
+			var c := Vector2i(i + 1, j + 1)
+			var d := Vector2i(i + 1, j)
+			for ij: Vector2i in [a, b, c, a, c, d]:
+				var u := float(ij.x) / 38.0
+				var v := float(ij.y) / SIDES
+				var seat := seat_frame(profile, lerpf(low, high, u), TAU * v)
+				_vertex(tool, seat.origin, seat.basis.y, Vector2(v, u))
+	for top: bool in [false, true]:
+		var mask := _row_at(profile, high if top else low)
+		var n := Vector3.UP if top else Vector3.DOWN
+		var center := Vector3(0.0, mask.x, (mask.z + mask.w) * 0.5)
+		for j: int in SIDES:
+			var a := _seat_point(mask, TAU * float(j) / SIDES)
+			var b := _seat_point(mask, TAU * float(j + 1) / SIDES)
+			_vertex(tool, center, n, Vector2(0.5, 0.5))
+			_vertex(tool, a if top else b, n, Vector2(a.x, a.z))
+			_vertex(tool, b if top else a, n, Vector2(b.x, b.z))
+	tool.index()
+	return tool.commit()
+
+
+static func seat_frame(profile: Array[Vector4], height: float, angle: float, pad := 0.0) -> Transform3D:
+	var row := _row_at(profile, height)
+	var point := _seat_point(row, angle)
+	var up := _seat_point(_row_at(profile, height + 0.003), angle) - _seat_point(
+		_row_at(profile, height - 0.003), angle)
+	var across := _seat_point(row, angle + 0.005) - _seat_point(row, angle - 0.005)
+	var n := up.cross(across).normalized()
+	var tangent := across.normalized()
+	return Transform3D(Basis(tangent, n, tangent.cross(n)), point + n * pad)
+
+
+static func _seat_point(row: Vector4, angle: float) -> Vector3:
+	var sx := sin(angle)
+	var front := cos(angle)
+	var shoulder := smoothstep(0.38, 0.87, absf(sx)) * (1.0 - smoothstep(0.90, 1.01, row.x))
+	var projected := (row.z + row.w) * 0.5 - signf(front) * pow(absf(front), 0.53) * (row.w - row.z) * 0.5
+	projected -= shoulder * smoothstep(-0.18, 0.30, front) * 0.052
+	return Vector3(signf(sx) * pow(absf(sx), 0.74) * row.y, row.x, projected)
+
+
+## Upholstered pads are cut on the same seat surface and taper into a seam.
+## The hull surrounds the pad and gently captures the driver at the ribcage.
+static func seat_pad(profile: Array[Vector4], bounds: Vector4, rise: float) -> ArrayMesh:
+	var tool := _tool()
+	for i: int in 19:
+		for j: int in 14:
+			var a := Vector2i(i, j)
+			var b := Vector2i(i, j + 1)
+			var c := Vector2i(i + 1, j + 1)
+			var d := Vector2i(i + 1, j)
+			for ij: Vector2i in [a, b, c, a, c, d]:
+				var u := float(ij.x) / 19.0
+				var v := float(ij.y) / 14.0
+				var taper := 0.17 * (1.0 - smoothstep(0.0, 0.18, u) + smoothstep(0.81, 1.0, u))
+				var theta := lerpf(bounds.z, bounds.w, lerpf(taper, 1.0 - taper, v))
+				var edge := minf(minf(u, 1.0 - u), minf(v, 1.0 - v))
+				var at := seat_frame(profile, lerpf(bounds.x, bounds.y, u), theta,
+					0.005 + rise * smoothstep(0.0, 0.15, edge))
+				_vertex(tool, at.origin, at.basis.y, Vector2(v, u))
+	tool.index()
+	return tool.commit()
+
+
 static func _body_point(v: Vector4, a: float, wp: float, vp: float) -> Vector3:
 	var u := sin(a)
 	var c := cos(a)
