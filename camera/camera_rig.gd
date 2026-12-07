@@ -46,6 +46,27 @@ const LOW_READY := {
 	&"relay": [Vector3(13.0, 17.0, 7.0), Vector3(0.137, -0.054, 0.010)],
 	&"meridian": [Vector3(14.0, 11.0, 7.0), Vector3(0.141, -0.057, 0.028)],
 }
+# Ajustes de repouso/passada em torno da pega dominante. Cada arma tem
+# proporções diferentes entre a coronha, o guarda-mão e a boca do cano.
+# A recarga conserva o enquadramento ajustado para o carregador.
+const READY_FRAMING := {
+	&"challenger": [Vector3(-8.0, -2.5, 1.5), Vector3(-0.150, -0.011, 0.308)],
+	&"hitpoints": [Vector3(-4.0, 4.0, 0.0), Vector3(0.000, 0.019, 0.004)],
+	&"point": [Vector3(-3.0, 3.0, 0.0), Vector3(-0.025, 0.009, 0.018)],
+	&"codreanu": [Vector3(-8.0, 4.0, 2.0), Vector3(0.005, 0.017, 0.024)],
+	&"caldera": [Vector3(-5.5, 0.0, 1.5), Vector3(0.000, 0.035, 0.022)],
+	&"meridian": [Vector3(-7.0, 0.0, 1.5), Vector3(0.011, 0.037, 0.012)],
+	&"relay": [Vector3(-5.0, 0.0, 2.0), Vector3(0.018, 0.016, 0.018)],
+	&"vesper": [Vector3(-4.0, 0.0, 1.0), Vector3(0.005, 0.029, 0.020)],
+	&"zephyr_pulse": [Vector3(-5.0, 0.0, 2.0), Vector3(0.005, 0.039, 0.018)],
+	&"quaternius_arco": [Vector3(-4.0, 11.0, 1.0), Vector3(-0.006, -0.025, 0.016)],
+	&"quaternius_indice": [Vector3(1.0, 6.0, 3.0), Vector3(0.003, -0.022, 0.022)],
+	&"quaternius_pulsar": [Vector3(-3.0, 7.0, 3.0), Vector3(0.009, -0.037, 0.023)],
+	&"quaternius_rubra": [Vector3(-7.0, 4.0, 2.0), Vector3(0.009, -0.010, 0.032)],
+	&"quaternius_siroco": [Vector3(-6.0, 7.0, 3.0), Vector3(0.005, -0.005, 0.032)],
+	&"quaternius_vertice": [Vector3(-5.0, 2.0, 3.0), Vector3(0.013, -0.014, 0.021)],
+	&"quaternius_vigilia": [Vector3(-6.0, 7.0, 3.0), Vector3(0.016, -0.011, 0.036)],
+}
 const DEFAULT_READY_ANGLES := Vector3(12.0, 14.0, 5.0)
 const DEFAULT_READY_OFFSET := Vector3(0.112, -0.059, 0.0)
 var _air_thrust_left := 0.0
@@ -149,6 +170,10 @@ func _process(delta: float) -> void:
 				# shot, not the length of the sleeve.
 				var seat := smoothstep(0.43, 0.59, reload) * (1.0 - smoothstep(0.74, 0.88, reload))
 				reload_height -= 0.030 + 0.035 * seat
+			if firearm.definition.id == &"challenger":
+				rightward = -0.101
+				reload_height = 0.234
+				reload_depth = 0.092
 			var raised := Vector3(rightward, reload_height, reload_depth)
 			socket_target += offset.lerp(raised, lift)
 			# O conjunto de primeira pessoa sai discretamente para a esquerda
@@ -180,6 +205,16 @@ func _process(delta: float) -> void:
 				# sem modificar o cabo, o eixo da mira nem a recarga.
 				socket_target += Vector3(-0.012, 0.015, 0.029) * show_hand
 
+			var framing_angles := Vector3.ZERO
+			var fit: Array = READY_FRAMING.get(firearm.definition.id, [])
+			if not fit.is_empty():
+				var pose_weight := 1.0 - lift
+				var fit_offset: Vector3 = fit[1]
+				# Reserve profundidade para o recuo e para lentes fechadas.
+				fit_offset.z *= framing_margin
+				socket_target += fit_offset * pose_weight
+				framing_angles = fit[0] * pose_weight
+
 			# Compensa o quadro da arma, não a lente do mundo: aumentar o FOV
 			# não deve puxar a manga inteira para dentro da visão.
 			socket_target.x *= framing
@@ -189,14 +224,10 @@ func _process(delta: float) -> void:
 			var narrow := (1.0 - smoothstep(50.0, 60.0, configured_fov)) * (1.0 - lift)
 			socket_target += Vector3(0.066, -0.050, 0.0) * narrow
 			if firearm.definition.id == &"challenger":
-				# FOV fechado: a coronha longa cortava o punho direito
-				# no limite inferior. Reserve espaço para um trecho da manga.
-				var cuff_margin := (1.0 - smoothstep(50.0, 64.0, configured_fov)) * (1.0 - lift)
-				socket_target += Vector3(0.010, 0.057, 0.0) * cuff_margin
-				# Aproxima a mão e a carabina juntas. A manga sai pelo
-				# quadro inferior, preservando a pega e a pose de recarga.
-				var cuff_crop := smoothstep(55.0, 69.0, configured_fov) * (1.0 - lift)
-				socket_target += Vector3(0.006, -0.086 * framing, 0.043) * cuff_crop
+				# A palma continua no guarda-mão; o punho sai pela borda inferior.
+				socket_target += Vector3(-0.036, -0.005, 0.030) * narrow
+				var wide := smoothstep(70.0, 90.0, configured_fov) * (1.0 - lift)
+				socket_target += Vector3(-0.012, -0.038, 0.010) * wide
 			if firearm.definition.id == &"nemesis_vortex":
 				# Lentes muito abertas não devem revelar a manga inteira.
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)
@@ -218,7 +249,9 @@ func _process(delta: float) -> void:
 			if firearm.definition.id == &"nemesis_vortex":
 				# Mostrar o conjunto de recarga sem arrastar a câmera do mundo.
 				reload_presentation = Vector3(38.0, 21.0, 3.0) * lift
-			socket_angles = (angles * (1.0 - 0.9 * lift) + rocking + reload_presentation) * (PI / 180.0)
+			if firearm.definition.id == &"challenger":
+				reload_presentation = Vector3(28.7, 23.3, 13.65) * lift
+			socket_angles = (angles * (1.0 - 0.9 * lift) + framing_angles + rocking + reload_presentation) * (PI / 180.0)
 			var model := firearm.get_view_model()
 			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null
 			if grip != null:
