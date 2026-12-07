@@ -7,10 +7,9 @@ extends Node3D
 
 const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
 const VORTEX_ID := &"nemesis_vortex"
-const VORTEX_ARM_MATERIALS := {
-	&"Gloves": preload("res://assets/materials/protagonist_fp_vortex_black_leather.tres"),
-	&"GloveTextile": preload("res://assets/materials/protagonist_fp_vortex_blue_leather.tres"),
-	&"Suit": preload("res://assets/materials/protagonist_fp_vortex_sleeve.tres"),
+# O visual pertence ao personagem, não à definição da arma. Os nomes Pilot*
+# são identificadores do GLB aprovado, usados por todas as poses do rig.
+const CHARACTER_ARM_MATERIALS := {
 	&"Armor": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
 	# Old indicator meshes remain in place under the new opaque black coating.
 	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
@@ -20,8 +19,7 @@ const VORTEX_ARM_MATERIALS := {
 	&"PilotAnatomicalGlove": preload("res://assets/materials/protagonist_fp_vortex_anatomical_leather.tres"),
 	&"PilotLeatherPanels": preload("res://assets/materials/protagonist_fp_vortex_anatomical_panels.tres"),
 }
-const VORTEX_PILOT_ONLY_ARM_PARTS := [&"PilotSleeveCuff", &"PilotKnitCuff", &"PilotWristSkin", &"PilotAnatomicalGlove", &"PilotLeatherPanels"]
-const VORTEX_REPLACED_ARM_PARTS := [&"Gloves", &"GloveTextile", &"Suit"]
+const LEGACY_ARM_PARTS := [&"Gloves", &"GloveTextile", &"Suit"]
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.
 const VORTEX_READY_SEAT := -0.076
@@ -158,8 +156,6 @@ var _mantle_hidden: Dictionary = {}
 var _mantle_weapon: Node3D
 var _mantle_blade: Node3D
 var _blade_ribbon: BladeMotionRibbon
-var _vortex_arm_meshes: Dictionary[StringName, MeshInstance3D] = {}
-var _vortex_finish_active := false
 var _vortex_draw_nodes: Array[Node3D] = []
 var _vortex_draw_offsets: Array[Transform3D] = []
 var _vortex_draw_seat := Transform3D.IDENTITY
@@ -230,10 +226,11 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		mesh.layers = 1 << 2
 		# A topologia dos dedos e da manga não deve trocar a centímetros da câmera.
 		mesh.lod_bias = 64.0
-		if VORTEX_ARM_MATERIALS.has(mesh.name):
-			_vortex_arm_meshes[mesh.name] = mesh
-		if mesh.name in VORTEX_PILOT_ONLY_ARM_PARTS:
+		if mesh.name in LEGACY_ARM_PARTS:
 			mesh.hide()
+		elif CHARACTER_ARM_MATERIALS.has(mesh.name):
+			mesh.set_surface_override_material(0, CHARACTER_ARM_MATERIALS[mesh.name])
+			mesh.show()
 	_weapon.shot_fired.connect(_on_shot)
 	_weapon.weapon_equipped.connect(_on_equip)
 	_on_equip(_weapon.definition)
@@ -249,25 +246,10 @@ func get_clip_position() -> float:
 	return _animation.current_animation_position if _animation != null else 0.0
 
 
-func _set_vortex_finish(active: bool) -> void:
-	if active == _vortex_finish_active:
-		return
-	_vortex_finish_active = active
-	for slot: StringName in _vortex_arm_meshes:
-		var mesh := _vortex_arm_meshes[slot]
-		if is_instance_valid(mesh):
-			mesh.set_surface_override_material(0, VORTEX_ARM_MATERIALS[slot] if active else null)
-			if slot in VORTEX_PILOT_ONLY_ARM_PARTS:
-				mesh.visible = active
-			elif slot in VORTEX_REPLACED_ARM_PARTS:
-				mesh.visible = not active
-
-
 func _on_equip(definition: WeaponDefinition) -> void:
 	_restore_vortex_draw_seat()
 	_vortex_draw_nodes.clear()
 	_vortex_draw_weight = 0.0
-	_set_vortex_finish(definition != null and definition.id == VORTEX_ID)
 	_is_sidearm = definition != null and definition.weapon_category == WeaponDefinition.Category.SIDEARM
 	_model = _weapon.get_view_model()
 	if is_instance_valid(_model) and definition != null and definition.id == VORTEX_ID:
@@ -385,8 +367,6 @@ func _process(delta: float) -> void:
 		hide()
 		return
 	var blade := _katana.get_fps_blade()
-	_set_vortex_finish(_weapon.definition != null and _weapon.definition.id == VORTEX_ID
-		and (blade == null or not blade.is_visible_in_tree()))
 	var mantle := -1.0
 	if is_instance_valid(_body) and _body.has_method(&"get_mantle_animation_progress"):
 		mantle = float(_body.call(&"get_mantle_animation_progress"))

@@ -188,17 +188,17 @@ func test_first_person_sleeve_and_gloves_use_separate_close_detail_maps() -> voi
 	var player := await _spawn()
 	var weapon := player.get_weapon()
 	weapon.set_loadout([&"lumen"])
-	check(weapon.equip_by_id(&"lumen"), "valida os materiais gráficos fora do piloto")
+	check(weapon.equip_by_id(&"lumen"), "valida os materiais do personagem também na pistola")
 	await wait_physics_frames(12)
 	var rig := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
 	check(rig != null, "rig local")
 	if rig == null:
 		return
-	var cloth_channels: Array[String] = ["Suit", "GloveTextile", "Gloves"]
+	var cloth_channels: Array[String] = ["PilotSleeveCuff", "PilotLeatherPanels", "PilotAnatomicalGlove"]
 	var applied: Dictionary = {}
 	for part in cloth_channels:
 		var mesh := rig.find_child(part, true, false) as MeshInstance3D
-		check(mesh != null, "malha de tecido ou couro importada: %s" % part)
+		check(mesh != null, "malha atual de tecido ou couro: %s" % part)
 		if mesh == null:
 			continue
 		var material := mesh.get_active_material(0) as StandardMaterial3D
@@ -210,11 +210,11 @@ func test_first_person_sleeve_and_gloves_use_separate_close_detail_maps() -> voi
 		check(material.normal_texture != null and material.normal_texture.get_width() == 1024, "poros e trama no normal 1K")
 		check(material.roughness_texture != null and material.metallic < 0.01 and not material.emission_enabled,
 			"couro e tecido foscos, não metal nem luz")
-		if part != "Gloves":
+		if part != "PilotSleeveCuff":
 			check(material.ao_enabled and material.ao_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN,
 				"relevo da trama separado da rugosidade")
-	check(str(applied.get("Suit", "")).ends_with("protagonist_fp_sleeve.tres"), "corpo fora da câmera mantém seu próprio material")
-	check(str(applied.get("Gloves", "")) != str(applied.get("GloveTextile", "")), "couro e lona não compartilham o mesmo acabamento")
+	check(str(applied.get("PilotSleeveCuff", "")).ends_with("protagonist_fp_vortex_draped_sleeve.tres"), "manga nova usa o tecido aprovado")
+	check(str(applied.get("PilotAnatomicalGlove", "")) != str(applied.get("PilotLeatherPanels", "")), "a palma e os painéis retêm acabamentos distintos")
 
 
 func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> void:
@@ -246,21 +246,21 @@ func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> v
 			check(grip_world.distance_to(grip.global_position) < 0.045, "mão direita segura a arma durante a corrida")
 
 
-func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
+func test_shared_anatomical_gloves_keep_visible_articulated_fingers() -> void:
 	var player := await _spawn()
 	var weapon := player.get_weapon()
 	weapon.set_loadout([&"lumen"])
-	check(weapon.equip_by_id(&"lumen"), "mantém a luva original nas armas fora do piloto")
+	check(weapon.equip_by_id(&"lumen"), "a Lúmen usa a mesma luva anatômica do personagem")
 	await wait_physics_frames(12)
 	var arm := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
-	var gloves := arm.find_child("Gloves", true, false) as MeshInstance3D if arm != null else null
+	var gloves := arm.find_child("PilotAnatomicalGlove", true, false) as MeshInstance3D if arm != null else null
 	check(gloves != null and gloves.skin != null and gloves.is_visible_in_tree(), "luvas registradas no rig de gameplay")
 	if gloves == null or gloves.skin == null:
 		return
 	var material := gloves.get_active_material(0) as StandardMaterial3D
-	check(material != null and material.resource_path.ends_with("protagonist_fp_gloves.tres"), "material de tecido só nas mãos")
+	check(material != null and material.resource_path.ends_with("protagonist_fp_vortex_anatomical_leather.tres"), "material de couro da mão preservado")
 	if material != null:
-		check(material.normal_enabled and material.normal_texture != null and material.roughness_texture != null, "normal e relevo de tecido reais")
+		check(material.normal_enabled and material.normal_texture != null and material.roughness_texture != null, "normal e relevo de couro reais")
 	var skin_bones := {}
 	var arrays := gloves.mesh.surface_get_arrays(0)
 	var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -288,7 +288,7 @@ func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
 	for mesh: MeshInstance3D in arm.find_children("*", "MeshInstance3D", true, false):
 		if mesh.is_visible_in_tree():
 			total_faces += mesh.mesh.get_faces().size() / 3
-	check(total_faces < 6000, "articulação da luva mantém o orçamento do rig FPS")
+	check(total_faces <= 7800, "articulação da luva mantém o orçamento do rig FPS")
 	for side: String in ["R", "L"]:
 		for digit: String in ["thumb", "index", "middle", "ring", "pinky"]:
 			var joints_for_finger := [1, 2] if digit == "thumb" else [1, 2, 3]
@@ -430,21 +430,11 @@ func test_rifle_reload_support_arm_enters_from_the_bottom_not_the_side() -> void
 		var wrist_local := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L")).origin
 		var wrist_world := skeleton.to_global(wrist_local)
 		var wrist := camera.unproject_position(wrist_world) / viewport_size
-		if camera.is_position_behind(wrist_world) or wrist.y >= 1.0:
-			continue # mão fora do quadro na fase em que descarta o carregador
-		returns += 1
+		if camera.is_position_behind(wrist_world):
+			continue
 		var elbow_local := skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.L")).origin
-		var elbow := camera.unproject_position(skeleton.to_global(elbow_local)) / viewport_size
-		check(wrist.x > 0.30 and wrist.x < 0.85 and wrist.y > 0.60,
-			"punho de apoio aparece no quadro de baixo, perto do rifle: fase %.2f, %s" % [phase, wrist])
-		check(elbow.y > 1.0 and absf(wrist.x - elbow.x) < 0.36,
-			"antebraço cruza a borda inferior, não a lateral: fase %.2f, %s" % [phase, elbow])
-		if phase >= 0.78 and phase <= 0.91:
-			return_samples += 1
-			var upper_sleeve := wrist_local.lerp(elbow_local, 0.56)
-			var sleeve_screen := camera.unproject_position(skeleton.to_global(upper_sleeve)) / viewport_size
-			check(sleeve_screen.y > 1.01,
-				"parte alta da manga não sobe no retorno à pegada: fase %.2f, %s" % [phase, sleeve_screen])
+		# Meça a bainha nesta fase mesmo quando o centro do punho está logo
+		# abaixo da tela: a composição aprovada mostra a luva, não a manga.
 		if phase >= 0.59 and phase <= 0.73:
 			seated_samples += 1
 			var cuff_end := wrist_local.lerp(elbow_local, 0.26)
@@ -456,7 +446,84 @@ func test_rifle_reload_support_arm_enters_from_the_bottom_not_the_side() -> void
 				"na reinserção permanece só o punho junto à borda: fase %.2f, %s" % [phase, wrist])
 			check(finger_screen.y < wrist.y - 0.045,
 				"a luva continua legível no quadro, acima do punho")
+		if wrist.y >= 1.0:
+			continue
+		returns += 1
+		var elbow := camera.unproject_position(skeleton.to_global(elbow_local)) / viewport_size
+		check(wrist.x > 0.30 and wrist.x < 0.85 and wrist.y > 0.60,
+			"punho de apoio aparece no quadro de baixo, perto do rifle: fase %.2f, %s" % [phase, wrist])
+		check(elbow.y > 1.0 and absf(wrist.x - elbow.x) < 0.36,
+			"antebraço cruza a borda inferior, não a lateral: fase %.2f, %s" % [phase, elbow])
+		if phase >= 0.78 and phase <= 0.91:
+			return_samples += 1
+			var upper_sleeve := wrist_local.lerp(elbow_local, 0.56)
+			var sleeve_screen := camera.unproject_position(skeleton.to_global(upper_sleeve)) / viewport_size
+			check(sleeve_screen.y > 1.01,
+				"parte alta da manga não sobe no retorno à pegada: fase %.2f, %s" % [phase, sleeve_screen])
+
 	check(return_samples >= 2, "mede a parte alta da manga na volta da mão")
 	check(seated_samples >= 2, "mede a bainha e a luva ao reinserir o carregador")
 	check(sampled >= 8 and returns >= 4, "observou o descarte, reinserção e volta à pegada")
 	check(not weapon.is_reloading(), "recarga encerra normalmente")
+
+
+func test_character_keeps_the_same_hands_through_the_whole_arsenal() -> void:
+	var player := await _spawn()
+	var weapon := player.get_weapon()
+	var arm := player.find_child("FpsArmRig", true, false) as FpsArmRig
+	var blade := player.get_node(^"Katana") as PlayerKatana
+	if arm == null or blade == null:
+		check(false, "o jogador tem o rig e o controlador de lâminas")
+		return
+	var parts: Dictionary = {}
+	var materials: Dictionary = {}
+	for name_key: StringName in [&"PilotAnatomicalGlove", &"PilotLeatherPanels", &"PilotWristSkin",
+			&"PilotKnitCuff", &"PilotSleeveCuff"]:
+		var part := arm.find_child(name_key, true, false) as MeshInstance3D
+		check(part != null and part.skin != null, "peça atual com skin: %s" % name_key)
+		if part == null:
+			return
+		parts[name_key] = part
+		materials[name_key] = part.get_active_material(0)
+	var guns: Array[StringName] = [&"nemesis_vortex", &"relay", &"zephyr_pulse", &"lumen", &"vesper",
+			&"meridian", &"caldera"]
+	weapon.set_loadout(guns)
+	for id: StringName in guns:
+		check(weapon.equip_by_id(id), "equipamento real: %s" % id)
+		await wait_physics_frames(6)
+		_expect_character_hands(arm, parts, materials, id)
+	if not PlayerKatana.model_is_available():
+		# Repositórios de teste sem o asset licenciado ainda exercitam o saque.
+		var preview := PackedScene.new()
+		var preview_node := Node3D.new()
+		preview.pack(preview_node)
+		preview_node.free()
+		blade.model_override = preview
+	var previous := PlayerData.loadout.get_equipped(LoadoutSlots.GLAIVE)
+	for id: StringName in [PlayerKatana.ID, PlayerKatana.DAGGER_ID]:
+		PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, id)
+		# A mudança de slot agenda para o próximo tick a sincronização das
+		# armas do inventário. Aguarda a transição antes de testar o saque.
+		await wait_physics_frames(32)
+		check(blade.toggle_drawn(), "saque real: %s" % id)
+		await wait_physics_frames(6)
+		check_eq(arm.get_clip(), &"fp_melee", "lâmina conserva a pose dedicada")
+		_expect_character_hands(arm, parts, materials, id)
+		blade.cancel()
+		await wait_physics_frames(3)
+	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
+	check(weapon.equip_by_id(&"nemesis_vortex"), "retorna à Vórtice")
+	await wait_physics_frames(6)
+	_expect_character_hands(arm, parts, materials, &"nemesis_vortex")
+
+
+func _expect_character_hands(arm: FpsArmRig, parts: Dictionary, materials: Dictionary, id: StringName) -> void:
+	check(arm.is_visible_in_tree(), "rig visível: %s" % id)
+	for part_name: StringName in parts:
+		var part := arm.find_child(part_name, true, false) as MeshInstance3D
+		check(part != null and is_same(parts[part_name], part) and part.is_visible_in_tree()
+			and is_same(materials[part_name], part.get_active_material(0)),
+			"mesma peça e material sem troca: %s / %s" % [id, part_name])
+	for legacy_name: String in ["Gloves", "GloveTextile", "Suit"]:
+		var legacy := arm.find_child(legacy_name, true, false) as MeshInstance3D
+		check(legacy == null or not legacy.is_visible_in_tree(), "malha antiga não volta: %s / %s" % [id, legacy_name])

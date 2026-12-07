@@ -1,10 +1,11 @@
 # Vórtex: piloto de acabamento em primeira pessoa
 
-O Vórtex é o primeiro equipamento a validar a apresentação da luva: couro
-preto no corpo da mão e couro azul nos painéis e no punho. Esses dois materiais
-só são ativados ao equipar o Vórtex. Outras armas e lâminas mantêm o visual
-anterior enquanto a comparação do piloto estiver em revisão. A manga
-técnica, a proteção e os detalhes antes cinza também ficam pretos no Vórtex.
+O Vórtex foi o primeiro equipamento a validar a apresentação da luva: couro
+preto no corpo da mão e couro azul-negro nos painéis. O mesmo conjunto da
+luva, barra, faixa de pele e manga agora é montado com o personagem e usado
+em todas as armas, lâminas e animações. Trocar a arma não troca a pele ou a
+geometria da mão. Cada equipamento continua com o próprio encaixe e a própria
+pose.
 Na proteção e no preto da luva, os mapas ambientCG Leather032 dão grão e
 rugosidade de couro. Na manga, a trama 1K Fabric038 recebe um material preto
 dedicado, sem reaproveitar o cinza dos vértices do modelo.
@@ -23,9 +24,8 @@ dedicado, sem reaproveitar o cinza dos vértices do modelo.
    visível da palma em repouso, pivotando na empunhadura dominante. Os ossos
    e os pontos da mira, do cano e da pegada não são deslocados. A compensação
    sai durante a mira, os disparos e o transporte do carregador.
-4. Reaproveite os materiais preto/azul, inclusive a diferença de rugosidade
-   e escala do grão, só depois da revisão visual. Evite copiar desgaste,
-   cores emissivas e proporções de outras armas.
+4. Preserve a roupa do personagem. Os acabamentos, cores emissivas e
+   proporções da arma são independentes da luva e da manga.
 5. Compare o resultado no Godot e execute os testes do rig e de enquadramento.
    Ainda é preciso verificar o desempenho no Android antes de liberar APK.
 
@@ -35,27 +35,27 @@ mira, dano, munição, câmera do mundo nem os modelos das armas.
 A manga preta chega ao pulso sem aumentar o comprimento do braço. A luva
 continua de couro escuro. A tira e o fecho foram removidos a pedido;
 uma pequena faixa de pele entre a barra e a luva compartilha pesos entre
-o antebraço e a mão para acompanhar a recarga. O detalhe só aparece no piloto.
+o antebraço e a mão para acompanhar a recarga.
 
 ### Caimento da manga
 
 A manga externa tem mais folga no antebraço, dobras diagonais assimétricas e
 uma abertura ajustada antes da pele do punho. O volume é da própria malha, com tecido
-preto PBR próprio, não só um vinco desenhado. A proteção do antebraço segue no lugar. No Vórtex, uma manga preta contínua
+preto PBR próprio, não só um vinco desenhado. A proteção do antebraço segue no lugar. Uma manga preta contínua
 do ombro ao pulso substitui a camada interna, sem ampliar a silhueta com
 dois tubos sobrepostos. O punho e os ossos mantêm o comprimento, a
 pegada e a câmera não mudam, e o modelo não usa imagens de referência como
 textura.
 
-### Luva anatômica do piloto
+### Luva anatômica do personagem
 
-A luva do Vórtex usa uma variante exclusiva derivada da base humana MakeHuman
+A luva aprovada no piloto do Vórtex deriva da base humana MakeHuman
 já creditada no projeto. Ela tem mais resolução nos volumes da mão e nas
 dobras dorsais sobre as juntas, com reforços contínuos e costurados no dorso e
 na base do polegar. O lado em contato com a arma, os ossos, a pega, a câmera e
 os clipes originais continuam no lugar. O tecido/couro não é recriado a
 partir de pixels da referência, e os dedos não têm ponteiras azuis isoladas.
-A malha anterior fica oculta apenas enquanto está ativo o piloto.
+A malha anterior não é exibida no gameplay, qualquer que seja a arma equipada.
 
 ### Acabamento da abertura e das ondulações
 

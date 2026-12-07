@@ -17,15 +17,15 @@ func test_real_glove_and_cuff_use_different_material_maps() -> void:
 	var player := await _player()
 	var weapon := player.get_weapon()
 	weapon.set_loadout([&"lumen"])
-	check(weapon.equip_by_id(&"lumen"), "material existente da Lúmen não muda no piloto")
+	check(weapon.equip_by_id(&"lumen"), "Lúmen equipa a mesma roupa do personagem")
 	await wait_physics_frames(12)
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
 	check(arms != null, "rig de primeira pessoa dedicado")
 	if arms == null:
 		return
-	for name_key: String in ["Gloves", "GloveTextile"]:
+	for name_key: String in ["PilotAnatomicalGlove", "PilotSleeveCuff"]:
 		var mesh := arms.find_child(name_key, true, false) as MeshInstance3D
-		var expected := "leather_" if name_key == "Gloves" else "textile_"
+		var expected := "leather_" if name_key == "PilotAnatomicalGlove" else "textile_"
 		check(mesh != null and mesh.is_visible_in_tree(), "peça visível no rig: " + name_key)
 		if mesh == null:
 			continue
@@ -178,9 +178,9 @@ func test_vortex_uses_two_leathers_with_bounded_wrist_twist() -> void:
 	check(not weapon.is_reloading() and weapon.magazine > 3, "carregador encaixado normalmente")
 	check(weapon.equip_by_id(&"lumen"), "arma seguinte equipada")
 	await wait_physics_frames(16)
-	check(not panels.visible and not shell.visible
+	check(panels.is_visible_in_tree() and shell.is_visible_in_tree()
 		and panels.get_active_material(0) == blue and shell.get_active_material(0) == black,
-		"as duas malhas novas ficam ocultas fora do piloto")
+		"a pistola usa as mesmas duas peças de couro do personagem")
 
 
 func test_vortex_drawn_foregrip_seats_on_fixed_hand_without_moving_anchors() -> void:
@@ -246,6 +246,7 @@ func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> 
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
 	var layers: Array[MeshInstance3D] = []
 	var stored_geometry: Array[Mesh] = []
+	var stored_materials: Array[Material] = []
 	var inner := arms.find_child("Suit", true, false) as MeshInstance3D
 	check(inner != null and not inner.visible, "o Vórtex não usa duas mangas sobrepostas")
 	for slot: StringName in [&"PilotSleeveCuff", &"Armor", &"Lights"]:
@@ -253,6 +254,7 @@ func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> 
 		var surface := part.get_active_material(0) as StandardMaterial3D
 		layers.append(part)
 		stored_geometry.append(part.mesh)
+		stored_materials.append(surface)
 		check(surface != null and surface.resource_path.contains("_vortex_"),
 			"material do braço do piloto: " + String(slot))
 		if surface == null:
@@ -266,13 +268,13 @@ func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> 
 		if slot != &"PilotSleeveCuff":
 			check(surface.albedo_texture.resource_path.contains("leather_ambient032_"),
 				"proteção e detalhes usam couro preto Leather032")
-	check(weapon.equip_by_id(&"lumen"), "equipamento fora do piloto")
+	check(weapon.equip_by_id(&"lumen"), "pistola equipada após o rifle")
 	await wait_physics_frames(12)
-	check(inner.visible and not layers[0].visible, "apenas a manga original é visível nas outras armas")
+	check(not inner.visible and layers[0].is_visible_in_tree(), "a pistola conserva a manga nova, sem camada antiga")
 	for i in layers.size():
 		check(layers[i].mesh == stored_geometry[i], "a geometria do braço não mudou")
-		check(layers[i].get_surface_override_material(0) == null,
-			"o acabamento preto não é copiado automaticamente para outras armas")
+		check(is_same(layers[i].get_active_material(0), stored_materials[i]),
+			"a manga, proteção e detalhes mantêm o mesmo material preto")
 
 
 func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -> void:
@@ -368,11 +370,11 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and part.is_visible_in_tree(), "detalhe não some durante a animação: " + label)
 	weapon.cancel_reload()
-	check(weapon.equip_by_id(&"lumen"), "outras armas conservam a luva original")
+	check(weapon.equip_by_id(&"lumen"), "muda a arma sem mudar luvas ou manga")
 	await wait_physics_frames(15)
 	for label: String in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
-		check(part != null and not part.visible, "a adaptação ainda é exclusiva do piloto: " + label)
+		check(part != null and part.is_visible_in_tree(), "o detalhe permanece após trocar de arma: " + label)
 
 
 func test_vortex_glove_preserves_separate_fingers_and_replaces_the_legacy_shell() -> void:
@@ -412,9 +414,9 @@ func test_vortex_glove_preserves_separate_fingers_and_replaces_the_legacy_shell(
 		if m.is_visible_in_tree():
 			pixels += m.mesh.get_faces().size() / 3
 	check(pixels <= 7800, "o piloto mostra só as próprias luvas e fica no orçamento móvel")
-	check(gun.equip_by_id(&"lumen"), "troca para arma que não faz parte do piloto")
+	check(gun.equip_by_id(&"lumen"), "troca da Vórtice para a Lúmen")
 	await wait_physics_frames(14)
-	check(old.visible and not pilot.visible, "outras armas mantêm a malha anterior")
+	check(not old.visible and pilot.is_visible_in_tree(), "trocar de arma não restaura a antiga luva")
 
 
 func test_vortex_wrist_keeps_its_width_and_the_glove_hem_sits_level() -> void:
