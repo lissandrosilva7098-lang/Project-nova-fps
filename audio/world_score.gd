@@ -30,6 +30,23 @@ func _ready() -> void:
 	EventBus.game_state_changed.connect(_on_game_state_changed)
 
 
+func _exit_tree() -> void:
+	for path: String in _pending:
+		_drain_request(get_tree(), path)
+	_pending.clear()
+
+
+static func _drain_request(tree: SceneTree, path: String) -> void:
+	# A fast mission launch may leave town before a threaded read completes.
+	# Consume our request without keeping the retiring mixer/world alive.
+	var status := ResourceLoader.load_threaded_get_status(path)
+	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_instance_valid(tree):
+		await tree.process_frame
+		status = ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		ResourceLoader.load_threaded_get(path)
+
+
 func _track_paths() -> PackedStringArray:
 	match profile:
 		Profile.EARTH:
