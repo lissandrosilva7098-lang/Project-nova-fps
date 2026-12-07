@@ -1,7 +1,7 @@
 """Original decorative NOVA Eclipse game asset. Blender 4.3+.
 
 blender -b -P tools/blender/model_glaive_eclipse.py -- eclipse_glaive.glb 3
-Iterations 1 (silhouette), 2 (modules), 3 (finish with PBR textures).
+Iterations 1 (silhouette), 2 (modules), 3 (finish with PBR textures), 4 (atelier with tapered head bridges).
 """
 import bpy
 import math
@@ -152,9 +152,9 @@ def swept(label, portion, across, depth, relief, material):
     # chamfer. Separate off-center layers and coils share the same swept axis.
     vs=[]
     ratios=[(0.,.33),(.11,1.),(.67,.76),(1.,.03),(.67,-.76),(.11,-1.),(0.,-.33)]
-    count=ribs+1
+    count=max(5, int(ribs*(portion[1]-portion[0])+1))
     for k in range(count):
-        t=portion[0]+(portion[1]-portion[0])*k/ribs
+        t=portion[0]+(portion[1]-portion[0])*k/(count-1)
         a,b=curve(inner,t),curve(outer,t)
         falloff=max(.075, min(1.,t*9.,(1.-t)*10.))
         for lateral,y in ratios:
@@ -235,6 +235,23 @@ if phase>=3:
             u=curve(outer,a);v=curve(inner,a);p=u.lerp(v,.31)
             r=.0036
             add(head_parts,ring("Ponto de manutenção",p.x,p.y,side*.033,r,r*.52,.0012,bronze))
+
+if phase>=4:
+    # Tight transitions framing the existing concave Eclipse silhouette.
+    # All additions stay within the old outer bounds and share its materials.
+    for side in (-1,1):
+        for q in (.21,.49,.740):
+            p=curve(inner,q); n=curve(outer,q); center=p.lerp(n,.57)
+            a,b=p.lerp(n,.39),p.lerp(n,.73)
+            d=.0042
+            slot=[(a.x-d,a.y-.012),(a.x+d,a.y-.015),(b.x+d,b.y+.007),(b.x-d,b.y+.013)]
+            add(head_parts,panel("Ponte recortada do ressonador",slot,side*.025,side*.036,bronze,.0011))
+            add(head_parts,ring("Ilhó baixo do ressonador",center.x,center.y,side*.035,.0062,.0033,.0015,alloy))
+        # Inset segmented traces, dull enough to distinguish the crystal.
+        for a,b in [(.20,.29),(.43,.49),(.70,.79)]:
+            add(head_parts,swept("Prateado interno de fabricação",(a,b),(.72,.80),.0021,side*.031,white))
+    for z in (.428,.825,1.19):
+        add(shaft_parts,collar("Friso torneado acetinado",z,.005,.032,alloy,16))
 
     
 def compact(group,name):

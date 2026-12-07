@@ -17,13 +17,13 @@ def mat(name,c,metal,rough):
     node.inputs['Metallic'].default_value=metal; node.inputs['Roughness'].default_value=rough
     return m
 PALETTE=[
-    mat('Ceramica lunar marfim',(.47,.48,.51),.11,.41),
-    mat('Aco escovado azul',(.174,.229,.30),.75,.33),
-    mat('Bisel acetinado',(.49,.55,.62),.81,.24),
+    mat('Ceramica lunar marfim',(.63,.60,.53),.14,.36),
+    mat('Aco escovado azul',(.105,.155,.185),.69,.37),
+    mat('Bisel acetinado',(.48,.53,.59),.80,.25),
     mat('Grafite fosco',(.032,.043,.055),.44,.48),
     mat('Borracha modular',(.020,.025,.029),.0,.8),
     mat('Latão ionico',(.44,.205,.072),.70,.44),
-    mat('Incrustacao turquesa',(.026,.31,.32),.30,.36),
+    mat('Incrustacao turquesa',(.036,.36,.32),.35,.32),
 ]
 def surface_maps(material, normal, rough, strength):
     """Existing licensed micro-materials, not a texture copied from a game."""
@@ -65,17 +65,18 @@ def section(y,x,z,zcenter=0):
 def cuff(stations,slot,cap):
     form([section(*coords) for coords in stations],slot,cap)
 # Sculpted main shell: angular ceramic panels flank a recessed dark blade channel.
-stations=[(.065,-.018,.020,.009),(.080,-.028,.022,.009),(.105,-.030,.024,.0095),
-          (.158,-.031,.022,.0087),(.224,-.027,.020,.0075),(.286,-.013,.017,.0053),
-          (.323,.005,.013,.0032),(.343,.010,.0104,.00055)]
+stations=[(.065,-.018,.020,.0087),(.080,-.026,.024,.0087),(.108,-.039,.025,.0105),
+          (.141,-.039,.023,.0100),(.182,-.029,.019,.0090),(.241,-.025,.020,.0072),
+          (.286,-.012,.015,.0054),(.323,.003,.013,.0031),(.343,.010,.0104,.00055)]
 rings=[]
 for y,l,r,t in stations:
-    xs=[(.0,.07),(.10,.47),(.24,.91),(.31,1.0),(.40,.58),(.58,.57),(.64,.91),(.77,.78),(.92,.30),(1.0,.07)]
+    # Outer shoulder and real two-step relief. The narrower center stays dark.
+    xs=[(0,.04),(.085,.44),(.205,.92),(.29,1.),(.40,.49),(.59,.49),(.68,.93),(.79,.81),(.94,.27),(1,.04)]
     side=[(t*h,y,l+f*(r-l)) for f,h in xs]
     rings.append(side+[( -x,yy,z) for x,yy,z in reversed(side)])
-blade_slots=[2,2,0,0,3,3,0,0,2,2,2,2,0,0,3,3,0,0,2,2]
-form(rings,lambda j,i: blade_slots[i] if j not in (0,6) else (2 if i in (0,1,7,8,9,10,11,17,18,19) else 1),1)
-# Low asymmetric bolster inset, guard and a collar with a small non-emissive NOVA accent.
+blade_slots=[2,2,0,1,3,1,0,0,2,2,2,2,0,0,1,3,1,0,2,2]
+form(rings,lambda j,i: blade_slots[i] if j not in (0,7) else (2 if i in (0,1,7,8,9,10,11,17,18,19) else 1),1)
+# Stepped bolster. Keep hand envelope and leave visual air below both shoulders.
 cuff([(.045,.011,.017,.001),(.049,.015,.027,.003),(.054,.016,.029,.004),
       (.058,.016,.029,.004),(.062,.014,.025,.004),(.065,.013,.017,.002),(.076,.009,.018,.002)],
      lambda j,i: ([3,1,5,1,3,3][j]),3)
@@ -87,14 +88,28 @@ for a in range(5):
     cuff([(y,.0116,.0146),(y+.002,.0133,.0162),
           (y+.007,.0135,.0162),(y+.009,.0117,.0147)],lambda j,i: 1 if j==1 and i in (1,5) else 3,3)
 cuff([(-.076,.010,.014),(-.072,.014,.017),(-.067,.014,.017),(-.064,.012,.015)],lambda j,i: [3,1,5][j],3)
-# Small turquoise inspection inlays in an existing recessed area, no emissive wash.
+# Exposed articulated inlay within the shallow central bed, geometry on
+# the prop only. Approximate the local blade section so decals never float.
+def surface(y,f):
+    for a,b in zip(stations,stations[1:]):
+        if a[0]<=y<=b[0]:
+            w=(y-a[0])/(b[0]-a[0])
+            left=a[1]+(b[1]-a[1])*w; right=a[2]+(b[2]-a[2])*w
+            thick=a[3]+(b[3]-a[3])*w
+            return thick*.49+.00032, left+(right-left)*f
+    raise ValueError(y)
+def inlay(side,plan,slot):
+    n=len(verts)
+    for y,f in plan:
+        x,z=surface(y,f)
+        verts.append((x*side,y,z))
+    ids=tuple(range(n,len(verts)))
+    faces.append(ids if side>0 else ids[::-1]); mids.append(slot)
 for side in (-1,1):
-    for i in range(3):
-        y=.116+i*.025
-        z=-.006+i*.00027
-        n=len(verts);x=.00558*side
-        verts.extend([(x,y,z-.002),(x,y+.010,z+.001),(x,y+.010,z+.004),(x,y,z+.001)])
-        faces.append((n,n+1,n+2,n+3) if side>0 else (n+3,n+2,n+1,n));mids.append(6)
+    for y in (.114,.141,.169,.193):
+        inlay(side,[(y,.425),(y+.011,.426),(y+.018,.478),(y+.013,.556),
+                     (y+.003,.551),(y+.006,.484)],6)
+    inlay(side,[(.224,.46),(.234,.50),(.248,.54),(.234,.47)],5)
 
 geo=bpy.data.meshes.new('Vestigio | volumetria unica'); geo.from_pydata(verts,[],faces); geo.update()
 for material in PALETTE: geo.materials.append(material)

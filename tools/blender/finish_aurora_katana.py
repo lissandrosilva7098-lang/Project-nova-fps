@@ -29,7 +29,7 @@ def buf(blob, target=None):
     doc['bufferViews'].append(view)
     return len(doc['bufferViews']) - 1
 
-def uv_for(ribbon):
+def uv_for(ribbon, steel=False):
     prim = doc['meshes'][0]['primitives'][ribbon]
     p = doc['accessors'][prim['attributes']['POSITION']]
     view = doc['bufferViews'][p['bufferView']]
@@ -43,7 +43,7 @@ def uv_for(ribbon):
         # y changes mainly around the wrapped section; no camera-space effect.
         mid = .0013 - .040 * length
         transverse = (y-mid)*.64 + x*.49
-        coords.extend([length*98.0, transverse*195.0])
+        coords.extend([length*2.6, y*29.0] if steel else [length*98.0, transverse*195.0])
     block = struct.pack('<'+'f'*len(coords), *coords)
     doc['accessors'].append({'bufferView': buf(block,34962), 'componentType':5126, 'count':p['count'], 'type':'VEC2'})
     prim['attributes']['TEXCOORD_0'] = len(doc['accessors'])-1
@@ -65,7 +65,17 @@ def image(kind):
         for i in range(size):
             x,y=i/size,j/size
             hv=tex_height(x,y)
-            if kind=='albedo':
+            if kind=='steel_rough':
+                # Separate satin burnish and rough valleys. The effect is
+                # restrained and elongated, readable only where light glances.
+                fine = .5+.5*math.sin(TAU*(22*y+.18*math.sin(TAU*3*x)))
+                broad = .5+.5*math.sin(TAU*(5*y+.22*math.sin(TAU*2*x)))
+                color=(255,84+38*fine+19*broad,255) # glTF metallic/roughness shared channels
+            elif kind=='steel_normal':
+                fine = .5+.5*math.sin(TAU*(18*y + .28*math.sin(2*TAU*x)))
+                slope = math.cos(TAU*(18*y+.28*math.sin(2*TAU*x)))
+                color=(127.5+2.8*(fine-.5),127.5+15*slope,253.7)
+            elif kind=='albedo':
                 warm = .5 + .5*math.sin(TAU*(4*x + y))
                 color=(174+52*hv+10*warm, 167+61*hv, 172+59*hv)
             else:
@@ -82,7 +92,7 @@ def image(kind):
 doc['images']=[]
 doc['textures']=[]
 doc['samplers']=[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}]
-for name in ('albedo','normal'):
+for name in ('albedo','normal','steel_rough','steel_normal'):
     doc['images'].append({'name':'carmesim_twill_'+name,'mimeType':'image/png','bufferView':buf(image(name))})
     doc['textures'].append({'sampler':0,'source':len(doc['images'])-1})
 
@@ -101,6 +111,11 @@ for i,(rgb,metal,rough) in enumerate(finishes):
     material=doc['materials'][i]
     p=material['pbrMetallicRoughness']
     p.update(baseColorFactor=[*rgb,1],metallicFactor=metal,roughnessFactor=rough)
+    if i in (0,1,2,3):
+        uv_for(i, steel=True)
+        p['roughnessFactor'] = min(1.0,rough*2.35)
+        p['metallicRoughnessTexture']={'index':2}
+        material['normalTexture']={'index':3,'scale':.34 if i in (0,2) else .19}
     if i in (5,6):
         uv_for(i)
         material['normalTexture']={'index':1,'scale':.36}

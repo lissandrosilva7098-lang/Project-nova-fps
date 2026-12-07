@@ -11,6 +11,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
 old = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 original = [o.matrix_world @ v.co for o in old for v in o.data.vertices]
+for index,o in enumerate(old):
+    o.name = f"Reference_Katana_{index}"
+for mat in bpy.data.materials:
+    mat.name = "Reference_" + mat.name
 lo, hi = min(v.y for v in original), max(v.y for v in original)
 assert abs(lo+0.1184)<.001 and abs(hi-.9116)<.001, 'Use the normalized project source'
 def material(name, rgb, metal, rough):
@@ -119,6 +123,55 @@ for side in (-1,1):
         vs.extend([(x,y,z),(x,y+.0056,z+.0035),(x+.000065*side,y+.0010,z+.00012)])
         fs.append((p,p+1,p+2) if side<0 else (p+2,p+1,p))
     mesh('08 Marcas discretas de uso • '+str(side),vs,fs,[wall],[0]*len(fs))
+# Tiny bronze bays follow the machined habaki, outside the hand envelope.
+# Match the collar profile rather than letting metallic tags float above it.
+collar_profile=[(.174,.014,.022),(.178,.013,.021),(.182,.0107,.019),(.191,.010,.019),
+                (.203,.0074,.0188),(.212,.0061,.0177)]
+def collar_skin(y,z):
+    for (a,x,zr),(b,xx,zz) in zip(collar_profile,collar_profile[1:]):
+        if a<=y<=b:
+            t=(y-a)/(b-a)
+            limit=zr+(zz-zr)*t
+            return (x+(xx-x)*t)*math.sqrt(max(.0,1-((z+.006)/limit)**2))*.955+.00050
+    raise ValueError(y)
+for side in (-1,1):
+    vv=[]; ff=[]
+    for i in range(4):
+        y=.177+i*.0063
+        z=-.009+.0012*(i%2)
+        start=len(vv)
+        for yy,zz in [(y,z),(y+.0019,z-.0030),(y+.0042,z-.0025),(y+.0022,z+.0010)]:
+            vv.append((side*collar_skin(yy,zz),yy,zz))
+        face=tuple(range(start,start+4))
+        ff.append(face if side>0 else face[::-1])
+    mesh('09 Incisão bronze no habaki • '+str(side),vv,ff,[bronze],[0]*len(ff))
+# A long shallow inlaid line sits on the spine-side relief. Small staggered
+# gaps keep the detail industrial / sci-fi without competing with the form.
+def foil_section(y):
+    for (ya,l,r),(yb,ll,rr) in zip(profiles,profiles[1:]):
+        if ya<=y<=yb:
+            t=(y-ya)/(yb-ya)
+            back=l+(ll-l)*t
+            end=r+(rr-r)*t
+            return back,end
+    raise ValueError(y)
+for side in (-1,1):
+    vv=[]; ff=[]
+    for beginning, end in [(.264,.372),(.391,.507),(.531,.639),(.679,.749)]:
+        for j in range(9):
+            t=j/8
+            y=beginning+(end-beginning)*t
+            back, edge_foil=foil_section(y)
+            width=edge_foil-back
+            middle=back+width*(.474+.016*math.sin(math.tau*t))
+            half=.00080*(.32+.68*math.sin(math.pi*t)**.5)
+            x=side*(.00285*min(1,width/.022)+.00014)
+            vv.extend([(x,y,middle-half),(x,y,middle+half)])
+            if j:
+                q=len(vv)-2
+                row=(q-2,q-1,q+1,q)
+                ff.append(row if side>0 else row[::-1])
+    mesh('10 Friso no canal • '+str(side),vv,ff,[bronze],[0]*len(ff))
 # Recompute outward normals and consolidate by material for mobile batching.
 for o in NEW:
     import bmesh
