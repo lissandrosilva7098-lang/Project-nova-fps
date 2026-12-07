@@ -95,3 +95,24 @@ func _check_route(station: WorldRoot, label: String, points: Array[Vector2]) -> 
 				check(false, "%s: passagem da cápsula obstruída em %.2f, %.2f" % [label, at.x, at.y])
 				return
 	check(true, "%s: trajeto inteiro com piso e espaço para o jogador" % label)
+
+
+func test_aurora_coolant_manifold_glb_stays_above_the_walkway() -> void:
+	var station := _real_station()
+	if station == null:
+		return
+	var manifold := station.get_node_or_null(^"Architecture/ServiceLoop/CoolantManifold") as Node3D
+	check(manifold != null, "dutos da galeria estão na cena jogável")
+	if manifold == null:
+		return
+	check(manifold.get_child_count() == 12, "dois circuitos com terminais e abraçadeiras")
+	check(manifold.find_children("*", "CollisionObject3D", true, false).is_empty(),
+		"equipamento suspenso não altera as colisões de rota")
+	var meshes := manifold.find_children("*", "MeshInstance3D", true, false)
+	check(meshes.size() == 12, "todos os GLBs de Kenney importaram")
+	for entry in meshes:
+		var piece := entry as MeshInstance3D
+		var bounds: AABB = piece.global_transform * piece.get_aabb()
+		check(piece.mesh != null and bounds.position.y > 3.25 and bounds.end.y < 4.35
+			and bounds.position.x > -9.55 and bounds.end.x < -8.95,
+			"peça permanece no alto junto à parede: %s" % piece.name)

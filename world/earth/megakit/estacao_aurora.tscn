@@ -1,4 +1,4 @@
-[gd_scene load_steps=60 format=3]
+[gd_scene load_steps=63 format=3]
 
 [ext_resource type="Script" path="res://world/earth/megakit/aurora_station.gd" id="StationScript"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="Player"]
@@ -36,6 +36,9 @@
 [ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_megakit/Props/Prop_Crate4.gltf" id="Prop_Crate4"]
 [ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_megakit/Props/Prop_ItemHolder.gltf" id="Prop_ItemHolder"]
 [ext_resource type="PackedScene" path="res://assets/thirdparty/quaternius_megakit/Columns/Column_Astra.gltf" id="Column_Astra"]
+[ext_resource type="PackedScene" path="res://assets/thirdparty/kenney_station/pipe.glb" id="PipeStraight"]
+[ext_resource type="PackedScene" path="res://assets/thirdparty/kenney_station/pipe-end-colored.glb" id="PipeEnd"]
+[ext_resource type="PackedScene" path="res://assets/thirdparty/kenney_station/pipe-ring-colored.glb" id="PipeRing"]
 
 [sub_resource type="Environment" id="AuroraAmbience"]
 background_mode = 1
@@ -2453,3 +2456,66 @@ rotation = Vector3(0, 0, 0)
 shape = SubResource("B_0p66_1p58_0p55")
 position = Vector3(9.02, 0.79, -39.17)
 rotation = Vector3(0, -1.5708, 0)
+
+[node name="CoolantManifold" type="Node3D" parent="Architecture/ServiceLoop"]
+position = Vector3(-9.28, 3.54, -14)
+
+[node name="SupplyFeed" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeEnd")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 1, 0.9)
+
+[node name="SupplySpine" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeStraight")]
+position = Vector3(0, 0, -0.5)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 14, 0.9)
+
+[node name="SupplyOutlet" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeEnd")]
+position = Vector3(0, 0, -8)
+rotation = Vector3(1.5707963, 0, 0)
+scale = Vector3(0.9, 1, 0.9)
+
+[node name="SupplyCollar1" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeRing")]
+position = Vector3(0, 0, -1.5)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="SupplyCollar2" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeRing")]
+position = Vector3(0, 0, -3.75)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="SupplyCollar3" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeRing")]
+position = Vector3(0, 0, -6.0)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="ReturnFeed" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeEnd")]
+position = Vector3(0.04, 0.44, 0)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 1, 0.9)
+
+[node name="ReturnSpine" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeStraight")]
+position = Vector3(0.04, 0.44, -0.5)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 14, 0.9)
+
+[node name="ReturnOutlet" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeEnd")]
+position = Vector3(0.04, 0.44, -8)
+rotation = Vector3(1.5707963, 0, 0)
+scale = Vector3(0.9, 1, 0.9)
+
+[node name="ReturnCollar1" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeRing")]
+position = Vector3(0.04, 0.44, -1.5)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="ReturnCollar2" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeRing")]
+position = Vector3(0.04, 0.44, -3.75)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="ReturnCollar3" parent="Architecture/ServiceLoop/CoolantManifold" instance=ExtResource("PipeRing")]
+position = Vector3(0.04, 0.44, -6.0)
+rotation = Vector3(-1.5707963, 0, 0)
+scale = Vector3(0.9, 0.9, 0.9)

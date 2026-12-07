@@ -1,0 +1,5 @@
+Space Station Kit (1.0), by Kenney (www.kenney.nl).
+Public domain dedication: CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+https://kenney.nl/assets/space-station-kit
+Selected assets: pipe, pipe-end-colored, pipe-ring-colored, shared colormap.
