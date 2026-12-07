@@ -8,12 +8,7 @@ const RIM_SIDES := 44
 
 ## The stations are z, half-width, keel height, and crown height.
 static func shell(stations: Array[Vector4], width_power := 0.66, vertical_power := 0.83) -> ArrayMesh:
-	var profile: Array[Vector4] = []
-	for i: int in range(stations.size() - 1):
-		for j: int in 4:
-			profile.append(_hermite(stations[maxi(0, i - 1)], stations[i], stations[i + 1],
-				stations[mini(i + 2, stations.size() - 1)], float(j) * 0.25))
-	profile.append(stations[-1])
+	var profile := sampled_profile(stations)
 	var surface := _tool()
 	for i: int in range(profile.size() - 1):
 		for j: int in SIDES:
@@ -42,6 +37,93 @@ static func shell(stations: Array[Vector4], width_power := 0.66, vertical_power 
 			_vertex(surface, a if end == 0 else b, n, Vector2(b.x, b.y))
 	surface.index()
 	return surface.commit()
+
+
+## Raw measured rings also used by the service armor, so every decal, fastener,
+## and liner is attached to the same shaped monocoque, not a tangent plane.
+static func sampled_profile(stations: Array[Vector4]) -> Array[Vector4]:
+	var profile: Array[Vector4] = []
+	for i: int in range(stations.size() - 1):
+		for j: int in 4:
+			profile.append(_hermite(stations[maxi(0, i - 1)], stations[i], stations[i + 1],
+				stations[mini(i + 2, stations.size() - 1)], float(j) * 0.25))
+	profile.append(stations[-1])
+	return profile
+
+
+static func skin_frame(profile: Array[Vector4], z: float, angle: float, lift := 0.0) -> Transform3D:
+	var row := _row_at(profile, z)
+	var p := _body_point(row, angle, 0.71, 0.76)
+	var d_z := _body_point(_row_at(profile, z + 0.004), angle, 0.71, 0.76) \
+		- _body_point(_row_at(profile, z - 0.004), angle, 0.71, 0.76)
+	var d_angle := _body_point(row, angle + 0.007, 0.71, 0.76) \
+		- _body_point(row, angle - 0.007, 0.71, 0.76)
+	var normal := d_z.cross(d_angle).normalized()
+	var tangent := d_angle.normalized()
+	return Transform3D(Basis(tangent, normal, tangent.cross(normal)), p + normal * lift)
+
+
+static func _row_at(profile: Array[Vector4], z: float) -> Vector4:
+	var low := 0
+	var high := profile.size() - 1
+	while high - low > 1:
+		var mid := (low + high) >> 1
+		if profile[mid].x < z:
+			low = mid
+		else:
+			high = mid
+	var t := clampf(inverse_lerp(profile[low].x, profile[high].x, z), 0, 1)
+	return profile[low].lerp(profile[high], t)
+
+
+## Rounded lozenge cut directly on the skin. Uses matching projected normals
+## and a height fall-off toward the edge, leaving a genuine physical seam
+## where the raised replaceable armor meets its rubber gasket.
+static func skin_plate(profile: Array[Vector4], bounds: Vector4, lift: float, skew := 0.0) -> ArrayMesh:
+	var tool := _tool()
+	for i: int in 14:
+		for j: int in 10:
+			var a := Vector2i(i, j)
+			var b := Vector2i(i, j + 1)
+			var c := Vector2i(i + 1, j + 1)
+			var d := Vector2i(i + 1, j)
+			for ij: Vector2i in [a, b, c, a, c, d]:
+				var u := float(ij.x) / 14.0
+				var v := float(ij.y) / 10.0
+				var taper := 0.19 * (1.0 - smoothstep(0.0, 0.16, u)
+					+ smoothstep(0.84, 1.0, u))
+				var across := lerpf(taper, 1.0 - taper, v)
+				var z := lerpf(bounds.x, bounds.y, u) + skew * (v - 0.5)
+				var theta := lerpf(bounds.z, bounds.w, across)
+				var near_edge := minf(minf(u, 1.0 - u), minf(v, 1.0 - v))
+				var height := lift * lerpf(0.45, 1.0, smoothstep(0.0, 0.12, near_edge))
+				var skin := skin_frame(profile, z, theta, height)
+				_vertex(tool, skin.origin, skin.basis.y, Vector2(v, u))
+	tool.index()
+	return tool.commit()
+
+
+static func crescent_plate(side: float, z: float) -> ArrayMesh:
+	var mesh := _tool()
+	for i: int in 23:
+		for j: int in 6:
+			var a := Vector2i(i, j)
+			var b := Vector2i(i, j + 1)
+			var c := Vector2i(i + 1, j + 1)
+			var d := Vector2i(i + 1, j)
+			for index: Vector2i in ([a, b, c, a, c, d] if side < 0.0 else [a, c, b, a, d, c]):
+				var u := lerpf(0.145, 0.855, float(index.x) / 23.0)
+				var v := float(index.y) / 6.0
+				var taper := 0.09 * absf(2.0 * float(index.x) / 23.0 - 1.0)
+				var inset := lerpf(0.45 + taper, 0.87 - taper, v)
+				var base := _arch_point(side, z, u, inset, false)
+				var tangent_u := _arch_point(side, z, u + 0.001, inset, false) - base
+				var tangent_v := _arch_point(side, z, u, inset + 0.001, false) - base
+				var n := (tangent_v.cross(tangent_u) * side).normalized()
+				_vertex(mesh, base + n * (0.009 + 0.011 * sin(PI * v)),
+					n, Vector2(v, float(index.x) / 23.0))
+	mesh.index()
+	return mesh.commit()
 
 
 static func _body_point(v: Vector4, a: float, wp: float, vp: float) -> Vector3:

@@ -33,3 +33,24 @@ func test_independent_sabia_coilovers_react_to_real_wheel_contact() -> void:
 	await wait_physics_frames(38)
 	check_near(right.position.y, rest_height, 0.012, "roda retorna suavemente ao repouso")
 	check_near(right_spring.basis.y.length(), rest_spring, 0.012, "mola retorna à extensão original")
+
+
+func test_sabia_finished_armor_is_batched_and_dashboard_reads_speed() -> void:
+	add_node(make_floor())
+	var rover := add_node(ROVER.instantiate()) as ExplorationRover
+	await wait_physics_frames(6)
+	var visual := rover.get_node("Visual") as Node3D
+	var chassis := visual.get_node("SuspendedMonocoque") as Node3D
+	var variations := {}
+	for node: Node in chassis.get_children():
+		if not node is MeshInstance3D:
+			continue
+		var material := (node as MeshInstance3D).material_override as ShaderMaterial
+		if material != null and material.shader.resource_path.ends_with("sabia_field_coating.gdshader"):
+			variations[material.get_shader_parameter("powder")] = true
+			check(material.get_shader_parameter("paint_grain") is Texture2D, "revestimento possui textura de desgaste")
+	check_eq(variations.size(), 3, "tampa, placas e para-lamas têm acabamento próprio em poucos lotes")
+	var display := chassis.get_node("SpeedReadout") as Label3D
+	check_eq(display.text, "000", "painel parado inicia em zero")
+	visual.call(&"update_drive", 1.0 / 60.0, 12.0, 0.0, Vector3.UP)
+	check_eq(display.text, "043", "painel acompanha a velocidade de condução em km/h")

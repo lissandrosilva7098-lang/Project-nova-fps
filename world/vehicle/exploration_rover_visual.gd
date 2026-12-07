@@ -4,6 +4,8 @@ extends Node3D
 ## only: the existing reliable rover collision and motion remain authoritative.
 
 const Kit := preload("res://world/vehicle/exploration_rover_meshkit.gd")
+const FIELD_COATING := preload("res://world/vehicle/sabia_field_coating.gdshader")
+const PAINT_COLOR := preload("res://assets/materials/refinamento_aurora/paint_2k_color.webp")
 const ALLOY_NORMAL := preload("res://assets/materials/refinamento_aurora/alloy_2k_normal.webp")
 const PAINT_NORMAL := preload("res://assets/materials/refinamento_aurora/paint_2k_normal.webp")
 const TIRE_RADIUS := 0.352
@@ -36,6 +38,12 @@ class WheelRig:
 
 
 var _wheels: Array[WheelRig] = []
+var _body_skin: Array[Vector4]
+var _cover_enamel: ShaderMaterial
+var _rib_enamel: ShaderMaterial
+var _arch_enamel: ShaderMaterial
+var _speed_digits: Label3D
+var _speed_displayed := -1
 var _shell: Node3D
 var _yoke: Node3D
 var _steer := 0.0
@@ -62,6 +70,7 @@ func _ready() -> void:
 	# No extra light sources or high-frequency emissive grid. Existing NOVA PBR
 	# microfinish assets still read at close range without a second texture pack.
 	_paint = _mat("#465258", 0.47, 0.44)
+	_paint.albedo_texture = PAINT_COLOR
 	_paint.clearcoat_enabled = true
 	_paint.clearcoat = 0.22
 	_paint.clearcoat_roughness = 0.43
@@ -82,6 +91,9 @@ func _ready() -> void:
 	_glass.emission_energy_multiplier = 0.60
 	_cool_led = _led("#9bc9c8", "#adeae0", 0.80)
 	_rear_led = _led("#6b2d24", "#ed5740", 0.94)
+	_cover_enamel = _field_enamel("#435158", "#909b97", 0.625, 0.66)
+	_rib_enamel = _field_enamel("#5b6667", "#a2a89f", 0.55, 0.62)
+	_arch_enamel = _field_enamel("#686454", "#aaa28c", 0.58, 0.74)
 
 	_shell = Node3D.new()
 	_shell.name = "SuspendedMonocoque"
@@ -90,6 +102,7 @@ func _ready() -> void:
 	_ray.exclude = [body.get_rid()] if body != null else []
 	_ray.collision_mask = PhysicsLayers.WORLD
 	_assemble_body()
+	_assemble_access_panels()
 	_assemble_wheel_art()
 	_assemble_cockpit()
 	for side: float in [-1.0, 1.0]:
@@ -101,7 +114,7 @@ func _ready() -> void:
 func _assemble_body() -> void:
 	# Continuously lofted bow flows into the sculpted side shoulders and narrows
 	# at the cockpit. Radiused armored panels overlap with shallow dark seams.
-	_panel([
+	var monocoque: Array[Vector4] = [
 		Vector4(-1.475, 0.19, 0.460, 0.565), Vector4(-1.41, 0.45, 0.374, 0.657),
 		Vector4(-1.27, 0.625, 0.312, 0.753), Vector4(-1.03, 0.667, 0.294, 0.813),
 		Vector4(-0.73, 0.671, 0.273, 0.877), Vector4(-0.48, 0.680, 0.266, 0.919),
@@ -110,7 +123,9 @@ func _assemble_body() -> void:
 		Vector4(0.73, 0.661, 0.312, 0.754), Vector4(0.98, 0.665, 0.33, 0.774),
 		Vector4(1.24, 0.606, 0.37, 0.728), Vector4(1.36, 0.451, 0.40, 0.669),
 		Vector4(1.425, 0.205, 0.468, 0.613),
-	], _paint, 0.71, 0.76)
+	]
+	_body_skin = Kit.sampled_profile(monocoque)
+	_panel(monocoque, _paint, 0.71, 0.76)
 	_panel([
 		Vector4(-1.49, 0.20, 0.320, 0.422), Vector4(-1.34, 0.48, 0.271, 0.440),
 		Vector4(-1.01, 0.581, 0.228, 0.390), Vector4(-0.55, 0.612, 0.200, 0.370),
@@ -132,9 +147,6 @@ func _assemble_body() -> void:
 		_wire([Vector3(x, 0.454, -1.474 + absf(x) * 0.12),
 			Vector3(x * 0.99, 0.500, -1.490 + absf(x) * 0.13),
 			Vector3(x * 0.95, 0.544, -1.486 + absf(x) * 0.13)], 0.009, _trim)
-	_panel([Vector4(-1.10, 0.18, 0.742, 0.751), Vector4(-0.95, 0.24, 0.776, 0.817),
-		Vector4(-0.63, 0.302, 0.848, 0.912), Vector4(-0.32, 0.24, 0.829, 0.879),
-		Vector4(-0.26, 0.17, 0.816, 0.855)], _trim, 0.70, 0.77)
 	for side: float in [-1.0, 1.0]:
 		var lens_path: Array[Vector3] = [
 			Vector3(side * 0.272, 0.580, -1.480), Vector3(side * 0.381, 0.624, -1.421),
@@ -162,26 +174,114 @@ func _assemble_body() -> void:
 		_wire([Vector3(side * 0.436, 0.736, 0.750), Vector3(side * 0.459, 0.779, 0.854),
 			Vector3(side * 0.450, 0.804, 1.050), Vector3(side * 0.389, 0.780, 1.245)],
 			0.022, _trim)
-	# A low sculpted equipment hatch is integrated into the rear deck.
-	_panel([Vector4(0.78, 0.19, 0.744, 0.755), Vector4(0.91, 0.345, 0.739, 0.804),
-		Vector4(1.15, 0.348, 0.723, 0.809), Vector4(1.27, 0.255, 0.690, 0.762)], _trim, 0.69, 0.61)
-	for z: float in [0.97, 1.14]:
-		_wire([Vector3(-0.324, 0.788, z), Vector3(-0.20, 0.818, z), Vector3(0.18, 0.820, z),
-			Vector3(0.327, 0.789, z)], 0.014, _machined)
 	_wire([Vector3(0.42, 0.771, 1.01), Vector3(0.455, 0.92, 1.037),
 		Vector3(0.477, 1.135, 1.102), Vector3(0.490, 1.35, 1.143)], 0.012, _trim, 8)
 	_wire([Vector3(0.489, 1.307, 1.135), Vector3(0.490, 1.350, 1.143)],
 		0.016, _cool_led)
-	var stamp := Label3D.new()
-	stamp.name = "FieldMarking"
-	stamp.text = "N V R  /  0 4"
-	stamp.position = Vector3(0.0, 0.827, -0.947)
-	stamp.rotation.x = -1.71
-	stamp.font_size = 25
-	stamp.pixel_size = 0.0035
-	stamp.outline_size = 0
-	stamp.modulate = Color("#9da8a1")
-	_shell.add_child(stamp)
+
+func _assemble_access_panels() -> void:
+	# Linked service modules: center battery cover, two nacelle vents, flank
+	# inspection armor, and rear load bay. The seals follow the same loft as
+	# the body, so this reads as fabricated panels instead of layered stickers.
+	_armor_plate(Vector4(-1.175, -0.36, -0.437, 0.437), _cover_enamel, 0.0)
+	_armor_plate(Vector4(0.788, 1.249, -0.47, 0.47), _cover_enamel, 0.0)
+	for sign: float in [-1.0, 1.0]:
+		var powers := Vector2(minf(sign * 0.59, sign * 1.00), maxf(sign * 0.59, sign * 1.00))
+		var side := Vector2(minf(sign * 1.19, sign * 1.80), maxf(sign * 1.19, sign * 1.80))
+		var back := Vector2(minf(sign * 1.05, sign * 1.56), maxf(sign * 1.05, sign * 1.56))
+		_armor_plate(Vector4(-1.121, -0.631, powers.x, powers.y), _rib_enamel, sign * 0.13)
+		_armor_plate(Vector4(-0.569, -0.139, side.x, side.y), _rib_enamel, sign * 0.116)
+		_armor_plate(Vector4(0.574, 1.121, back.x, back.y), _rib_enamel, -sign * 0.095)
+		# Vent well is an inset dark strip and machined louvers. End supports are
+		# drilled into the same material rather than spilling out of the hood.
+		_armor_plate(Vector4(-0.989, -0.733, powers.x + 0.074, powers.y - 0.074), _carbon, sign * 0.107, false, 0.027)
+		for i: int in 5:
+			var z := -0.978 + float(i) * 0.048
+			_skin_ridge(z, z + 0.027 * sign, sign * 0.682, sign * 0.905, 0.033, 0.006, _machined)
+		for bolt: Vector2 in [Vector2(-1.045, sign * 0.765), Vector2(-0.689, sign * 0.770),
+				Vector2(-0.475, sign * 1.32), Vector2(-0.226, sign * 1.62),
+				Vector2(0.704, sign * 1.31), Vector2(1.047, sign * 1.30)]:
+			_skin_fastener(bolt.x, bolt.y, 0.023, 0.012)
+		_skin_ridge(-0.484, -0.338, sign * 1.54, sign * 1.54, 0.025, 0.012, _trim)
+		_skin_ridge(-0.463, -0.354, sign * 1.54, sign * 1.54, 0.034, 0.005, _machined)
+		_skin_ridge(0.783, 0.947, sign * 1.33, sign * 1.28, 0.023, 0.010, _accent)
+		_skin_ridge(0.779, 0.797, sign * 1.13, sign * 1.28, 0.020, 0.006, _machined)
+		# Top-facing cooling outlets remain legible from the usual front view.
+		var air := Vector2(minf(sign * 0.14, sign * 0.372), maxf(sign * 0.14, sign * 0.372))
+		_armor_plate(Vector4(-0.761, -0.455, air.x, air.y), _carbon, sign * 0.064, false, 0.031)
+		for slot: int in 6:
+			var zz := -0.723 + slot * 0.043
+			_skin_ridge(zz, zz + 0.015 * sign, sign * 0.173, sign * 0.332, 0.037, 0.0064, _trim)
+			_skin_ridge(zz - 0.005, zz + 0.011 * sign, sign * 0.185, sign * 0.326, 0.039, 0.0031, _machined)
+
+	for bolt: Vector2 in [Vector2(-1.079, -0.30), Vector2(-1.079, 0.30),
+			Vector2(-0.466, -0.29), Vector2(-0.466, 0.29),
+			Vector2(0.880, -0.32), Vector2(0.880, 0.32), Vector2(1.157, -0.30), Vector2(1.157, 0.30)]:
+		_skin_fastener(bolt.x, bolt.y, 0.021, 0.011)
+	_skin_ridge(-1.03, -1.03, -0.23, 0.23, 0.020, 0.007, _accent)
+	_skin_ridge(0.933, 0.933, -0.31, 0.31, 0.023, 0.015, _trim)
+	_skin_ridge(1.081, 1.081, -0.31, 0.31, 0.023, 0.015, _trim)
+	_skin_label("SABIÁ   /   NVR-04", -0.901, 0.0, 0.025, 23, 0.00214, Color("#cad3cd"), true)
+	_skin_label("BUS A  /  CÉLULA DE CAMPO", -0.880, 0.0, 0.033, 17, 0.00106, Color("#9aa9a7"), true)
+	_skin_label("BAIA  //  EQUIP.", 1.017, 0.0, 0.024, 18, 0.00165, Color("#c5b997"))
+	_skin_label("ISOLADOR  /  04", -0.38, 1.45, 0.026, 18, 0.00146, Color("#bbbdb1"))
+	# Real metal tow eye at the central nose, with a separate backing socket.
+	_wire([Vector3(-0.050, 0.356, -1.471), Vector3(-0.052, 0.354, -1.522),
+		Vector3(-0.039, 0.317, -1.547), Vector3(0.0, 0.303, -1.551),
+		Vector3(0.039, 0.317, -1.547), Vector3(0.052, 0.354, -1.522),
+		Vector3(0.050, 0.356, -1.471)], 0.010, _accent)
+
+
+func _armor_plate(bounds: Vector4, material: Material, skew: float, gasket := true, rise := 0.018) -> void:
+	if gasket:
+		_batch(Kit.skin_plate(_body_skin, Vector4(bounds.x - 0.012, bounds.y + 0.012, bounds.z - 0.034, bounds.w + 0.034), 0.008, skew),
+			Transform3D.IDENTITY, _carbon)
+	_batch(Kit.skin_plate(_body_skin, bounds, rise, skew), Transform3D.IDENTITY, material)
+
+
+func _skin_fastener(z: float, theta: float, rise: float, radius: float) -> void:
+	var at := Kit.skin_frame(_body_skin, z, theta, rise)
+	_batch(_cylinder(radius * 1.13, radius * 1.11, 0.006, 14), at, _carbon)
+	at.origin += at.basis.y * 0.005
+	_batch(_cylinder(radius * 0.81, radius * 0.92, 0.007, 8), at, _machined)
+	at.origin += at.basis.y * 0.004
+	_batch(_cylinder(radius * 0.37, radius * 0.41, 0.003, 6), at, _trim)
+
+
+func _skin_ridge(z_from: float, z_to: float, a_from: float, a_to: float, lift: float,
+		radius: float, material: StandardMaterial3D) -> void:
+	var path := PackedVector3Array()
+	for i: int in 9:
+		var t := float(i) / 8.0
+		path.append(Kit.skin_frame(_body_skin, lerpf(z_from, z_to, t), lerpf(a_from, a_to, t), lift).origin)
+	_batch(Kit.tube(path, radius, 8), Transform3D.IDENTITY, material)
+
+
+func _skin_label(text: String, z: float, theta: float, lift: float, pixels: int,
+		scale_px: float, color: Color, nose_facing := false) -> void:
+	var card := Label3D.new()
+	card.text = text
+	card.font_size = pixels
+	card.pixel_size = scale_px
+	card.outline_size = 0
+	card.modulate = color
+	card.no_depth_test = false
+	var at := Kit.skin_frame(_body_skin, z, theta, lift)
+	# Label front points along Z; only its offset separates it from the enamel.
+	var right := -at.basis.x if nose_facing else at.basis.x
+	card.transform = Transform3D(Basis(right, at.basis.y.cross(right), at.basis.y), at.origin)
+	_shell.add_child(card)
+
+
+func _field_enamel(color: String, alloy: String, roughness: float, grit: float) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader = FIELD_COATING
+	surface.set_shader_parameter("paint_grain", PAINT_COLOR)
+	surface.set_shader_parameter("powder", Color(color))
+	surface.set_shader_parameter("worn_alloy", Color(alloy))
+	surface.set_shader_parameter("finish_roughness", roughness)
+	surface.set_shader_parameter("grit_amount", grit)
+	return surface
 
 
 func _assemble_cockpit() -> void:
@@ -212,6 +312,21 @@ func _assemble_cockpit() -> void:
 		_wire([Vector3(side * 0.366, 0.829, -0.35), Vector3(side * 0.411, 0.760, -0.21),
 			Vector3(side * 0.421, 0.696, -0.08)], 0.010, _accent)
 	_wire([Vector3(-0.083, 0.949, -0.160), Vector3(0.083, 0.949, -0.160)], 0.004, _cool_led)
+	for i: int in 4:
+		var x := 0.184 + 0.031 * i
+		_batch(_cylinder(0.009, 0.012, 0.010, 7),
+			Transform3D(Basis(Vector3.RIGHT, -0.32), Vector3(x, 0.929 - i * 0.004, -0.197)),
+			_accent if i == 0 else _trim)
+	_speed_digits = Label3D.new()
+	_speed_digits.name = "SpeedReadout"
+	_speed_digits.text = "000"
+	_speed_digits.position = Vector3(0.0, 0.963, -0.207)
+	_speed_digits.rotation.x = deg_to_rad(-55.0)
+	_speed_digits.font_size = 40
+	_speed_digits.pixel_size = 0.0011
+	_speed_digits.outline_size = 0
+	_speed_digits.modulate = Color("#a9dfd2")
+	_shell.add_child(_speed_digits)
 	_yoke = Node3D.new()
 	_yoke.name = "SteeringYoke"
 	_yoke.position = Vector3(0, 0.860, 0.013)
@@ -277,6 +392,7 @@ func _new_corner(side: float, axle: float) -> void:
 	_batch(Kit.fender(side, axle, false), Transform3D.IDENTITY, _paint)
 	_batch(Kit.fender(side, axle, true), Transform3D.IDENTITY, _trim)
 	_batch(Kit.fender_lip(side, axle), Transform3D.IDENTITY, _trim)
+	_batch(Kit.crescent_plate(side, axle), Transform3D.IDENTITY, _arch_enamel)
 
 	var forward := 1.0 if axle < 0.0 else -1.0
 	# Laminated wheel arches brace into the shell at each end; this also
@@ -339,6 +455,10 @@ func update_drive(delta: float, speed: float, steering: float, floor_normal: Vec
 	_g_force = lerpf(_g_force, clampf((speed - _speed_previous) / maxf(0.001, delta), -12.0, 12.0),
 		1.0 - exp(-6.0 * delta))
 	_speed_previous = speed
+	var kmh := roundi(absf(speed) * 3.6)
+	if kmh != _speed_displayed:
+		_speed_displayed = kmh
+		_speed_digits.text = "%03d" % kmh
 	_ray_elapsed += delta
 	if _ray_elapsed >= 1.0 / CONTACT_RATE:
 		_ray_elapsed = 0.0
@@ -398,7 +518,7 @@ func _spline(points: Array[Vector3]) -> PackedVector3Array:
 	return result
 
 
-func _batch(mesh: Mesh, at: Transform3D, mat: StandardMaterial3D) -> void:
+func _batch(mesh: Mesh, at: Transform3D, mat: Material) -> void:
 	if not _batches.has(mat):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -408,13 +528,13 @@ func _batch(mesh: Mesh, at: Transform3D, mat: StandardMaterial3D) -> void:
 
 
 func _flush_batches() -> void:
-	for material: StandardMaterial3D in _batches:
+	for material: Material in _batches:
 		var tool: SurfaceTool = _batches[material]
 		_inst(_shell, tool.commit(), material)
 	_batches.clear()
 
 
-func _inst(parent: Node3D, mesh: Mesh, mat: StandardMaterial3D) -> MeshInstance3D:
+func _inst(parent: Node3D, mesh: Mesh, mat: Material) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
 	part.material_override = mat
