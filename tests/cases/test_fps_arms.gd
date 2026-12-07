@@ -152,6 +152,14 @@ func test_challenger_reload_support_has_no_pose_cut_or_thumb_penetration() -> vo
 	check(left_surface < INF and left_surface - left_pad.x > 0.002 and left_surface - left_pad.x < 0.029,
 		"indicador esquerdo apoia na face externa do guarda-mão")
 	check(right_pad.x > 0.014 and right_pad.y < -0.065, "indicador direito permanece no seu lado, junto ao gatilho")
+	var thumb_left := skeleton.find_bone(&"thumb.02.L")
+	var tip_world := skeleton.to_global(skeleton.get_bone_global_pose(index_left) * Vector3(0, 0.018, 0))
+	var thumb_world := skeleton.to_global(skeleton.get_bone_global_pose(thumb_left) * Vector3(0, 0.018, 0))
+	var camera := rig.get_camera()
+	var first := camera.unproject_position(tip_world)
+	var second := camera.unproject_position(thumb_world)
+	check(first.y > second.y + camera.get_viewport().get_visible_rect().size.y * 0.015,
+		"ponta do indicador dobra abaixo do polegar e não faz saliência no guarda-mão")
 
 	var rounds := weapon.magazine
 	weapon.set_trigger(true)

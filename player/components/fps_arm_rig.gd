@@ -208,6 +208,8 @@ var _support_thumb: Array[int] = []
 var _dominant_thumb := -1
 var _dominant_thumb_tip := -1
 var _support_index := Vector3i(-1, -1, -1)
+var _support_index_base_before_pose := Vector3.ZERO
+var _has_support_index_pose := false
 var _dominant_index := Vector3i(-1, -1, -1)
 var _support_grip_weight := 0.0
 var _thumb_base_before_pose := Vector3.ZERO
@@ -797,6 +799,9 @@ func _sample(clip: StringName, phase: float) -> void:
 		_skeleton.set_bone_pose_position(_upper_r, _right_shoulder_before_pose)
 	if _has_thumb_pose and _dominant_thumb >= 0:
 		_skeleton.set_bone_pose_position(_dominant_thumb, _thumb_base_before_pose)
+	if _has_support_index_pose:
+		_skeleton.set_bone_pose_position(_support_index.x, _support_index_base_before_pose)
+		_has_support_index_pose = false
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
 	var reload_weight := _reload_pose_blend(clip, phase)
 	var ready_poses: Array[Transform3D] = []
@@ -1080,12 +1085,17 @@ func _set_challenger_index() -> void:
 	var fit := _support_grip_weight
 	if fit <= 0.001 or mini(_support_index.x, mini(_support_index.y, _support_index.z)) < 0:
 		return
-	var to_skeleton := _skeleton.global_transform.affine_inverse() * _model.global_transform
-	# The index starts on the near side of the foregrip. Its three
-	# phalanges curl around this rim, not through the metal to the far side.
-	_point_grip_joint(_support_index.x, to_skeleton * Vector3(-0.063, 0.020, -0.360), fit, deg_to_rad(65.0))
-	_point_grip_joint(_support_index.y, to_skeleton * Vector3(-0.054, 0.069, -0.365), fit, deg_to_rad(78.0))
-	_point_grip_joint(_support_index.z, to_skeleton * Vector3(-0.049, 0.076, -0.334), fit, deg_to_rad(80.0))
+	_support_index_base_before_pose = _skeleton.get_bone_pose_position(_support_index.x)
+	_has_support_index_pose = true
+	var palm_basis := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
+	var relief := palm_basis.transposed() * (xf.basis * Vector3(-0.007, -0.002, 0.0)) * fit
+	_skeleton.set_bone_pose_position(_support_index.x, _support_index_base_before_pose + relief)
+	# O indicador de apoio fecha junto à lateral inferior. Deixar a
+	# última falange alta e à frente do polegar cria uma segunda ponta
+	# solta na silhueta, mesmo com o osso fora da superfície da arma.
+	_point_grip_joint(_support_index.x, xf * Vector3(-0.066, 0.034, -0.327), fit, deg_to_rad(94.0))
+	_point_grip_joint(_support_index.y, xf * Vector3(-0.061, 0.051, -0.298), fit, deg_to_rad(100.0))
+	_point_grip_joint(_support_index.z, xf * Vector3(-0.055, 0.043, -0.263), fit, deg_to_rad(105.0))
 
 
 func _set_challenger_magazine_pinch() -> void:
