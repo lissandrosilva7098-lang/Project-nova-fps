@@ -123,7 +123,7 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ARSENAL, title_of(ARSENAL), "NOVA / Núcleo de armamento • três espaços de combate", ICONS[ARSENAL])
+	panel.setup(ARSENAL, title_of(ARSENAL), "CARGA DE CAMPO     /     NOVA", ICONS[ARSENAL])
 	_expand_armory_stage(panel)
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
@@ -131,13 +131,13 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 8)
 	panel.add_custom(tabs)
-	var catalog_tab := LobbyStyle.button("Catálogo de armas", LobbyStyle.ICE, 16)
-	var builds_tab := LobbyStyle.button("Equipamento", LobbyStyle.GOLD, 16)
+	var catalog_tab := LobbyStyle.button("Catálogo", LobbyStyle.ICE, 15)
+	var builds_tab := LobbyStyle.button("Equipamento", LobbyStyle.GOLD, 15)
 	builds_tab.name = "OpenArsenalBuilds"
 	catalog_tab.name = "OpenArsenalCatalog"
 	for tab: Button in [catalog_tab, builds_tab]:
 		tab.toggle_mode = true
-		tab.custom_minimum_size.y = 44
+		tab.custom_minimum_size.y = 38
 		tabs.add_child(tab)
 	tabs.move_child(builds_tab, 0)
 	var workbench := preload("res://ui/lobby/guardian_armory.gd").new()
@@ -160,10 +160,24 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	panel.set_initial_focus(builds.get_entry_focus())
 
 static func _expand_armory_stage(panel: LobbyPanel) -> void:
+	var backdrop := panel.get_child(0) as ColorRect
+	backdrop.color = Color.WHITE
+	var haze := ShaderMaterial.new()
+	haze.shader = preload("res://ui/lobby/arsenal_atmosphere.gdshader")
+	backdrop.material = haze
+	var frame := panel.find_child("Frame", true, false) as PanelContainer
+	var rim := StyleBoxFlat.new()
+	rim.bg_color = Color.TRANSPARENT
+	rim.content_margin_left = 8.0
+	rim.content_margin_right = 8.0
+	rim.content_margin_top = 5.0
+	rim.content_margin_bottom = 9.0
+	frame.add_theme_stylebox_override(&"panel", rim)
 	var scroll := panel.get_content().get_parent() as ScrollContainer
-	scroll.custom_minimum_size.y = 474.0
+	scroll.custom_minimum_size.y = 540.0
+	# O foco continua alcançável em telas compactas; em paisagem há espaço para os três modelos.
 	var fit_width := func() -> void:
-		scroll.custom_minimum_size.x = clampf(panel.size.x - 160.0, 900.0, 1130.0)
+		scroll.custom_minimum_size.x = clampf(panel.size.x - 108.0, 850.0, 1370.0)
 	panel.resized.connect(fit_width)
 	fit_width.call()
 

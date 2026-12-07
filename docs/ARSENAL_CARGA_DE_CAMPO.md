@@ -20,3 +20,11 @@ A unidade aliada reaproveita o modelo já usado na Terra. Segue o personagem flu
 2. Esgote o carregador da Primária e recarregue. Gaste munição da Secundária; troque de arma, reabra o Arsenal e volte a ela. A reserva especial não deve recarregar sozinha.
 3. Na Terra, corra, pule e vire uma quina estreita. O Óculo mantém distância, nunca bloqueia a mira e não deve atravessar a parede para alcançar o jogador.
 4. Abra o Arsenal pela pausa de campo e use Voltar. A pausa continua aberta até você escolher Continuar. O menu continua navegável com toque e direcional.
+
+### Composição da vitrine
+
+A arma do espaço em foco ocupa o primeiro plano na diagonal. As outras duas
+flutuam atrás, com rotação lenta independente. As miniaturas quadradas tomam
+a cor da raridade; o fundo e o medalhão são originais do NOVA. A revisão é
+limitada ao menu: não muda o modelo de combate, os materiais em primeira
+pessoa, a munição, os saves nem o comportamento do Óculo.

@@ -1,9 +1,10 @@
 extends Control
 ## Three equipped weapon models in one small, isolated showroom viewport.
 const MODEL_TOOLS := preload("res://ui/lobby/weapon_workbench_preview.gd")
-const SLOT_Y := [0.93, 0.10, -0.73]
-const SLOT_X := [0.18, -0.16, 0.18]
-const MODEL_RATE := [0.20, 0.17, 0.23]
+# Palco sem caixas: arma selecionada em primeiro plano, as outras em meia-lua.
+const FORMATION := [Vector3(-0.36, -0.02, 0.52), Vector3(1.09, 1.23, -0.30), Vector3(1.04, -1.24, -0.24)]
+const FORMATION_SCALE := [1.62, 0.80, 0.79]
+const FACE_ANGLES := [0.48, -0.14, 0.18]
 
 var _view: SubViewport
 var _camera: Camera3D
@@ -16,7 +17,7 @@ var _tints: Array[Color] = [Color("#6c92a7"), Color("#6c92a7"), Color("#6c92a7")
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(280, 315)
+	custom_minimum_size = Vector2(320, 410)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	var frame := SubViewportContainer.new()
@@ -33,7 +34,7 @@ func _ready() -> void:
 	frame.add_child(_view)
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.position = Vector3(0.0, 0.0, 5.0)
+	_camera.position = Vector3(0.0, 0.0, 6.0)
 	_camera.near = 0.05
 	_camera.far = 12.0
 	_view.add_child(_camera)
@@ -42,13 +43,13 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	var ambient := Environment.new()
 	ambient.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambient.ambient_light_color = Color("#b3c9ed")
-	ambient.ambient_light_energy = 0.50
+	ambient.ambient_light_color = Color("#d7d9ea")
+	ambient.ambient_light_energy = 0.71
 	world.environment = ambient
 	_view.add_child(world)
-	_light(Vector3(-38, -28, 0), Color("#fff4e4"), 1.60)
-	_light(Vector3(23, 154, 0), Color("#92d8ff"), 1.05)
-	_light(Vector3(23, 40, 0), Color("#dad9ff"), 0.65)
+	_light(Vector3(-36, -28, 0), Color("#fff0d5"), 2.10)
+	_light(Vector3(13, 154, 0), Color("#a4c6ff"), 1.55)
+	_light(Vector3(28, 40, 0), Color("#f7ebff"), 0.70)
 	for i in 3:
 		var mount := Node3D.new()
 		mount.name = "WeaponOrbit%d" % (i + 1)
@@ -114,13 +115,14 @@ func set_equipped(index: int, weapon: WeaponDefinition, item: ItemDefinition, ti
 
 func highlight(index: int) -> void:
 	_active = index
+	_animate_models()
 	queue_redraw()
 
 
 func _fit_camera() -> void:
 	var aspect := float(_view.size.x) / maxf(1.0, _view.size.y)
-	_camera.size = maxf(2.65, 2.68 / maxf(0.01, aspect))
-	_camera.position.y = 0.10
+	_camera.size = maxf(3.83, 4.94 / maxf(0.01, aspect))
+	_camera.position.y = 0.0
 	queue_redraw()
 
 
@@ -138,8 +140,13 @@ func _process(delta: float) -> void:
 func _animate_models() -> void:
 	for i in _racks.size():
 		var rack := _racks[i]
-		rack.position = Vector3(SLOT_X[i], SLOT_Y[i] + sin(_time * 1.3 + i * 2.0) * 0.049, 0.0)
-		rack.rotation = Vector3(-0.09, _time * MODEL_RATE[i] + 0.29 + 0.19 * (i - 1), 0.065 * (1 - i))
+		var role := posmod(i - _active, _racks.size())
+		var motion := _time * (0.75 + 0.1 * i)
+		rack.position = FORMATION[role] + Vector3(0, sin(motion + i * 1.3) * 0.065, 0)
+		rack.scale = Vector3.ONE * float(FORMATION_SCALE[role])
+		# Volta lenta em torno do próprio centro de massa, mais flutuação vertical.
+		rack.rotation = Vector3(-0.10 + cos(motion) * 0.05,
+			-0.26 + _time * (0.19 + 0.025 * i) + sin(motion * 0.43 + i) * 0.10, float(FACE_ANGLES[role]) + sin(motion) * 0.035)
 
 
 func _light(angles: Vector3, tint: Color, energy: float) -> void:
@@ -151,26 +158,20 @@ func _light(angles: Vector3, tint: Color, energy: float) -> void:
 
 
 func _draw() -> void:
-	var trim := Color("#487387")
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#0a121c"))
-	var center := size * Vector2(0.50, 0.50)
-	for i in 8:
-		var band := 8 - i
-		draw_circle(center, minf(size.x, size.y) * band * 0.073, Color(0.07, 0.17, 0.24, 0.25))
-	for x in range(18, int(size.x), 22):
-		draw_line(Vector2(x, 13), Vector2(x, size.y - 13), Color(trim, 0.13))
-	for y in range(20, int(size.y), 22):
-		draw_line(Vector2(12, y), Vector2(size.x - 12, y), Color(trim, 0.13))
-	for i in 3:
-		var y: float = size.y * (0.5 - ((SLOT_Y[i] - 0.1) / (_camera.size if _camera != null else 2.65)))
-		var row_color := Color(_tints[i].lightened(0.15), 0.65 if i == _active else 0.23)
-		var lx := 21.0 if i % 2 == 0 else 35.0
-		draw_line(Vector2(lx, y), Vector2(size.x - lx, y), Color(row_color, 0.12))
-		draw_line(Vector2(lx, y + 22), Vector2(lx + 10.0, y + 31), row_color, 1.4, true)
-		draw_line(Vector2(lx + 10, y + 31), Vector2(lx + 54, y + 31), row_color, 1.4, true)
-		draw_circle(Vector2(lx, y + 18), 2.0, row_color, true, -1.0, true)
-		draw_circle(Vector2(size.x - lx, y), 2.0, row_color, true, -1.0, true)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(trim, 0.65), false)
-	draw_line(Vector2(0, 1), Vector2(28, 1), Color("#90d4e6"), 2.0)
-	draw_line(Vector2(0, 1), Vector2(0, 14), Color("#90d4e6"), 2.0)
-	draw_line(size - Vector2(0, 1), size - Vector2(28, 1), Color("#90d4e6"), 2.0)
+	var ink := Color(0.95, 0.91, 0.82, 0.22)
+	var center := size * Vector2(0.48, 0.49)
+	var radius := minf(size.x, size.y)
+	# Medalhão NOVA original, fino e discreto; sem retícula sobre as armas.
+	for f: float in [0.155, 0.271, 0.362, 0.435]:
+		draw_arc(center, radius * f, 0, TAU, 100, Color(ink, ink.a * 0.62), 1.0, true)
+	for index in 60:
+		var angle := TAU * float(index) / 60.0
+		var ray := Vector2.from_angle(angle)
+		var r := radius * 0.435
+		draw_line(center + ray * r, center + ray * (r - (8.0 if index % 5 == 0 else 3.0)), ink, 1.0, true)
+	draw_arc(center, radius * 0.392, 0.28, 2.32, 55, Color(ink, 0.30), 1.0, true)
+	draw_arc(center, radius * 0.392, 3.43, 5.46, 55, Color(ink, 0.30), 1.0, true)
+	for i in 10:
+		var t := float(i) / 9.0
+		draw_circle(center + Vector2((t - 0.5) * radius * 1.16, radius * 0.46),
+			1.2 if i % 3 == 0 else 0.75, Color(ink, 0.30), true, -1.0, true)

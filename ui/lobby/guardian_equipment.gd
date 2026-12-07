@@ -4,10 +4,9 @@ extends VBoxContainer
 const Armory = preload("res://ui/lobby/guardian_armory.gd")
 const Showroom = preload("res://ui/lobby/arsenal_display.gd")
 const VEIL := preload("res://assets/ui/mobile/button_veil_crystal.svg")
-const METAL := Color("#141e29")
 const MUTED_METAL := Color("#9babbc")
-const SEC := Color("#7ddbd3")
-const BRASS := Color("#e0b685")
+const SEC := Color("#d7dfeb")
+const BRASS := Color("#e8c88e")
 const FAINT := Color("#546878")
 
 var data: PlayerDataService
@@ -40,26 +39,26 @@ func setup(owner_data: PlayerDataService) -> void:
 	data = owner_data
 	name = "BuildLoadout"
 	add_theme_constant_override(&"separation", 8)
-	_build_controls()
 	var roster := HBoxContainer.new()
 	roster.add_theme_constant_override(&"separation", 12)
 	add_child(roster)
-	var weapons := _column(roster, "EQUIPADO", "01", "WeaponLoadoutColumn")
-	weapons.custom_minimum_size.x = 236
+	var weapons := _column(roster, "EQUIPAMENTO", "WeaponLoadoutColumn")
+	weapons.custom_minimum_size.x = 223
 	weapons.size_flags_horizontal = Control.SIZE_FILL
-	_add_badge(weapons, "SUPER  /  VÉU", "Invisibilidade", VEIL, Color("#b6a3ff"))
+	_add_badge(weapons, "VÉU", "Super · Invisibilidade", VEIL, Color("#dfd2ff"))
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		_add_slot(weapons, slot)
-	_add_badge(weapons, "COMPANHEIRO  /  ÓCULO", "Drone flutuante", null, SEC)
-	var armatures := _column(roster, "VITRINE", "02", "EquippedShowroom")
+	_add_badge(weapons, "ÓCULO", "Companheiro", null, SEC)
+	var armatures := _column(roster, "", "EquippedShowroom")
 	armatures.custom_minimum_size.x = 295
 	_showroom = Showroom.new()
 	_showroom.name = "EquippedWeaponDisplay"
 	armatures.add_child(_showroom)
-	var inspection := _column(roster, "SELEÇÃO", "03", "WeaponBuildInspection")
-	inspection.custom_minimum_size.x = 344
+	var inspection := _column(roster, "INSPEÇÃO", "WeaponBuildInspection")
+	inspection.custom_minimum_size.x = 270
 	inspection.size_flags_horizontal = Control.SIZE_FILL
 	_build_inspector(inspection)
+	_build_controls()
 	add_child(_stored)
 	_status = _wrap("", 15, SEC)
 	add_child(_status)
@@ -75,21 +74,23 @@ func get_entry_focus() -> Control:
 	return _cards[LoadoutSlots.KINETIC] as Control
 
 
-func _column(parent: HBoxContainer, title: String, index: String, node_name: String) -> VBoxContainer:
+func _column(parent: HBoxContainer, title: String, node_name: String) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.name = node_name
 	col.custom_minimum_size.x = 203
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override(&"separation", 5)
 	parent.add_child(col)
-	col.add_child(LobbyStyle.label("%s  /  %s" % [index, title], 15, SEC, LobbyStyle.FONT_MEDIUM))
+	if not title.is_empty():
+		col.add_child(LobbyStyle.label(title, 12, Color("#d5d0c6"), LobbyStyle.FONT_MEDIUM))
 	return col
 
 
 func _add_badge(col: VBoxContainer, title: String, subtitle: String, texture: Texture2D, tint: Color) -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", LobbyStyle.glass_panel(tint, false, 7.0, 5.0))
-	panel.custom_minimum_size.y = 49
+	var empty := StyleBoxEmpty.new()
+	panel.add_theme_stylebox_override(&"panel", empty)
+	panel.custom_minimum_size.y = 64 if texture != null else 42
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(panel)
 	var row := HBoxContainer.new()
@@ -100,7 +101,7 @@ func _add_badge(col: VBoxContainer, title: String, subtitle: String, texture: Te
 		badge.texture = texture
 		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		badge.custom_minimum_size = Vector2(36, 36)
+		badge.custom_minimum_size = Vector2(62, 62)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(badge)
 		var eye := LobbyIcon.new()
@@ -114,6 +115,7 @@ func _add_badge(col: VBoxContainer, title: String, subtitle: String, texture: Te
 		glyph.tint = tint
 		row.add_child(glyph)
 	var stack := VBoxContainer.new()
+	stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(stack)
 	stack.add_child(LobbyStyle.label(title, 12, tint, LobbyStyle.FONT_MEDIUM))
 	stack.add_child(LobbyStyle.label(subtitle, 15, LobbyStyle.TEXT))
@@ -126,22 +128,25 @@ func _build_controls() -> void:
 	for i in Loadout.BUILD_COUNT:
 		var choice := LobbyStyle.button("", SEC, 14)
 		choice.name = "SelectBuild%d" % (i + 1)
-		choice.custom_minimum_size = Vector2(105, 44)
-		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.custom_minimum_size = Vector2(86, 36)
+		choice.size_flags_horizontal = Control.SIZE_FILL
 		choice.toggle_mode = true
 		choice.pressed.connect(_select_build.bind(i))
 		controls.add_child(choice)
 		_build_choices.append(choice)
 	_save_button = LobbyStyle.button("Salvar build de armas", LobbyStyle.ICE, 15)
 	_save_button.name = "SaveEquipmentBuild"
-	_save_button.custom_minimum_size.y = 44
+	_save_button.custom_minimum_size.y = 36
 	_save_button.pressed.connect(_save_build)
 	controls.add_child(_save_button)
 	_apply_button = LobbyStyle.button("Aplicar build", BRASS, 15)
 	_apply_button.name = "ApplyEquipmentBuild"
-	_apply_button.custom_minimum_size.y = 44
+	_apply_button.custom_minimum_size.y = 36
 	_apply_button.pressed.connect(_apply_build)
 	controls.add_child(_apply_button)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.add_child(spacer)
 	_stored = _wrap("", 14, MUTED_METAL)
 	_stored.name = "BuildEquipmentPreview"
 
@@ -150,23 +155,31 @@ func _add_slot(col: VBoxContainer, slot: StringName) -> void:
 	var card := LobbyStyle.button("", SEC, 15)
 	card.name = "InspectSlot_%s" % slot
 	card.clip_contents = true
-	card.custom_minimum_size = Vector2(0, 52)
+	card.custom_minimum_size = Vector2(0, 66)
 	card.toggle_mode = true
 	card.pressed.connect(_select_slot.bind(slot, true))
 	col.add_child(card)
 	_cards[slot] = card
+	var frame := TextureRect.new()
+	frame.name = "RarityTile"
+	frame.position = Vector2(3, 3)
+	frame.size = Vector2(60, 60)
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(frame)
 	var icon := TextureRect.new()
 	icon.name = "Icon"
-	icon.custom_minimum_size = Vector2(51, 42)
-	icon.position = Vector2(6, 4)
+	icon.size = Vector2(56, 52)
+	icon.position = Vector2(5, 7)
+	icon.rotation_degrees = -13
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(icon)
 	var stack := VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.offset_left = 64.0
-	stack.offset_top = 2.0
+	stack.offset_left = 75.0
+	stack.offset_top = 10.0
 	stack.offset_right = -10.0
 	stack.offset_bottom = -2.0
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,7 +190,7 @@ func _add_slot(col: VBoxContainer, slot: StringName) -> void:
 	rarity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stack.add_child(rarity)
 	_rarity_lines[slot] = rarity
-	var item_name := LobbyStyle.label("", 16)
+	var item_name := LobbyStyle.label("", 15)
 	item_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	item_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stack.add_child(item_name)
@@ -241,19 +254,25 @@ func _refresh() -> void:
 		var rarity := data.catalog.get_rarity(item.rarity) if item != null else null
 		var status := _rarity_name(item.rarity, rarity).to_upper() if item != null else "VAZIO"
 		var header := _rarity_lines[slot] as Label
-		header.text = "%s / %s" % [_slot_name(slot).to_upper(), status]
-		header.add_theme_color_override(&"font_color", tint.lightened(0.32))
+		header.text = _slot_name(slot).to_upper()
+		_refresh_card_tooltip(slot, item, status)
+		header.add_theme_color_override(&"font_color", Color("#d1cbd2"))
 		var line := _names[slot] as Label
 		line.text = item.display_name if item != null else "Sem arma"
 		var card := _cards[slot] as Button
 		var weapon := _weapon(item)
 		var icon := card.get_node(^"Icon") as TextureRect
-		icon.texture = GameplayHud.icon_for(weapon)
+		icon.texture = GameplayHud.icon_for(weapon) if weapon != null else null
+		(card.get_node(^"RarityTile") as TextureRect).texture = _rarity_tile(tint)
 		_style_slot(card, tint)
 		_showroom.set_equipped(LoadoutSlots.WEAPON_SLOTS.find(slot), weapon, item, tint)
 		_refresh_picker(slot)
 	_select_build(_build_index)
 	_refresh_inspection()
+
+
+func _refresh_card_tooltip(slot: StringName, item: ItemDefinition, rarity: String) -> void:
+	(_cards[slot] as Button).tooltip_text = "%s · %s" % [_slot_name(slot), rarity] if item == null else "%s · %s · %s" % [_slot_name(slot), item.display_name, rarity]
 
 
 func _refresh_picker(slot: StringName) -> void:
@@ -481,10 +500,24 @@ static func _weapon(item: ItemDefinition) -> WeaponDefinition:
 static func _style_slot(button: Button, tint: Color) -> void:
 	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = METAL if state == &"normal" else METAL.lightened(0.10)
-		style.border_width_left = 2
-		style.border_color = Color(tint, 0.8)
+		style.bg_color = Color(0.045, 0.05, 0.07, 0.12 if state == &"normal" else 0.44)
+		style.border_width_bottom = 1
+		style.border_color = Color(tint.lightened(0.30), 0.25 if state == &"normal" else 0.78)
 		button.add_theme_stylebox_override(state, style)
+
+
+static func _rarity_tile(tint: Color) -> Texture2D:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.48, 0.50, 1.0])
+	gradient.colors = PackedColorArray([tint.lightened(0.27), tint.darkened(0.40),
+		tint.darkened(0.53), tint.darkened(0.22)])
+	var art := GradientTexture2D.new()
+	art.gradient = gradient
+	art.width = 64
+	art.height = 64
+	art.fill_from = Vector2(0, 0)
+	art.fill_to = Vector2(1, 0.82)
+	return art
 
 
 static func _wrap(value: String, font_size: int, tint: Color) -> Label:

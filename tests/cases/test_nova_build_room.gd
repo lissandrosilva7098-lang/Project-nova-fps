@@ -43,6 +43,15 @@ func test_profile_and_arsenal_open_on_equipment_with_three_real_models() -> void
 		display._process(0.5)
 		check(not is_equal_approx(orbit1.rotation.y, rot) and not is_equal_approx(orbit1.position.y, height),
 			"modelos giram e flutuam")
+		var orbit2 := display.find_child("WeaponOrbit2", true, false) as Node3D
+		var orbit3 := display.find_child("WeaponOrbit3", true, false) as Node3D
+		check(orbit1.scale.length() > orbit2.scale.length() and orbit1.position.z > orbit2.position.z,
+			"a selecionada ganha profundidade e escala de protagonista")
+		check(absf(orbit2.position.y - orbit3.position.y) > 1.6 and absf(orbit1.rotation.z) > 0.3,
+			"as três silhuetas usam uma composição diagonal, não uma pilha")
+		display.highlight(2)
+		check(orbit3.scale.length() > orbit1.scale.length() and orbit3.position.z > orbit1.position.z,
+			"selecionar a Pesada muda o destaque sem trocar o loadout")
 		display.queue_free()
 		if entry == LobbyPanels.ARSENAL:
 			var builds_tab := panel.find_child("OpenArsenalBuilds", true, false) as Button
