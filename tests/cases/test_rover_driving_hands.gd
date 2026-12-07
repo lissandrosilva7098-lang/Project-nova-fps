@@ -69,12 +69,18 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 			var palm := wheel.to_local(lp if side == "L" else rp)
 			var wrist := wheel.to_local(_bone_pos(skeleton, StringName("hand." + side)))
 			var knuckle := wheel.to_local(_bone_pos(skeleton, StringName("middle.01." + side)))
-			check(wrist.z > palm.z + 0.025 and wrist.y < palm.y - 0.015,
-				"%s: pulso vem por trás e por baixo do aro (Δy %.3f; Δz %.3f)" %
-					[side, wrist.y - palm.y, wrist.z - palm.z])
+			var elbow := wheel.to_local(_bone_pos(skeleton, StringName("forearm." + side)))
+			# With a high grip the palm can extend slightly downward across
+			# the section. The wrist stays behind, with the sleeve rising
+			# from below the wheel (in the fixed column's frame).
+			var column := wheel.get_parent_node_3d()
+			var sleeve_low := column.to_local(wheel.to_global(elbow))
+			var arm_high := column.to_local(wheel.to_global(wrist))
+			check(wrist.z > palm.z + 0.025 and sleeve_low.y < arm_high.y - 0.009,
+				"%s: braço chega de baixo e pulso fica atrás da empunhadura (Δy %.3f; Δz %.3f)" %
+					[side, arm_high.y - sleeve_low.y, wrist.z - palm.z])
 			check(knuckle.z < wrist.z - 0.035 and knuckle.y > wrist.y + 0.020,
 				"%s: dedos saem do pulso para frente e para cima" % side)
-			var elbow := wheel.to_local(_bone_pos(skeleton, StringName("forearm." + side)))
 			var bend := rad_to_deg((wrist - elbow).angle_to(knuckle - wrist))
 			check(bend <= 72.0, "%s: pulso não dobra além da pegada natural (%.1f graus)" % [side, bend])
 			var marker := left if side == "L" else right
@@ -88,8 +94,11 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 				"%s: ponta do polegar curva sem dobrar para trás (%.1f°)" % [side, thumb_flex])
 			var curled_index := wheel.to_local(_bone_pos(skeleton, StringName("index.02." + side)))
 			var curled_middle := wheel.to_local(_bone_pos(skeleton, StringName("middle.02." + side)))
-			check(absf(thumb_pad.x - marker.position.x) < absf(thumb_base.x - marker.position.x) - 0.015,
-				"%s: polegar fecha na direção do aro em vez de ficar aberto" % side)
+			check(thumb_pad.y > thumb_base.y + 0.010 and thumb_distal.normalized().y > 0.15,
+				"%s: polegar sobe sobre o aro em vez de apontar para baixo" % side)
+			for digit: String in ["index", "middle", "ring", "pinky"]:
+				var distal := wheel.to_local(_bone_pos(skeleton, StringName(digit + ".03." + side)))
+				check(distal.y > 0.005, "%s %s: dedos terminam acima do eixo horizontal do volante" % [side, digit])
 			check(thumb_pad.z > marker.position.z - 0.026 and
 				maxf(curled_index.z, curled_middle.z) < marker.position.z - 0.042,
 				"%s: polegar e dedos fecham por lados opostos da borracha" % side)

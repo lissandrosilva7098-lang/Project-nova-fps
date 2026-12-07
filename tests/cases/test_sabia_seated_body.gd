@@ -76,7 +76,8 @@ func _check_wrist_at_grip(skeleton: Skeleton3D, grip: Node3D, side: String, stat
 		return
 	var i := skeleton.find_bone("hand." + side)
 	var wrist := skeleton.to_global(skeleton.get_bone_global_pose(i).origin)
-	var expected := grip.global_position - grip.global_basis * Driver.WRIST_FROM_PALM
+	var contact := Driver.steering_contact(grip, -1.0 if side == "L" else 1.0)
+	var expected := contact * -Driver.WRIST_FROM_PALM
 	check(wrist.distance_to(expected) < 0.024,
 		"%s: mão acompanha volante %s (erro %.3f m)" % [side, state, wrist.distance_to(expected)])
 

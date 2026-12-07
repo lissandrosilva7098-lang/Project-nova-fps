@@ -8,6 +8,7 @@ const DRIVER_MASK := 1 << (DRIVER_LAYER_NUMBER - 1)
 # position. Settle the exterior pelvis into the lumbar pad; never move the
 # first-person origin/eye with this correction.
 const CUSHION_SETTLE := Vector3(0.0, 0.0, 0.034)
+const GRIP_RISE_RADIANS := 0.44
 const WRIST_FROM_PALM := Vector3(0.0, 0.050, -0.025)
 const HIDDEN_SEATED_PARTS: Array[StringName] = [&"Cape"]
 const _CHAINS: Array[Array] = [
@@ -94,17 +95,18 @@ func advance(seat: Node3D, grips: Array[Node3D], pedals: Array[Node3D], head_yaw
 		var feet_tilt := Basis(Vector3.RIGHT, -0.16)
 		_aim_end(_CHAINS[i], feet_tilt)
 		var grip: Node3D = grips[i] if grips.size() > i else null
+		var palm_frame := steering_contact(grip, side)
 		# The exterior sleeve/glove are rebaked on this skeleton, so the
 		# fitted contact is different from the articulated FPS viewmodel.
 		var skin_fit := Vector3(-side * 0.001, 0.0008, -0.0009)
-		var wrist_goal := grip.global_position - grip.global_basis * (WRIST_FROM_PALM - skin_fit) \
+		var wrist_goal := palm_frame * -(WRIST_FROM_PALM - skin_fit) \
 			if is_instance_valid(grip) else seat.to_global(Vector3(side * 0.20, 0.40, -0.49))
 		var wrist_local := _skeleton.to_local(wrist_goal)
 		_reach_with_shoulder(i, wrist_local)
 		_solve(_CHAINS[i + 2], wrist_local, Vector3(side * 0.78, -0.86, 0.12))
 		if is_instance_valid(grip) and _bones.has(_CHAINS[i + 2][2]):
 			var hand: int = _bones[_CHAINS[i + 2][2]]
-			var palm := _skeleton.global_basis.inverse() * grip.global_basis.orthonormalized()
+			var palm := _skeleton.global_basis.inverse() * palm_frame.basis.orthonormalized()
 			var fit := Basis(Vector3.BACK, deg_to_rad(-side * 11.0)) \
 				* Basis(Vector3.UP, deg_to_rad(-side * 10.0)) * Basis(Vector3.RIGHT, deg_to_rad(-26.0))
 			_turn(hand, palm.orthonormalized() * fit)
@@ -114,6 +116,24 @@ func advance(seat: Node3D, grips: Array[Node3D], pedals: Array[Node3D], head_yaw
 	_lean(&"head", Vector3.RIGHT, -total_rake * 0.41)
 	_lean(&"head", Vector3.UP, clampf(head_yaw * 0.56, -0.67, 0.67))
 	_skeleton.force_update_all_bone_transforms()
+
+
+## Same higher station around the circular rim as the detailed FPS mitt,
+## but retain the corrective hand axes fitted for this particular skin.
+static func steering_contact(marker: Node3D, side: float) -> Transform3D:
+	if not is_instance_valid(marker):
+		return Transform3D.IDENTITY
+	var wheel := marker.get_parent_node_3d()
+	if wheel == null:
+		return marker.global_transform
+	# When the rising side reaches the top in a turn, the full-body
+	# shoulder has less reach than the FPS rig. Slide that palm down
+	# the rubber instead of pulling the wrist away or stretching a bone.
+	var raised_turn := wheel.rotation.z * side
+	var rise := GRIP_RISE_RADIANS * (1.0 - smoothstep(0.20, 0.54, raised_turn))
+	rise -= 0.22 * smoothstep(0.66, 0.97, raised_turn)
+	return wheel.global_transform * Transform3D(Basis(Vector3.BACK, side * rise),
+		Vector3.ZERO) * marker.transform
 
 
 ## Preview the same skinned protagonist between standing and the solved
