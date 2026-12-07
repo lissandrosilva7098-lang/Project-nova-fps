@@ -19,13 +19,16 @@ const DECIDUOUS := "res://assets/earth/deciduous.glb"
 const ROCK := "res://assets/earth/boulder.glb"
 const DARI_SHRUB := "res://assets/thirdparty/earth_bastille/coniferous_shrub.glb"
 const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
+const CITY_DISTRICT := preload("res://world/earth/earth_city_district.gd")
+const CITY_CENTER := Vector2(51, 59)
+const CITY_APPROACH: Array[Vector2] = [Vector2(38, 11), Vector2(40, 21), Vector2(41, 28), Vector2(48, 34), Vector2(51, 40), Vector2(51, 79)]
 const COBALTO: Array[Vector2] = [Vector2(65, 0), Vector2(77, 13), Vector2(88, 22), Vector2(108, 26), Vector2(121, 43)]
 const REFUGIO: Array[Vector2] = [Vector2(108, 26), Vector2(112, 15), Vector2(121, 11)]
 const AURORA_GATE := preload("res://world/earth/megakit/aurora_passage.gd")
 const AURORA_ACCESS := Vector2(103.0, -34.0)
 const AURORA_TRAIL: Array[Vector2] = [Vector2(88.0, -29.0), Vector2(96.0, -26.1), Vector2(103.0, -28.0), AURORA_ACCESS]
 const PROTECTED_SITES: Array[Rect2] = [Rect2(-13, 100, 26, 25), Rect2(-72, -88, 37, 32),
-	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49), Rect2(98, -40, 10, 15), MIRANTE.CLEARANCE]
+	Rect2(9, -100, 24, 24), Rect2(80, -81, 23, 49), Rect2(24, 35, 55, 48), Rect2(98, -40, 10, 15), MIRANTE.CLEARANCE]
 # Cada plataforma usa a cota da sua aproximação, em vez da crista original.
 const COBALTO_GRADES: Array[Vector4] = [
 	Vector4(111, 31, 109.2, 28), Vector4(121, 11, 121, 11), Vector4(121, 44, 117.9, 37.75)]
@@ -134,6 +137,7 @@ func _ready() -> void:
 	_build_mountain_ring()
 	_build_roads()
 	_build_sites()
+	_build_city_district()
 	_build_cobalto()
 	preload("res://world/earth/cobalto_ambience.gd").new().install(_built, surface_point)
 	_install_collector_route()
@@ -151,7 +155,7 @@ func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_earth_quality_changed)
 	_apply_earth_quality()
 	_spawn_patrols()
-	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO, AURORA_TRAIL])
+	NovaEarthAtlas.install(self, [ROAD, TRAIL, RIDGE_TRAIL, COBALTO, AURORA_TRAIL, CITY_APPROACH])
 	var ship_marker := get_anchor(&"return_ship")
 	if ship_marker != null:
 		PlanetTravel.install(self, ship_marker.global_transform, &"earth_frontier")
@@ -248,6 +252,9 @@ func ground_height(p: Vector2) -> float:
 		var center := Vector2(grade.x, grade.y)
 		var approach := Vector2(grade.z, grade.w)
 		base = lerpf(base, _base(approach), 1.0 - smoothstep(4.2, 8.4, p.distance_to(center)))
+	# Grade a praça retangular sem interromper a subida pela trilha de acesso.
+	var city_edge := maxf(absf(p.x - CITY_CENTER.x) - 28.0, absf(p.y - CITY_CENTER.y) - 25.0)
+	base = lerpf(base, _base(CITY_CENTER), 1.0 - smoothstep(0.0, 16.0, city_edge))
 	# Corte aberto, depois coberto com a laje e rocha do laboratório subterrâneo.
 	var shaft := smoothstep(-30.0, -37.0, p.y) * smoothstep(-80.0, -72.0, p.y) 		* (1.0 - smoothstep(5.5, 10.5, absf(p.x - 91.0)))
 	var cellar := _base(Vector2(91, -30)) - 5.5 * smoothstep(-31.0, -57.0, p.y)
@@ -435,6 +442,7 @@ func _build_roads() -> void:
 	_road_strip(ROAD, 7.0, _road_mat, true)
 	_road_strip(TRAIL, 2.8, _dirt, false)
 	_road_strip(RIDGE_TRAIL, 2.45, _dirt, false)
+	_road_strip(CITY_APPROACH, 4.2, _road_mat, true)
 	_road_strip(AURORA_TRAIL, 2.65, _dirt, false)
 	for p: Vector2 in [Vector2(-12, 85), Vector2(-28, 52), Vector2(-34, 32),
 			Vector2(-52, 4), Vector2(-65, -38), Vector2(-66, -67)]:
@@ -582,6 +590,16 @@ func _platform(center: Vector2, extent: Vector2, material: Material) -> float:
 	var pos := surface_point(center, 0.12)
 	_box(_built, pos - Vector3.UP * 0.10, Vector3(extent.x, 0.2, extent.y), material)
 	return pos.y
+
+
+func _build_city_district() -> void:
+	var deck := _platform(CITY_CENTER, Vector2(54, 47), _deck) - 0.012
+	CITY_DISTRICT.new().install(_built, deck)
+	for z: float in [40.0, 52.0, 64.0, 76.0]:
+		for x: float in [47.0, 55.0]:
+			_box(_built, Vector3(x, deck + 0.37, z), Vector3(0.19, 0.74, 0.19), _hull, false)
+			_box(_built, Vector3(x, deck + 0.76, z), Vector3(0.23, 0.08, 0.23), _beacon, false)
+	_site_label("DISTRITO HÉLIX", "Terra  //  Núcleo cívico desativado", Vector3(55.2, deck + 2.7, 39))
 
 
 func _build_sites() -> void:
@@ -850,7 +868,7 @@ func _build_forest() -> void:
 
 
 func _can_place_decor(p: Vector2) -> bool:
-	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 2.35:
+	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 2.35 or p.distance_to(_nearest(CITY_APPROACH, p)) < 3.05:
 		return false
 	if p.distance_to(_nearest(ROAD, p)) < 5.7 			or p.distance_to(_nearest(TRAIL, p)) < 3.0 			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 2.7:
 		return false
@@ -903,7 +921,8 @@ func _can_place_understory(p: Vector2) -> bool:
 	if p.distance_to(_nearest(AURORA_TRAIL, p)) < 1.47:
 		return false
 	if (p.distance_to(_nearest(ROAD, p)) < 4.1 or p.distance_to(_nearest(TRAIL, p)) < 1.44
-			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 1.28):
+			or p.distance_to(_nearest(RIDGE_TRAIL, p)) < 1.28
+			or p.distance_to(_nearest(CITY_APPROACH, p)) < 2.7):
 		return false
 	for bounds: Rect2 in PROTECTED_SITES:
 		if bounds.grow(0.30).has_point(p):

@@ -204,3 +204,7 @@ Godot, com licença BSD-3-Clause reproduzida em
 ### Fio Boreal
 
 - **Sci-Fi Energy Sword**, da **Mint**, [modelo original](https://mint.gg/free-3d-models/sci-fi-energy-sword), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Escala, orientação, materiais, emissão e encaixe de câmera adaptados no NOVA; ícone renderizado do modelo. Não substitui a Katana ou a adaga.
+
+### Distrito Hélix — arquitetura urbana
+
+**low poly futuristic city assets**, de **niko-3d-models (Guillaume Bolis)**, [página oficial](https://niko-3d-models.itch.io/low-poly-futuristic-city-assets). O autor autorizou o uso em jogos, inclusive comerciais, na [resposta original](https://itch.io/post/609466). Seis malhas arquitetônicas foram selecionadas do Blender original; escala, materiais PBR/emissivos, composição, rua e colisões adaptadas no NOVA. Os arquivos-fonte do pack não são redistribuídos.
