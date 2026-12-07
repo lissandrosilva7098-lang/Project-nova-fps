@@ -283,7 +283,7 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 	await wait_physics_frames(18)
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
 	check(arms.find_child("PilotWristStrap", true, false) == null, "fecho antigo removido")
-	for label: String in ["PilotSleeveCuff", "PilotWristSkin"]:
+	for label: String in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and part.is_visible_in_tree() and part.skin != null, "peça real no punho: " + label)
 		if part == null or part.skin == null:
@@ -303,8 +303,13 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 		for i in weights.size():
 			if weights[i] >= 0.20:
 				sides[part.skin.get_bind_name(joints[i])] = true
-		for bone: StringName in [&"forearm.L", &"hand.L", &"forearm.R", &"hand.R"]:
-			check(sides.has(bone), "a peça acompanha o antebraço e o punho dos dois lados: " + String(bone))
+		var expected: Array[StringName] = [&"forearm.L", &"forearm.R"]
+		# The sleeve body ends upstream; the separate sewn cuff now carries
+		# the hand blend at the wrist opening.
+		if label != "PilotSleeveCuff":
+			expected.append_array([&"hand.L", &"hand.R"])
+		for bone: StringName in expected:
+			check(sides.has(bone), "peso de deformação do antebraço/punho: %s, %s" % [label, bone])
 	var sleeve := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
 	if sleeve != null:
 		var verts: PackedVector3Array = sleeve.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -332,13 +337,13 @@ func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -
 	weapon.magazine = 3
 	check(weapon.request_reload(), "recarga exercita o tecido e o pulso em movimento")
 	await wait_physics_frames(53)
-	for label: String in ["PilotSleeveCuff", "PilotWristSkin"]:
+	for label: String in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and part.is_visible_in_tree(), "detalhe não some durante a animação: " + label)
 	weapon.cancel_reload()
 	check(weapon.equip_by_id(&"lumen"), "outras armas conservam a luva original")
 	await wait_physics_frames(15)
-	for label: String in ["PilotSleeveCuff", "PilotWristSkin"]:
+	for label: String in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin"]:
 		var part := arms.find_child(label, true, false) as MeshInstance3D
 		check(part != null and not part.visible, "a adaptação ainda é exclusiva do piloto: " + label)
 
@@ -405,6 +410,19 @@ func test_vortex_wrist_keeps_its_width_and_the_glove_hem_sits_level() -> void:
 	var skin := arms.find_child("PilotWristSkin", true, false) as MeshInstance3D
 	var rest_span := _skin_span(skin, sk, wrist)
 	check(rest_span > .045 and rest_span < .068, "dimensão de pulso adulto: %.3f m" % rest_span)
+	# The exposed surface is a straight transition between the actual hems,
+	# not a narrow ring that falls inward ahead of the leather.
+	var start_width := _skin_rest_half_width(skin, wrist, -.017)
+	var mid_width := _skin_rest_half_width(skin, wrist, -.010)
+	var end_width := _skin_rest_half_width(skin, wrist, -.0061)
+	var expected := lerpf(start_width, end_width, (.017-.010)/(.017-.0061))
+	check(start_width > .022 and end_width > .022 and absf(mid_width-expected)<.00065,
+		"perfil de pele contínuo entre as duas bordas, sem recuo no meio")
+	var knit := arms.find_child("PilotKnitCuff", true, false) as MeshInstance3D
+	check(knit != null and knit.is_visible_in_tree(), "barra canelada fica separada da pele")
+	var rib_normal := (knit.get_active_material(0) as StandardMaterial3D).normal_texture
+	check(rib_normal != null and rib_normal.resource_path.ends_with("vortex_knit_cuff_normal.webp"),
+		"nervuras do punho vêm da trama canelada própria")
 	weapon.magazine = 3
 	check(weapon.request_reload(), "recarga real")
 	var peak_min := rest_span
@@ -420,6 +438,16 @@ func test_vortex_wrist_keeps_its_width_and_the_glove_hem_sits_level() -> void:
 	var mat := sleeve.get_active_material(0) as StandardMaterial3D
 	check(mat.normal_texture.resource_path.ends_with("textile_softfold_normal_1024.webp"),
 		"as ondulações estão no mapa de normal do tecido")
+
+
+func _skin_rest_half_width(mesh: MeshInstance3D, wrist: Transform3D, along: float) -> float:
+	var points: PackedVector3Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var best := 0.0
+	for p: Vector3 in points:
+		var v := wrist.affine_inverse() * p
+		if absf(v.x) < .06 and absf(v.y-along) < .00019:
+			best = maxf(best, absf(v.x))
+	return best
 
 
 func _skin_span(mesh: MeshInstance3D, sk: Skeleton3D, wrist: Transform3D) -> float:

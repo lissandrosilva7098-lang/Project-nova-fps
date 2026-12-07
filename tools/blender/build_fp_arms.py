@@ -44,6 +44,7 @@ MESH_MATERIALS = {
     "Armor": "protagonist_arms", "Suit": "protagonist_fp_sleeve",
     "Gloves": "protagonist_fp_gloves", "GloveTextile": "protagonist_fp_glove_textile", "Lights": "protagonist_core",
     "PilotSleeveCuff": "protagonist_fp_vortex_draped_sleeve", "PilotWristSkin": "protagonist_fp_vortex_wrist_skin",
+    "PilotKnitCuff": "protagonist_fp_vortex_knit_cuff",
     "PilotAnatomicalGlove": "protagonist_fp_vortex_anatomical_leather",
     "PilotLeatherPanels": "protagonist_fp_vortex_anatomical_panels",
 }
@@ -365,7 +366,12 @@ def pilot_scan_sculpt(side, source):
     return source + np.column_stack((np.zeros_like(x), np.zeros_like(y), np.clip(growth, -.0008, .00225)*back))
 
 
-def sew_pilot_glove_opening(glove, origin):
+PILOT_HEM_PROFILE = {}
+PILOT_SLEEVE_HEM_Y = -.017
+PILOT_GLOVE_HEM_Y = -.0061
+
+
+def sew_pilot_glove_opening(glove, origin, side):
     """Plane the old ragged scan cut and turn the leather inward at its edge."""
     bm = bmesh.new()
     bm.from_mesh(glove.data)
@@ -376,7 +382,7 @@ def sew_pilot_glove_opening(glove, origin):
         bm.free()
         raise RuntimeError("The pilot glove opening must be a single closed edge loop.")
     original = {v:v.co.copy() for v in ring}
-    hem_y = origin.y-.0061
+    hem_y = origin.y + PILOT_GLOVE_HEM_Y
     inner = {}
     for v in ring:
         nbrs = [e.other_vert(v) for e in v.link_edges if e in boundary]
@@ -386,6 +392,8 @@ def sew_pilot_glove_opening(glove, origin):
         v.co = Vector((smooth.x,hem_y,smooth.z))
         inner[v] = bm.verts.new(Vector((origin.x+(smooth.x-origin.x)*.945, hem_y+.00145,
                                        origin.z+(smooth.z-origin.z)*.945)))
+    PILOT_HEM_PROFILE[side] = [((e.verts[0].co.x-origin.x, e.verts[0].co.z-origin.z),
+                                (e.verts[1].co.x-origin.x, e.verts[1].co.z-origin.z)) for e in boundary]
     for e in boundary:
         a,b = e.verts
         bm.faces.new((a,b,inner[b],inner[a]))
@@ -403,7 +411,7 @@ def pilot_leather_glove(side, source, faces):
     sc = pilot_scan_sculpt(side, source)
     glove = _mesh_from(f"pilot_anatomical_glove.{side}", sc, faces)
     bp._decimate(glove, PILOT_GLOVE_DENSITY, keep_uv=False)
-    hem_vertices = sew_pilot_glove_opening(glove, origin)
+    hem_vertices = sew_pilot_glove_opening(glove, origin, side)
     bp.add("PilotAnatomicalGlove", glove, (.78,.79,.81,1), {})
     skin_glove(glove, side)
     # All hem vertices follow exactly the same blend, so the cut stays
@@ -544,10 +552,10 @@ def tailored_field_cuff(center, handedness):
         (-.051, .0363, .0341, .0013),
         (-.044, .0355, .0332, .0011),
         (-.037, .0346, .0321, .0009),
-        (-.031, .0339, .0319, .0008),
-        (-.026, .0332, .0309, .0005),
-        (-.020, .0324, .0300, .0003),
-        (-.017, .0316, .0293, .0),
+        (-.031, .0342, .0320, .0005),
+        (-.0285, .0335, .0313, .0),
+        (-.022, .0324, .0302, .0),
+        (PILOT_SLEEVE_HEM_Y, .0316, .0293, .0),
     ]
     sides = 12
     verts, faces = [], []
@@ -562,21 +570,23 @@ def tailored_field_cuff(center, handedness):
             # gathering behind the cuff. Alternate crest and valley rather
             # than adding a second thick tube or printing full rings.
             for mid, direction, amplitude, width in (
-                (-.107, 1.56, .0051, .0094),
-                (-.076, 2.34, .0060, .0078),
-                (-.050, 1.17, .0049, .0067),
+                (-.111, 1.58, .0056, .0098),
+                (-.084, 2.41, .0069, .0086),
+                (-.062, 1.69, .0066, .0076),
+                (-.043, 2.21, .0054, .0068),
             ):
                 phi = a - direction*handedness
                 arc = max(0.0, .19 + .81*math.cos(phi))**1.35
                 d = y - mid + .0082*math.sin(phi)
                 crest = math.exp(-((d+.0029)/width)**2)
                 valley = math.exp(-((d-.0072)/(width*.90))**2)
-                wrinkle += amplitude*arc*(crest-.73*valley)*(1.0-bp._smooth(-.032,-.022,y))
+                wrinkle += amplitude*arc*(crest-.91*valley)*(1.0-bp._smooth(-.040,-.031,y))
             # Rounded compression is mainly a change of curvature, not a
             # swollen outline. Stay within the fitted cuff envelope.
             if -.122 <= y <= -.031:
                 wrinkle = min(wrinkle, .0428-max(rx,rz))
             ease = min(1.0, i*.44, (len(rings)-1-i)*.46) * bp._smooth(-.24, -.12, y)
+            ease *= 1.0 - bp._smooth(-.038, -.029, y)
             t = y + ease * (.0028 * math.sin(2*a + handedness*.42 + i*.53)
                             + .0012 * math.cos(a - handedness*.65))
             sag = -.0007 * ease
@@ -587,7 +597,22 @@ def tailored_field_cuff(center, handedness):
             for j in range(sides):
                 k = (j+1) % sides
                 faces.append((v-sides+j, v-sides+k, v+k, v+j))
-    cuff = _mesh_from("field_jacket_draped_cuff", verts, faces)
+    knit_start = len(rings)-4
+    cut = knit_start*sides
+    # Shared row coordinates and skin weights: this is a sewn join between
+    # two portions of one sleeve, not a second sleeve hidden under it.
+    cuff = _mesh_from("field_jacket_draped_cuff", verts[:cut+sides], faces[:knit_start*sides])
+    knit_verts = verts[cut:]
+    knit_faces = [[idx-cut for idx in face] for face in faces[knit_start*sides:]]
+    knit = _mesh_from("field_jacket_ribbed_cuff", knit_verts, knit_faces)
+    uv = knit.data.uv_layers.new(name="UVMap")
+    for poly in knit.data.polygons:
+        indices = [knit.data.loops[li].vertex_index for li in poly.loop_indices]
+        wraps = 0 in [idx%sides for idx in indices] and sides-1 in [idx%sides for idx in indices]
+        for li, idx in zip(poly.loop_indices, indices):
+            row, col = divmod(idx,sides)
+            uv.data[li].uv = (1.0 if wraps and col==0 else col/sides, row/3)
+    bp.add("PilotKnitCuff", knit, (.85, .85, .85, 1), {})
     bp.add("PilotSleeveCuff", cuff, (.77, .77, .78, 1.0), {})
     color = cuff.data.color_attributes.active_color
     for loop in cuff.data.loops:
@@ -607,7 +632,7 @@ def tailored_field_cuff(center, handedness):
         high = verts[(row+1)*sides+j].lerp(verts[(row+1)*sides+k], width)
         radial = (low-center).lerp(high-center, t)
         return low.lerp(high, t) + Vector((radial.x, 0, radial.z)).normalized() * .00037
-    for row in range(len(rings)-9, len(rings)-2):
+    for row in range(len(rings)-9, knit_start):
         base_angle = (2.85 if handedness < 0 else 3.35) + .10*(row-(len(rings)-9))
         for t0 in (.16, .61):
             t1 = t0 + .17
@@ -617,7 +642,11 @@ def tailored_field_cuff(center, handedness):
             seam_f.append((i,i+1,i+2,i+3))
     seam = _mesh_from("field_jacket_flat_stitches", seam_p, seam_f)
     bp.add("PilotSleeveCuff", seam, (.94, .94, .94, 1.0), {})
-    return cuff, seam
+    sleeve_rim = verts[-sides:]
+    profile = [((v.x-center.x, v.z-center.z),
+                (sleeve_rim[(i+1)%sides].x-center.x, sleeve_rim[(i+1)%sides].z-center.z))
+               for i,v in enumerate(sleeve_rim)]
+    return cuff, seam, knit, profile
 
 
 def skin_single_sleeve(obj, up, fore, hand, center):
@@ -633,30 +662,47 @@ def skin_single_sleeve(obj, up, fore, hand, center):
 
 def build_pilot_wrist_details(side, handedness, fore, hand, center):
     """Optional Vortex pieces. Follow the original wrist and never lengthen a bone."""
-    cuff, seam = tailored_field_cuff(center, handedness)
+    cuff, seam, knit, sleeve_rim = tailored_field_cuff(center, handedness)
     skin_single_sleeve(cuff, f"upperarm.{side}", fore, hand, center)
     skin_single_sleeve(seam, f"upperarm.{side}", fore, hand, center)
-    # The ends tuck under the sleeve and the existing glove boundary. The
-    # exposed area is the small anatomical gap, not a ring painted as skin.
-    rings = [(-.044,.0305,.0269),(-.031,.0300,.0260),(-.023,.0295,.0254),
-             (-.016,.0290,.0244),(-.010,.0280,.0227),(-.003,.0249,.0195),
-             (.005,.0227,.0165),(.012,.0214,.0150)]
-    sides = 16
+    skin_single_sleeve(knit, f"upperarm.{side}", fore, hand, center)
+    glove_rim = PILOT_HEM_PROFILE[side]
+
+    def perimeter_radius(edges, cx, cz):
+        hits = []
+        for (x0,z0),(x1,z1) in edges:
+            ex,ez=x1-x0,z1-z0
+            det=cx*ez-cz*ex
+            if abs(det)<1e-8:
+                continue
+            t=(x0*ez-z0*ex)/det
+            u=(x0*cz-z0*cx)/det
+            if t>0 and -.0001<=u<=1.0001:
+                hits.append(t)
+        return max(hits,default=.025)
+
+    # Derive the skin outline from the real garment and glove borders.
+    # A straight ruled surface between them prevents a false notch.
+    rows = (-.039,-.029,-.022,PILOT_SLEEVE_HEM_Y,-.0135,-.010,PILOT_GLOVE_HEM_Y,-.002,.007)
+    sides = 20
     verts, faces = [], []
-    for k, (y,rx,rz) in enumerate(rings):
+    for k,y in enumerate(rows):
+        t = min(1,max(0,(y-PILOT_SLEEVE_HEM_Y)/(PILOT_GLOVE_HEM_Y-PILOT_SLEEVE_HEM_Y)))
         for j in range(sides):
-            a = math.tau*j/sides
-            x, z = rx*math.cos(a), rz*math.sin(a)
-            # Tendons appear as fractions of a millimeter to keep the bare
-            # skin flush with the cuff and the unchanged glove mesh.
-            t = math.exp(-((y+.016)/.018)**2)*max(0, math.sin(a))
-            z += t * (.00080*math.exp(-((x+.006)/.0043)**2)
-                      + .00052*math.exp(-((x-.008)/.0055)**2))
-            verts.append(center + Vector((x + .0006*handedness, y, z-.0013)))
+            a=math.tau*j/sides
+            cx,cz=math.cos(a),math.sin(a)
+            r0=perimeter_radius(sleeve_rim,cx,cz)-.00054
+            r1=perimeter_radius(glove_rim,cx,cz)-.00058
+            radius=r0+(r1-r0)*t
+            # The hidden ends tuck in. The exposed section keeps a direct
+            # contour; do not narrow prematurely before entering the glove.
+            radius-= .0027*bp._smooth(PILOT_GLOVE_HEM_Y,.005,y)
+            radius-= .0014*(1.0-bp._smooth(-.038,PILOT_SLEEVE_HEM_Y,y))
+            verts.append(center+Vector((cx*radius,y,cz*radius)))
         if k:
-            i0 = k*sides
+            i0=k*sides
             for j in range(sides):
-                j1 = (j+1)%sides
+                j1=(j+1)%sides
                 faces.append((i0-sides+j,i0+j,i0+j1,i0-sides+j1))
     skin = _mesh_from(f"pilot_exposed_wrist.{side}", verts, faces)
     bp.add("PilotWristSkin", skin, (.90,.90,.91,1.0), {})
@@ -671,8 +717,13 @@ def build_pilot_wrist_details(side, handedness, fore, hand, center):
     # close to one rotation as the hand rolls the magazine through the pose.
     g_fore = skin.vertex_groups.new(name=fore)
     g_hand = skin.vertex_groups.new(name=hand)
+    seam_weight = bp._smooth(-.041,.019,PILOT_SLEEVE_HEM_Y)
     for v in skin.data.vertices:
-        w = .91 * bp._smooth(-.038, -.011, v.co.y - center.y)
+        y = v.co.y-center.y
+        t = min(1,max(0,(y-PILOT_SLEEVE_HEM_Y)/(PILOT_GLOVE_HEM_Y-PILOT_SLEEVE_HEM_Y)))
+        w = seam_weight + (.91-seam_weight)*t
+        if y < PILOT_SLEEVE_HEM_Y:
+            w *= bp._smooth(-.041,PILOT_SLEEVE_HEM_Y,y)
         g_fore.add([v.index],1.0-w,"REPLACE")
         if w > 0:
             g_hand.add([v.index],w,"REPLACE")
@@ -1058,6 +1109,7 @@ def build():
     bp.SMOOTH_ANGLE["PilotAnatomicalGlove"] = 90.0
     bp.SMOOTH_ANGLE["PilotLeatherPanels"] = 86.0
     bp.SMOOTH_ANGLE["PilotWristSkin"] = 93.0
+    bp.KEEP_UV.add("PilotKnitCuff")
     report = bp.assemble(armature, bp.PARTS, MESH_MATERIALS)
     build_animations(armature)
     bpy.context.scene.frame_set(0)

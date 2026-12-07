@@ -70,3 +70,10 @@ distal, com cristas e vales antes da barra que deixam o pano reunido sem
 voltar a alargar o antebraço. Não substituem nem atravessam a faixa de
 pele. A abertura da manga, a pele e o couro continuam sendo superfícies
 separadas. Este passe não altera a malha da luva ou a pose.
+
+No fechamento de moletom, a barra canelada usa UV próprio. Ela começa no
+mesmo anel e com os mesmos pesos onde terminam as pregas (duas regiões da
+mesma camada, sem camisa por baixo da costura). A faixa de pele interpola os
+contornos reais da barra e do couro, inclusive no peso dos ossos, sem
+afunilar no meio. A normal da barra é original
+(`tools/textures/build_vortex_knit_rib.py`) e não contém pixels das referências.
