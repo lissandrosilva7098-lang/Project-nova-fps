@@ -1,3 +1,8 @@
+## 0.3.42 · 07/12/2026 — Tecelões da Poeira
+
+- Marte ganha dois Tecelões da Poeira, uma variante exclusiva que conjura um campo violeta no ponto escolhido. O alerta fica visível por 1,21 s; sair do círculo, buscar cobertura sólida ou derrubar o Tecelão antes do pulso evita o dano.
+- Modelo original Alien Enforcer, adaptado com animação de conjuração, foco tecnológico e recursos do sistema atual de XP e loot. Vigias de Hélio e Semeadores de Sílex continuam nas patrulhas.
+
 ## 0.3.41 · 07/12/2026 — Arsenal e instalações
 
 - Challenger é a primária inicial e começa equipada nos jogos novos. Perfis anteriores ganham a arma sem custo. Outra primária escolhida pelo jogador fica onde está; o antigo padrão Nêmesis é migrado só uma vez. Nêmesis e builds salvas continuam disponíveis.

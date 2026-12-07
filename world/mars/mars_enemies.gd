@@ -10,6 +10,8 @@ const LOCATIONS := [
 	[&"mars_flint_sower", Vector2(38, -74)],
 	[&"mars_helium_watch", Vector2(21, -101)],
 	[&"mars_flint_sower", Vector2(47, -87)],
+	[&"mars_dust_weaver", Vector2(-34, -72)],
+	[&"mars_dust_weaver", Vector2(11, -106)],
 ]
 
 

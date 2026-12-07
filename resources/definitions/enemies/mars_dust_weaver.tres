@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/data/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mars_dust_weaver"
+display_name = "Tecelão da Poeira"
+description = "Especialista em contenção marciana. Saia do círculo violeta antes que termine de pulsar."
+max_health = 96.0
+move_speed = 2.7
+detection_range = 20.0
+lose_target_range = 28.0
+attack_range = 13.5
+attack_damage = 28.0
+attack_windup_seconds = 0.88
+attack_cooldown_seconds = 3.2
+patrol_radius = 2.5
+patrol_wait_seconds = 2.1
+difficulty_tier = 4
+xp_reward = 38
+loot_table_id = &"mars_dust_salvage"
+eye_color = Color(0.83, 0.58, 0.98, 1.0)

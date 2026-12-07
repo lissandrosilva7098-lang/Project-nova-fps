@@ -5,11 +5,15 @@ const BOLT := preload("res://world/mars/mars_enemies_bolt.gd")
 const ARM_POSE := preload("res://world/mars/mars_enemies_arm_pose.gd")
 const ENERGY_SOUND := preload("res://assets/audio/kenney/laserLarge_001.ogg")
 const ARC_SOUND := preload("res://assets/audio/kenney/forceField_002.ogg")
+const FIELD := preload("res://world/mars/mars_enemies_field.gd")
+const FIELD_SOUND := preload("res://assets/audio/kenney/forceField_000.ogg")
+const CASTER := &"mars_dust_weaver"
 const VIGIA := &"mars_helium_watch"
 const POLYY := "res://assets/thirdparty/polyy_mars/"
 const LEASH := 23.0
 
 var _ranged := false
+var _caster := false
 var _has_alien := false
 var _aim_point := Vector3.ZERO
 var _swing_direction := Vector3.FORWARD
@@ -26,10 +30,14 @@ var _accent := Color("#ffa34e")
 
 func _enter_tree() -> void:
 	super()
-	_ranged = enemy_id == VIGIA
-	_accent = Color("#68ede5") if _ranged else Color("#ffa34e")
+	_caster = enemy_id == CASTER
+	_ranged = enemy_id == VIGIA or _caster
+	_accent = Color("#d596f9") if _caster else (Color("#68ede5") if _ranged else Color("#ffa34e"))
 	var visual := %Model as CharacterVisual
-	var source := POLYY + ("mars_alien_scout.glb" if _ranged else "mars_alien_soldier.glb")
+	var filename := "mars_alien_scout.glb" if _ranged else "mars_alien_soldier.glb"
+	if _caster:
+		filename = "mars_alien_enforcer.glb"
+	var source := POLYY + filename
 	if ResourceLoader.exists(source, "PackedScene"):
 		var model := load(source) as PackedScene
 		if model != null:
@@ -41,9 +49,15 @@ func _enter_tree() -> void:
 			visual.cape_simulation = false
 			(%EyeMesh as MeshInstance3D).hide()
 			_has_alien = true
+			if _caster:
+				var hitbox := get_node(^"CollisionShape") as CollisionShape3D
+				var capsule := hitbox.shape.duplicate() as CapsuleShape3D
+				capsule.height = 1.96
+				hitbox.shape = capsule
+				hitbox.position.y = 0.98
 	if not _has_alien:
 		var tint := (visual.material as StandardMaterial3D).duplicate() as StandardMaterial3D
-		tint.albedo_color = Color("#305b5d") if _ranged else Color("#794933")
+		tint.albedo_color = Color("#633e79") if _caster else (Color("#305b5d") if _ranged else Color("#794933"))
 		visual.material = tint
 
 
@@ -51,7 +65,7 @@ func _ready() -> void:
 	super()
 	_build_tool()
 	_sound = AudioStreamPlayer3D.new()
-	_sound.stream = ENERGY_SOUND if _ranged else ARC_SOUND
+	_sound.stream = FIELD_SOUND if _caster else (ENERGY_SOUND if _ranged else ARC_SOUND)
 	_sound.volume_db = -14.0 if _ranged else -17.0
 	_sound.max_distance = 24.0
 	_sound.bus = &"SFX"
@@ -79,12 +93,16 @@ func _physics_process(delta: float) -> void:
 	_tool.position = hand
 	if _pose != null:
 		var local_goal := Vector3(0.51, 1.28, -0.92)
-		if not _ranged:
+		if _caster:
+			local_goal = Vector3(0.41, 1.21 + 0.68 * pose, -0.72)
+		elif not _ranged:
 			var swing := lerpf(0.94, 0.29, pose) if not _attack_struck else -0.68
 			local_goal = Vector3(swing, 1.43 if not _attack_struck else 1.18, -0.58)
 		_pose.goal = _pose.get_skeleton().to_local(to_global(local_goal))
 		_pose.blend = move_toward(_pose.blend, 1.0 if state == State.ATTACK else 0.0, delta * 11.0)
-	if _ranged:
+	if _caster:
+		rotation_goal.x = lerpf(0.0, 0.72, pose)
+	elif _ranged:
 		rotation_goal.x = lerpf(rotation_goal.x, 0.0, pose)
 		rotation_goal.z = 0.18 * (1.0 - pose)
 	else:
@@ -152,6 +170,9 @@ func _strike() -> void:
 	_set_eye_energy(IDLE_EYE_ENERGY)
 	if not _is_target_alive() or not is_instance_valid(_tool):
 		return
+	if _caster:
+		_cast_field()
+		return
 	var muzzle := _tool.to_global(Vector3(0.0, 0.0, -0.44))
 	# O projétil nasce junto à arma sem atravessar uma chapa entre peito e bocal.
 	var obstruction := PhysicsRayQueryParameters3D.create(get_eye_position(), muzzle, PhysicsLayers.WORLD)
@@ -162,6 +183,22 @@ func _strike() -> void:
 	pulse.name = &"PulsoMarciano"
 	get_parent().add_child(pulse, true)
 	pulse.setup(muzzle, _aim_point - muzzle, definition.attack_damage, self)
+
+
+func _cast_field() -> void:
+	# A última posição que o inimigo viu é travada antes do gesto acabar.
+	if not _is_point_visible(_aim_point):
+		return
+	var query := PhysicsRayQueryParameters3D.create(_aim_point + Vector3.UP * 0.28,
+		_aim_point - Vector3.UP * 2.05, PhysicsLayers.WORLD)
+	var ground := get_world_3d().direct_space_state.intersect_ray(query)
+	if ground.is_empty():
+		return
+	_play_weapon()
+	var field := FIELD.new()
+	field.name = &"CampoDaPoeira"
+	get_parent().add_child(field, true)
+	field.setup(ground["position"], self, target, definition.attack_damage)
 
 
 func _update_animation() -> void:
@@ -177,14 +214,19 @@ func _update_animation() -> void:
 			_visual.play(&"hover_move" if _visual.has_animation(&"hover_move") else &"idle", 0.13,
 				0.89 if state == State.PATROL else 1.15)
 		State.ATTACK:
-			_visual.play(&"signal" if _visual.has_animation(&"signal") else &"idle", 0.12)
+			var gesture := &"cast_gesture" if _caster and _visual.has_animation(&"cast_gesture") else &"signal"
+			var speed := 1.0
+			if gesture == &"cast_gesture":
+				var cast_clip := _visual.get_animation_player().get_animation(gesture)
+				speed = cast_clip.length * 0.52 / maxf(definition.attack_windup_seconds, 0.05)
+			_visual.play(gesture if _visual.has_animation(gesture) else &"idle", 0.12, speed)
 		State.DEAD:
 			_visual.play(&"idle", 0.08)
 
 
 func _build_tool() -> void:
 	_tool = Node3D.new()
-	_tool.name = &"ProjetorHelio" if _ranged else &"LaminaDeSilex"
+	_tool.name = &"FocoDaPoeira" if _caster else (&"ProjetorHelio" if _ranged else &"LaminaDeSilex")
 	_tool.position = Vector3(0.43, 1.02, -0.49)
 	add_child(_tool)
 	var rig := _visual.get_skeleton()
@@ -218,7 +260,13 @@ func _build_tool() -> void:
 	_glow.emission_enabled = true
 	_glow.emission = _accent
 	_piece(Vector3(0, 0, -0.035), Vector3(0.13, 0.14, 0.31), metal)
-	if _ranged:
+	if _caster:
+		_piece(Vector3(0, 0, -0.30), Vector3(0.067, 0.067, 0.58), metal)
+		for side: float in [-1.0, 1.0]:
+			_piece(Vector3(side * 0.097, 0.0, -0.54), Vector3(0.036, 0.07, 0.27), metal, -side * 0.48)
+			_piece(Vector3(side * 0.146, 0.0, -0.65), Vector3(0.035, 0.04, 0.12), _glow, -side * 0.48)
+		_piece(Vector3(0, 0, -0.60), Vector3(0.072, 0.082, 0.12), _glow, PI * 0.25)
+	elif _ranged:
 		_piece(Vector3(0, 0, -0.27), Vector3(0.145, 0.13, 0.37), metal)
 		_piece(Vector3(0, 0, -0.453), Vector3(0.15, 0.13, 0.055), _glow)
 		for side: float in [-1.0, 1.0]:

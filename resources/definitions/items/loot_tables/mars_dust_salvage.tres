@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://progression/data/loot_table.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+rolls = 1
+drop_chance = 0.17
+item_pool = Array[StringName]([&"starwolf_chest", &"starwolf_legs", &"starwolf_cloak"])
+guaranteed_items = Array[StringName]([&"ion_shard"])
+rarity_weights = Dictionary[StringName, float]({&"rare": 100.0})
+level_margin = 1
+fallback_item_id = &"ion_shard"
+fallback_min_amount = 1
+fallback_max_amount = 2
+id = &"mars_dust_salvage"
+display_name = "Núcleo da Poeira"
+description = "Recuperado de um conjurador marciano."

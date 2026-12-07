@@ -46,7 +46,7 @@ func test_mars_roster_and_main_reward_pipeline() -> void:
 	var field := _field()
 	var roster := ROSTER.mount(field)
 	check_eq(ROSTER.mount(field), roster, "uma única instalação por mapa")
-	check_eq(roster.get_child_count(), 7, "três vigias e quatro semeadores")
+	check_eq(roster.get_child_count(), 9, "três vigias, quatro semeadores e dois conjuradores")
 	for unit: Enemy in roster.get_children():
 		check(is_instance_valid(unit.definition) and unit.global_position.length() > 35.0,
 			"encontro válido longe da nave")
@@ -171,3 +171,83 @@ func test_polyy_assets_have_distinct_shapes_and_combat_arm_binding() -> void:
 	await wait_physics_frames(24)
 	var after := rig.get_bone_global_pose(int(modifier.get(&"wrist"))).origin
 	check(before.distance_to(after) > 0.10, "mão muda de posição durante a lâmina, sem congelar o rig")
+
+
+func test_dust_power_warns_then_pulses_only_once_and_can_be_evaded() -> void:
+	var field := _field()
+	var caster := _actor(field, &"mars_dust_weaver")
+	var target := _target(field, Vector3(0, 0, -9.0))
+	caster.set_target(target)
+	var hp := HealthComponent.find_on(target)
+	await wait_physics_frames(3)
+	caster.call(&"_begin_attack")
+	caster.call(&"_strike")
+	var power := field.get_node_or_null(^"CampoDaPoeira") as Node3D
+	check(power != null, "o gesto pousa o campo no chão real")
+	if power == null:
+		return
+	await wait_physics_frames(35)
+	check_eq(hp.current_health, 100.0, "aviso violeta sem dano durante a formação")
+	var origin := power.global_position
+	target.position.x = 4.1
+	await wait_physics_frames(32)
+	check_eq(power.global_position, origin, "o círculo não segue o alvo")
+	await wait_physics_frames(25)
+	check_eq(hp.current_health, 100.0, "dodge para fora não leva o pulso")
+	target.position.x = 0.0
+	await wait_physics_frames(6)
+	caster.call(&"_begin_attack")
+	caster.call(&"_strike")
+	await wait_physics_frames(77)
+	check_eq(hp.current_health, 72.0, "ficar no círculo causa dano normal")
+	await wait_physics_frames(32)
+	check_eq(hp.current_health, 72.0, "um campo aplica dano apenas uma vez")
+	check_eq(field.get_node_or_null(^"CampoDaPoeira"), null, "o efeito acaba")
+
+
+func test_dust_caster_cancellation_and_asset() -> void:
+	var field := _field()
+	var caster := _actor(field, &"mars_dust_weaver")
+	var target := _target(field, Vector3(0, 0, -9.0))
+	caster.set_target(target)
+	var hp := HealthComponent.find_on(target)
+	await wait_physics_frames(3)
+	var visual := caster.get_node(^"Model") as CharacterVisual
+	check(visual.model_scene.resource_path.ends_with("mars_alien_enforcer.glb"), "usa a terceira malha Polyy distinta")
+	check(visual.has_animation(&"hover_move") and visual.get_skeleton() != null,
+		"locomoção nativa importada e novo gesto sobre o rig")
+	caster.call(&"_begin_attack")
+	caster.call(&"_strike")
+	check(field.get_node_or_null(^"CampoDaPoeira") != null, "campo realmente existe antes do cancelamento")
+	var inventory := PlayerData.inventory.to_save_data()
+	var progress := PlayerData.progression_section.capture_state()
+	caster.get_health().apply_damage(DamageInfo.create(999.0))
+	await wait_physics_frames(88)
+	check_eq(hp.current_health, 100.0, "morte do conjurador cancela a descarga em formação")
+	check(not is_instance_valid(field.get_node_or_null(^"CampoDaPoeira")), "limpa a habilidade quando o conjurador morre")
+	PlayerData.inventory.load_save_data(inventory)
+	PlayerData.progression_section.restore_state(progress, PlayerData.progression_section.get_section_version())
+
+
+func test_dust_field_does_not_pass_through_solid_cover() -> void:
+	var field := _field()
+	var caster := _actor(field, &"mars_dust_weaver")
+	var target := _target(field, Vector3(0, 0, -9.0))
+	caster.set_target(target)
+	await wait_physics_frames(4)
+	caster.call(&"_begin_attack")
+	caster.call(&"_strike")
+	check(field.get_node_or_null(^"CampoDaPoeira") != null, "campo começa no lado aberto")
+	var barricade := StaticBody3D.new()
+	barricade.position = Vector3(1.08, 0.91, -9.0)
+	barricade.collision_layer = PhysicsLayers.WORLD
+	var profile := BoxShape3D.new()
+	profile.size = Vector3(0.18, 1.8, 2.7)
+	var geometry := CollisionShape3D.new()
+	geometry.shape = profile
+	barricade.add_child(geometry)
+	field.add_child(barricade)
+	target.position.x = 2.25
+	await wait_physics_frames(84)
+	check_eq(HealthComponent.find_on(target).current_health, 100.0,
+		"uma parede protege mesmo dentro do raio horizontal")

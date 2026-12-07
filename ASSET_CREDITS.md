@@ -238,3 +238,5 @@ Godot, com licença BSD-3-Clause reproduzida em
 
 - **Texture Pack: Scifi 02**, de **Julio Sillet (JulioVII)** ([fonte e licença CC-BY declarada pelo autor](https://juliovii.itch.io/ftp-scifi-02)). Os painéis 07 e 14 foram adaptados de 4K para o acabamento da rampa, das soleiras e das escotilhas de Marte, com mapas de cor, normal OpenGL e canais de oclusão/rugosidade/metallic agrupados. Não inclui o pacote original.
 - **Free CC0 3D Sci-fi Props / Control Panel**, de **3dmodelscc0** ([fonte oficial](https://3dmodelscc0.itch.io/free-cc0-scifi-props), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Console de pressão do Habitat Argyre, com geometria original, mapas PBR e normal convertida para OpenGL. Elemento visual, não um terminal de missão.
+
+- **Polyy.AI / Alien Enforcer**, do [3D Aliens Pack](https://polyyai.itch.io/3d-aliens-pack), CC0 1.0. Terceiro modelo usado em Marte: o Tecelão da Poeira preserva esqueleto, malha e mapas originais adaptados; a animação Hand Over foi aproveitada no gesto de conjuração. O campo violeta e as regras de combate são originais do NOVA.
