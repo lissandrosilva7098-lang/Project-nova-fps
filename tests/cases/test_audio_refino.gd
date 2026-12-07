@@ -61,3 +61,26 @@ func test_recorded_weapon_takes_keep_pitch_and_fit_the_fire_cadence() -> void:
 		for stream in cue.streams:
 			check(stream.get_length() < seconds_per_shot * cue.max_voices,
 				"%s: as caudas não ocupam o limite de vozes da rajada" % id)
+
+
+func test_lentikula_variations_preserve_energy_cue_limits() -> void:
+	var cases := [
+		[&"zephyr_pulse", WeaponSoundSet.FIRE, "fire_4.ogg", 4, -6.5, 3, 0.25],
+		[&"nemesis_vortex", WeaponSoundSet.FIRE_ENERGY, "fire_energy_3.wav", 3, -14.0, 2, 0.31],
+	]
+	AudioManager.reset_cue_stats()
+	for row: Array in cases:
+		var weapon := DataRegistry.get_definition(WeaponDefinition.CATEGORY, row[0]) as WeaponDefinition
+		var id := AudioCueLibrary.weapon_cue_id(row[0], row[1])
+		var cue := AudioManager.get_cue(id)
+		check(cue != null and cue.is_valid(), "%s: paleta válida" % id)
+		if cue == null or cue.streams.is_empty():
+			continue
+		check_eq(cue.streams.size(), row[3], "%s: originais e nova variação" % id)
+		var sample := cue.streams.back() as AudioStream
+		check(sample.resource_path.ends_with(row[2]) and sample.get_length() <= float(row[6]),
+			"%s: arquivo exato e cauda curta" % id)
+		check_near(cue.volume_db, float(row[4]), 0.01, "%s: volume preservado" % id)
+		check_eq(cue.max_voices, row[5], "%s: polifonia preservada" % id)
+		check(AudioManager.play_weapon_cue(weapon, row[1]), "%s: reprodução real" % id)
+	await wait_physics_frames(36)
