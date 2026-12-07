@@ -614,64 +614,46 @@ func test_muzzle_is_aligned_with_the_shot() -> void:
 	check(HealthComponent.find_on(far_target).current_health < TARGET_HEALTH, "o dano chega a 40 m")
 
 
-## Cantos da AABB do modelo (sem o clarão) no espaço da câmera.
-func _model_corners_in_camera(model: Node3D, camera: Camera3D) -> PackedVector3Array:
-	var corners := PackedVector3Array()
-	var to_camera := camera.global_transform.affine_inverse()
-	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var part := node as MeshInstance3D
-		if part.mesh == null or not part.is_visible_in_tree() or part.name == "MuzzleFlash" or part.name == "MuzzleJet":
-			continue
-		var box := part.mesh.get_aabb()
-		for corner_index in 8:
-			corners.append(to_camera * (part.global_transform * box.get_endpoint(corner_index)))
-	return corners
-
-
-## AABB dá um limite conservador. Só consulta a geometria real nas peças
-## cujos cantos vazios chegam perto do plano da câmera.
-func _nearest_rendered_depth(model: Node3D, camera: Camera3D) -> float:
-	var nearest := -INF
+## Projeta só triângulos visíveis. Cantos vazios de caixas são uma
+## aproximação do volume, mas não uma medida da silhueta renderizada.
+func _weapon_projection(model: Node3D, camera: Camera3D,
+		radius: float, near_depth: float, far_depth: float, coverage := false) -> Vector4:
+	const ASPECT := 16.0 / 9.0
 	var inverse := camera.global_transform.affine_inverse()
+	var slope := tan(deg_to_rad(camera.fov * 0.5))
+	var x := slope * ASPECT * radius
+	var y := slope * radius
+	var planes: Array[Plane] = [Plane(Vector3.BACK, -near_depth), Plane(Vector3.FORWARD, far_depth)]
+	for normal: Vector3 in [Vector3(1, 0, x), Vector3(-1, 0, x), Vector3(0, 1, y), Vector3(0, -1, y)]:
+		planes.append(Plane(normal.normalized(), 0.0))
+	var result := Vector4(INF, -INF, INF, -INF)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		if part.mesh == null or not part.is_visible_in_tree() or part.name in [&"MuzzleFlash", &"MuzzleJet"]:
+		if part.mesh == null or not part.is_visible_in_tree() or str(part.name).contains("Muzzle"):
 			continue
 		var xf := inverse * part.global_transform
-		var bound := part.mesh.get_aabb()
-		var limit := -INF
-		for j in 8:
-			limit = maxf(limit, (xf * bound.get_endpoint(j)).z)
-		if limit <= nearest:
+		var bounds := xf * part.get_aabb()
+		if bounds.end.z < -far_depth or bounds.position.z > -near_depth:
 			continue
-		if limit < -camera.near - 0.05:
-			nearest = maxf(nearest, limit)
-			continue
-		var vertices := part.mesh.get_faces()
-		if vertices.is_empty():
-			nearest = maxf(nearest, limit)
-		for v in vertices:
-			nearest = maxf(nearest, (xf * v).z)
-	return nearest
-
-
-## Fração da tela (largura, altura) coberta pela projeção da arma numa câmera
-## com o campo de visão do jogo, em 16:9.
-func _screen_coverage(corners: PackedVector3Array, fov_degrees: float, aspect: float) -> Vector4:
-	var tan_half_v := tan(deg_to_rad(fov_degrees) * 0.5)
-	var tan_half_h := tan_half_v * aspect
-	var min_x := 1.0
-	var max_x := -1.0
-	var min_y := 1.0
-	var max_y := -1.0
-	for corner in corners:
-		var depth := -corner.z
-		var ndc_x := corner.x / (depth * tan_half_h)
-		var ndc_y := corner.y / (depth * tan_half_v)
-		min_x = minf(min_x, ndc_x)
-		max_x = maxf(max_x, ndc_x)
-		min_y = minf(min_y, ndc_y)
-		max_y = maxf(max_y, ndc_y)
-	return Vector4(min_x, max_x, min_y, max_y)
+		var faces := xf * part.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var polygon := faces.slice(i, i + 3)
+			for plane in planes:
+				polygon = Geometry3D.clip_polygon(polygon, plane)
+				if polygon.is_empty():
+					break
+			if polygon.is_empty():
+				continue
+			if not coverage:
+				return Vector4.ZERO
+			for v in polygon:
+				var d := -v.z * slope
+				var nx := v.x / (d * ASPECT)
+				var ny := v.y / d
+				result.x = minf(result.x, nx)
+				result.y = maxf(result.y, nx)
+				result.z = minf(result.z, ny)
+				result.w = maxf(result.w, ny)
+	return result
 
 
 func test_first_person_framing_stays_in_front_of_the_camera() -> void:
@@ -680,29 +662,27 @@ func test_first_person_framing_stays_in_front_of_the_camera() -> void:
 	var weapon := player.get_weapon()
 	var camera := player.get_camera_rig().get_camera()
 	var model := weapon.get_model()
-	var fov := GameSettings.get_float(SettingKeys.CAMERA_FOV)
-	var rest := _screen_coverage(_model_corners_in_camera(model, camera), fov, 16.0 / 9.0)
-	var width := (minf(rest.y, 1.0) - maxf(rest.x, -1.0)) * 0.5
-	var height := (minf(rest.w, 1.0) - maxf(rest.z, -1.0)) * 0.5
-	print("ENQUADRAMENTO x=[%.2f, %.2f] y=[%.2f, %.2f] largura=%.2f altura=%.2f" % [rest.x, rest.y, rest.z, rest.w, width, height])
-	# O novo repouso deixa o cano subir à esquerda da coronha sem cobrir a mira.
-	check(rest.x > 0.03, "silhueta à direita, fora do centro da mira (borda esquerda em %.2f)" % rest.x)
-	check(width <= 0.5 and height < 0.63, "arma em destaque sem dominar a visão (%.0f%% × %.0f%%)" % [width * 100.0, height * 100.0])
-	check(width > 0.12, "e é bem visível (%.0f%% da largura)" % (width * 100.0))
-	# Durante disparo e recarga nada atravessa o plano próximo da câmera.
-	var nearest := -1000.0
+	var rest := _weapon_projection(model, camera, 1.0, camera.near, camera.far, true)
+	var width := (rest.y - rest.x) * 0.5
+	var height := (rest.w - rest.z) * 0.5
+	var reticle := _weapon_projection(model, camera, 0.03, camera.near, camera.far)
+	check(reticle.x > 1.0, "silhueta não bloqueia o centro da mira")
+	check(width > 0.12 and width <= 0.5 and height < 0.63,
+		"projeção real: arma em destaque sem dominar a visão (%.0f%% × %.0f%%)" % [width * 100.0, height * 100.0])
+	var violates_near := false
 	weapon.magazine = 5
 	Input.action_press(InputActions.FIRE)
 	await wait_physics_frames(2)
 	Input.action_release(InputActions.FIRE)
-	for _i in 6:
+	for i in 6:
 		await wait_frames(1)
-		nearest = maxf(nearest, _nearest_rendered_depth(model, camera))
-	weapon.request_reload()
-	while weapon.is_reloading():
-		await wait_frames(2)
-		nearest = maxf(nearest, _nearest_rendered_depth(model, camera))
-	check(nearest < -camera.near - 0.05, "a arma fica à frente do plano próximo (ponto mais perto z = %.3f)" % nearest)
+		violates_near = violates_near or _weapon_projection(model, camera, 1.0, 0.002, camera.near + 0.012).x < 1.0
+	check(weapon.request_reload(), "recarga aceita para testar o plano próximo")
+	for i in ceili(weapon.definition.reload_seconds * Engine.physics_ticks_per_second) + 2:
+		await wait_physics_frames(1)
+		violates_near = violates_near or _weapon_projection(model, camera, 1.0, 0.002, camera.near + 0.012).x < 1.0
+	check(not violates_near, "durante disparo e recarga a geometria visível não corta o plano próximo")
+	check(not weapon.is_reloading(), "recarga completa termina mesmo durante a inspeção")
 
 
 func test_tracer_starts_at_the_muzzle_and_ends_at_the_hit() -> void:

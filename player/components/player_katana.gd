@@ -6,6 +6,7 @@ extends Node
 const ID := WeaponDefinition.CRIMSON_KATANA_ID
 const MODEL_PATH := WeaponDefinition.CRIMSON_KATANA_MODEL
 const DAGGER_ID := &"vestigio_ion"
+const ECLIPSE_ID := &"eclipse_glaive"
 const DAGGER_DAMAGE_FRAME := 0.15
 const DAGGER_FINISH_FRAME := 0.38
 const DAGGER_SWEEP_DEGREES := [-16.0, -10.0, -5.0, 0.0, 5.0, 10.0, 16.0]
@@ -241,6 +242,13 @@ func _update_blades() -> void:
 	_view_blade.rotation_degrees = Vector3(-32.0, -61.0, -31.0).lerp(Vector3(9.0, -47.0, -15.0), draw)
 	_view_blade.rotation_degrees += Vector3(20.0, 105.0, 31.0) * cut + Vector3(-57.0, -18.0, 29.0) * recover
 	_view_blade.scale = Vector3.ONE * 0.83
+	if _rendered_id == ECLIPSE_ID:
+		# A lâmina é muito mais longa que a katana. O ângulo próprio
+		# mantém a cabeça visível desde a guarda, sem mexer no golpe
+		# físico nem no posicionamento em terceira pessoa.
+		var close := 1.0 - cut
+		_view_blade.position += Vector3(-0.062, 0.041, -0.037) * draw * close
+		_view_blade.rotation_degrees += Vector3(17.0, 32.0, 11.0) * draw * close
 	if _hand_blade != null and use_hand:
 		var aim := Basis.from_euler(Vector3(deg_to_rad(-13.0 + 39.0 * cut + 26.0 * recover),
 			deg_to_rad(-69.0 + 143.0 * cut), deg_to_rad(16.0 - 31.0 * cut)))

@@ -826,3 +826,18 @@ func test_fps_view_shows_just_cloth_skin_and_glove_for_all_firearms() -> void:
 		for name in ["Armor", "Lights"]:
 			var old := arms.find_child(name, true, false) as MeshInstance3D
 			check(old == null or not old.is_visible_in_tree(), "%s não mostra placas antigas" % id)
+
+
+func test_point_dominant_index_stays_along_the_trigger_guard() -> void:
+	var player := await _spawn()
+	var gun := player.get_weapon()
+	gun.set_loadout([&"point"])
+	check(gun.equip_by_id(&"point"), "Point equipada para verificar o indicador")
+	await wait_physics_frames(28)
+	var arm := player.find_child("FpsArmRig", true, false)
+	var sk := arm.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var tip := _visible_finger_pad(sk, "index.03.R")
+	var model := gun.get_view_model()
+	var local := model.to_local(tip)
+	check(local.z > -0.065 and local.z < -0.016 and local.x > 0.004,
+		"indicador recolhido do lado do gatilho em vez de saltar sob o cano")

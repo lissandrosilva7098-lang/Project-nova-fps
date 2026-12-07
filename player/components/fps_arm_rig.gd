@@ -1070,8 +1070,21 @@ func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 		_set_challenger_index()
 		if clip == RELOAD:
 			_set_challenger_magazine_pinch()
+	if _weapon.definition.id == &"point":
+		_seat_point_trigger()
 	if _lumen_wrap_weight > 0.01:
 		_finish_lumen_wrap()
+
+
+func _seat_point_trigger() -> void:
+	if mini(_dominant_index.x, mini(_dominant_index.y, _dominant_index.z)) < 0:
+		return
+	var xf := _skeleton.global_transform.affine_inverse() * _model.global_transform
+	# O guarda-mato da Point é mais curto. Dobre para o espaço ao
+	# lado do gatilho, evitando que a ponta apareça solta sob o cano.
+	_point_grip_joint(_dominant_index.x, xf * Vector3(0.040, -0.043, -0.052), 1.0, deg_to_rad(68.0))
+	_point_grip_joint(_dominant_index.y, xf * Vector3(0.025, -0.061, -0.060), 1.0, deg_to_rad(72.0))
+	_point_grip_joint(_dominant_index.z, xf * Vector3(0.018, -0.077, -0.034), 1.0, deg_to_rad(75.0))
 
 
 func _set_challenger_index() -> void:
