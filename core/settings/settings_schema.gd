@@ -41,6 +41,7 @@ static func build(graphics_presets: Array[GameDefinition]) -> Array[SettingSpec]
 		"Upscaling", "bilinear", [
 			{"value": "bilinear", "label": "Bilinear"},
 			{"value": "fsr1", "label": "FSR 1.0"},
+			{"value": "sgsr1", "label": "Snapdragon GSR 1 · Fidelidade"},
 		]))
 	specs.append(SettingSpec.create_option(SettingKeys.GRAPHICS_MSAA,
 		"Anti-aliasing MSAA", 0, [

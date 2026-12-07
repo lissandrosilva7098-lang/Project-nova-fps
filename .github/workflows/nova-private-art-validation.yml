@@ -56,6 +56,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in nova_arsenal nova_build_room nova_armory_workbench oculo nova_loot_profiles armament_counter farol_synthesis orion_vista photo_sky_mode weapon_catalog_models fase02_4_weapon_assets nova_heavy_and_punch; do
+          for test in nova_arsenal nova_build_room nova_armory_workbench oculo nova_loot_profiles armament_counter farol_synthesis orion_vista photo_sky_mode weapon_catalog_models fase02_4_weapon_assets nova_heavy_and_punch snapdragon_gsr nova_combat_sound audio_refino; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done

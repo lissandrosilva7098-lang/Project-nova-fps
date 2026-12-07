@@ -8,6 +8,7 @@ extends Node
 ## câmera) é ajustado por componentes da própria cena, que escutam
 ## `GameSettings.setting_changed` (ex.: `EnvironmentQualityAdapter`, `CameraRig`).
 
+const GSR_PASS := preload("res://core/rendering/snapdragon_gsr_pass.gd")
 const _FSR_SHARPNESS := 0.12
 const ANDROID_3D_PIXEL_BUDGET := 1920.0 * 1080.0
 ## Atlas de sombras de luzes pontuais. A Arena Zênite não usa sombra em luzes
@@ -17,7 +18,12 @@ const ANDROID_3D_PIXEL_BUDGET := 1920.0 * 1080.0
 const POSITIONAL_ATLAS_SIZE := 1024
 
 
+var _gsr: GSR_PASS
+
+
 func _ready() -> void:
+	_gsr = GSR_PASS.new()
+	add_child(_gsr)
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	get_tree().root.size_changed.connect(_apply_scaling)
 	apply_all()
@@ -60,13 +66,16 @@ func _apply_scaling() -> void:
 	var viewport := _get_root_viewport()
 	var render_scale := resolve_render_scale(GameSettings.get_float(SettingKeys.GRAPHICS_RENDER_SCALE),
 		get_tree().root.size, OS.has_feature("android"))
-	var wants_fsr := GameSettings.get_string(SettingKeys.GRAPHICS_UPSCALER) == "fsr1"
+	var requested_upscaler := GameSettings.get_string(SettingKeys.GRAPHICS_UPSCALER)
+	var wants_fsr := requested_upscaler == "fsr1"
 	if wants_fsr and render_scale < 1.0 and RenderCapabilities.supports_fsr1():
 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 		viewport.fsr_sharpness = _FSR_SHARPNESS
 	else:
 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = render_scale
+	if _gsr != null:
+		_gsr.configure(requested_upscaler == "sgsr1", render_scale)
 
 
 ## A 4K Android desktop window can cost four times as much to shade as Full HD.
