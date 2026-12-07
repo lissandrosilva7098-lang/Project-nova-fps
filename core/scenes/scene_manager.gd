@@ -109,11 +109,14 @@ func _run_change(definition: SceneDefinition, params: Dictionary) -> void:
 		await _recover_after_failure(scene_id)
 		return
 
+	var station_textures := await _prepare_station_textures(scene_id)
 	if inline_title:
 		await _unload_current_scene()
 	# The plain dissolve should not stretch a complete destination's
 	# world setup over extra frames. That pacing is for the orbital movie.
-	if not await _stage_destination(packed, scene_id, params, false):
+	var ready := await _stage_destination(packed, scene_id, params, false)
+	station_textures.clear()
+	if not ready:
 		await _unload_current_scene()
 		await _recover_after_failure(scene_id)
 		return
@@ -179,9 +182,30 @@ static func uses_parallel_load(is_android: bool, is_headless: bool, is_hub: bool
 
 func _load_packed_scene(path: String, is_hub: bool = false) -> PackedScene:
 	var use_sub_threads := uses_parallel_load(OS.has_feature("android"), DisplayServer.get_name() == "headless", is_hub)
+	return await _load_in_background(path, "PackedScene", use_sub_threads, true) as PackedScene
+
+
+func _prepare_station_textures(scene_id: StringName) -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
+	if scene_id != SceneIds.LOBBY:
+		return textures
+	var ultra := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
+	var photo := GameSettings.get_bool(SettingKeys.GRAPHICS_SKY_PHOTO)
+	var surfaces := load("res://world/environment/orion_surface_quality.gd") as Script
+	for path: String in surfaces.station_texture_paths(ultra, photo):
+		var texture := ResourceLoader.get_cached_ref(path) as Texture2D
+		if texture == null:
+			texture = await _load_in_background(path, "Texture2D", false, false) as Texture2D
+		if texture != null:
+			# A referência mantém os arquivos disponíveis até o _ready da estação.
+			textures.append(texture)
+	return textures
+
+
+func _load_in_background(path: String, resource_type: String, use_sub_threads: bool, report_progress: bool) -> Resource:
 	var request_error := OK
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		request_error = ResourceLoader.load_threaded_request(path, "PackedScene", use_sub_threads)
+		request_error = ResourceLoader.load_threaded_request(path, resource_type, use_sub_threads)
 	if request_error != OK:
 		Log.error(_TAG, "load_threaded_request falhou (%s): %s" % [error_string(request_error), path])
 		return null
@@ -193,7 +217,8 @@ func _load_packed_scene(path: String, is_hub: bool = false) -> PackedScene:
 		if not progress.is_empty() and float(progress[0]) > last_progress:
 			last_progress = float(progress[0])
 			last_advance_at = Time.get_ticks_msec()
-			_report_progress(last_progress)
+			if report_progress:
+				_report_progress(last_progress)
 		elif Time.get_ticks_msec() - last_advance_at >= _LOAD_STALL_MSEC:
 			# Do not call the blocking getter after a timeout. A retry can reuse
 			# the existing request if the driver eventually resumes it.
@@ -204,8 +229,10 @@ func _load_packed_scene(path: String, is_hub: bool = false) -> PackedScene:
 	if status != ResourceLoader.THREAD_LOAD_LOADED:
 		Log.error(_TAG, "Carregamento em segundo plano falhou: %s" % path)
 		return null
-	_report_progress(1.0)
-	return ResourceLoader.load_threaded_get(path) as PackedScene
+	if report_progress:
+		_report_progress(1.0)
+	return ResourceLoader.load_threaded_get(path)
+
 
 func _activate_scene(packed: PackedScene, scene_id: StringName, params: Dictionary) -> void:
 	var instance := packed.instantiate()
@@ -313,7 +340,10 @@ func change_scene_in_flight(scene_id: StringName, params: Dictionary, curtain: C
 	curtain.reparent(get_tree().root)
 	EventBus.scene_change_started.emit(scene_id)
 	await _unload_current_scene()
-	if not await _stage_destination(packed, scene_id, params, true):
+	var station_textures := await _prepare_station_textures(scene_id)
+	var ready := await _stage_destination(packed, scene_id, params, true)
+	station_textures.clear()
+	if not ready:
 		await _unload_current_scene()
 		await _recover_after_failure(scene_id)
 		if is_instance_valid(curtain):

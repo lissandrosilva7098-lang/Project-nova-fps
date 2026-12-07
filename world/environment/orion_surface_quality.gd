@@ -2,6 +2,8 @@ extends Node
 ## Mounted only in the two worlds that use the cloud sky. Load 2K panels / 4K sky on demand.
 const SKY_PATH := "res://assets/thirdparty/orion/clouds_%d.jpg"
 const STATION_PATH := "res://assets/thirdparty/orion/station/%d/%s_%s.jpg"
+const STATION_TEXTURE_FAMILIES := ["wall", "deck"]
+const STATION_TEXTURE_CHANNELS := ["color", "normal", "orm"]
 const HUB_MATERIALS := {
 	"hub_facade_metal": "wall",
 	"hub_painted_metal": "deck",
@@ -19,7 +21,7 @@ func _ready() -> void:
 	GameSettings.setting_changed.connect(_on_setting_changed)
 	var ultra := GameSettings.get_bool(SettingKeys.GRAPHICS_ULTRA_TEXTURES)
 	var photo := GameSettings.get_bool(SettingKeys.GRAPHICS_SKY_PHOTO)
-	if (ultra or photo) and OS.has_feature("android"):
+	if (ultra or photo) and OS.has_feature("android") and not _station_quality_is_resident(ultra, photo):
 		# Enter a stable 3D frame before decoding and uploading the optional
 		# high-resolution surfaces into an Android display that has just opened.
 		_apply_quality(false)
@@ -27,6 +29,27 @@ func _ready() -> void:
 	else:
 		_apply_quality(ultra)
 		_apply_photo_sky(photo, ultra)
+
+
+## Os mesmos arquivos usados pelo aplicador de qualidade, sem carregar ambas as resoluções.
+static func station_texture_paths(ultra: bool, photo: bool) -> PackedStringArray:
+	var paths := PackedStringArray([SKY_PATH % (4096 if ultra else 2048)])
+	var size := 2048 if ultra else 1024
+	for family: String in STATION_TEXTURE_FAMILIES:
+		for channel: String in STATION_TEXTURE_CHANNELS:
+			paths.append(STATION_PATH % [size, family, channel])
+	if photo and not paths.has(SkyPhotoMode.PANORAMA_PATH):
+		paths.append(SkyPhotoMode.PANORAMA_PATH)
+	return paths
+
+
+func _station_quality_is_resident(ultra: bool, photo: bool) -> bool:
+	if not station_surfaces:
+		return false
+	for path: String in station_texture_paths(ultra, photo):
+		if not ResourceLoader.has_cached(path):
+			return false
+	return true
 
 
 func _finish_android_startup() -> void:
