@@ -339,6 +339,15 @@ func set_stance_offset(offset_meters: float) -> void:
 	_stance_offset = clampf(offset_meters, -0.85, 0.0)
 
 
+## Keep the view level on the collision tick; the usual pivot easing then
+## catches up. The body and every gameplay collision remain at floor height.
+func damp_ground_step(rise_meters: float) -> void:
+	var previous := _base_pivot.y
+	var lower_limit := get_active_profile().pivot_offset.y + _stance_offset - 0.40
+	_base_pivot.y = maxf(previous - rise_meters, lower_limit)
+	_pivot.position.y += _base_pivot.y - previous
+
+
 ## A visão atual pode ser alterada nas configurações ou pela ação de câmera.
 func is_perspective_locked() -> bool:
 	return _perspective_locked

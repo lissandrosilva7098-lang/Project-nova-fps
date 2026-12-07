@@ -1,4 +1,10 @@
-## Handoff vigente · NOVA 0.3.43 — Estação Limiar
+## Handoff vigente · NOVA 0.3.44 — Fenda Rubra
+
+- No RedMagic: recolha itens andando, encha a reserva para verificar que munição sobrando fica no chão, depois gaste munição e atravesse a área de coleta novamente. Não confundir saque físico com baús ou recompensas diretas de missão.
+- Teste a patrulha de Marte perto da crista, saia a pé do fundo da ravina pelos dois caminhos e confira os encaixes de Codreanu e Fio de Sílex. Veja o rendimento visual com Ultra e Órion/Terra com a mesma configuração.
+- A homologação automatizada não substitui inspeção da iluminação/material nem FPS no aparelho.
+
+## Histórico · NOVA 0.3.43 — Estação Limiar
 
 - Nome de exibição atualizado; `hub_orion` e demais identificadores dos saves permanecem.
 - Prioridades no RedMagic: LT do Sabiá freando antes de dar ré; câmera em terceira pessoa e corpo na cabine; colisão das asas e ausência de zumbido junto ao núcleo; granada sob os pés e quedas altas; transição fria e repetida à Terra.

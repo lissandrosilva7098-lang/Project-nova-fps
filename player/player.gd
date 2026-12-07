@@ -32,6 +32,7 @@ const PUNCH_COOLDOWN := 0.51
 const PULSE_COOLDOWN_SECONDS := 8.0
 const AirJump := preload("res://player/components/air_jump.gd")
 const PlayerParkour := preload("res://player/components/player_parkour.gd")
+const GroundStepAssist := preload("res://player/components/ground_step_assist.gd")
 const PulseGrenade := preload("res://combat/pulse_grenade.gd")
 const ROVER_SCENE := preload("res://world/vehicle/exploration_rover.tscn")
 const RoverTransfer := preload("res://player/components/rover_transfer.gd")
@@ -104,6 +105,7 @@ const WeaponButtonGesture := preload("res://core/input/weapon_button_gesture.gd"
 var _gamepad_weapon := WeaponButtonGesture.new()
 var _air_jump := AirJump.new()
 var _parkour := PlayerParkour.new()
+var _ground_step := GroundStepAssist.new()
 var _crouch_requested := false
 var _ledge_intent := false
 var _mantle_press_remaining := 0.0
@@ -1136,7 +1138,18 @@ func _apply_movement(delta: float) -> void:
 		velocity.x = planar.x
 		velocity.z = planar.y
 	var impact_speed := maxf(0.0, -velocity.dot(up_direction))
+	var before_slide := global_position
+	var intended := velocity
 	move_and_slide()
+	if grounded and is_on_floor() and is_on_wall() and not requested and not input_vector.is_zero_approx():
+		var stride := intended.slide(up_direction) * delta
+		if stride.length_squared() > GroundStepAssist.MIN_TRAVEL_SQUARED:
+			var direction_on_ground := stride.normalized()
+			var progress := maxf(0.0, (global_position - before_slide).dot(direction_on_ground))
+			var remaining := direction_on_ground * maxf(0.0, stride.length() - progress)
+			var step_rise := _ground_step.try_step(self, remaining, intended)
+			if step_rise > 0.0:
+				_rig.damp_ground_step(step_rise)
 	if is_on_floor():
 		_air_jump.reset()
 		if not grounded and impact_speed > SAFE_LANDING_SPEED:

@@ -1,5 +1,8 @@
 shader_type spatial;
 
+uniform sampler2D rock_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 
@@ -8,31 +11,61 @@ void vertex() {
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
-float hash(vec3 p) {
-	p = fract(p * 0.3183099 + 0.11);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x+p.y+p.z));
+float cell(vec2 p) {
+	p = fract(p * vec2(.1031, .11369));
+	p += dot(p, p.yx + 19.19);
+	return fract(p.x * p.y);
 }
 
-float noise3(vec3 p) {
-	vec3 i = floor(p), f = fract(p);
-	f = f*f*(3.0-2.0*f);
-	float a = mix(hash(i), hash(i+vec3(1,0,0)), f.x);
-	float b = mix(hash(i+vec3(0,1,0)), hash(i+vec3(1,1,0)), f.x);
-	float c = mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x);
-	float d = mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x);
-	return mix(mix(a,b,f.y), mix(c,d,f.y), f.z);
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cell(i),cell(i + vec2(1.0,0.0)),f.x),
+		mix(cell(i + vec2(0.0,1.0)),cell(i + 1.0),f.x),f.y);
 }
 
 void fragment() {
-	float cliff = max(1.0-smoothstep(0.48,0.89,abs(world_normal.y)), COLOR.g);
-	float n = noise3(world_pos * 0.13) + 0.32*noise3(world_pos * 0.85);
-	float layer = sin(world_pos.y * 3.9 + n*3.0 + world_pos.x*0.12);
-	float dust = sin(world_pos.z*1.8 + 6.0*noise3(world_pos*0.20));
-	float grain = (noise3(world_pos*14.0)-0.5) * (1.0-smoothstep(22.0,58.0,distance(CAMERA_POSITION_WORLD, world_pos)));
-	vec3 soil = mix(vec3(0.22,0.076,0.039),vec3(0.57,0.243,0.108),clamp(n*0.78+0.19*dust,0.0,1.0));
-	vec3 basalt = mix(vec3(0.11,0.054,0.040),vec3(0.42,0.16,0.088),0.42 + layer*0.20 + n*0.27);
-	vec3 road = mix(vec3(0.27,0.133,0.076),vec3(0.44,0.239,0.139),n*0.72);
-	ALBEDO = mix(mix(soil,basalt,cliff),road,COLOR.r*0.90) * (1.0 + grain*0.23);
-	ROUGHNESS = 0.92 - (n*0.10);
+	vec3 up = normalize(world_normal);
+	vec3 abs_up = abs(up);
+	float distance_to_eye = distance(CAMERA_POSITION_WORLD, world_pos);
+	float escarpment = max(1.0 - smoothstep(.49,.87,abs_up.y), COLOR.g);
+	vec2 ground = world_pos.xz;
+	vec2 flow = mat2(vec2(.86,.51),vec2(-.51,.86)) * ground;
+	float low = noise2(flow * .08);
+	float ferric = noise2(flow * .23 + low * 1.5);
+	float sand = noise2(flow * vec2(.38, 2.9) + vec2(low * 2.0, ferric * 0.65));
+	float fracture = noise2(flow * .62);
+	float beds = sin(world_pos.y * 4.4 + flow.x * .11 + ferric * 3.7);
+	vec3 oxidized = mix(vec3(.18,.047,.024),vec3(.58,.263,.125),low*.48 + ferric*.39 + sand*.13);
+	vec3 stone = mix(vec3(.083,.044,.033),vec3(.38,.153,.088), .45 + beds*.14 + fracture*.31);
+	vec3 road = mix(vec3(.23,.134,.094),vec3(.41,.251,.159), ferric);
+	// Use the same UV planes for the tint and the relief. Blend to the
+	// unperturbed mesh outside close range instead of paying for normals at the horizon.
+	vec2 rock_uv = world_pos.xz;
+	if (escarpment > .37 && abs_up.y < .83) {
+		rock_uv = vec2(mix(world_pos.x,world_pos.z,smoothstep(-.21,.21,abs_up.x-abs_up.z)),world_pos.y);
+	}
+	rock_uv *= .30;
+	vec3 base = mix(oxidized,stone,escarpment);
+	base = mix(base,road,COLOR.r*.85);
+	if (distance_to_eye < 90.0) {
+		float fine = 1.0 - smoothstep(32.0,90.0,distance_to_eye);
+		vec3 surface = texture(rock_color,rock_uv).rgb;
+		float quartz = dot(surface,vec3(.30,.49,.21));
+		base *= mix(1.0, .73 + .67*quartz, fine);
+		float detail = fine * mix(.19,.43,escarpment);
+		vec3 n = texture(rock_normal,rock_uv).rgb * 2.0 - 1.0;
+		vec3 mapped_up = normalize((VIEW_MATRIX * vec4(up,0.0)).xyz);
+		vec3 tangent_world = mix(vec3(1.0,0.0,0.0),vec3(0.0,0.0,1.0),
+			smoothstep(-.21,.21,abs_up.x-abs_up.z)*step(.37,escarpment));
+		vec3 tangent_view = normalize((VIEW_MATRIX * vec4(tangent_world,0.0)).xyz);
+		vec3 side = normalize(cross(mapped_up,tangent_view) + vec3(.0001));
+		tangent_view = normalize(cross(side,mapped_up));
+		NORMAL = normalize(mapped_up + detail * (tangent_view*n.x + side*n.y));
+	}
+	// Ruts flow alongside the route instead of repeating world-aligned stripes.
+	float track = smoothstep(.22,.66,COLOR.b) * COLOR.r;
+	ALBEDO = base * (1.0 - track*.23);
+	ROUGHNESS = mix(.93,.68,clamp(escarpment*.60 + fracture*.16 + track*.18,0.0,1.0));
 }

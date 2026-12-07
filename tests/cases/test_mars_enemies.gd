@@ -251,3 +251,169 @@ func test_dust_field_does_not_pass_through_solid_cover() -> void:
 	await wait_physics_frames(84)
 	check_eq(HealthComponent.find_on(target).current_health, 100.0,
 		"uma parede protege mesmo dentro do raio horizontal")
+
+
+const REAL_PLAYER := preload("res://player/player.tscn")
+
+
+func test_mars_first_live_patrol_notices_and_hurts_real_player() -> void:
+	var map := load("res://world/mars/mars.tscn") as PackedScene
+	var world := add_node(map.instantiate()) as WorldRoot
+	await wait_physics_frames(12)
+	var player := world.player
+	var height: Vector3 = world.call(&"surface_point", Vector2(-22.0, -36.5), 0.07)
+	player.place_at_spawn(Transform3D(Basis.IDENTITY, height))
+	var hp := HealthComponent.find_on(player)
+	var starting_hp := hp.current_health
+	var sources: Array[StringName] = []
+	hp.damaged.connect(func(info: DamageInfo, _amount: float) -> void:
+		if info.source is Enemy:
+			sources.append(info.source.enemy_id))
+	check(await wait_until(func() -> bool: return not sources.is_empty(), 185),
+		"patrulha integrada detecta e acerta sem chamar métodos privados")
+	check(hp.current_health < starting_hp, "o resultado é vida perdida no jogador normal")
+	if not sources.is_empty():
+		check(sources[0] in [&"mars_helium_watch", &"mars_flint_sower", &"mars_dust_weaver"],
+			"a origem registrada é um dos patrulheiros genuínos")
+
+
+func test_mars_flint_can_catch_walk_but_not_a_head_start_sprint() -> void:
+	var field := _field()
+	var actor := _actor(field, &"mars_flint_sower")
+	var player := REAL_PLAYER.instantiate() as Player
+	player.position = Vector3(0.0, 0.05, -5.65)
+	field.add_child(player)
+	player.place_at_spawn(player.global_transform)
+	await wait_physics_frames(9)
+	var hp := HealthComponent.find_on(player)
+	var starting_hp := hp.current_health
+	var hunter_start := actor.position.z
+	actor.set_physics_process(true)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	Input.action_press(InputActions.SPRINT)
+	await wait_physics_frames(68)
+	check(hp.current_health == starting_hp, "correr reto com vantagem ainda permite escapar")
+	check(actor.position.z < hunter_start - 5.3, "Semeador acelera depressa em perseguição real")
+	Input.action_release(InputActions.SPRINT)
+	var struck := await wait_until(func() -> bool: return hp.current_health < starting_hp, 215)
+	check(struck, "Semeador alcança e acerta quem reduz para caminhada: jogador %s, perseguidor %s, estado %s" % [
+		player.position, actor.position, actor.state])
+	Input.action_release(InputActions.MOVE_FORWARD)
+
+
+func test_mars_local_squad_flanks_a_wall_without_hitting_through_it() -> void:
+	var field := _field()
+	var blade := _actor(field, &"mars_flint_sower")
+	var lookout := _actor(field, &"mars_helium_watch")
+	lookout.position = Vector3(5.8, 0.02, -0.8)
+	field.add_child(make_block(Vector3(0.0, 1.28, -2.4), Vector3(4.0, 2.56, 0.7)))
+	var target := _target(field, Vector3(0.0, 0.0, -7.4))
+	var hp := HealthComponent.find_on(target)
+	var hits: Array[StringName] = []
+	hp.damaged.connect(func(info: DamageInfo, _amount: float) -> void:
+		if info.source is Enemy:
+			hits.append(info.source.enemy_id))
+	blade.set_physics_process(true)
+	lookout.set_physics_process(true)
+	await wait_physics_frames(9)
+	check_eq(blade.state, Enemy.State.CHASE, "vigia alerta aliado que ainda não enxerga o jogador")
+	check_near(hp.current_health, 100.0, 0.01, "contato compartilhado não acerta de imediato nem através da parede")
+	var bypassed := await wait_until(func() -> bool: return blade.position.z < -3.06, 195)
+	check(bypassed, "perseguidor ultrapassa parede pela lateral, sem ficar girando na frente")
+	if bypassed:
+		check(absf(blade.position.x) >= 2.04, "passa por fora da largura da parede sólida")
+	check(await wait_until(func() -> bool: return &"mars_flint_sower" in hits, 120),
+		"depois do desvio o Semeador encontra e golpeia o alvo")
+
+
+func test_mars_watch_hits_a_player_walking_sideways() -> void:
+	var field := _field()
+	var lookout := _actor(field, &"mars_helium_watch")
+	var player := REAL_PLAYER.instantiate() as Player
+	player.position = Vector3(0.0, 0.05, -10.0)
+	field.add_child(player)
+	player.place_at_spawn(player.global_transform)
+	await wait_physics_frames(10)
+	var hp := HealthComponent.find_on(player)
+	var starting_hp := hp.current_health
+	var start := player.global_position
+	Input.action_press(InputActions.MOVE_RIGHT)
+	lookout.set_physics_process(true)
+	check(await wait_until(func() -> bool: return hp.current_health < starting_hp, 85),
+		"Vigia prevê caminhada lateral o bastante para acertar um disparo visível")
+	check(player.global_position.x > start.x + 2.0, "movimento lateral aconteceu de verdade")
+	Input.action_release(InputActions.MOVE_RIGHT)
+
+
+func test_mars_flint_steps_up_safe_curb_then_descends() -> void:
+	var field := _field()
+	var actor := _actor(field, &"mars_flint_sower")
+	field.add_child(make_block(Vector3(0.0, 0.24, -2.05), Vector3(5.4, 0.48, 1.28)))
+	var target := _target(field, Vector3(0.0, 0.0, -7.2))
+	var health := HealthComponent.find_on(target)
+	actor.set_physics_process(true)
+	var tallest := 0.0
+	for index in 115:
+		await wait_physics_frames(1)
+		tallest = maxf(tallest, actor.position.y)
+	check(tallest > 0.42 and tallest < 0.56, "passa pelo topo real do degrau de 0,48 m")
+	check(actor.position.z < -3.10 and actor.is_on_floor() and actor.position.y < 0.08,
+		"desce do outro lado e recupera apoio")
+	check(health.current_health < health.max_health, "continua a perseguição depois do desnível")
+
+
+func test_mars_flint_flanks_waist_high_barrier_even_if_target_visible_over_it() -> void:
+	var field := _field()
+	var actor := _actor(field, &"mars_flint_sower")
+	field.add_child(make_block(Vector3(0.0, 0.47, -2.1), Vector3(5.0, 0.94, 0.66)))
+	var target := _target(field, Vector3(0.0, 0.0, -7.5))
+	var hp := HealthComponent.find_on(target)
+	actor.set_physics_process(true)
+	var max_height := 0.0
+	var far_side := false
+	for index in 155:
+		await wait_physics_frames(1)
+		max_height = maxf(max_height, actor.position.y)
+		if actor.position.z < -2.78 and absf(actor.position.x) > 2.55:
+			far_side = true
+	check(max_height < 0.33, "não sobe automaticamente a barreira de cintura")
+	check(far_side, "rota usa o espaço exterior da barreira em vez de empurrá-la")
+	var hit := await wait_until(func() -> bool: return hp.current_health < hp.max_health, 110)
+	check(hit, "retoma o golpe depois de contornar: %s, estado %s" % [actor.position, actor.state])
+
+
+func test_mars_live_flint_pursues_out_of_regraded_argyre_cut() -> void:
+	var map := load("res://world/mars/mars.tscn") as PackedScene
+	var world := add_node(map.instantiate()) as WorldRoot
+	await wait_physics_frames(10)
+	var patrol := world.get_node_or_null(^"PatrulhasMarcianas")
+	if patrol != null:
+		patrol.queue_free()
+	var player := world.player
+	var health := HealthComponent.find_on(player)
+	health.invulnerable = true
+	for cut: float in [-57.0, -78.0]:
+		var bank := 1.0 if cut == -57.0 else -1.0
+		var center := -9.0 + sin(cut * 0.078) * 6.0
+		var actor := ENEMY.instantiate() as Enemy
+		actor.set_script(ACTOR)
+		actor.enemy_id = &"mars_flint_sower"
+		var bottom: Vector3 = world.call(&"_surface_mesh_point", Vector2(center - bank, cut), 0.11)
+		var bait: Vector3 = world.call(&"_surface_mesh_point", Vector2(center + bank * 2.9, cut), 0.09)
+		actor.position = bottom
+		world.add_child(actor)
+		var yaw := -PI * bank * 0.5
+		player.place_at_spawn(Transform3D(Basis(Vector3.UP, yaw), bait))
+		check(await wait_until(func() -> bool: return actor.state in [Enemy.State.CHASE, Enemy.State.ATTACK], 35),
+			"reconhece o jogador dentro da vala no corte %.0f" % cut)
+		var finished := func() -> bool: return (player.position.x - center) * bank >= 12.3
+		Input.action_press(InputActions.MOVE_FORWARD)
+		check(await wait_until(finished, 185), "jogador usa a rampa real da margem %.0f" % cut)
+		Input.action_release(InputActions.MOVE_FORWARD)
+		var climbed := func() -> bool:
+			return (actor.position.x - center) * bank > 8.0 and actor.position.y > bottom.y + 1.7 \
+				and actor.is_on_floor()
+		check(await wait_until(climbed, 165),
+			"deixa o fundo da vala pela margem %.0f, com cápsula apoiada: %s" % [cut, actor.position])
+		actor.queue_free()
+		await wait_physics_frames(4)

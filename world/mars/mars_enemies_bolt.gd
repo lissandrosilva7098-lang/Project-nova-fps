@@ -1,8 +1,8 @@
 extends Node3D
 ## Pulso de jogo sem homing: cada passo varre o trecho real para impedir que
 ## atravesse paredes, jogador ou chão quando a taxa de quadros oscila.
-const SPEED := 18.0
-const RANGE := 22.0
+const SPEED := 27.0
+const RANGE := 26.0
 var direction := Vector3.FORWARD
 var damage := 0.0
 var _source: WeakRef

@@ -72,3 +72,68 @@ func test_mars_player_crosses_both_pressure_hatches() -> void:
 		await wait_physics_frames(78)
 		release_all_input()
 		check(world.player.position.z < entry.z and world.player.is_on_floor(), "cruzou a soleira sem pulo: %s" % world.player.position)
+
+
+func test_mars_surface_finish_is_batched_and_pebbles_touch_real_floor() -> void:
+	var world := MARS.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(4)
+	var terrain := world.get_node("ArgyreTerrain")
+	var scree := terrain.get_node_or_null("CascalhoDeEscoria")
+	check(scree != null, "cascalho fino agrupado na bacia")
+	if scree == null:
+		return
+	check(scree.get_child_count() <= 16, "até 16 lotes locais e descartáveis")
+	var count := 0
+	var space := world.get_world_3d().direct_space_state
+	for child: MultiMeshInstance3D in scree.get_children():
+		check(child.visibility_range_end <= 70.0 and child.multimesh.use_colors
+			and child.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "lote tem recorte e tintas")
+		count += child.multimesh.instance_count
+	check(count >= 460 and count <= 912, "escória suficiente e com orçamento: %d" % count)
+	# Em headless, a API de MultiMesh não devolve de volta os transforms
+	# escritos no renderer. Confira diretamente a função de assentamento
+	# sobre o terreno de colisão, em pontos fracionários distantes da rota.
+	var excluded: Array[RID] = []
+	for piece: Node in terrain.get_children():
+		if piece is StaticBody3D:
+			excluded.append(piece.get_rid())
+	var grounded := 0
+	for z in range(-135,34,9):
+		for x in range(-80,81,11):
+			var coords := Vector2(x+.47,z+.23)
+			var distance: float = world.call(&"_road_distance", coords)
+			if distance < 3.0:
+				continue
+			var point: Vector3 = world.call(&"_surface_mesh_point",coords,-.055)
+			var ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * .24,
+				point - Vector3.UP * .19, PhysicsLayers.WORLD, excluded)
+			var contact := space.intersect_ray(ray)
+			if not contact.is_empty() and absf(float(contact.position.y) - point.y - .055) < .035:
+				grounded += 1
+	check(grounded >= 210, "assentamento triangulado coincide com o chão em %d pontos" % grounded)
+	var material := terrain.get_child(2).material_override as ShaderMaterial
+	check(material != null and material.get_shader_parameter(&"rock_color") != null
+		and material.get_shader_parameter(&"rock_normal") != null, "paredões usam difuso e normal reais")
+
+
+func test_mars_player_can_walk_out_of_both_canyon_banks() -> void:
+	var world := MARS.instantiate() as WorldRoot
+	add_node(world)
+	await wait_physics_frames(5)
+	var roster := world.get_node_or_null("PatrulhasMarcianas")
+	if roster != null:
+		roster.queue_free()
+	for cut: float in BASIN.CANYON_EGRESS:
+		for bank: int in [-1,1]:
+			var center := Vector2(BASIN.canyon_axis(cut),cut)
+			var start: Vector3 = world.call(&"_surface_mesh_point",center,.15)
+			var yaw := -PI*float(bank)*.5
+			world.player.place_at_spawn(Transform3D(Basis(Vector3.UP,yaw),start))
+			await wait_physics_frames(6)
+			Input.action_press(InputActions.MOVE_FORWARD)
+			await wait_physics_frames(182)
+			release_all_input()
+			var offset := (world.player.position.x - center.x)*bank
+			check(offset > 11.0 and world.player.is_on_floor() and world.player.position.y > start.y + 1.75,
+				"saída %.0f margem %d sem dar pulo: %s" % [cut,bank,world.player.position])

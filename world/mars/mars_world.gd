@@ -4,6 +4,9 @@ extends WorldRoot
 
 const SIZE := 192.0
 const GRID := 96
+const GRID_START := Vector2(-SIZE * 0.5 + 0.035, -149.0 + 0.031)
+const CANYON_EGRESS := [-57.0, -78.0]
+const BANK_WIDTH := 13.5
 const PATH_MAIN: Array[Vector2] = [Vector2(0, 0), Vector2(-3, -17), Vector2(-24, -38), Vector2(-28, -52), Vector2(-45, -76), Vector2(-26, -89), Vector2(-8, -101), Vector2(8, -101), Vector2(18, -103), Vector2(18, -108)]
 const PATH_HAB: Array[Vector2] = [Vector2(0, 0), Vector2(9, -18), Vector2(16, -38), Vector2(34, -58), Vector2(34, -68), Vector2(34, -76), Vector2(26, -87), Vector2(22, -98), Vector2(18, -103), Vector2(18, -108)]
 const PATH_SHELTER: Array[Vector2] = [Vector2(34, -68), Vector2(34, -76), Vector2(44, -78), Vector2(49, -80), Vector2(53, -83), Vector2(49, -87), Vector2(49, -91)]
@@ -16,6 +19,9 @@ const SITES := {
 const STRUCTURE_CLEARANCE := [Vector3(0, 0, 17), Vector3(-45, -77, 11), Vector3(34, -68, 13), Vector3(18, -108, 15), Vector3(49, -91, 9)]
 const REGOLITH := preload("res://world/mars/mars_regolith.gdshader")
 const INDUSTRY := preload("res://world/mars/mars_industry.gd")
+const SURFACE_ART := preload("res://world/mars/mars_surface_art.gd")
+const ROCK_COLOR := preload("res://assets/earth/terrain/rock_face_03_diff_1k.webp")
+const ROCK_NORMAL := preload("res://assets/earth/terrain/rock_face_03_nor_gl_1k.webp")
 const PHYSICAL_LAYER := 1
 
 var _noise := FastNoiseLite.new()
@@ -47,6 +53,7 @@ func _ready() -> void:
 	_scatter_basalt()
 	_make_zones()
 	INDUSTRY.mount(_structures)
+	SURFACE_ART.mount(_terrain, _structures, _surface_mesh_point, _road_distance)
 	_optimize_structures()
 	for id: StringName in SITES:
 		var marker := Marker3D.new()
@@ -75,22 +82,55 @@ func get_anchor(id: StringName) -> Marker3D:
 func surface_point(xz: Vector2, offset: float = 0.0) -> Vector3:
 	return Vector3(xz.x, surface_height(xz.x, xz.y) + offset, xz.y)
 
+## Acomode a escória na mesma interpolação triangular da malha física.
+## A altura suavizada do mapa diverge ligeiramente entre os vértices.
+func _surface_mesh_point(xz: Vector2, offset: float = 0.0) -> Vector3:
+	var interval := SIZE / float(GRID)
+	var grid := (xz - GRID_START) / interval
+	var cell := grid.floor()
+	var frac := grid - cell
+	var p := GRID_START + cell * interval
+	var b := surface_height(p.x + interval, p.y)
+	var c := surface_height(p.x, p.y + interval)
+	var height: float
+	if frac.x + frac.y <= 1.0:
+		var a := surface_height(p.x, p.y)
+		height = a + (b-a)*frac.x + (c-a)*frac.y
+	else:
+		var d := surface_height(p.x + interval, p.y + interval)
+		height = d + (c-d)*(1.0-frac.x) + (b-d)*(1.0-frac.y)
+	return Vector3(xz.x, height + offset, xz.y)
+
 func surface_height(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var land := minf(p.length() / 38.0, 1.0)
 	var basin := sin(x * 0.027 - z * 0.012) * 1.5 + _noise.get_noise_2d(x,z) * 8.0 + _grit.get_noise_2d(x,z) * 0.65
-	var ravine_x := -9.0 + sin(z * 0.078) * 6.0
-	var gorge := exp(-pow((x-ravine_x)/8.0,2.0)) * smoothstep(-29.0,-53.0,z) * smoothstep(-99.0,-82.0,z)
+	var ravine_x := canyon_axis(z)
+	var bank := absf(x - ravine_x)
+	var cut_distance := _egress_distance(z)
+	var escape := 1.0 - smoothstep(4.0, 13.0, cut_distance)
+	# Duas saídas de erosão, em vez de paredes contínuas na vala. O
+	# fundo e as bordas das rotas principais continuam nas mesmas zonas.
+	var ease := escape * (1.0 - smoothstep(10.0, 22.0, bank))
+	basin = lerpf(basin, _grade(p) - 0.30, ease * 0.84)
+	var width := lerpf(10.8, BANK_WIDTH, escape)
+	var gorge := exp(-pow(bank / width, 2.0)) * smoothstep(-29.0,-53.0,z) * smoothstep(-99.0,-82.0,z)
 	var ridge := exp(-pow((x+66.0)/20.0,2.0)) * smoothstep(-14.0,-57.0,z) * 13.0
 	ridge += exp(-pow((x-67.0)/14.0,2.0)) * smoothstep(-32.0,-76.0,z) * 11.0
 	var road := _road_mask(p)
-	var h := (basin + ridge - 9.0*gorge) * land
+	var h := (basin + ridge - lerpf(8.2, 5.7, escape) * gorge) * land
 	h = lerpf(h, _grade(p), road * 0.95)
 	for site: Vector3 in STRUCTURE_CLEARANCE:
 		var center := Vector2(site.x,site.y)
 		h = lerpf(h, _grade(center), 1.0-smoothstep(site.z*0.63,site.z,p.distance_to(center)))
 	h += 14.0*smoothstep(62.0, 95.0, absf(x)) + 13.0*smoothstep(-124.0,-149.0,z) + 9.0*smoothstep(21.0,46.0,z)
 	return h
+
+static func canyon_axis(z: float) -> float:
+	return -9.0 + sin(z * 0.078) * 6.0
+
+static func _egress_distance(z: float) -> float:
+	return minf(absf(z - CANYON_EGRESS[0]), absf(z - CANYON_EGRESS[1]))
 
 func _grade(p: Vector2) -> float:
 	return clampf(-p.y*0.044,0.0,5.0) + sin(p.x*0.035)*smoothstep(11.0,28.0,p.length())*0.7
@@ -104,14 +144,18 @@ func _line_distance(p: Vector2, route: Array[Vector2]) -> float:
 		d = minf(d, p.distance_squared_to(a+v*clampf((p-a).dot(v)/v.length_squared(),0.0,1.0)))
 	return sqrt(d)
 
+func _road_distance(p: Vector2) -> float:
+	return minf(minf(_line_distance(p, PATH_MAIN), _line_distance(p, PATH_HAB)),
+		_line_distance(p, PATH_SHELTER) * 1.23)
+
 func _road_mask(p: Vector2) -> float:
-	var d := minf(_line_distance(p, PATH_MAIN), _line_distance(p, PATH_HAB))
-	d = minf(d, _line_distance(p, PATH_SHELTER) * 1.23)
-	return 1.0-smoothstep(2.2,6.5,d)
+	return 1.0-smoothstep(2.2,6.5,_road_distance(p))
 
 func _make_palette() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = REGOLITH
+	_material.set_shader_parameter(&"rock_color", ROCK_COLOR)
+	_material.set_shader_parameter(&"rock_normal", ROCK_NORMAL)
 	_alloy = _paint(Color("#14212b"), 0.57, 0.65)
 	_hull = _paint(Color("#aaa598"), 0.22, 0.67)
 	_inner = _paint(Color("#422e27"), 0.35, 0.78)
@@ -132,30 +176,30 @@ func _paint(c: Color, metal: float, rough: float, emission: float = 0.0) -> Stan
 
 func _make_atmosphere() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#3a485b")
-	sky_mat.sky_horizon_color = Color("#d5a98a")
-	sky_mat.sky_curve = 0.19
+	sky_mat.sky_top_color = Color("#282b3c")
+	sky_mat.sky_horizon_color = Color("#d59a6f")
+	sky_mat.sky_curve = 0.11
 	sky_mat.ground_bottom_color = Color("#604139")
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	sky_mat.sun_angle_max = 14.0
+	sky_mat.sun_angle_max = 7.0
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#c4b9b7")
-	e.ambient_light_energy = 0.58
+	e.ambient_light_color = Color("#b5bac6")
+	e.ambient_light_energy = 0.61
 	e.fog_enabled = true
-	e.fog_light_color = Color("#b78768")
-	e.fog_density = 0.0031
+	e.fog_light_color = Color("#b58267")
+	e.fog_density = 0.0044
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var environment := WorldEnvironment.new()
 	environment.environment = e
 	_terrain.add_child(environment)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-28,-35,0)
-	sun.light_color = Color("#ffe1bb")
+	sun.rotation_degrees = Vector3(-22,-43,0)
+	sun.light_color = Color("#ffdbaf")
 	sun.light_energy = 1.22
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 92.0
@@ -176,12 +220,14 @@ func _make_chunk(cx: int, cz: int) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in STEPS+1:
 		for i in STEPS+1:
-			var x := -SIZE*0.5 + 0.035 + float(cx*STEPS+i)*SIZE/float(GRID)
-			var z := -149.0 + 0.031 + float(cz*STEPS+j)*SIZE/float(GRID)
+			var x := GRID_START.x + float(cx*STEPS+i)*SIZE/float(GRID)
+			var z := GRID_START.y + float(cz*STEPS+j)*SIZE/float(GRID)
 			var h := surface_height(x,z)
 			var norm := Vector3(surface_height(x-0.30,z)-surface_height(x+0.30,z),0.60,surface_height(x,z-0.30)-surface_height(x,z+0.30)).normalized()
 			st.set_normal(norm)
-			st.set_color(Color(_road_mask(Vector2(x,z)),0.0,0.0))
+			var road_distance := _road_distance(Vector2(x,z))
+			var worn := 1.0 - smoothstep(0.32, 1.12, absf(road_distance - 1.72))
+			st.set_color(Color(1.0 - smoothstep(2.2, 6.5, road_distance), 0.0, worn))
 			st.add_vertex(Vector3(x,h,z))
 	for j in STEPS:
 		for i in STEPS:

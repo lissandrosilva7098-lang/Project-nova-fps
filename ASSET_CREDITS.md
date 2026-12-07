@@ -240,3 +240,7 @@ Godot, com licença BSD-3-Clause reproduzida em
 - **Free CC0 3D Sci-fi Props / Control Panel**, de **3dmodelscc0** ([fonte oficial](https://3dmodelscc0.itch.io/free-cc0-scifi-props), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Console de pressão do Habitat Argyre, com geometria original, mapas PBR e normal convertida para OpenGL. Elemento visual, não um terminal de missão.
 
 - **Polyy.AI / Alien Enforcer**, do [3D Aliens Pack](https://polyyai.itch.io/3d-aliens-pack), CC0 1.0. Terceiro modelo usado em Marte: o Tecelão da Poeira preserva esqueleto, malha e mapas originais adaptados; a animação Hand Over foi aproveitada no gesto de conjuração. O campo violeta e as regras de combate são originais do NOVA.
+
+### Equipamento dos inimigos marcianos
+
+O Projetor de Hélio reutiliza o **Codreanu**, de **A1MERCet** ([página original](https://a1mercet.itch.io/sci-fi-weapon-codreanu), CC0 1.0); a Lâmina de Sílex reutiliza a malha **Sci-Fi Energy Sword**, da **Mint** ([página original](https://mint.gg/free-3d-models/sci-fi-energy-sword), CC0 1.0). As variantes marcianas ajustam escala, encaixe na mão e cor emissiva mantendo as malhas, UV e mapas texturizados existentes. A emissão do Vigia e o projétil nascem no marcador da arma. Nenhum arquivo visual duplicado no APK; variantes NPC não alteram as armas do jogador.

@@ -1,3 +1,10 @@
+## 0.3.44 · 07/12/2026 — Revisão da Fenda Rubra
+
+- Saque no chão entra no inventário ao passar perto, sem botão. Se o inventário ou a reserva de munição estiverem cheios, o excedente permanece no local; baús e terminais continuam por interação.
+- Os marcianos reagem mais cedo, alternam distância e perseguição e procuram uma saída quando o piso à frente não sustenta o caminho. Os ataques continuam anunciados. Vigias usam um modelo adaptado da Codreanu (A1MERCet) e Semeadores usam uma versão do Fio Boreal (Mint), com encaixes e acabamento próprios.
+- Regolito com camadas de cor, sulcos e relevo de rocha. Cascalho batelado perto do jogador, luz mais baixa e detalhes de metal no habitat, no relé e no observatório.
+- Duas saídas suaves no fundo da ravina e assistência para degraus baixos durante a caminhada. Os saltos e a escalada continuam separados.
+
 ## 0.3.43 · 07/12/2026 — Estação Limiar e revisão de campo
 
 - Estação Limiar substitui o nome da base nos menus, na viagem e nos marcadores, sem alterar identificadores de saves. As duas asas da nave bloqueiam o jogador e o núcleo não emite mais o zumbido de proximidade.
