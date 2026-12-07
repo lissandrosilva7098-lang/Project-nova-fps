@@ -16,6 +16,7 @@ const TREE := "res://assets/earth/tree_small_02.glb"
 const CONIFER := "res://assets/earth/conifer.glb"
 const DECIDUOUS := "res://assets/earth/deciduous.glb"
 const ROCK := "res://assets/earth/boulder.glb"
+const DARI_SHRUB := "res://assets/thirdparty/earth_bastille/coniferous_shrub.glb"
 const UNDERSTORY := preload("res://world/earth/earth_understory.gd")
 const COBALTO: Array[Vector2] = [Vector2(65, 0), Vector2(77, 13), Vector2(88, 22), Vector2(108, 26), Vector2(121, 43)]
 const REFUGIO: Array[Vector2] = [Vector2(108, 26), Vector2(112, 15), Vector2(121, 11)]
@@ -625,6 +626,22 @@ func _build_outpost() -> void:
 	_prop(APOLLO + "cargo_body.obj", Vector3(-58.5, y, -70), 3.5, _hull)
 	_box(_built, Vector3(-62, y + 0.6, -76), Vector3(3.0, 1.2, 2.2), _hull, true).hide()
 	_box(_built, Vector3(-58.5, y + 0.6, -70), Vector3(2.3, 1.2, 1.8), _hull, true).hide()
+	# Salvaged service cabinet against the rear wall, clear of the access lane.
+	var cabinet := preload("res://assets/thirdparty/earth_bastille/service_cupboard.glb").instantiate() as Node3D
+	cabinet.name = "BastilleServiceCupboard"
+	_built.add_child(cabinet)
+	cabinet.position = Vector3(-50.8, y + 0.015, -80.98)
+	cabinet.rotation.y = PI * 0.5
+	var cabinet_body := StaticBody3D.new()
+	cabinet_body.name = "CabinetCollision"
+	cabinet_body.collision_layer = PhysicsLayers.WORLD
+	var cabinet_hitbox := CollisionShape3D.new()
+	var cabinet_shape := BoxShape3D.new()
+	cabinet_shape.size = Vector3(0.56, 1.76, 1.46)
+	cabinet_hitbox.position.y = 0.88
+	cabinet_hitbox.shape = cabinet_shape
+	cabinet_body.add_child(cabinet_hitbox)
+	cabinet.add_child(cabinet_body)
 	var mast := Vector3(-64, y, -82)
 	for shift: float in [-0.7, 0.7]:
 		_box(_built, mast + Vector3(shift, 4.8, 0), Vector3(0.3, 9.6, 0.5), _hull)
@@ -730,6 +747,7 @@ func _build_forest() -> void:
 	var rock_parts := _load_parts(ROCK)
 	var fallback_rock := _angular_rock()
 	var scrub := _scrub_mesh()
+	var conifer_scrub := _load_parts(DARI_SHRUB, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 289711
 	for z: int in range(-3, 3):
@@ -744,6 +762,7 @@ func _build_forest() -> void:
 			var broadleaf: Array[Transform3D] = []
 			var stones: Array[Transform3D] = []
 			var shrubs: Array[Transform3D] = []
+			var conifer_shrubs: Array[Transform3D] = []
 			for row: int in 6:
 				for col: int in 6:
 					var p := Vector2(x * CHUNK + col * 8.0 + rng.randf_range(1.1, 7.5),
@@ -782,7 +801,8 @@ func _build_forest() -> void:
 						var size := rng.randf_range(0.38, 1.1)
 						if clear:
 							continue
-						shrubs.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
+						var group := conifer_shrubs if not conifer_scrub.is_empty() and p.x < 12.0 and row % 2 == 0 and conifer_shrubs.is_empty() else shrubs
+						group.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), pos))
 			_batch_parts(region, young, short_trees, "ArvoresBaixas")
 			_batch_parts(region, high, tall_trees, "ArvoresAltas")
 			_batch_parts(region, deciduous, broadleaf, "FolhasLargas")
@@ -791,6 +811,7 @@ func _build_forest() -> void:
 			else:
 				_batch_parts(region, rock_parts, stones, "Rochas")
 			_batch(region, scrub, shrubs, "SubBosque")
+			_batch_parts(region, conifer_scrub, conifer_shrubs, "SubBosqueConiferas")
 
 
 func _can_place_decor(p: Vector2) -> bool:
@@ -948,11 +969,11 @@ func _batch(parent: Node3D, mesh: Mesh, instances: Array[Transform3D], label: St
 	var is_tree := label.begins_with("Arvores") or label.begins_with("Folhas")
 	if is_tree:
 		_tree_batches.append(view)
-	view.visibility_range_end = 118.0 if label == "SubBosque" else (342.0 if is_tree else 228.0)
+	view.visibility_range_end = 64.0 if label.begins_with("SubBosqueConiferas") else (118.0 if label == "SubBosque" else (342.0 if is_tree else 228.0))
 	view.lod_bias = 1.20 if is_tree else 0.96
 	view.visibility_range_end_margin = 13.0
 	view.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if label == "SubBosque" or label.begins_with("ArvoresSopé")
+		if label.begins_with("SubBosque") or label.begins_with("ArvoresSopé")
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	parent.add_child(view)
 

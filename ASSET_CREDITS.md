@@ -186,3 +186,8 @@ As paletas usam seleções de [Interface Sounds](https://kenney.nl/assets/interf
 Adaptação do shader oficial Qualcomm Innovation Center, Inc. para o pipeline
 Godot, com licença BSD-3-Clause reproduzida em
 [assets/thirdparty/snapdragon_gsr/LICENSE.txt](assets/thirdparty/snapdragon_gsr/LICENSE.txt).
+
+### Adereços e vegetação da Bastilha e da Terra
+
+- **Lowpoly Cupboard – Game Ready**, de **Rashad Ibrahimli** ([modelo original](https://sketchfab.com/3d-models/lowpoly-cupboard-game-ready-d7eaf8b1135a4c17a41953b093f9bb93)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Usado como armário de serviço na Bastilha 17. Escala, pivô, colisão e texturas PBR ajustados para o NOVA.
+- **Coniferous Shrub**, de **Dari**, extraído do [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sub-bosque na Terra. Seleção de malhas, pivô, texturas e recorte alfa adaptados ao Godot.
