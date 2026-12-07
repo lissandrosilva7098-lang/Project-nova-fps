@@ -26,7 +26,7 @@ const CATEGORY := &"enemy"
 ## Raio em volta do ponto inicial em que o inimigo patrulha (0 = fica parado).
 @export_range(0.0, 50.0, 0.5) var patrol_radius: float = 5.0
 @export_range(0.0, 20.0, 0.1) var patrol_wait_seconds: float = 2.0
-## Nível de dificuldade, reservado para escalonamento futuro.
+## Classe de ameaça autoral, independente do nível de combate do jogador.
 @export_range(1, 10, 1) var difficulty_tier: int = 1
 ## xp entregue ao jogador por derrota (ver `LootService`).
 @export_range(0, 10000, 1) var xp_reward: int = 10

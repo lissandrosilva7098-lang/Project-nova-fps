@@ -73,14 +73,42 @@ func _ready() -> void:
 
 
 func _begin_attack() -> void:
-	_aim = get_target_point()
+	_aim = _combat_aim() if _ranged or _field else get_target_point()
 	super()
 
 
 func _process_attack(delta: float) -> void:
-	if (_ranged or _field) and _is_target_alive() and _attack_elapsed < definition.attack_windup_seconds * .61:
-		_aim = get_target_point()
+	var ranged := _ranged or _field
+	var lock := lerpf(0.61, 0.76, EnemyCombatProfile.experience(get_combat_level()))
+	if ranged and _is_target_alive() and _attack_elapsed < definition.attack_windup_seconds * lock \
+			and _is_point_visible(get_target_point()):
+		_aim = _combat_aim()
 	super(delta)
+	if ranged and _attack_struck and state == State.ATTACK and get_combat_level() >= 4:
+		_reposition_after_cast(delta)
+
+
+func _combat_aim() -> Vector3:
+	return _lead_visible_target(get_target_point(), BOLT.SPEED, _field)
+
+
+func _reposition_after_cast(delta: float) -> void:
+	if not is_on_floor() or not _is_target_alive() or not _is_point_visible(get_target_point()):
+		return
+	var toward := target.global_position - global_position
+	toward.y = 0.0
+	if toward.is_zero_approx():
+		return
+	var side := toward.normalized().cross(Vector3.UP)
+	if get_instance_id() % 2 == 0:
+		side = -side
+	for offset: Vector3 in [side * 0.85, -side * 0.85]:
+		if not test_move(global_transform, offset) and test_move(global_transform.translated(offset), Vector3.DOWN * 0.45):
+			var facing := rotation.y
+			_move_toward(global_position + offset, definition.move_speed * 0.65, delta)
+			rotation.y = facing
+			_face(_aim, delta)
+			return
 
 
 func _strike() -> void:
@@ -100,7 +128,7 @@ func _strike() -> void:
 		var warning := FIELD.new()
 		warning.name = &"PulsoDeContencao"
 		get_parent().add_child(warning, true)
-		warning.setup(result["position"], self, target, definition.attack_damage)
+		warning.setup(result["position"], self, target, get_attack_damage())
 	else:
 		var release := _hand.global_position - global_basis.z * .10 if _hand != null \
 			else global_position + Vector3.UP * 1.19 - global_basis.z * .42
@@ -110,7 +138,7 @@ func _strike() -> void:
 		var pulse := BOLT.new()
 		pulse.name = &"ImpulsoCorsario"
 		get_parent().add_child(pulse, true)
-		pulse.setup(release, _aim - release, definition.attack_damage, self)
+		pulse.setup(release, _aim - release, get_attack_damage(), self)
 	_play_sound()
 
 

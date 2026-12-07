@@ -281,7 +281,8 @@ func _process_attack(delta: float) -> void:
 			_set_state(State.CHASE)
 		return
 	var phase := clampf(_attack_elapsed / maxf(definition.attack_windup_seconds, 0.05), 0.0, 1.0)
-	var snapshot := phase <= AIM_LOCK_FRACTION or _attack_elapsed - delta < definition.attack_windup_seconds * AIM_LOCK_FRACTION
+	var lock := AIM_LOCK_FRACTION + (0.10 * EnemyCombatProfile.experience(get_combat_level()) if _ranged else 0.0)
+	var snapshot := phase <= lock or _attack_elapsed - delta < definition.attack_windup_seconds * lock
 	# A cache de percepção escolhe o estado, mas a mira só lê um alvo
 	# ainda exposto no tick de atualização (nunca acompanha atrás da parede).
 	if snapshot and (_is_point_visible(get_target_point())
@@ -314,21 +315,13 @@ func _can_lunge_along(direction: Vector3) -> bool:
 
 func _targeted_aim() -> Vector3:
 	var chest := get_target_point()
-	if not _ranged or _caster:
+	if not _ranged:
 		return chest
+	if _caster:
+		return _lead_visible_target(chest, 0.0, true)
 	if not _is_point_visible(chest) and _is_point_visible(get_target_point(true)):
 		chest = get_target_point(true)
-	var moving := target as CharacterBody3D
-	if moving == null:
-		return chest
-	# Previsão curta do movimento no jogo, travada na parte final da carga.
-	# Não persegue o jogador após o disparo e errará se ele mudar de direção.
-	var running := _planar(moving.get_real_velocity())
-	var lead_time := clampf(global_position.distance_to(chest) / BOLT.SPEED, 0.0, 0.52)
-	var predicted := chest + (running * (lead_time + 0.12)).limit_length(2.9)
-	if not _is_point_visible(predicted):
-		return chest
-	return predicted
+	return _lead_visible_target(chest, BOLT.SPEED, false)
 
 
 func _take_firing_angle(destination: Vector3, distance: float, delta: float) -> void:
@@ -420,7 +413,7 @@ func _path_ray(start: Vector3, finish: Vector3) -> Dictionary:
 
 
 func _strike() -> void:
-	_recovery = definition.attack_cooldown_seconds
+	_recovery = get_attack_recovery()
 	if not _ranged:
 		_play_weapon()
 		_show_arc()
@@ -449,7 +442,7 @@ func _strike() -> void:
 	var pulse := BOLT.new()
 	pulse.name = &"PulsoMarciano"
 	get_parent().add_child(pulse, true)
-	pulse.setup(muzzle, _aim_point - muzzle, definition.attack_damage, self)
+	pulse.setup(muzzle, _aim_point - muzzle, get_attack_damage(), self)
 
 
 func _cast_field() -> void:
@@ -465,7 +458,7 @@ func _cast_field() -> void:
 	var field := FIELD.new()
 	field.name = &"CampoDaPoeira"
 	get_parent().add_child(field, true)
-	field.setup(ground["position"], self, target, definition.attack_damage)
+	field.setup(ground["position"], self, target, get_attack_damage())
 
 
 func _update_animation() -> void:

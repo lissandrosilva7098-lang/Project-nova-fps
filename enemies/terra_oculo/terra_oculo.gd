@@ -84,7 +84,7 @@ func _process_attack(delta: float) -> void:
 	# Calling the base brake as well would counteract retreat acceleration.
 	if not _attack_struck or _retreat_remaining <= 0.0 or not _is_target_alive() \
 			or _attack_elapsed < definition.attack_windup_seconds + 0.24 \
-			or _attack_elapsed + delta >= definition.attack_windup_seconds + definition.attack_cooldown_seconds:
+			or _attack_elapsed + delta >= definition.attack_windup_seconds + get_attack_recovery():
 		super(delta)
 		return
 	_attack_elapsed += delta

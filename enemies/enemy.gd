@@ -72,6 +72,7 @@ const NATIVE_MODELS := {
 @export var simulation_radius: float = 0.0
 
 var definition: EnemyDefinition = null
+var _combat_level := 1
 var state: State = State.IDLE
 var target: Node3D = null
 ## Gerador de patrulha; os testes podem fixar a semente.
@@ -243,7 +244,7 @@ func _physics_process(delta: float) -> void:
 		var lean := 0.0
 		if state == State.ATTACK and _attack_struck and is_on_floor():
 			lean = _batedor_style.recovery_lean(_attack_elapsed - definition.attack_windup_seconds,
-				definition.attack_cooldown_seconds)
+				get_attack_recovery())
 		_visual.rotation.z = lerpf(_visual.rotation.z, lean, 1.0 - exp(-20.0 * delta))
 	if _has_aurora_rig_motion or _native_motion:
 		_update_rigged_gait_speed()
@@ -266,10 +267,38 @@ func _visual_floor_offset() -> float:
 	return float(by_clip.get(_visual.get_current_animation(), by_clip[&"default"]))
 
 
+func get_combat_level() -> int:
+	return _combat_level
+
+
+func get_attack_damage() -> float:
+	return definition.attack_damage * EnemyCombatProfile.damage_factor(_combat_level)
+
+
+func get_attack_recovery() -> float:
+	return definition.attack_cooldown_seconds * EnemyCombatProfile.recovery_factor(_combat_level)
+
+
+## Projeção para disparos e magia: usa somente a velocidade horizontal observada.
+## O ator escolhe quando travar a mira; não há rastreamento após o lançamento.
+func _lead_visible_target(point: Vector3, projectile_speed: float, is_field: bool) -> Vector3:
+	var moving := target as CharacterBody3D
+	if moving == null:
+		return point
+	var motion := moving.get_real_velocity()
+	var offset := EnemyCombatProfile.field_offset(motion, _combat_level) if is_field \
+		else EnemyCombatProfile.projectile_offset(global_position.distance_to(point), projectile_speed, motion, _combat_level)
+	if offset.is_zero_approx():
+		return point
+	var predicted := point + offset
+	return predicted if _is_point_visible(predicted) else point
+
+
 ## Aplica uma definição (vida, cores e comportamento).
 func apply_definition(new_definition: EnemyDefinition) -> void:
 	definition = new_definition
-	_health.setup(definition.max_health)
+	_combat_level = EnemyCombatProfile.bounded_level(PlayerData.get_level())
+	_health.setup(definition.max_health * EnemyCombatProfile.health_factor(_combat_level))
 	if _body_material == null:
 		_build_materials()
 	# O modelo é texturizado: a cor da definição vira um tom que multiplica a textura.
@@ -464,12 +493,12 @@ func _process_attack(delta: float) -> void:
 		_set_eye_energy(lerpf(IDLE_EYE_ENERGY, WINDUP_EYE_ENERGY, progress))
 		if _attack_elapsed >= definition.attack_windup_seconds:
 			_strike()
-	elif _attack_elapsed >= definition.attack_windup_seconds + definition.attack_cooldown_seconds:
+	elif _attack_elapsed >= definition.attack_windup_seconds + get_attack_recovery():
 		_set_eye_energy(IDLE_EYE_ENERGY)
 		_set_state(State.CHASE)
 	elif _batedor_style != null and is_on_floor():
 		var step := _batedor_style.recovery_velocity(_attack_elapsed - definition.attack_windup_seconds,
-			definition.attack_cooldown_seconds)
+			get_attack_recovery())
 		# Não iniciar o passo lateral para fora de um piso ou passarela.
 		if step.length_squared() > 0.0001 and test_move(global_transform.translated(step * 0.18), Vector3.DOWN * 0.40):
 			velocity.x = step.x
@@ -498,7 +527,7 @@ func _strike() -> void:
 		# O golpe acerta o peito (não os pés, que são a origem do jogador); a normal
 		# aponta do alvo para o inimigo, para indicadores de direção do dano.
 		var point := get_target_point()
-		var info := DamageInfo.create(definition.attack_damage, self, point)
+		var info := DamageInfo.create(get_attack_damage(), self, point)
 		var toward_enemy := global_position - target.global_position
 		toward_enemy.y = 0.0
 		info.hit_normal = toward_enemy.normalized() if toward_enemy.length_squared() > 0.0001 else Vector3.UP
