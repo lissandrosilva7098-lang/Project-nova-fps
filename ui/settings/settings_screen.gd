@@ -82,6 +82,36 @@ func _build_tabs() -> void:
 				_analog_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				_analog_warning.add_theme_color_override(&"font_color", Color(1.0, 0.76, 0.36))
 				list.add_child(_analog_warning)
+	_add_credits_tab()
+	_tabs.tab_changed.connect(_on_tab_changed)
+	_on_tab_changed(_tabs.current_tab)
+
+
+func _add_credits_tab() -> void:
+	var credits := VBoxContainer.new()
+	credits.name = &"AssetCredits"
+	credits.add_theme_constant_override(&"separation", 12)
+	var headline := LobbyStyle.label("CRÉDITOS E LICENÇAS", 23, LobbyStyle.ICE)
+	credits.add_child(headline)
+	var body := RichTextLabel.new()
+	body.name = &"AssetCreditText"
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.focus_mode = Control.FOCUS_ALL
+	body.selection_enabled = true
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override(&"normal_font_size", 17)
+	# Texto puro: nenhuma string de licença é tratada como comando ou link
+	# ativo. O mesmo conteúdo fica empacotado no APK para consulta.
+	body.text = FileAccess.get_file_as_string("res://ASSET_CREDITS.md")
+	credits.add_child(body)
+	_tabs.add_child(credits)
+	_tabs.set_tab_title(_tabs.get_tab_count() - 1, "Créditos")
+	_tab_sections.append(&"credits")
+
+
+func _on_tab_changed(index: int) -> void:
+	_reset_button.disabled = index >= 0 and index < _tab_sections.size() \
+		and _tab_sections[index] == &"credits"
 
 
 ## Abre a aba pelo identificador do esquema, independente da ordem dos títulos.
@@ -133,7 +163,7 @@ func _get_section_specs(section: StringName) -> Array[SettingSpec]:
 
 func _on_reset_pressed() -> void:
 	var tab_index := _tabs.current_tab
-	if tab_index < 0 or tab_index >= _tab_sections.size():
+	if tab_index < 0 or tab_index >= _tab_sections.size() or _tab_sections[tab_index] == &"credits":
 		return
 	GameSettings.reset_section(_tab_sections[tab_index])
 

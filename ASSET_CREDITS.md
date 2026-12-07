@@ -1,3 +1,7 @@
+## APOLLO · estação de manutenção do Bastião Órion
+
+**APOLLO — Modular Space Station Collection, Collection 01**, de **RBGamedesign (2026)**. [Godot Asset Store](https://store.godotengine.org/asset/rbgamedesign/apollo-collection-01/) · [página do autor](https://rbgamedesign.itch.io/apollo-collection-01) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Peças selecionadas da edição Godot foram reposicionadas e importadas com texturas otimizadas para o cenário do NOVA. Colisões, integração de iluminação e terminal são do projeto; não foram adicionados os scripts de demonstração do pacote. O ZIP oficial de origem corresponde byte a byte ao anexo verificado do repositório. [Crédito completo, alterações e licença](assets/thirdparty/apollo_orion/ATTRIBUTION.md).
+
 ## Rampas do Zênite e do Assalto
 
 **Metal Plate**, de **Rob Tuytel**, via [Poly Haven](https://polyhaven.com/a/metal_plate), [CC0 1.0](https://polyhaven.com/license). Albedo ajustado para o grafite do NOVA, normal OpenGL e ARM em 1K, com escala física e mipmaps. As grelhas decorativas e as colisões não foram alteradas.

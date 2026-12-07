@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in test_grenade_rb test_aimed_pulse_launch_has_independent_cooldown_and_combat_guard test_zenith_third_press_mantle test_zenith_enemy_nav test_zenith_ramp_tread; do
+          for test in test_grenade_rb test_aimed_pulse_launch_has_independent_cooldown_and_combat_guard test_zenith_third_press_mantle test_zenith_enemy_nav test_zenith_ramp_tread test_asset_credits_screen test_orion_apollo_bay; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
           done
       - name: Testar eclusa, salas e missões da Estação Aurora

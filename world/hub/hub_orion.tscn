@@ -106,6 +106,8 @@
 
 [ext_resource type="Shader" path="res://world/hub/shaders/orion_vista_depth.gdshader" id="r_vista_depth"]
 
+[ext_resource type="PackedScene" path="res://world/hub/apollo/orion_maintenance_bay.tscn" id="apollo_maintenance"]
+
 [sub_resource type="ShaderMaterial" id="s1"]
 shader = ExtResource("r3")
 shader_parameter/nebula = ExtResource("r4")
@@ -3226,3 +3228,6 @@ max_distance = 65.0
 
 [node name="OrionSafety" parent="Geometry" instance=ExtResource("r103")]
 
+
+[node name="ApolloMaintenanceBay" parent="Geometry" instance=ExtResource("apollo_maintenance")]
+position = Vector3(14, 0, 12.45)
