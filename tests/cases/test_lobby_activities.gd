@@ -42,8 +42,9 @@ func test_lobby_activities_grouping_and_controls() -> void:
 		"a foto não é coberta por um painel opaco")
 	check(tabs != null and tabs.get_parent() == frame.get_child(0), "abas permanecem fixas acima da rolagem")
 	var backdrop := active.get_node_or_null(^"ActivitiesBackdrop") as TextureRect
-	check(backdrop != null and backdrop.texture != null, "Atividades usa o panorama da Limiar")
+	check(backdrop != null and backdrop.texture != null, "Atividades carrega o fundo Entre Mundos")
 	if backdrop:
+		check(backdrop.texture != null and backdrop.texture.resource_path.ends_with("/entre_mundos.webp"), "carrega a arte de Atividades e não a vista da Estação")
 		check_eq(backdrop.mouse_filter, Control.MOUSE_FILTER_IGNORE, "o panorama não intercepta toque")
 	var seen := {}
 	for group: String in ["campaign", "assaults", "patrols", "training"]:

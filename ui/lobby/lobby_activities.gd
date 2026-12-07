@@ -10,7 +10,7 @@ const HEADINGS := {
 }
 const CARD_FILL := Color(0.029, 0.038, 0.051, 0.86)
 const ART_DIR := "res://assets/ui/activities/"
-const BACKDROP := "res://assets/thirdparty/orion/horizon/orion_terra_observatorio.jpg"
+const BACKDROP := "res://assets/ui/activities/entre_mundos.webp"
 const ORDER := {
 	&"earth_campaign_broken_signal": 1,
 	&"earth_cobalto_echo": 2,
@@ -285,7 +285,7 @@ static func _mount_backdrop(panel: LobbyPanel) -> void:
 	panel.move_child(panorama, 1)
 	panorama.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.024, 0.043, 0.47)
+	shade.color = Color(0.015, 0.024, 0.043, 0.28)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panorama.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
