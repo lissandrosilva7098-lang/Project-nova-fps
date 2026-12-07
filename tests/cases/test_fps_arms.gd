@@ -630,3 +630,22 @@ func _grip_mesh_distance(triangles: PackedVector3Array, point: Vector3) -> float
 		distance_sq = minf(distance_sq, Geometry3D.get_closest_point_to_segment(point, b, c).distance_squared_to(point))
 		distance_sq = minf(distance_sq, Geometry3D.get_closest_point_to_segment(point, c, a).distance_squared_to(point))
 	return sqrt(distance_sq)
+
+
+func test_fps_view_shows_just_cloth_skin_and_glove_for_all_firearms() -> void:
+	var player := await _spawn()
+	var weapon := player.get_weapon()
+	var rig := player.get_camera_rig()
+	var arms := rig.find_child("FpsArmRig", true, false) as FpsArmRig
+	var ids: Array[StringName] = [&"lumen", &"nemesis_vortex", &"vesper", &"caldera",
+		&"zephyr_pulse", &"relay", &"meridian", &"challenger", &"hitpoints", &"point", &"codreanu"]
+	weapon.set_loadout(ids)
+	for id: StringName in ids:
+		check(weapon.equip_by_id(id), "equipou %s" % id)
+		await wait_physics_frames(12)
+		for name in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin", "PilotAnatomicalGlove"]:
+			var piece := arms.find_child(name, true, false) as MeshInstance3D
+			check(piece != null and piece.is_visible_in_tree(), "%s mantém %s" % [id, name])
+		for name in ["Armor", "Lights"]:
+			var old := arms.find_child(name, true, false) as MeshInstance3D
+			check(old == null or not old.is_visible_in_tree(), "%s não mostra placas antigas" % id)

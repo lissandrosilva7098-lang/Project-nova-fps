@@ -52,7 +52,7 @@ const SOURCE_TOUCHPAD := 0x00100008
 const TOOL_TYPE_FINGER := 1
 const TOOL_TYPE_MOUSE := 3
 const MAX_ABSOLUTE_POINTER_STEP := 600.0
-const POINTER_DEDUP_MSEC := 110
+const POINTER_DEDUP_MSEC := 30
 ## `android.view.KeyEvent`.
 const KEY_ACTION_DOWN := 0
 const KEY_ACTION_UP := 1
@@ -161,6 +161,18 @@ func view_is_focused() -> bool:
 	return _view_focused
 
 
+## Escolha inicial só numa janela externa focada com uma fonte de ponteiro.
+## Uma tela de toque normal não elege mouse ao abrir a partida.
+func external_pointer_window_ready() -> bool:
+	return is_available() and _window_focus and _native_external_pointer_window()
+
+
+func _native_external_pointer_window() -> bool:
+	var display := _as_object(_view.call("getDisplay")) if _view != null else null
+	var id: Variant = display.call("getDisplayId") if display != null else null
+	return id is int and int(id) > 0 and AndroidInputDevices.has_mouse_pointer()
+
+
 func get_capture_losses() -> int:
 	return _capture_losses
 
@@ -228,6 +240,22 @@ func consume_raw_relative(captured: bool = false) -> Vector2:
 	return result
 
 
+## Amostra efetivamente aguardando processamento, não só um timestamp.
+func peek_raw_relative(captured: bool = false) -> Vector2:
+	_mutex.lock()
+	var result := _raw_relative if _raw_relative_captured == captured else Vector2.ZERO
+	_mutex.unlock()
+	return result
+
+
+func clear_pointer_motion() -> void:
+	_mutex.lock()
+	_raw_relative = Vector2.ZERO
+	_raw_relative_last_msec = -100000
+	_absolute_pointer_valid = false
+	_mutex.unlock()
+
+
 ## Verdadeiro se o Android está entregando o relativo bruto do mouse agora.
 func is_raw_relative_active(captured: bool = false, maximum_age_msec: int = RAW_RELATIVE_ACTIVE_MSEC) -> bool:
 	if not _listeners_enabled:
@@ -258,6 +286,9 @@ func get_raw_log() -> Array[String]:
 
 ## Entrada dos ouvintes (também usada pelos testes). Thread-safe.
 func push_raw_relative(delta: Vector2, captured: bool = false, route: String = "relativo") -> void:
+	# Hover estacionário não substitui um deslocamento válido do motor.
+	if delta.is_zero_approx() or not delta.is_finite():
+		return
 	_mutex.lock()
 	if _raw_relative_captured != captured:
 		_raw_relative = Vector2.ZERO
@@ -394,7 +425,8 @@ func _native_set_pointer_icon(pointer_type: int) -> void:
 func _native_set_listeners(enabled: bool) -> bool:
 	if _view == null:
 		return false
-	if enabled and (_motion_listener == null or _key_listener == null):
+	if enabled and _motion_listener == null and _hover_listener == null \
+			and _captured_motion_listener == null and _key_listener == null:
 		# Pré-carrega as classes na thread principal: o cache do JavaClassWrapper não é
 		# protegido contra acesso simultâneo pela thread de interface.
 		JavaClassWrapper.wrap("android.view.MotionEvent")
@@ -404,9 +436,8 @@ func _native_set_listeners(enabled: bool) -> bool:
 		_hover_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnHoverListener", _on_hover_motion)
 		_captured_motion_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnCapturedPointerListener", _on_captured_motion)
 		_key_listener = JavaClassWrapper.create_sam_callback("android.view.View$OnKeyListener", _on_key)
-		if _motion_listener == null or _key_listener == null:
-			_motion_listener = null
-			_key_listener = null
+		if _motion_listener == null and _hover_listener == null \
+				and _captured_motion_listener == null and _key_listener == null:
 			Log.warn(_TAG, "Não foi possível criar os ouvintes Java (create_sam_callback).")
 			return false
 	_pending_listeners = enabled
@@ -491,19 +522,23 @@ func _ui_set_listeners() -> void:
 	if _view == null:
 		return
 	if _pending_listeners:
-		_view.call("setOnGenericMotionListener", _motion_listener)
+		if _motion_listener != null:
+			_view.call("setOnGenericMotionListener", _motion_listener)
 		if _hover_listener != null:
 			_view.call("setOnHoverListener", _hover_listener)
 		if _captured_motion_listener != null:
 			_view.call("setOnCapturedPointerListener", _captured_motion_listener)
-		_view.call("setOnKeyListener", _key_listener)
+		if _key_listener != null:
+			_view.call("setOnKeyListener", _key_listener)
 	else:
-		_view.call("setOnGenericMotionListener", null)
+		if _motion_listener != null:
+			_view.call("setOnGenericMotionListener", null)
 		if _hover_listener != null:
 			_view.call("setOnHoverListener", null)
 		if _captured_motion_listener != null:
 			_view.call("setOnCapturedPointerListener", null)
-		_view.call("setOnKeyListener", null)
+		if _key_listener != null:
+			_view.call("setOnKeyListener", null)
 
 
 ## (thread de interface) `View.OnGenericMotionListener.onGenericMotion`. Chamado
@@ -587,15 +622,11 @@ func _record_uncaptured_motion(motion: Object, action: int) -> void:
 	var device: Variant = motion.call("getDeviceId")
 	var x: Variant = motion.call("getX")
 	var y: Variant = motion.call("getY")
-	var dx: Variant = motion.call("getAxisValue", AXIS_RELATIVE_X)
-	var dy: Variant = motion.call("getAxisValue", AXIS_RELATIVE_Y)
 	if not (x is float or x is int) or not (y is float or y is int):
 		return
-	var relative := Vector2(float(dx) if dx is float or dx is int else 0.0,
-		float(dy) if dy is float or dy is int else 0.0)
 	var source: Variant = motion.call("getSource")
-	if relative.is_zero_approx() and source is int and AndroidInputDevices.supports(int(source), SOURCE_MOUSE_RELATIVE):
-		relative = Vector2(float(x), float(y))
+	var relative := _read_relative_axes(motion, source is int and
+		AndroidInputDevices.supports(int(source), SOURCE_MOUSE_RELATIVE))
 	push_uncaptured_pointer(int(device) if device is int else -1, action, Vector2(float(x), float(y)), relative)
 
 
@@ -636,11 +667,33 @@ func _on_captured_motion(_target: Variant, event: Variant) -> bool:
 	var action: Variant = motion.call("getActionMasked")
 	if action != MOTION_ACTION_MOVE and action != MOTION_ACTION_HOVER_MOVE:
 		return false
-	var dx: Variant = motion.call("getX")
-	var dy: Variant = motion.call("getY")
-	if (dx is float or dx is int) and (dy is float or dy is int):
-		push_raw_relative(Vector2(float(dx), float(dy)), true, "capturado")
+	push_raw_relative(_read_relative_axes(motion, true), true, "capturado")
 	return false
+
+
+## MotionEvent agrupa amostras de ponteiro no mesmo callback. Os eixos
+## relativos não são acumulados pelo Android: soma também o histórico.
+func _read_relative_axes(motion: Object, coordinate_is_relative: bool) -> Vector2:
+	var result := _number_pair(motion.call("getAxisValue", AXIS_RELATIVE_X),
+		motion.call("getAxisValue", AXIS_RELATIVE_Y))
+	if coordinate_is_relative and result.is_zero_approx():
+		result = _number_pair(motion.call("getX"), motion.call("getY"))
+	if OS.get_name() != "Android" and not motion.has_method(&"getHistorySize"):
+		return result
+	var history: Variant = motion.call("getHistorySize")
+	var count := int(history) if history is int else 0
+	for index in count:
+		var sample := _number_pair(motion.call("getHistoricalAxisValue", AXIS_RELATIVE_X, index),
+			motion.call("getHistoricalAxisValue", AXIS_RELATIVE_Y, index))
+		if coordinate_is_relative and sample.is_zero_approx():
+			sample = _number_pair(motion.call("getHistoricalX", index), motion.call("getHistoricalY", index))
+		result += sample
+	return result
+
+
+static func _number_pair(x: Variant, y: Variant) -> Vector2:
+	return Vector2(float(x) if x is float or x is int else 0.0,
+		float(y) if y is float or y is int else 0.0)
 
 
 ## (thread de interface) `View.OnKeyListener.onKey`. Chamado ANTES de `onKeyDown`

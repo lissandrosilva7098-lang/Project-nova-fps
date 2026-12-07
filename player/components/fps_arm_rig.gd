@@ -10,16 +10,16 @@ const VORTEX_ID := &"nemesis_vortex"
 # O visual pertence ao personagem, não à definição da arma. Os nomes Pilot*
 # são identificadores do GLB aprovado, usados por todas as poses do rig.
 const CHARACTER_ARM_MATERIALS := {
-	&"Armor": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
-	# Old indicator meshes remain in place under the new opaque black coating.
-	&"Lights": preload("res://assets/materials/protagonist_fp_vortex_gauntlet.tres"),
 	&"PilotSleeveCuff": preload("res://assets/materials/protagonist_fp_vortex_draped_sleeve.tres"),
 	&"PilotKnitCuff": preload("res://assets/materials/protagonist_fp_vortex_knit_cuff.tres"),
 	&"PilotWristSkin": preload("res://assets/materials/protagonist_fp_vortex_wrist_skin.tres"),
 	&"PilotAnatomicalGlove": preload("res://assets/materials/protagonist_fp_vortex_anatomical_leather.tres"),
 	&"PilotLeatherPanels": preload("res://assets/materials/protagonist_fp_vortex_anatomical_panels.tres"),
 }
-const LEGACY_ARM_PARTS := [&"Gloves", &"GloveTextile", &"Suit"]
+# No visor ficam apenas a manga de moletom, o punho exposto e a luva.
+# A manopla rígida antiga continua no arquivo-fonte para outras vistas,
+# mas não deve cobrir a manga em nenhuma pose de primeira pessoa.
+const LEGACY_ARM_PARTS := [&"Gloves", &"GloveTextile", &"Suit", &"Armor", &"Lights"]
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.
 const VORTEX_READY_SEAT := -0.076

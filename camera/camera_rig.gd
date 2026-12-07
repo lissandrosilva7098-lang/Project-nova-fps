@@ -173,6 +173,11 @@ func _process(delta: float) -> void:
 			var framing_margin := lerpf(0.38, 1.0, smoothstep(49.0, 63.0, configured_fov))
 			var approach := close_view * framing_margin * (1.0 - lift * 0.58)
 			socket_target += Vector3(-0.28, 0.42, 1.0) * approach
+			var show_hand := framing_margin * (1.0 - lift) * (1.0 - _ready_run_mix * 0.43)
+			if firearm.definition.id not in [&"lumen", &"nemesis_vortex"]:
+				# Dê presença à luva aproximando só o conjunto do visor,
+				# sem modificar o cabo, o eixo da mira nem a recarga.
+				socket_target += Vector3(-0.012, 0.015, 0.029) * show_hand
 
 			# Compensa o quadro da arma, não a lente do mundo: aumentar o FOV
 			# não deve puxar a manga inteira para dentro da visão.

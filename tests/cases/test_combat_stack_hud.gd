@@ -3,7 +3,7 @@ extends TestCase
 const HUD := preload("res://ui/hud/game_hud.tscn")
 
 
-func test_combat_stack_keeps_readouts_left_and_touches_independent() -> void:
+func test_combat_stack_and_mobile_weapon_controls_are_exclusive() -> void:
 	var previous_scheme := InputService.current_scheme
 	var previous_mode := GameSettings.get_string(SettingKeys.CONTROLS_TOUCH_MODE)
 	var layout := GameSettings.get_touch_layout().duplicate(true)
@@ -17,7 +17,7 @@ func test_combat_stack_keeps_readouts_left_and_touches_independent() -> void:
 		var hud := layer.get_node("GameplayHud") as GameplayHud
 		var touch := layer.get_node("TouchControls") as TouchControls
 		var deck := hud.get_node("%CombatStack") as Control
-		var ability := hud.get_node("%Ability1Slot") as Control
+		var ability := hud.get_node("%PowerStrip") as Control
 		GameSettings.set_value(SettingKeys.CONTROLS_TOUCH_MODE, "never")
 		InputService._set_scheme(InputService.Scheme.GAMEPAD)
 		await wait_frames(4)
@@ -32,15 +32,18 @@ func test_combat_stack_keeps_readouts_left_and_touches_independent() -> void:
 		InputService._set_scheme(InputService.Scheme.TOUCH)
 		await wait_frames(4)
 		var stick := touch.get_elements()[TouchControls.ELEMENT_MOVE_STICK] as Control
-		var prior := deck.get_global_rect()
+		var swap := touch.get_elements()[TouchControls.ELEMENT_SWAP] as Control
+		var touch_ability := touch.get_elements()[TouchControls.ELEMENT_ABILITY_1] as Control
 		check(not ability.is_visible_in_tree(), "%s: poderes legíveis sem duplicar botão tátil" % target)
-		check(not prior.intersects(_visual_rect(stick)), "%s: analógico padrão livre" % target)
+		check(not deck.is_visible_in_tree() and swap.is_visible_in_tree() and touch_ability.is_visible_in_tree(),
+			"%s: munição e poderes aparecem nos controles móveis, sem copiar a faixa de controle" % target)
+		check(not _visual_rect(swap).intersects(_visual_rect(stick)), "%s: analógico padrão livre" % target)
 		var moved := layout.duplicate(true)
 		moved[TouchControls.ELEMENT_MOVE_STICK] = {"position": Vector2(0.12, 0.82), "scale": 1.10}
 		touch.apply_layout(moved)
 		await wait_frames(4)
-		check(not deck.get_global_rect().intersects(_visual_rect(stick)),
-			"%s: leitura cede ao analógico personalizado" % target)
+		check(not _visual_rect(swap).intersects(_visual_rect(stick)),
+			"%s: troca de arma e analógico personalizado não se sobrepõem" % target)
 		check_eq(GameSettings.get_touch_layout(), layout, "%s: preferências do editor intactas" % target)
 		check_eq(deck.mouse_filter, Control.MOUSE_FILTER_IGNORE, "interface informativa passiva")
 		viewport.queue_free()

@@ -237,44 +237,29 @@ func _foregrip_distance(model: Node3D, ray_origin: Vector3) -> float:
 	return closest
 
 
-func test_vortex_forearm_is_black_textured_and_keeps_the_original_geometry() -> void:
+func test_forearm_uses_textured_sweatshirt_without_legacy_bracers() -> void:
 	var player := await _player()
 	var weapon := player.get_weapon()
 	weapon.set_loadout([&"nemesis_vortex", &"lumen"])
-	check(weapon.equip_by_id(&"nemesis_vortex"), "piloto Vórtex")
-	await wait_physics_frames(20)
 	var arms := player.get_camera_rig().find_child("FpsArmRig", true, false)
-	var layers: Array[MeshInstance3D] = []
-	var stored_geometry: Array[Mesh] = []
-	var stored_materials: Array[Material] = []
-	var inner := arms.find_child("Suit", true, false) as MeshInstance3D
-	check(inner != null and not inner.visible, "o Vórtex não usa duas mangas sobrepostas")
-	for slot: StringName in [&"PilotSleeveCuff", &"Armor", &"Lights"]:
-		var part := arms.find_child(String(slot), true, false) as MeshInstance3D
-		var surface := part.get_active_material(0) as StandardMaterial3D
-		layers.append(part)
-		stored_geometry.append(part.mesh)
-		stored_materials.append(surface)
-		check(surface != null and surface.resource_path.contains("_vortex_"),
-			"material do braço do piloto: " + String(slot))
-		if surface == null:
-			continue
-		check(not surface.emission_enabled and (slot == &"PilotSleeveCuff" or not surface.vertex_color_use_as_albedo),
-			"sem emissão nem cinza pintado de fábrica: " + String(slot))
-		check(part.is_visible_in_tree(), "a camada correta fica visível: " + String(slot))
-		check(surface.albedo_texture != null and surface.normal_enabled
-			and surface.normal_texture.get_width() == 1024 and surface.roughness_texture != null,
-			"cor e relevo real 1K com rugosidade: " + String(slot))
-		if slot != &"PilotSleeveCuff":
-			check(surface.albedo_texture.resource_path.contains("leather_ambient032_"),
-				"proteção e detalhes usam couro preto Leather032")
-	check(weapon.equip_by_id(&"lumen"), "pistola equipada após o rifle")
-	await wait_physics_frames(12)
-	check(not inner.visible and layers[0].is_visible_in_tree(), "a pistola conserva a manga nova, sem camada antiga")
-	for i in layers.size():
-		check(layers[i].mesh == stored_geometry[i], "a geometria do braço não mudou")
-		check(is_same(layers[i].get_active_material(0), stored_materials[i]),
-			"a manga, proteção e detalhes mantêm o mesmo material preto")
+	var cuff := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
+	check(cuff != null, "manga de primeira pessoa")
+	if cuff == null:
+		return
+	var silhouette := cuff.mesh
+	var surface := cuff.get_active_material(0) as StandardMaterial3D
+	check(surface != null and not surface.emission_enabled
+		and surface.albedo_texture != null and surface.normal_enabled
+		and surface.normal_texture != null and surface.normal_texture.get_width() == 1024
+		and surface.roughness_texture != null, "moletom escuro com mapas reais de cor, relevo e rugosidade")
+	for id: StringName in [&"nemesis_vortex", &"lumen"]:
+		check(weapon.equip_by_id(id), "equipada: " + String(id))
+		await wait_physics_frames(20)
+		for name_key: String in ["Suit", "Armor", "Lights"]:
+			var legacy := arms.find_child(name_key, true, false) as MeshInstance3D
+			check(legacy != null and not legacy.visible, "placa e camada antigas não aparecem: " + name_key)
+		check(cuff.is_visible_in_tree() and cuff.mesh == silhouette
+			and is_same(cuff.get_active_material(0), surface), "arma não troca a geometria nem o material da manga")
 
 
 func test_vortex_exposed_wrist_follows_the_arm_and_replaces_the_old_fastener() -> void:

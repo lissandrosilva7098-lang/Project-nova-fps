@@ -99,6 +99,7 @@ const BRIDGE_RETRY_SLOW_MSEC := 1500
 const BRIDGE_FAST_RETRIES := 10
 ## Depois de uma perda de captura detectada, espera um pouco antes de pedir de novo.
 const BRIDGE_AFTER_LOSS_MSEC := 150
+const DESKTOP_POINTER_BOOTSTRAP_MSEC := 2500
 ## Distância (px) da borda da tela que conta como "encostado na borda".
 const EDGE_MARGIN_PIXELS := 2.0
 ## Dispositivos do Android: relidos de tempos em tempos com a escuta bruta ligada.
@@ -117,6 +118,10 @@ var _last_motion_source: String = "-"
 var _edge_stalls: int = 0
 var _at_edge: bool = false
 var _raw_relative_used: int = 0
+var _desktop_pointer_election_until := -1
+var _native_matched_before_consume := false
+var _native_shadow_packet := Vector2.ZERO
+var _native_shadow_until := -1
 var _bridge_joypad_events: int = 0
 var _android_registered_ids: Array = []
 var _android_devices_msec: int = -100000
@@ -199,17 +204,15 @@ func _input(event: InputEvent) -> void:
 		# O toque emulado como mouse nunca gira a câmera: o toque tem a própria área de olhar.
 		if motion.device == InputEvent.DEVICE_ID_EMULATION:
 			return
-		# Quando chega o mesmo evento pela escuta Android, uma única fonte gira
-		# a câmera; sem amostra nativa, conserva o caminho normal do Godot.
-		if _use_raw_relative():
-			return
-		var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 		# `screen_relative` não é afetado pelo redimensionamento da janela.
 		var pixels := motion.screen_relative
 		if pixels.is_zero_approx():
 			# Quando o callback só fornece o relativo lógico, desfaça a escala
 			# do viewport para não multiplicar a sensibilidade em janelas pequenas.
 			pixels = get_viewport().get_final_transform().basis_xform(motion.relative)
+		if _duplicates_native_mouse(pixels):
+			return
+		var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 		_look_delta_degrees += pixels * MOUSE_DEGREES_PER_PIXEL * sensitivity
 
 
@@ -279,6 +282,7 @@ func _detect_scheme(event: InputEvent) -> void:
 			# já retomou o controle. Só um novo toque/arrasto muda o modo.
 			if event is InputEventScreenDrag or (event as InputEventScreenTouch).pressed:
 				detected = Scheme.TOUCH
+				_desktop_pointer_election_until = -1
 	elif event is InputEventMouseButton or event is InputEventMouseMotion:
 		# Mouse emulado pelo toque (padrão do Godot no celular) não conta.
 		if event.device != InputEvent.DEVICE_ID_EMULATION:
@@ -388,6 +392,8 @@ func _refresh_mouse_capture() -> void:
 	_sync_android_raw_listeners()
 	var was_wanted := _capture_wanted
 	_capture_wanted = is_mouse_look_active()
+	if _capture_wanted:
+		_desktop_pointer_election_until = -1
 	if _capture_wanted and not was_wanted:
 		_reasserts = 0
 		_absolute_motion_streak = 0
@@ -408,12 +414,18 @@ func _refresh_mouse_capture() -> void:
 		_bridge_next_request_msec = 0
 
 
-## Pede a captura do cursor. No Android o pedido é ignorado se for igual ao último
-## já feito; passar por "visível" antes garante um pedido novo. Isso libera a
-## captura por um instante (e o motor solta os botões do mouse nesse momento),
-## então nunca se faz com um botão do mouse pressionado.
+## No Android a View pode pedir de novo sem trocar para visível. Sem ponte,
+## alternar o modo do motor ainda é o recurso de último caso; nunca faça isto
+## com um botão do mouse pressionado.
 func _attempt_capture() -> void:
 	if not _mouse_buttons_down.is_empty():
+		return
+	if _android_bridge.is_available():
+		# Nunca pisque a seta com VISIBLE para convencer o motor no Android:
+		# a View pede a captura diretamente, útil se o último evento era um dedo.
+		if _mouse_backend.get_mode() != Input.MOUSE_MODE_CAPTURED:
+			_mouse_backend.set_mode(Input.MOUSE_MODE_CAPTURED)
+		_request_capture_via_bridge()
 		return
 	_capture_attempts += 1
 	_capture_last_attempt_msec = Time.get_ticks_msec()
@@ -450,6 +462,7 @@ func _update_android_bridge(delta: float) -> void:
 		_bridge_poll_timer = 0.0
 		_sync_android_raw_listeners()
 		_android_bridge.refresh()
+		_maybe_elect_external_pointer()
 		var losses := _android_bridge.get_capture_losses()
 		if losses != _bridge_seen_losses:
 			_bridge_seen_losses = losses
@@ -467,19 +480,59 @@ func _update_android_bridge(delta: float) -> void:
 	_process_raw_android_keys()
 
 
-func _use_raw_relative() -> bool:
-	return _android_bridge.is_raw_relative_active(_android_bridge.has_pointer_capture(), AndroidInputBridge.POINTER_DEDUP_MSEC)
+func _maybe_elect_external_pointer() -> void:
+	if _desktop_pointer_election_until < Time.get_ticks_msec() or not _is_gameplay_active \
+			or not _has_window_focus or current_scheme != Scheme.TOUCH:
+		return
+	if _android_bridge.external_pointer_window_ready():
+		# Alguns modos desktop não encaminham o primeiro hover até a View
+		# já estar em foco/captura. Eleja uma vez, sem exigir botão apertado.
+		_desktop_pointer_election_until = -1
+		_set_scheme(Scheme.KEYBOARD_MOUSE)
+
+
+func _duplicates_native_mouse(pixels: Vector2) -> bool:
+	if pixels.is_zero_approx() or not _android_bridge.are_raw_listeners_enabled():
+		return false
+	var pending := _android_bridge.peek_raw_relative(_android_bridge.has_pointer_capture())
+	if _same_mouse_packet(pixels, pending):
+		_native_matched_before_consume = true
+		return true
+	# Uma amostra nativa pode ter sido drenada um frame antes da fila do
+	# motor. Uma cópia aproximada por amostra, nunca silêncio de 110 ms.
+	if Time.get_ticks_msec() <= _native_shadow_until and _same_mouse_packet(pixels, _native_shadow_packet):
+		_native_shadow_until = -1
+		return true
+	return false
+
+
+static func _same_mouse_packet(first: Vector2, second: Vector2) -> bool:
+	if first.is_zero_approx() or second.is_zero_approx():
+		return false
+	var slack := maxf(1.0, minf(first.length(), second.length()) * 0.30)
+	return first.dot(second) > 0.0 and first.distance_squared_to(second) <= slack * slack
 
 
 ## Relativo bruto do Android (AXIS_RELATIVE_X/Y): continua mesmo com o ponteiro na borda.
 func _apply_raw_relative() -> void:
-	var raw := _android_bridge.consume_raw_relative(_android_bridge.has_pointer_capture())
-	if raw.is_zero_approx() or not (_is_gameplay_active and _has_window_focus) or not _use_raw_relative():
+	var captured := _android_bridge.has_pointer_capture()
+	if not captured and not _android_bridge.peek_raw_relative(true).is_zero_approx():
+		# A entrega de um movimento capturado pode anteceder a sondagem
+		# periódica. Atualize agora para não perder o primeiro giro.
+		_android_bridge.refresh()
+		captured = _android_bridge.has_pointer_capture()
+	var fresh := _android_bridge.is_raw_relative_active(captured)
+	var raw := _android_bridge.consume_raw_relative(captured)
+	var already_matched := _native_matched_before_consume
+	_native_matched_before_consume = false
+	if raw.is_zero_approx() or not (_is_gameplay_active and _has_window_focus) or not fresh:
 		return
-	# No modo desktop, o Android pode entregar só o evento nativo. Ele é
-	# evidência de mouse físico, mesmo sem evento correspondente do Godot.
+	# Mesmo sem evento equivalente do Godot, o pacote nativo gira a câmera.
 	_set_scheme(Scheme.KEYBOARD_MOUSE)
 	_raw_relative_used += 1
+	if not already_matched:
+		_native_shadow_packet = raw
+		_native_shadow_until = Time.get_ticks_msec() + AndroidInputBridge.POINTER_DEDUP_MSEC
 	var sensitivity := GameSettings.get_float(SettingKeys.CONTROLS_MOUSE_SENSITIVITY)
 	_look_delta_degrees += raw * MOUSE_DEGREES_PER_PIXEL * sensitivity
 
@@ -702,6 +755,9 @@ func _set_window_focus(has_focus: bool) -> void:
 	if _has_window_focus == has_focus:
 		return
 	_has_window_focus = has_focus
+	_android_bridge.clear_pointer_motion()
+	_native_shadow_until = -1
+	_native_matched_before_consume = false
 	clear_look_delta()
 	if not has_focus:
 		release_gameplay_actions()
@@ -855,7 +911,15 @@ func _on_setting_changed(key: StringName, value: Variant) -> void:
 
 
 func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
+	var was_active := _is_gameplay_active
 	_is_gameplay_active = new_state == GameState.Id.GAMEPLAY
+	_android_bridge.clear_pointer_motion()
+	_native_shadow_until = -1
+	_native_matched_before_consume = false
+	_desktop_pointer_election_until = -1
+	if _is_gameplay_active and not was_active and current_scheme == Scheme.TOUCH:
+		_desktop_pointer_election_until = Time.get_ticks_msec() + DESKTOP_POINTER_BOOTSTRAP_MSEC
+		_bridge_poll_timer = BRIDGE_POLL_SECONDS
 	if OS.get_name() == "Android":
 		# Mouse físico não vira também um toque quando o botão fica abaixado.
 		# Mantém a opção anterior fora da partida e mantém o toque real sempre.

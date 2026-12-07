@@ -37,6 +37,10 @@ class FakeBridge extends AndroidInputBridge:
 	var native_requests: int = 0
 	var icons: Array[int] = []
 	var listeners_ok: bool = true
+	var external_pointer_window := false
+
+	func _native_external_pointer_window() -> bool:
+		return external_pointer_window
 
 	func _native_available() -> bool:
 		return true
@@ -735,3 +739,87 @@ func test_diagnostics_opens_with_select_and_start_held_on_the_gamepad() -> void:
 	InputService.release_gameplay_actions()
 	Input.joy_connection_changed.emit(0, false)
 	await wait_frames(1)
+
+
+class BatchedRelativePointer extends FakePointerMotion:
+	var steps: Array[Vector2] = []
+
+	func getHistorySize() -> int:
+		return steps.size()
+
+	func getHistoricalAxisValue(axis: int, index: int) -> float:
+		return steps[index].x if axis == AndroidInputBridge.AXIS_RELATIVE_X else steps[index].y
+
+
+func test_deskpad_focus_acquires_game_view_without_first_click_and_respects_retake_by_touch() -> void:
+	_begin()
+	_bridge.external_pointer_window = true
+	_bridge.window_focus = false
+	InputService.call(&"_set_scheme", InputService.Scheme.TOUCH)
+	_set_state(GameState.Id.GAMEPLAY)
+	await _seconds(0.26)
+	check_eq(InputService.current_scheme, InputService.Scheme.TOUCH, "não captura janela externa sem foco")
+	check_eq(_bridge.native_requests, 0, "nenhum pedido na janela externa fora de foco")
+	_bridge.window_focus = true
+	await _seconds(0.31)
+	check_eq(InputService.current_scheme, InputService.Scheme.KEYBOARD_MOUSE, "DeskPad inicia como mouse antes de clicar")
+	check(await wait_until(func() -> bool: return _bridge.native_requests > 0 and _bridge.has_pointer_capture(), 32),
+		"a View pede e confirma a ponte sem aguardar um botão")
+	check_eq(_bridge.icons.back(), AndroidInputBridge.POINTER_TYPE_NULL, "o ícone nativo também fica oculto")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.device = 0
+	InputService._input(touch)
+	await _seconds(0.29)
+	check_eq(InputService.current_scheme, InputService.Scheme.TOUCH, "um toque real retoma o modo sem ser desfeito pelo monitor")
+	check_eq(_backend.get_mode(), Input.MOUSE_MODE_VISIBLE, "modo de toque não captura ponteiro")
+	_set_state(GameState.Id.PAUSED, GameState.Id.GAMEPLAY)
+	check_eq(_bridge.icons.back(), AndroidInputBridge.POINTER_TYPE_ARROW, "cursor normal na pausa")
+	_end()
+
+
+func test_deskpad_stationary_raw_hover_does_not_block_valid_engine_motion() -> void:
+	_begin(false)
+	await _enter_mouse_gameplay()
+	var hover := FakePointerMotion.new()
+	hover.point = Vector2(450, 288)
+	_bridge._on_hover_motion(null, hover)
+	_bridge._on_hover_motion(null, hover)
+	InputService.clear_look_delta()
+	InputService._input(_motion(Vector2(-17, 5), hover.point))
+	await wait_frames(2)
+	var look := InputService.consume_look_delta()
+	check_near(look.x, -17 * _degrees_per_pixel(), 0.01, "hover estacionário não perde o X relativo entregue")
+	check_near(look.y, 5 * _degrees_per_pixel(), 0.01, "hover estacionário não perde o Y relativo entregue")
+	_end()
+
+
+func test_deskpad_batched_native_motion_keeps_every_relative_sample() -> void:
+	_begin(false)
+	await _enter_mouse_gameplay()
+	InputService.clear_look_delta()
+	var hover := BatchedRelativePointer.new()
+	hover.source = AndroidInputBridge.SOURCE_TOUCHPAD
+	hover.tool = AndroidInputBridge.TOOL_TYPE_FINGER
+	hover.relative = Vector2(3, -2)
+	hover.steps = [Vector2(4, 1), Vector2(9, -7)]
+	_bridge._on_hover_motion(null, hover)
+	await wait_frames(2)
+	var look := InputService.consume_look_delta()
+	check_near(look.x, 16 * _degrees_per_pixel(), 0.01, "histórico soma as três amostras relativas X")
+	check_near(look.y, -8 * _degrees_per_pixel(), 0.01, "histórico soma as três amostras relativas Y")
+	_end()
+
+
+func test_deskpad_recent_native_motion_does_not_mask_next_distinct_engine_packet() -> void:
+	_begin(false)
+	await _enter_mouse_gameplay()
+	InputService.clear_look_delta()
+	_bridge.push_raw_relative(Vector2(4, -8))
+	InputService._apply_raw_relative()
+	InputService._input(_motion(Vector2(4, -8))) # duplicata atrasada do mesmo pacote
+	InputService._input(_motion(Vector2(13, 17))) # pacote seguinte, sem espelho da bridge
+	var look := InputService.consume_look_delta()
+	check_near(look.x, 17 * _degrees_per_pixel(), 0.01, "duplicata removida sem suprimir movimento posterior")
+	check_near(look.y, 9 * _degrees_per_pixel(), 0.01, "não há intervalo de câmera travada")
+	_end()

@@ -85,6 +85,27 @@ static func looks_like_gamepad(info: Dictionary) -> bool:
 
 
 ## Busca barata para o HUD: não consulta nomes de eixos nem dados de diagnóstico.
+static func has_mouse_pointer() -> bool:
+	if not is_available():
+		return false
+	var input_device: Object = JavaClassWrapper.wrap("android.view.InputDevice")
+	if input_device == null:
+		return false
+	var ids: Variant = input_device.call("getDeviceIds")
+	if ids == null:
+		return false
+	for id: int in ids:
+		var device: Object = input_device.call("getDevice", id)
+		if device == null:
+			continue
+		var sources := int(_safe_call(device, "getSources", 0))
+		# O desktop do fabricante pode criar um touchpad virtual legítimo.
+		if supports(sources, SOURCE_MOUSE) or supports(sources, SOURCE_MOUSE_RELATIVE) \
+				or supports(sources, SOURCE_TOUCHPAD):
+			return true
+	return false
+
+
 static func has_keyboard_or_gamepad() -> bool:
 	if not is_available():
 		return false

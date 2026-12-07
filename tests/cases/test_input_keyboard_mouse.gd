@@ -376,3 +376,63 @@ func test_theme_has_visible_focus_styles_for_menu_controls() -> void:
 	for control_type: StringName in [&"Button", &"OptionButton", &"CheckButton", &"HSlider"]:
 		check(theme.has_stylebox(&"focus", control_type), "o tema define o foco visível de %s" % control_type)
 	check(theme.has_stylebox(&"tab_focus", &"TabContainer"), "o tema define o foco visível das abas")
+
+
+class SimulatedDeskPadBridge extends AndroidInputBridge:
+	var icons: Array[int] = []
+	var requests := 0
+
+	func _native_available() -> bool:
+		return true
+
+	func _native_window_focus() -> bool:
+		return true
+
+	func _native_view_focused() -> bool:
+		return true
+
+	func _native_external_pointer_window() -> bool:
+		return true
+
+	func _native_has_capture() -> bool:
+		# Perfis desktop/monitor virtual que negam a captura absoluta.
+		return false
+
+	func _native_set_listeners(_enabled: bool) -> bool:
+		return true
+
+	func _native_request_capture() -> void:
+		requests += 1
+
+	func _native_set_pointer_icon(icon: int) -> void:
+		icons.append(icon)
+
+
+func test_deskpad_native_hover_moves_actual_camera_without_drag_and_menu_restores_pointer() -> void:
+	var player := await _spawn_player()
+	var rig := player.get_camera_rig()
+	var pivot := rig.get_node(^"Pivot") as Node3D
+	var bridge := SimulatedDeskPadBridge.new()
+	InputService.set_android_bridge(bridge)
+	InputService.call(&"_set_scheme", InputService.Scheme.TOUCH)
+	GameSettings.set_value(SettingKeys.CONTROLS_MOUSE_SENSITIVITY, 1.0)
+	GameSettings.set_value(SettingKeys.CONTROLS_INVERT_Y, false)
+	_set_state(GameState.Id.GAMEPLAY)
+	check(await wait_until(func() -> bool: return InputService.is_mouse_look_active() and bridge.requests > 0, 32),
+		"janela desktop arma o mouse sem botão pressionado")
+	var before := Vector2(player.rotation_degrees.y, pivot.rotation_degrees.x)
+	bridge.push_uncaptured_pointer(8, AndroidInputBridge.MOTION_ACTION_HOVER_ENTER, Vector2(580, 260), Vector2.ZERO)
+	bridge.push_uncaptured_pointer(8, AndroidInputBridge.MOTION_ACTION_HOVER_MOVE, Vector2(620, 240), Vector2.ZERO)
+	await wait_physics_frames(4)
+	check_near(absf(player.rotation_degrees.y - before.x), 3.2, 0.5, "hover nativo gira a câmera real em X")
+	check_near(pivot.rotation_degrees.x - before.y, 1.6, 0.5, "hover nativo gira a câmera real em Y")
+	check(InputService.get_mouse_buttons_down().is_empty(), "não simulou clique ou arraste")
+	check_eq(bridge.icons.back(), AndroidInputBridge.POINTER_TYPE_NULL, "oculta o cursor nativo durante a partida")
+	_set_state(GameState.Id.PAUSED, GameState.Id.GAMEPLAY)
+	before = Vector2(player.rotation_degrees.y, pivot.rotation_degrees.x)
+	bridge.push_raw_relative(Vector2(36, 27))
+	await wait_physics_frames(3)
+	check_eq(Vector2(player.rotation_degrees.y, pivot.rotation_degrees.x), before, "parado no menu não gira a câmera")
+	check_eq(bridge.icons.back(), AndroidInputBridge.POINTER_TYPE_ARROW, "menu restaura a seta nativa")
+	InputService.set_android_bridge(null)
+	_restore()
