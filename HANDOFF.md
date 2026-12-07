@@ -2,7 +2,7 @@
 
 - Branch [`atelier/nova-0.3.46-desempenho`](https://github.com/lissandrosilva7098-lang/Project-nova-fps/tree/atelier/nova-0.3.46-desempenho), baseada em `8df1a40`. Limiar carrega as texturas do perfil em segundo plano. Terra e Marte preparam a superfície durante o trânsito orbital e conservam a chegada pelo pad.
 - [Medições e roteiro do RedMagic](TEST_REPORT.md). O perfil de CPU mostra picos menores na entrada e na troca de cena. As metas de 110 objetos e 175 mil triângulos ainda falham na Limiar. A compilação de shaders e a renderização no Android e os picos remanescentes da Terra precisam de teste no aparelho.
-- Actions não foi acionado. Esta branch não tem APK publicado. Qualquer futuro APK de teste deve usar `com.projetonova.game` e a assinatura da prévia anterior antes de ser publicado no GitHub Releases.
+- Esta revisão não acionou o Actions nem publicou APK. Para atualizar por cima da [prévia Android 0.3.46](https://github.com/lissandrosilva7098-lang/Project-nova-fps/releases/tag/nova-android-8df1a40196a0-teste), exporte o APK de teste ARM64 com o ID `com.projetonova.game.teste`, a mesma assinatura da prévia e `versionCode` maior que 46 (e que o da última prévia publicada). `com.projetonova.game` é o pacote normal e não atualiza a prévia. Aplique a configuração no ambiente de exportação de teste, sem alterar o pacote normal. Antes de publicar no GitHub Releases, confira o ID e a versão do APK com `aapt2 dump badging` e compare o SHA-256 do certificado com o da prévia instalada usando `apksigner verify --print-certs`. Não versione a chave nem a senha. Se a chave da prévia não estiver disponível, não publique o APK como atualização por cima.
 
 ## Handoff · NOVA 0.3.46
 
