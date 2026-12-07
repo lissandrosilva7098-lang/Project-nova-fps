@@ -256,7 +256,9 @@ def check_scene_nodes(p: Path, text: str, scripts: dict[Path, ScriptInfo]) -> No
         info = scripts.get(res_to_path(ext.get(sid, "res://?")))
         if not info:
             continue
-        stripped = re.sub(r'"(?:\\.|[^"\\])*"', '""', re.sub(r'#.*', '', info.text))
+        # Strings may contain a literal # (for example, Color("#4d5c60")).
+        # Remove strings first so comment stripping cannot leave half a literal.
+        stripped = re.sub(r'#.*', '', re.sub(r'"(?:\\.|[^"\\])*"', '""', info.text))
         for name in set(re.findall(r'%(\w+)', stripped)):
             if name not in unique:
                 err(f"{rel(info.path)}: usa %{name}, mas {rel(p)} não tem nó único com esse nome")

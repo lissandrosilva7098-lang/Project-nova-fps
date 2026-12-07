@@ -2,6 +2,14 @@
 
 O Sabiá é um veículo terrestre de reconhecimento, não tem armamento e mantém a visão em primeira pessoa. O modelo é original, com rodas, suspensão visual, faróis, lanternas e acabamento de expedição; não depende de assets externos.
 
+## Segunda revisão visual
+
+A carroceria é uma malha contínua com seções arredondadas e painéis sobrepostos, não uma coleção de blocos. O Sabiá usa materiais grafite, metal usinado e detalhes de cobre, com os mapas PBR já licenciados do NOVA. Os arcos deixam visíveis rodas, molas, pistões e braços de suspensão.
+
+Cada roda acompanha a superfície de forma independente. A compressão, o retorno e a oscilação visual da carroceria não substituem o corpo que já resolve a colisão e a condução. As peças estáticas da carroceria são agrupadas por material para reduzir o custo de renderização.
+
+A pausa tem uma interface lateral em grafite e usa o cenário como fundo. Em janelas estreitas, o painel fica centralizado. Ao retomar a exploração, o jogo recupera o HUD e a visualização em primeira pessoa sem alterar as ações do jogador.
+
 ## Como usar
 
 1. Na Terra, pare em um trecho aberto e abra a pausa. Selecione **Chamar veículo**.

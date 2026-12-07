@@ -1,265 +1,461 @@
 extends Node3D
-## Original light expedition rover: dropped nose armor, enclosed in-wheel hubs,
-## recessed cockpit, luggage rack and warm field-survey safety markings.
+## NVR-04 Sabiá: graphite-ceramic monocoque, integrated wheel arches, split-open
+## forged wheels, and four visible terrain-following coilovers. Presentation
+## only: the existing reliable rover collision and motion remain authoritative.
 
-const TIRE_RADIUS := 0.34
-const STEER_ANGLE := 0.34
-const _VEHICLE_PAINT_COLOR := preload("res://assets/materials/refinamento_aurora/paint_2k_color.webp")
-const _VEHICLE_PAINT_NORMAL := preload("res://assets/materials/refinamento_aurora/paint_2k_normal.webp")
-const _VEHICLE_PAINT_ROUGH := preload("res://assets/materials/refinamento_aurora/paint_2k_rough.webp")
-const _VEHICLE_ALLOY_NORMAL := preload("res://assets/materials/refinamento_aurora/alloy_2k_normal.webp")
-var _wheel_hubs: Array[Node3D] = []
-var _wheel_spinners: Array[Node3D] = []
-var _wheel_rotation := 0.0
-var _steer := 0.0
+const Kit := preload("res://world/vehicle/exploration_rover_meshkit.gd")
+const ALLOY_NORMAL := preload("res://assets/materials/refinamento_aurora/alloy_2k_normal.webp")
+const PAINT_NORMAL := preload("res://assets/materials/refinamento_aurora/paint_2k_normal.webp")
+const TIRE_RADIUS := 0.352
+const REST_HEIGHT := 0.359
+const COMPRESSION := 0.105
+const DROOP := 0.115
+const STEER_ANGLE := 0.38
+const CONTACT_RATE := 30.0
+const FRONT_AXLE := -0.965
+const REAR_AXLE := 0.966
+
+
+class WheelRig:
+	var hub: Node3D
+	var spinner: Node3D
+	var shock: Node3D
+	var top: Vector3
+	var rocker_anchor: Vector3
+	var arm_front_anchor: Vector3
+	var arm_rear_anchor: Vector3
+	var arm_front: Node3D
+	var arm_rear: Node3D
+	var rocker: Node3D
+	var rest: Vector3
+	var corner_y := REST_HEIGHT
+	var contact_y := REST_HEIGHT
+	var suspension_velocity := 0.0
+	var angle := 0.0
+	var side: float
+
+
+var _wheels: Array[WheelRig] = []
 var _shell: Node3D
-var _finish: StandardMaterial3D
-var _edge: StandardMaterial3D
-var _sole: StandardMaterial3D
+var _yoke: Node3D
+var _steer := 0.0
+var _speed_previous := 0.0
+var _g_force := 0.0
+var _ray_elapsed := 0.0
+var _ray := PhysicsRayQueryParameters3D.new()
+var _wheel_meshes: Array[Mesh] = []
+var _wheel_materials: Array[StandardMaterial3D] = []
+var _detail_meshes := {}
+var _batches := {}
+var _paint: StandardMaterial3D
+var _trim: StandardMaterial3D
+var _carbon: StandardMaterial3D
 var _rubber: StandardMaterial3D
-var _hazard: StandardMaterial3D
-var _window: StandardMaterial3D
-var _lamp: StandardMaterial3D
-var _stop: StandardMaterial3D
+var _machined: StandardMaterial3D
+var _accent: StandardMaterial3D
+var _glass: StandardMaterial3D
+var _cool_led: StandardMaterial3D
+var _rear_led: StandardMaterial3D
 
 
 func _ready() -> void:
-	_finish = _material(Color("#7b7364"), 0.30, 0.47)
-	_finish.albedo_texture = _VEHICLE_PAINT_COLOR
-	_finish.roughness_texture = _VEHICLE_PAINT_ROUGH
-	_surface(_finish, _VEHICLE_PAINT_NORMAL, 0.73, 0.38)
-	_edge = _material(Color("#404d50"), 0.70, 0.39)
-	_surface(_edge, _VEHICLE_ALLOY_NORMAL, 1.3, 0.45)
-	_sole = _material(Color("#202a2c"), 0.54, 0.46)
-	_rubber = _material(Color("#161b1c"), 0.03, 0.91)
-	_hazard = _material(Color("#a95528"), 0.36, 0.50)
-	_window = _material(Color("#29484e"), 0.46, 0.25)
-	_lamp = _material(Color("#a3edf0"), 0.19, 0.25, Color("#64d8df"))
-	_stop = _material(Color("#781f18"), 0.17, 0.32, Color("#e95329"))
+	# No extra light sources or high-frequency emissive grid. Existing NOVA PBR
+	# microfinish assets still read at close range without a second texture pack.
+	_paint = _mat("#465258", 0.47, 0.44)
+	_paint.clearcoat_enabled = true
+	_paint.clearcoat = 0.22
+	_paint.clearcoat_roughness = 0.43
+	_surface(_paint, PAINT_NORMAL, 0.74, 0.15)
+	_trim = _mat("#2a3336", 0.63, 0.38)
+	_surface(_trim, ALLOY_NORMAL, 0.9, 0.31)
+	_carbon = _mat("#172223", 0.25, 0.53)
+	_surface(_carbon, ALLOY_NORMAL, 2.35, 0.24)
+	_rubber = _mat("#1f2323", 0.0, 0.84)
+	_surface(_rubber, ALLOY_NORMAL, 3.25, 0.24)
+	_machined = _mat("#939b96", 0.90, 0.30)
+	_surface(_machined, ALLOY_NORMAL, 1.15, 0.35)
+	_accent = _mat("#a36a43", 0.52, 0.40)
+	_surface(_accent, ALLOY_NORMAL, 1.0, 0.22)
+	_glass = _mat("#174248", 0.51, 0.17)
+	_glass.emission_enabled = true
+	_glass.emission = Color("#103841")
+	_glass.emission_energy_multiplier = 0.60
+	_cool_led = _led("#9bc9c8", "#adeae0", 0.80)
+	_rear_led = _led("#6b2d24", "#ed5740", 0.94)
+
 	_shell = Node3D.new()
-	_shell.name = "TerrainSuspension"
+	_shell.name = "SuspendedMonocoque"
 	add_child(_shell)
-	# Each row is Z, half width, lower Y, upper Y. Octagonal cross sections
-	# create proper angled edges instead of intersecting unchamfered boxes.
-	_body([Vector4(-1.44, 0.36, 0.40, 0.51), Vector4(-1.37, 0.49, 0.37, 0.58),
-		Vector4(-1.18, 0.68, 0.32, 0.72), Vector4(-0.91, 0.72, 0.29, 0.84),
-		Vector4(-0.61, 0.69, 0.28, 0.91), Vector4(-0.22, 0.65, 0.26, 0.79),
-		Vector4(0.20, 0.65, 0.25, 0.67), Vector4(0.83, 0.67, 0.31, 0.72),
-		Vector4(1.24, 0.55, 0.37, 0.68), Vector4(1.30, 0.47, 0.41, 0.62)], _finish)
-	_body([Vector4(-1.45, 0.25, 0.38, 0.51), Vector4(-1.30, 0.32, 0.37, 0.56),
-		Vector4(-1.12, 0.26, 0.42, 0.66)], _sole)
-	_body([Vector4(-1.39, 0.36, 0.25, 0.37), Vector4(-0.85, 0.58, 0.26, 0.37),
-		Vector4(0.88, 0.58, 0.27, 0.40), Vector4(1.31, 0.45, 0.35, 0.47)], _sole)
-	_body([Vector4(-0.88, 0.39, 0.70, 0.80), Vector4(-0.49, 0.49, 0.79, 1.02),
-		Vector4(-0.25, 0.40, 0.74, 0.96)], _edge)
-	_body([Vector4(-0.66, 0.19, 0.93, 0.94), Vector4(-0.48, 0.26, 0.98, 1.02),
-		Vector4(-0.34, 0.24, 0.93, 0.99)], _window)
-	_body([Vector4(-0.16, 0.29, 0.69, 0.75), Vector4(0.35, 0.35, 0.51, 0.57),
-		Vector4(0.68, 0.34, 0.55, 0.86), Vector4(0.87, 0.34, 0.60, 1.18)], _rubber)
-	_body([Vector4(0.72, 0.49, 0.67, 0.86), Vector4(0.98, 0.48, 0.67, 0.88),
-		Vector4(1.28, 0.44, 0.66, 0.79)], _edge)
-	_box(_shell, Vector3(0.0, 0.83, -0.38), Vector3(0.45, 0.020, 0.10), _lamp)
-	_box(_shell, Vector3(0.0, 0.46, -1.454), Vector3(0.40, 0.067, 0.028), _edge)
-	for slat: int in 3:
-		_box(_shell, Vector3(0.0, 0.435 + slat * 0.021, -1.474), Vector3(0.35, 0.006, 0.008), _sole)
-	# Illuminated controls low in the cockpit, leaving the road unobstructed.
-	_rod(_shell, Vector3(-0.32, 0.94, -0.11), Vector3(0.32, 0.94, -0.11), 0.025, _edge)
-	_rod(_shell, Vector3(0.0, 0.79, -0.24), Vector3(0.0, 0.94, -0.11), 0.030, _edge)
-	_box(_shell, Vector3(0.0, 0.956, -0.11), Vector3(0.12, 0.025, 0.049), _window)
+	var body := get_parent() as CollisionObject3D
+	_ray.exclude = [body.get_rid()] if body != null else []
+	_ray.collision_mask = PhysicsLayers.WORLD
+	_assemble_body()
+	_assemble_wheel_art()
+	_assemble_cockpit()
 	for side: float in [-1.0, 1.0]:
-		_rod(_shell, Vector3(side * 0.73, 0.53, -1.01), Vector3(side * 0.69, 0.49, 1.20), 0.049, _sole)
-		_rod(_shell, Vector3(side * 0.40, 0.60, -1.407), Vector3(side * 0.59, 0.75, -1.19), 0.054, _sole)
-		_rod(_shell, Vector3(side * 0.41, 0.62, -1.438), Vector3(side * 0.59, 0.767, -1.225), 0.022, _lamp)
-		_rod(_shell, Vector3(side * 0.23, 0.945, -0.11), Vector3(side * 0.38, 0.945, -0.11), 0.036, _rubber)
-		_box(_shell, Vector3(side * 0.674, 0.57, 0.04), Vector3(0.019, 0.10, 0.58), _edge)
-		_box(_shell, Vector3(side * 0.688, 0.572, 0.10), Vector3(0.016, 0.049, 0.41), _hazard)
-		_rod(_shell, Vector3(side * 0.14, 0.57, 1.31), Vector3(side * 0.43, 0.58, 1.30), 0.030, _stop)
-		_rod(_shell, Vector3(side * 0.48, 0.82, 0.79), Vector3(side * 0.46, 0.80, 1.27), 0.024, _edge)
-		for z: float in [-0.91, 0.89]:
-			_wheel(Vector3(side * 0.76, TIRE_RADIUS + 0.015, z), side)
-			_fender(z, side)
-			_rod(_shell, Vector3(side * 0.52, 0.57, z), Vector3(side * 0.75, 0.38, z), 0.045, _hazard)
-	_rod(_shell, Vector3(-0.37, 0.89, 1.00), Vector3(0.37, 0.89, 1.00), 0.022, _edge)
-	_rod(_shell, Vector3(-0.37, 0.86, 1.16), Vector3(0.37, 0.86, 1.16), 0.022, _edge)
-	_rod(_shell, Vector3(0.41, 0.76, 1.06), Vector3(0.51, 1.38, 1.17), 0.018, _edge)
-	_rod(_shell, Vector3(0.51, 1.37, 1.17), Vector3(0.52, 1.46, 1.19), 0.022, _lamp)
+		for axle: float in [FRONT_AXLE, REAR_AXLE]:
+			_new_corner(side, axle)
+	_flush_batches()
+
+
+func _assemble_body() -> void:
+	# Continuously lofted bow flows into the sculpted side shoulders and narrows
+	# at the cockpit. Radiused armored panels overlap with shallow dark seams.
+	_panel([
+		Vector4(-1.475, 0.19, 0.460, 0.565), Vector4(-1.41, 0.45, 0.374, 0.657),
+		Vector4(-1.27, 0.625, 0.312, 0.753), Vector4(-1.03, 0.667, 0.294, 0.813),
+		Vector4(-0.73, 0.671, 0.273, 0.877), Vector4(-0.48, 0.680, 0.266, 0.919),
+		Vector4(-0.25, 0.647, 0.266, 0.849), Vector4(0.04, 0.567, 0.269, 0.671),
+		Vector4(0.29, 0.568, 0.282, 0.588), Vector4(0.54, 0.613, 0.287, 0.616),
+		Vector4(0.73, 0.661, 0.312, 0.754), Vector4(0.98, 0.665, 0.33, 0.774),
+		Vector4(1.24, 0.606, 0.37, 0.728), Vector4(1.36, 0.451, 0.40, 0.669),
+		Vector4(1.425, 0.205, 0.468, 0.613),
+	], _paint, 0.71, 0.76)
+	_panel([
+		Vector4(-1.49, 0.20, 0.320, 0.422), Vector4(-1.34, 0.48, 0.271, 0.440),
+		Vector4(-1.01, 0.581, 0.228, 0.390), Vector4(-0.55, 0.612, 0.200, 0.370),
+		Vector4(0.20, 0.581, 0.199, 0.384), Vector4(0.77, 0.612, 0.228, 0.411),
+		Vector4(1.19, 0.552, 0.270, 0.441), Vector4(1.41, 0.398, 0.300, 0.436),
+		Vector4(1.47, 0.22, 0.345, 0.410),
+	], _trim, 0.42, 0.50)
+	# Lower radiator is a single inset arch with a brushed safety chin, rather
+	# than a grille out of stacked squares.
+	_panel([
+		Vector4(-1.490, 0.187, 0.455, 0.569), Vector4(-1.441, 0.387, 0.416, 0.629),
+		Vector4(-1.38, 0.414, 0.425, 0.651), Vector4(-1.31, 0.259, 0.47, 0.63),
+	], _carbon, 0.46, 0.49)
+	_wire([Vector3(-0.352, 0.409, -1.404), Vector3(-0.225, 0.397, -1.482),
+		Vector3(0, 0.401, -1.502), Vector3(0.225, 0.397, -1.482),
+		Vector3(0.352, 0.409, -1.404)], 0.014, _machined)
+	for slat: int in 7:
+		var x := -0.243 + slat * 0.081
+		_wire([Vector3(x, 0.454, -1.474 + absf(x) * 0.12),
+			Vector3(x * 0.99, 0.500, -1.490 + absf(x) * 0.13),
+			Vector3(x * 0.95, 0.544, -1.486 + absf(x) * 0.13)], 0.009, _trim)
+	_panel([Vector4(-1.10, 0.18, 0.742, 0.751), Vector4(-0.95, 0.24, 0.776, 0.817),
+		Vector4(-0.63, 0.302, 0.848, 0.912), Vector4(-0.32, 0.24, 0.829, 0.879),
+		Vector4(-0.26, 0.17, 0.816, 0.855)], _trim, 0.70, 0.77)
+	for side: float in [-1.0, 1.0]:
+		var lens_path: Array[Vector3] = [
+			Vector3(side * 0.272, 0.580, -1.480), Vector3(side * 0.381, 0.624, -1.421),
+			Vector3(side * 0.510, 0.669, -1.340), Vector3(side * 0.599, 0.715, -1.247),
+		]
+		_wire(lens_path, 0.034, _carbon)
+		var light_path: Array[Vector3] = []
+		for point: Vector3 in lens_path:
+			light_path.append(point + Vector3(side * 0.007, 0.004, -0.024))
+		_wire(light_path, 0.014, _cool_led)
+		# Sculpted side seam wraps under each axle pod.
+		_wire([Vector3(side * 0.626, 0.46, -1.19), Vector3(side * 0.645, 0.470, -0.73),
+			Vector3(side * 0.600, 0.462, -0.36), Vector3(side * 0.558, 0.411, 0.02),
+			Vector3(side * 0.576, 0.419, 0.48), Vector3(side * 0.633, 0.465, 0.72),
+			Vector3(side * 0.593, 0.504, 1.26)], 0.025, _carbon)
+		_wire([Vector3(side * 0.602, 0.453, -0.39), Vector3(side * 0.589, 0.444, -0.28),
+			Vector3(side * 0.570, 0.422, -0.12), Vector3(side * 0.567, 0.422, 0.19)],
+			0.010, _accent)
+		_wire([Vector3(side * 0.164, 0.589, 1.428),
+			Vector3(side * 0.340, 0.601, 1.393), Vector3(side * 0.452, 0.616, 1.339)],
+			0.026, _carbon)
+		_wire([Vector3(side * 0.168, 0.590, 1.448),
+			Vector3(side * 0.336, 0.605, 1.414), Vector3(side * 0.448, 0.618, 1.359)],
+			0.013, _rear_led)
+		_wire([Vector3(side * 0.436, 0.736, 0.750), Vector3(side * 0.459, 0.779, 0.854),
+			Vector3(side * 0.450, 0.804, 1.050), Vector3(side * 0.389, 0.780, 1.245)],
+			0.022, _trim)
+	# A low sculpted equipment hatch is integrated into the rear deck.
+	_panel([Vector4(0.78, 0.19, 0.744, 0.755), Vector4(0.91, 0.345, 0.739, 0.804),
+		Vector4(1.15, 0.348, 0.723, 0.809), Vector4(1.27, 0.255, 0.690, 0.762)], _trim, 0.69, 0.61)
+	for z: float in [0.97, 1.14]:
+		_wire([Vector3(-0.324, 0.788, z), Vector3(-0.20, 0.818, z), Vector3(0.18, 0.820, z),
+			Vector3(0.327, 0.789, z)], 0.014, _machined)
+	_wire([Vector3(0.42, 0.771, 1.01), Vector3(0.455, 0.92, 1.037),
+		Vector3(0.477, 1.135, 1.102), Vector3(0.490, 1.35, 1.143)], 0.012, _trim, 8)
+	_wire([Vector3(0.489, 1.307, 1.135), Vector3(0.490, 1.350, 1.143)],
+		0.016, _cool_led)
 	var stamp := Label3D.new()
-	stamp.text = "NOVA   /   NVR-04"
-	stamp.position = Vector3(0.0, 0.89, -0.80)
-	stamp.rotation.x = -PI / 2.17
-	stamp.font_size = 26
-	stamp.pixel_size = 0.003
+	stamp.name = "FieldMarking"
+	stamp.text = "N V R  /  0 4"
+	stamp.position = Vector3(0.0, 0.827, -0.947)
+	stamp.rotation.x = -1.71
+	stamp.font_size = 25
+	stamp.pixel_size = 0.0035
 	stamp.outline_size = 0
-	stamp.modulate = Color("#e7e6d7")
+	stamp.modulate = Color("#9da8a1")
 	_shell.add_child(stamp)
 
 
+func _assemble_cockpit() -> void:
+	_panel([Vector4(-0.10, 0.21, 0.652, 0.678), Vector4(0.15, 0.30, 0.574, 0.660),
+		Vector4(0.37, 0.30, 0.560, 0.639), Vector4(0.59, 0.29, 0.60, 0.735),
+		Vector4(0.71, 0.277, 0.66, 0.870), Vector4(0.80, 0.235, 0.72, 0.934),
+		Vector4(0.861, 0.11, 0.797, 0.892)], _rubber, 0.75, 0.65)
+	# Upright seatback is cut on a separate y-axis loft. Its narrow integrated
+	# headrest is scalloped, not a round flat dish.
+	var seat_frame := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.0, 0.0))
+	_batch(Kit.shell([Vector4(0.69, 0.24, -0.80, -0.59), Vector4(0.81, 0.262, -0.826, -0.632),
+		Vector4(0.964, 0.245, -0.869, -0.707), Vector4(1.035, 0.189, -0.899, -0.743),
+		Vector4(1.090, 0.137, -0.923, -0.765), Vector4(1.128, 0.073, -0.900, -0.805),
+		Vector4(1.138, 0.039, -0.871, -0.820)], 0.56, 0.71), seat_frame, _rubber)
+	for side: float in [-1.0, 1.0]:
+		_wire([Vector3(side * 0.21, 0.745, 0.622), Vector3(side * 0.184, 0.860, 0.678),
+			Vector3(side * 0.14, 0.971, 0.724), Vector3(side * 0.09, 1.045, 0.752)], 0.017, _rubber)
+	_wire([Vector3(-0.086, 1.023, 0.751), Vector3(0, 1.029, 0.744),
+		Vector3(0.086, 1.023, 0.751)], 0.0045, _accent)
+	_panel([Vector4(-0.42, 0.151, 0.849, 0.902), Vector4(-0.32, 0.326, 0.809, 0.960),
+		Vector4(-0.17, 0.349, 0.754, 0.948), Vector4(-0.112, 0.281, 0.768, 0.904)], _carbon)
+	_panel([Vector4(-0.315, 0.157, 0.941, 0.952), Vector4(-0.255, 0.182, 0.945, 0.969),
+		Vector4(-0.172, 0.179, 0.926, 0.955), Vector4(-0.150, 0.125, 0.914, 0.932)], _glass, 0.47, 0.49)
+	for side: float in [-1.0, 1.0]:
+		_wire([Vector3(side * 0.39, 0.842, -0.42), Vector3(side * 0.468, 0.711, -0.17),
+			Vector3(side * 0.466, 0.653, 0.14), Vector3(side * 0.472, 0.660, 0.46),
+			Vector3(side * 0.46, 0.778, 0.65)], 0.039, _trim)
+		_wire([Vector3(side * 0.366, 0.829, -0.35), Vector3(side * 0.411, 0.760, -0.21),
+			Vector3(side * 0.421, 0.696, -0.08)], 0.010, _accent)
+	_wire([Vector3(-0.083, 0.949, -0.160), Vector3(0.083, 0.949, -0.160)], 0.004, _cool_led)
+	_yoke = Node3D.new()
+	_yoke.name = "SteeringYoke"
+	_yoke.position = Vector3(0, 0.860, 0.013)
+	_shell.add_child(_yoke)
+	var wheel_path: Array[Vector3] = [
+		Vector3(-0.216, 0.092, -0.016), Vector3(-0.224, 0.034, -0.003),
+		Vector3(-0.185, -0.069, 0.019), Vector3(-0.108, -0.113, 0.025),
+		Vector3(0, -0.116, 0.028), Vector3(0.108, -0.113, 0.025),
+		Vector3(0.185, -0.069, 0.019), Vector3(0.224, 0.034, -0.003),
+		Vector3(0.216, 0.092, -0.016),
+	]
+	_inst(_yoke, Kit.tube(_spline(wheel_path), 0.025, 12), _rubber)
+	_inst(_yoke, Kit.tube(_spline([Vector3(-0.19, -0.034, 0.019), Vector3(0, -0.009, 0.018),
+		Vector3(0.19, -0.034, 0.019)]), 0.015), _machined)
+	_inst(_yoke, Kit.tube(_spline([Vector3(0, -0.010, -0.092), Vector3(0, 0, -0.03),
+		Vector3(0, 0.003, 0.052)]), 0.032), _trim)
+
+
+func _assemble_wheel_art() -> void:
+	_wheel_meshes.append(Kit.wheel_profile([
+		Vector2(0.171, 0.206), Vector2(0.176, 0.227), Vector2(0.184, 0.252),
+		Vector2(0.187, 0.275), Vector2(0.176, 0.299), Vector2(0.159, 0.322),
+		Vector2(0.136, 0.339), Vector2(0.107, 0.345), Vector2(0.068, 0.348),
+		Vector2(0, 0.349), Vector2(-0.068, 0.348), Vector2(-0.107, 0.345),
+		Vector2(-0.136, 0.339), Vector2(-0.159, 0.322), Vector2(-0.176, 0.299),
+		Vector2(-0.187, 0.275), Vector2(-0.184, 0.252), Vector2(-0.176, 0.227), Vector2(-0.171, 0.206),
+	]))
+	_wheel_materials.append(_rubber)
+	_wheel_meshes.append(Kit.tread(TIRE_RADIUS))
+	_wheel_materials.append(_rubber)
+	_wheel_meshes.append(Kit.wheel_profile([Vector2(0.107, 0.012), Vector2(0.110, 0.114),
+		Vector2(0.126, 0.183), Vector2(0.159, 0.198), Vector2(0.174, 0.213),
+		Vector2(0.168, 0.227), Vector2(0.152, 0.230), Vector2(-0.132, 0.215),
+		Vector2(-0.154, 0.196), Vector2(-0.150, 0.018)]))
+	_wheel_materials.append(_trim)
+	_wheel_meshes.append(Kit.wheel_profile([Vector2(0.168, 0.202), Vector2(0.180, 0.210),
+		Vector2(0.181, 0.216), Vector2(0.175, 0.224), Vector2(0.169, 0.224)]))
+	_wheel_materials.append(_machined)
+	_wheel_meshes.append(Kit.spokes())
+	_wheel_materials.append(_trim)
+	_wheel_meshes.append(Kit.wheel_profile([Vector2(0.211, 0.002), Vector2(0.210, 0.035),
+		Vector2(0.202, 0.052), Vector2(0.191, 0.059), Vector2(0.169, 0.069), Vector2(0.151, 0.067)]))
+	_wheel_materials.append(_accent)
+	_detail_meshes["spring"] = Kit.spring()
+
+
+func _new_corner(side: float, axle: float) -> void:
+	var rig := WheelRig.new()
+	rig.side = side
+	rig.rest = Vector3(0.779 * side, REST_HEIGHT, axle)
+	rig.hub = Node3D.new()
+	rig.hub.name = ("LF" if side < 0.0 else "RF") if axle < 0.0 else ("LR" if side < 0.0 else "RR")
+	rig.hub.position = rig.rest
+	_shell.add_child(rig.hub)
+	rig.spinner = Node3D.new()
+	rig.spinner.name = "WheelRotation"
+	rig.hub.add_child(rig.spinner)
+	var hub_art := Node3D.new()
+	hub_art.rotation.y = PI if side < 0.0 else 0.0
+	rig.spinner.add_child(hub_art)
+	for i: int in _wheel_meshes.size():
+		_inst(hub_art, _wheel_meshes[i], _wheel_materials[i])
+	_batch(Kit.fender(side, axle, false), Transform3D.IDENTITY, _paint)
+	_batch(Kit.fender(side, axle, true), Transform3D.IDENTITY, _trim)
+	_batch(Kit.fender_lip(side, axle), Transform3D.IDENTITY, _trim)
+
+	var forward := 1.0 if axle < 0.0 else -1.0
+	# Laminated wheel arches brace into the shell at each end; this also
+	# finishes the visible seam around what would otherwise be a loose ribbon.
+	_wire([Vector3(side * 0.50, 0.494, axle + 0.452),
+		Vector3(side * 0.547, 0.537, axle + 0.439), Vector3(side * 0.604, 0.563, axle + 0.424)],
+		0.037, _trim)
+	_wire([Vector3(side * 0.48, 0.490, axle - 0.461),
+		Vector3(side * 0.540, 0.538, axle - 0.442), Vector3(side * 0.593, 0.552, axle - 0.423)],
+		0.039, _trim)
+	# Pull the full spring into the open gap between the arches. A separate
+	# forged rocker transmits hub motion instead of piercing the fender.
+	rig.top = Vector3(0.646 * side, 0.819, axle + 0.568 * forward)
+	rig.rocker_anchor = Vector3(0.756 * side, 0.014, axle + 0.449 * forward)
+	rig.arm_front_anchor = Vector3(0.382 * side, 0.386, axle - 0.231)
+	rig.arm_rear_anchor = Vector3(0.385 * side, 0.391, axle + 0.214)
+	var weight_pedestal_end := rig.top + Vector3(-side * 0.16, -0.153, forward * 0.042)
+	_wire([weight_pedestal_end, rig.top], 0.048, _trim)
+	_wire([rig.top + Vector3(-side * 0.18, -0.145, -forward * 0.113),
+		rig.top + Vector3(-side * 0.029, -0.024, -forward * 0.040)],
+		0.024, _machined)
+	rig.shock = Node3D.new()
+	rig.shock.name = "Coilover%s" % rig.hub.name
+	_shell.add_child(rig.shock)
+	_inst(rig.shock, _detail_meshes["spring"], _accent)
+	var sleeve := _inst(rig.shock, _cylinder(0.045, 0.049, 0.54, 16), _trim)
+	sleeve.position.y = 0.172
+	var rod := _inst(rig.shock, _cylinder(0.021, 0.023, 0.74, 16), _machined)
+	rod.position.y = -0.105
+	var perch := _inst(rig.shock, _cylinder(0.079, 0.066, 0.060, 18), _machined)
+	perch.position.y = 0.421
+	var lower := _inst(rig.shock, _cylinder(0.059, 0.071, 0.082, 18), _machined)
+	lower.position.y = -0.402
+	rig.arm_front = _inst(_shell, _cylinder(0.026, 0.034, 1.0, 9), _trim)
+	rig.arm_rear = _inst(_shell, _cylinder(0.030, 0.041, 1.0, 9), _machined)
+	rig.rocker = _inst(_shell, _cylinder(0.028, 0.041, 1.0, 12), _trim)
+	_wheels.append(rig)
+	_pose_suspension(rig)
+
+
+func _pose_suspension(rig: WheelRig) -> void:
+	rig.hub.position = Vector3(rig.rest.x, rig.corner_y, rig.rest.z)
+	var lower := rig.rocker_anchor + Vector3(0.0, rig.corner_y, 0.0)
+	_connect_strut(rig.shock, lower, rig.top)
+	var joint := rig.hub.position + Vector3(-rig.side * 0.115, -0.025, 0)
+	_connect_strut(rig.arm_front, rig.arm_front_anchor, joint)
+	_connect_strut(rig.arm_rear, rig.arm_rear_anchor, joint)
+	_connect_strut(rig.rocker, joint + Vector3(0.0, -0.031, 0.0), lower)
+
+
+func _connect_strut(node: Node3D, bottom: Vector3, top: Vector3) -> void:
+	var axis := top - bottom
+	var length := maxf(0.05, axis.length())
+	node.transform = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized())).scaled_local(Vector3(1, length, 1)),
+		(top + bottom) * 0.5)
+
+
 func update_drive(delta: float, speed: float, steering: float, floor_normal: Vector3) -> void:
-	_wheel_rotation = fposmod(_wheel_rotation - speed * delta / TIRE_RADIUS, TAU)
-	_steer = lerpf(_steer, -steering * STEER_ANGLE, 1.0 - exp(-10.0 * delta))
-	for i: int in _wheel_hubs.size():
-		_wheel_spinners[i].rotation.x = _wheel_rotation
-		_wheel_hubs[i].rotation.y = _steer if _wheel_hubs[i].position.z < 0.0 else 0.0
-	var local_floor := global_basis.inverse() * floor_normal
-	var weight := 1.0 - exp(-7.0 * delta)
-	_shell.rotation.x = lerpf(_shell.rotation.x, clampf(atan2(local_floor.z, local_floor.y), -0.34, 0.34), weight)
-	_shell.rotation.z = lerpf(_shell.rotation.z, clampf(-atan2(local_floor.x, local_floor.y) - _steer * absf(speed) * 0.012, -0.31, 0.31), weight)
+	_steer = lerpf(_steer, -steering * STEER_ANGLE, 1.0 - exp(-11.0 * delta))
+	_g_force = lerpf(_g_force, clampf((speed - _speed_previous) / maxf(0.001, delta), -12.0, 12.0),
+		1.0 - exp(-6.0 * delta))
+	_speed_previous = speed
+	_ray_elapsed += delta
+	if _ray_elapsed >= 1.0 / CONTACT_RATE:
+		_ray_elapsed = 0.0
+		_sample_terrain()
+	var floor_local := global_basis.inverse() * floor_normal
+	var blend := 1.0 - exp(-7.5 * delta)
+	var target_pitch := atan2(floor_local.z, floor_local.y) * 0.77 + _g_force * 0.0046
+	var target_roll := -atan2(floor_local.x, floor_local.y) * 0.72 - _steer * absf(speed) * 0.0092
+	_shell.rotation.x = lerpf(_shell.rotation.x, clampf(target_pitch, -0.26, 0.26), blend)
+	_shell.rotation.z = lerpf(_shell.rotation.z, clampf(target_roll, -0.23, 0.23), blend)
+	_yoke.rotation.z = _steer * 0.72
+	for rig: WheelRig in _wheels:
+		var desired := clampf(rig.contact_y, REST_HEIGHT - DROOP, REST_HEIGHT + COMPRESSION)
+		rig.suspension_velocity += ((desired - rig.corner_y) * 143.0 - 17.0 * rig.suspension_velocity) * delta
+		rig.corner_y = clampf(rig.corner_y + rig.suspension_velocity * delta,
+			REST_HEIGHT - DROOP, REST_HEIGHT + COMPRESSION)
+		rig.angle = fposmod(rig.angle - speed * delta / TIRE_RADIUS, TAU)
+		rig.spinner.rotation.x = rig.angle
+		if rig.rest.z < 0.0:
+			var inner := signf(_steer) == -rig.side
+			rig.hub.rotation.y = _steer * (1.13 if inner else 0.89)
+		_pose_suspension(rig)
 
 
-func _wheel(center: Vector3, side: float) -> void:
-	var hub := Node3D.new()
-	_shell.add_child(hub)
-	hub.position = center
-	_wheel_hubs.append(hub)
-	var spinner := Node3D.new()
-	hub.add_child(spinner)
-	_wheel_spinners.append(spinner)
-	_roller(spinner, Vector3.ZERO, 0.32, TIRE_RADIUS, 0.30, _rubber)
-	_roller(spinner, Vector3(side * 0.162, 0, 0), 0.23, 0.24, 0.035, _edge)
-	_roller(spinner, Vector3(side * 0.188, 0, 0), 0.14, 0.17, 0.024, _hazard)
-	_roller(spinner, Vector3(side * 0.205, 0, 0), 0.073, 0.095, 0.020, _sole)
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.204
-	rim.outer_radius = 0.229
-	rim.rings = 20
-	rim.ring_segments = 6
-	_instance(spinner, rim, Vector3(side * 0.184, 0, 0), _edge).rotation.z = PI * 0.5
-	# Visible directional tread, merged into a single surface on each tire.
-	var tread := SurfaceTool.new()
-	tread.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for tick: int in 13:
-		for strip: int in 2:
-			var a := float(tick) * TAU / 13.0 + float(strip) * 0.12
-			var x := (-0.12 if strip == 0 else 0.024)
-			var outer := TIRE_RADIUS + 0.010
-			var v0 := Vector3(x, cos(a) * outer, sin(a) * outer)
-			var v1 := Vector3(x + 0.10, cos(a + 0.10) * outer, sin(a + 0.10) * outer)
-			var v2 := Vector3(x + 0.10, cos(a + 0.24) * outer, sin(a + 0.24) * outer)
-			var v3 := Vector3(x, cos(a + 0.14) * outer, sin(a + 0.14) * outer)
-			_quad(tread, v0, v1, v2, v3)
-	tread.generate_normals()
-	_instance(spinner, tread.commit(), Vector3.ZERO, _sole)
-
-
-func _fender(z: float, side: float) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i: int in 8:
-		var a := -0.1 + float(i) * 0.42
-		var b := a + 0.42
-		var r := 0.42
-		var outer := 0.965 * side
-		var inner := 0.59 * side
-		var f := Vector3(outer, 0.355 + sin(a) * r, z + cos(a) * r)
-		var g := Vector3(outer, 0.355 + sin(b) * r, z + cos(b) * r)
-		var h := Vector3(inner, g.y + 0.01, g.z)
-		var j := Vector3(inner, f.y + 0.01, f.z)
-		if side > 0.0:
-			_quad(tool, j, h, g, f)
-			_quad(tool, g - Vector3.UP * 0.037, f - Vector3.UP * 0.037, f, g)
+func _sample_terrain() -> void:
+	var space := get_world_3d().direct_space_state
+	for rig: WheelRig in _wheels:
+		var column := _shell.to_global(Vector3(rig.rest.x, 0.0, rig.rest.z))
+		_ray.from = column + Vector3.UP * 0.78
+		_ray.to = column + Vector3.DOWN * 0.67
+		var hit := space.intersect_ray(_ray)
+		if hit.is_empty():
+			rig.contact_y = REST_HEIGHT - DROOP
 		else:
-			_quad(tool, f, g, h, j)
-			_quad(tool, g, f, f - Vector3.UP * 0.037, g - Vector3.UP * 0.037)
-	tool.generate_normals()
-	_instance(_shell, tool.commit(), Vector3.ZERO, _finish)
+			var ground: Vector3 = hit["position"]
+			rig.contact_y = _shell.to_local(ground + Vector3.UP * TIRE_RADIUS).y
 
 
-func _body(rings: Array[Vector4], mat: StandardMaterial3D) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous := _ring(rings[0])
-	var cap := previous[0]
-	for i: int in range(1, previous.size() - 1):
-		_triangle(tool, cap, previous[i + 1], previous[i])
-	for i: int in range(1, rings.size()):
-		var next := _ring(rings[i])
-		for j: int in next.size():
-			var k := (j + 1) % next.size()
-			_quad(tool, previous[j], previous[k], next[k], next[j])
-		previous = next
-	cap = previous[0]
-	for i: int in range(1, previous.size() - 1):
-		_triangle(tool, cap, previous[i], previous[i + 1])
-	tool.generate_normals()
-	_instance(_shell, tool.commit(), Vector3.ZERO, mat)
+func _panel(stations: Array[Vector4], material: StandardMaterial3D, w := 0.66, h := 0.83) -> void:
+	_batch(Kit.shell(stations, w, h), Transform3D.IDENTITY, material)
 
 
-func _ring(data: Vector4) -> PackedVector3Array:
-	var edge := minf(0.12, data.y * 0.32)
-	var bevel := minf(0.085, (data.w - data.z) * 0.31)
-	return PackedVector3Array([
-		Vector3(-data.y + edge, data.w, data.x), Vector3(data.y - edge, data.w, data.x),
-		Vector3(data.y, data.w - bevel, data.x), Vector3(data.y, data.z + bevel, data.x),
-		Vector3(data.y - edge, data.z, data.x), Vector3(-data.y + edge, data.z, data.x),
-		Vector3(-data.y, data.z + bevel, data.x), Vector3(-data.y, data.w - bevel, data.x),
-	])
+func _wire(points: Array[Vector3], radius: float, material: StandardMaterial3D, sides := 10) -> void:
+	_batch(Kit.tube(_spline(points), radius, sides), Transform3D.IDENTITY, material)
 
 
-func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	_triangle(tool, a, b, c)
-	_triangle(tool, a, c, d)
+func _spline(points: Array[Vector3]) -> PackedVector3Array:
+	var result := PackedVector3Array()
+	for i: int in range(points.size() - 1):
+		var p0 := points[maxi(0, i - 1)]
+		var p1 := points[i]
+		var p2 := points[i + 1]
+		var p3 := points[mini(i + 2, points.size() - 1)]
+		for j: int in 5:
+			result.append(p1.cubic_interpolate(p2, p0, p3, float(j) / 5.0))
+	result.append(points[-1])
+	return result
 
 
-func _triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
-	# Godot front faces are clockwise; keep independent planes at chamfers.
-	tool.set_smooth_group(-1)
-	tool.add_vertex(a)
-	tool.add_vertex(b)
-	tool.add_vertex(c)
+func _batch(mesh: Mesh, at: Transform3D, mat: StandardMaterial3D) -> void:
+	if not _batches.has(mat):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_batches[mat] = tool
+	var cache: SurfaceTool = _batches[mat]
+	cache.append_from(mesh, 0, at)
 
 
-func _roller(parent: Node3D, point: Vector3, left: float, right: float, width: float, mat: StandardMaterial3D) -> void:
-	var roller := CylinderMesh.new()
-	roller.top_radius = left
-	roller.bottom_radius = right
-	roller.height = width
-	roller.radial_segments = 20
-	roller.rings = 0
-	_instance(parent, roller, point, mat).rotation.z = PI * 0.5
+func _flush_batches() -> void:
+	for material: StandardMaterial3D in _batches:
+		var tool: SurfaceTool = _batches[material]
+		_inst(_shell, tool.commit(), material)
+	_batches.clear()
 
 
-func _box(parent: Node3D, point: Vector3, size: Vector3, mat: StandardMaterial3D) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	_instance(parent, mesh, point, mat)
-
-
-func _rod(parent: Node3D, from: Vector3, to: Vector3, radius: float, mat: StandardMaterial3D) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.height = from.distance_to(to)
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.rings = 0
-	mesh.radial_segments = 12
-	var part := _instance(parent, mesh, (from + to) * 0.5, mat)
-	part.quaternion = Quaternion(Vector3.UP, (to - from).normalized())
-
-
-func _instance(parent: Node3D, mesh: Mesh, center: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
+func _inst(parent: Node3D, mesh: Mesh, mat: StandardMaterial3D) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
 	part.material_override = mat
-	part.position = center
 	parent.add_child(part)
 	return part
 
 
-func _surface(material: StandardMaterial3D, normal: Texture2D, scale: float, strength: float) -> void:
-	material.uv1_triplanar = true
-	material.uv1_scale = Vector3.ONE * scale
-	material.uv1_triplanar_sharpness = 5.0
+func _cylinder(top: float, bottom: float, height: float, sides: int) -> CylinderMesh:
+	var key := Vector4(top, bottom, height, sides)
+	if not _detail_meshes.has(key):
+		var part := CylinderMesh.new()
+		part.top_radius = top
+		part.bottom_radius = bottom
+		part.height = height
+		part.radial_segments = sides
+		part.rings = 0
+		_detail_meshes[key] = part
+	return _detail_meshes[key] as CylinderMesh
+
+
+func _surface(material: StandardMaterial3D, normal: Texture2D, repeat: float, relief: float) -> void:
 	material.normal_enabled = true
 	material.normal_texture = normal
-	material.normal_scale = strength
+	material.normal_scale = relief
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * repeat
+	material.uv1_triplanar_sharpness = 3.5
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
-func _material(color: Color, metallic: float, roughness: float, emission := Color.BLACK) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = metallic
-	mat.roughness = roughness
-	if emission != Color.BLACK:
-		mat.emission_enabled = true
-		mat.emission = emission
-		mat.emission_energy_multiplier = 0.93
+func _mat(hex: String, metal: float, rough: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(hex)
+	material.metallic = metal
+	material.roughness = rough
+	return material
+
+
+func _led(base: String, color: String, energy: float) -> StandardMaterial3D:
+	var mat := _mat(base, 0.12, 0.31)
+	mat.emission_enabled = true
+	mat.emission = Color(color)
+	mat.emission_energy_multiplier = energy
 	return mat
