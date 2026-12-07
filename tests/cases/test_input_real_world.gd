@@ -383,14 +383,15 @@ func test_mapping_is_only_applied_on_android_unless_forced() -> void:
 	check_eq(GamepadMapping.describe("não existe"), GamepadMapping.describe(GamepadMapping.LAYOUT_AUTO), "layout desconhecido cai no automático")
 
 
-func test_shoulder_buttons_are_a_safety_net_for_fire_and_aim() -> void:
+func test_rb_throws_grenade_and_lb_remains_a_safety_net_for_aim() -> void:
 	var press := InputEventJoypadButton.new()
 	press.device = 0
 	press.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	press.pressed = true
 	Input.parse_input_event(press)
 	await wait_frames(2)
-	check(Input.is_action_pressed(InputActions.FIRE), "RB também atira (reserva, caso o gatilho analógico não chegue)")
+	check(Input.is_action_pressed(InputActions.PULSE_GRENADE), "RB aciona a granada")
+	check(not Input.is_action_pressed(InputActions.FIRE), "RB não atira")
 	var release := press.duplicate() as InputEventJoypadButton
 	release.pressed = false
 	Input.parse_input_event(release)

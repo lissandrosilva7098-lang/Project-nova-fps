@@ -43,7 +43,7 @@ const ACTION_LABELS := {
 	InputActions.FIRE: "fogo", InputActions.AIM: "mira", InputActions.JUMP: "pular",
 	InputActions.SPRINT: "correr", InputActions.RELOAD: "recarregar", InputActions.INTERACT: "interagir",
 	InputActions.PAUSE: "pausa", InputActions.OPTIONS: "opções",
-	InputActions.ABILITY_1: "habilidade 1", InputActions.ABILITY_2: "habilidade 2",
+	InputActions.ABILITY_1: "habilidade 1", InputActions.ABILITY_2: "habilidade 2", InputActions.PULSE_GRENADE: "granada",
 	InputActions.WEAPON_SWAP: "trocar arma", InputActions.WEAPON_SLOT_1: "arma 1",
 	InputActions.WEAPON_SLOT_2: "arma 2", InputActions.MELEE: "corpo a corpo",
 }

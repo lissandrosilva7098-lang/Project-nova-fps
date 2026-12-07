@@ -902,5 +902,5 @@ static func swap_hint_for(scheme: int) -> String:
 
 static func ability_hints_for(scheme: int) -> Array[String]:
 	if scheme == InputService.Scheme.GAMEPAD:
-		return ["LB", "RB"]
+		return ["LB", "D-PAD BAIXO"]
 	return ["Q", "F"]

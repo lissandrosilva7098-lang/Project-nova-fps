@@ -37,7 +37,7 @@ const ACTION_BUTTONS := {
 	&"jump": [JOY_BUTTON_A],
 	&"crouch": [JOY_BUTTON_B],
 	&"melee": [JOY_BUTTON_DPAD_RIGHT],
-	&"pulse_grenade": [JOY_BUTTON_DPAD_DOWN],
+	&"pulse_grenade": [JOY_BUTTON_RIGHT_SHOULDER],
 	&"reload": [JOY_BUTTON_X],
 	&"interact": [JOY_BUTTON_DPAD_UP],
 	# R3 é o principal; L3 cobre layouts Android que invertem os cliques.
@@ -46,17 +46,13 @@ const ACTION_BUTTONS := {
 	&"pause": [JOY_BUTTON_START],
 	&"options": [JOY_BUTTON_BACK],
 	&"ability_1": [JOY_BUTTON_LEFT_SHOULDER],
-	&"ability_2": [JOY_BUTTON_RIGHT_SHOULDER],
+	&"ability_2": [JOY_BUTTON_DPAD_DOWN],
 	# Y curto alterna armas; Y longo saca a katana, sem disparar o gesto curto.
 	&"weapon_gesture": [JOY_BUTTON_Y],
 }
-## Enquanto não há habilidades, LB/RB também servem de reserva para mirar/atirar
-## (Fase 02.2), caso o gatilho analógico não chegue. Desligar quando houver poderes.
-const SHOULDER_FIRE_AIM_FALLBACK := true
-const FALLBACK_BUTTONS := {
-	&"aim": [JOY_BUTTON_LEFT_SHOULDER],
-	&"fire": [JOY_BUTTON_RIGHT_SHOULDER],
-}
+## Preserva LB como reserva de mira; RB é exclusivo da granada.
+const _AIM_FALLBACK_BUTTONS := [JOY_BUTTON_LEFT_SHOULDER]
+
 ## Eixos `[eixo, sentido]` de cada ação.
 const ACTION_AXES := {
 	&"move_forward": [[JOY_AXIS_LEFT_Y, -1.0]],
@@ -80,12 +76,12 @@ const UI_BUTTONS := {
 	&"ui_right": [JOY_BUTTON_DPAD_RIGHT],
 }
 
-## Botões de cada ação (tabela + reserva LB/RB).
+## Botões de cada ação (tabela + reserva de mira em LB).
 static func buttons_for(action: StringName) -> Array:
 	var result: Array = []
 	result.append_array(ACTION_BUTTONS.get(action, []))
-	if SHOULDER_FIRE_AIM_FALLBACK:
-		result.append_array(FALLBACK_BUTTONS.get(action, []))
+	if action == &"aim":
+		result.append_array(_AIM_FALLBACK_BUTTONS)
 	return result
 
 

@@ -72,8 +72,8 @@ func test_holding_jump_or_teleporting_never_adds_an_extra_lift() -> void:
 func test_aimed_pulse_launch_has_independent_cooldown_and_combat_guard() -> void:
 	var player := await _player()
 	var mapping := InputActions.gamepad_events_for(InputActions.PULSE_GRENADE)
-	check(mapping.size() == 1 and (mapping[0] as InputEventJoypadButton).button_index == JOY_BUTTON_DPAD_DOWN,
-		"atalho D-pad abaixo não usa o botão de agachar ou habilidade antiga")
+	check(mapping.size() == 1 and (mapping[0] as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_SHOULDER,
+		"RB é o atalho exclusivo do controle para a granada")
 	var start := player.get_camera_rig().get_camera().global_position
 	await _tap(InputActions.PULSE_GRENADE)
 	var pulses := tree.get_nodes_in_group(&"nova_pulse_grenades")

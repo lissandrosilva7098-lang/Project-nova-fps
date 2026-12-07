@@ -9,15 +9,15 @@ Todos os dispositivos usam as **mesmas ações** do `InputMap` (`core/input/inpu
 | Mover | W A S D ou setas | Analógico esquerdo | Analógico virtual |
 | Olhar | Mouse | Analógico direito | Arrastar a área direita |
 | Pular | Espaço | A (✕) | Botão "Pular" |
-| Correr | Shift | L3 (clique do analógico esquerdo) | Botão "Correr" ou empurrar o analógico até a borda |
+| Correr | Shift | R3 (L3 de reserva) | Botão "Correr" ou empurrar o analógico até a borda |
 | Atirar | Botão esquerdo | RT (gatilho direito) | Botão "Fogo" |
 | Mirar | Botão direito | LT (gatilho esquerdo) | Botão "Mirar" |
 | Recarregar | R | X (▢) | Botão "Rec." |
-| Interagir | E | Y (△) | Botão "Usar" (só aparece com um interativo por perto) |
-| Câmera 1ª/3ª pessoa | C (era V até a Fase 02.4) | R3 (clique do analógico direito) | Botão "olho" (canto inferior esquerdo) |
-| Trocar de arma (Fase 3) | Roda do mouse; 1 e 2 escolhem o espaço | D-pad ↑ | Botão "Trocar" |
-| Corpo a corpo (Fase 3, sem efeito até a glaive) | V | — (onda B decide) | Botão "Golpe" |
-| Habilidades 1 e 2 | Q e F | LB e RB | Botões violetas com recarga radial |
+| Interagir | E | D-pad ↑ | Botão "Usar" (só aparece com um interativo por perto) |
+| Trocar de arma | Roda do mouse; 1 e 2 escolhem o espaço | Y toca para alternar, segure para a pesada | Botão "Trocar" |
+| Corpo a corpo | V | D-pad → | Botão "Golpe" |
+| Habilidades 1 e 2 | Q e F | LB e D-pad ↓ | Botões violetas com recarga radial |
+| Granada iônica | G | RB | Botão de granada com recarga |
 | Aproximar/afastar câmera | Roda do mouse | — | — |
 | Pausa | Esc ou P | Start | Botão de pausa |
 | Opções | F1 | Select (Back) | Pausa → Opções |
@@ -61,7 +61,7 @@ Detalhes e provas em `docs/FASE02_2.md`. Resumo operacional:
 - **Captura do cursor**: o Godot/Android pode descartar o pedido de captura sem avisar; o `InputService` repete o pedido, nunca alterna a captura com botão do mouse pressionado e confere se a posição dos eventos realmente parou.
 - **Clique direito = "voltar" no Android**: o pedido é ignorado em gameplay com teclado e mouse (Esc/P pausam).
 - **Mira**: modo "Segurar" (padrão) ou "Alternar" (Opções → Controles).
-- **Controle**: mapeamento Android reforçado, layouts alternativos, RB/LB como reserva de atirar/mirar e **diagnóstico de entrada** (Opções → Depuração, ou F9).
+- **Controle**: mapeamento Android reforçado, layouts alternativos, RT para atirar, RB exclusivamente para granada, LB como reserva de mira e **diagnóstico de entrada** (Opções → Depuração, ou F9).
 
 ## Fase 02.3 — cursor invisível e teste do controle por camadas
 

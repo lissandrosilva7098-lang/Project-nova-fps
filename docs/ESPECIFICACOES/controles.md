@@ -9,7 +9,7 @@
 - Diagnóstico: F9 / Select+Start 1 s (eventos brutos, dispositivos Android, veredito por camada).
 
 ## Mapeamento do controle
-Esquerdo mover · direito câmera · RT atirar · LT mirar · A pular · X recarregar · Y interagir · B voltar · LB/RB habilidades (ainda com reserva de tiro/mira, BUGS B6) · L3 correr · R3 FPS/TPS · Start pausa · Select opções · D-pad ↑ troca de arma (Fase 3).
+Esquerdo mover · direito câmera · RT atirar · LT mirar · RB granada · LB Véu (mantém a reserva de mira) · A pular · B agachar/voltar · X recarregar · Y trocar arma/segurar para pesada · D-pad ↑ interagir, ↓ habilidade 2, → golpe · R3 alternar corrida (L3 de reserva) · Start pausa · Select opções. RB não dispara a arma.
 
 ## Detalhes técnicos
 `docs/ENTRADA.md` (citações do código do Godot 4.7 e do Android).
