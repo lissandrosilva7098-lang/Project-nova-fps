@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/weapons/boreal/fio_boreal.glb" id="1_visual"]
+
+[node name="FioBoreal" type="Node3D"]
+
+[node name="Visual" parent="." instance=ExtResource("1_visual")]
+transform = Transform3D(0.525, 0, 0, 0, 0, -0.525, 0, 0.525, 0, -0.001, 0, -0.39375)

@@ -176,8 +176,6 @@ func set_third_person(third_person: bool) -> void:
 
 func _equipped_blade() -> WeaponDefinition:
 	var equipped := PlayerData.get_equipped_weapon_id(LoadoutSlots.GLAIVE)
-	if equipped != ID and equipped != DAGGER_ID:
-		return null
 	var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, equipped) as WeaponDefinition
 	return definition if definition != null and definition.is_melee() else null
 
@@ -195,9 +193,12 @@ func _make_views(definition: WeaponDefinition) -> bool:
 			blade.get_parent().remove_child(blade)
 			blade.queue_free()
 	_rendered_id = definition.id
-	var label := "CrimsonKatana" if _rendered_id == ID else "VestigioDagger"
+	var label := "CrimsonKatana" if _rendered_id == ID else (
+		"VestigioDagger" if _rendered_id == DAGGER_ID else String(_rendered_id).to_pascal_case())
 	_view_blade = _make_blade(scene, _view_socket, StringName(label + "View"), true)
 	_hand_blade = _make_blade(scene, _hand_socket, StringName(label + "Hand"), false) if _hand_socket != null else null
+	if _view_blade != null and _rendered_id != ID and _rendered_id != DAGGER_ID:
+		_view_blade.set_meta(&"ribbon_tint", definition.tracer_color)
 	return _view_blade != null
 
 

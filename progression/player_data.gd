@@ -43,6 +43,7 @@ const WEAPON_SYNTHESIS_COSTS := {
 	&"caldera": 16,
 	WeaponDefinition.CRIMSON_KATANA_ID: 8,
 	&"vestigio_ion": 5,
+	&"fio_boreal": 18,
 }
 ## Estoque fixo de Brann-7; sem moedas premium, giro aleatório ou reposição simulada.
 const WEAPON_VENDOR_COSTS := {

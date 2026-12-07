@@ -54,7 +54,7 @@ func sample(blade: Node3D, phase: float, dagger: bool, delta: float) -> void:
 			_shape.clear_surfaces()
 			hide()
 		return
-	var tint := Color(0.37, 0.90, 0.89) if dagger else Color(1.0, 0.39, 0.24)
+	var tint: Color = blade.get_meta(&"ribbon_tint", Color(0.37, 0.90, 0.89) if dagger else Color(1.0, 0.39, 0.24))
 	var origin := global_position
 	_shape.clear_surfaces()
 	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _surface)

@@ -200,3 +200,7 @@ Godot, com licença BSD-3-Clause reproduzida em
 ### Samambaias da Trilha da Neblina
 
 - **Fern 02**, de **Rico Cilliers** (modelagem) e **Rob Tuytel** (escaneamento), [Poly Haven](https://polyhaven.com/a/fern_02), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Variante A, com seleção de malha, atlas de materiais e recorte de folhas adaptados para a distribuição em lotes do NOVA.
+
+### Fio Boreal
+
+- **Sci-Fi Energy Sword**, da **Mint**, [modelo original](https://mint.gg/free-3d-models/sci-fi-energy-sword), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Escala, orientação, materiais, emissão e encaixe de câmera adaptados no NOVA; ícone renderizado do modelo. Não substitui a Katana ou a adaga.
