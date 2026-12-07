@@ -52,3 +52,10 @@ jobs:
           for test in fp_glove_wrist fps_arms fps_ready_framing weapon_rests_down_left               atelier_field_trim weapon_field_readout aurora_finish nova_shot_fx fase3_hud; do
             "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="test_${test}"
           done
+      - name: Testar Arsenal, munição, loot e Óculo
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in nova_arsenal nova_build_room nova_armory_workbench oculo nova_loot_profiles; do
+            "$NOVA_GODOT" --headless --path . --script res://tests/test_runner.gd -- --only="$test"
+          done

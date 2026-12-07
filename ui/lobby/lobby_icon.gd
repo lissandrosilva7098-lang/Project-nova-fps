@@ -13,6 +13,8 @@ const MAP := &"map"
 const ACTIVITIES := &"activities"
 const MENU := &"menu"
 const SHARD := &"shard"
+const VEIL := &"veil"
+const COMPANION := &"companion"
 const EMBLEM := &"emblem"
 
 @export var icon: StringName = CHARACTER:
@@ -70,6 +72,14 @@ func _draw() -> void:
 			_poly(o, s, [Vector2(0.5, 0.04), Vector2(0.84, 0.4), Vector2(0.5, 0.96), Vector2(0.16, 0.4)], true, maxf(1.0, w * 0.5),
 				Color(1, 1, 1, 0.7))
 			draw_line(o + Vector2(0.16, 0.4) * s, o + Vector2(0.84, 0.4) * s, Color(1, 1, 1, 0.55), maxf(1.0, w * 0.4))
+		VEIL:
+			TouchGlyphs.draw_glyph(self, TouchGlyphs.VEIL, o + Vector2.ONE * s * 0.5, 0.23 * s, tint)
+		COMPANION:
+			_poly(o, s, [Vector2(0.21, 0.31), Vector2(0.5, 0.14), Vector2(0.79, 0.31),
+				Vector2(0.87, 0.61), Vector2(0.6, 0.83), Vector2(0.4, 0.83), Vector2(0.13, 0.61)],
+				true, w * 0.7)
+			draw_arc(o + Vector2(0.5, 0.48) * s, 0.18 * s, 0, TAU, 24, tint, w * 0.7, true)
+			draw_line(o + Vector2(0.42, 0.49) * s, o + Vector2(0.58, 0.49) * s, tint, w, true)
 		EMBLEM:
 			# Estrela de quatro pontas do logotipo, com a órbita.
 			var star := PackedVector2Array()

@@ -10,10 +10,12 @@ const _SAVED_TEXT := "Progresso salvo."
 const _SAVE_FAILED_TEXT := "Não foi possível salvar."
 
 var _settings_screen: Control = null
+var _arsenal: LobbyPanel = null
 
 @onready var _resume_button: Button = %ResumeButton
 @onready var _settings_button: Button = %SettingsButton
 @onready var _map_button: Button = %MapButton
+@onready var _arsenal_button: Button = %ArsenalButton
 @onready var _capture_button: Button = %CaptureButton
 @onready var _save_button: Button = %SaveButton
 @onready var _lobby_button: Button = %LobbyButton
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_settings_button.pressed.connect(_on_settings_pressed)
 	_map_button.pressed.connect(_on_map_pressed)
+	_arsenal_button.pressed.connect(_on_arsenal_pressed)
 	_capture_button.pressed.connect(_on_capture_pressed)
 	_save_button.pressed.connect(_on_save_pressed)
 	_lobby_button.pressed.connect(_on_lobby_pressed)
@@ -43,9 +46,12 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 		_map_button.visible = get_tree().get_first_node_in_group(&"pause_map") != null
 		if InputService.current_scheme != InputService.Scheme.TOUCH:
 			_resume_button.grab_focus()
-	elif is_instance_valid(_settings_screen):
-		_settings_screen.queue_free()
-		_settings_screen = null
+	else:
+		if is_instance_valid(_settings_screen):
+			_settings_screen.queue_free()
+			_settings_screen = null
+		if is_instance_valid(_arsenal):
+			_arsenal.close()
 
 
 func _on_options_requested() -> void:
@@ -58,7 +64,7 @@ func _on_resume_pressed() -> void:
 
 
 func _on_settings_pressed() -> void:
-	if is_instance_valid(_settings_screen):
+	if is_instance_valid(_settings_screen) or is_instance_valid(_arsenal):
 		return
 	_settings_screen = _SETTINGS_SCENE.instantiate() as Control
 	_settings_screen.connect(&"closed", _on_settings_closed)
@@ -76,6 +82,24 @@ func _on_map_pressed() -> void:
 		var atlas := get_tree().get_first_node_in_group(&"pause_map")
 		if atlas != null:
 			atlas.call(&"open_from_pause", _map_button)
+
+
+func _on_arsenal_pressed() -> void:
+	if not visible or is_instance_valid(_settings_screen) or is_instance_valid(_arsenal):
+		return
+	_arsenal = LobbyPanels.build(LobbyPanels.ARSENAL, get_tree())
+	if _arsenal == null:
+		return
+	$Center.hide()
+	_arsenal.closed.connect(_on_arsenal_closed)
+	_overlay_host.add_child(_arsenal)
+
+
+func _on_arsenal_closed() -> void:
+	_arsenal = null
+	$Center.show()
+	if visible and InputService.current_scheme != InputService.Scheme.TOUCH:
+		_arsenal_button.grab_focus()
 
 
 func _on_capture_pressed() -> void:

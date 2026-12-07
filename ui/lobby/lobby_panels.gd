@@ -113,6 +113,7 @@ static func shard_count(data: PlayerDataService) -> int:
 
 static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void:
 	panel.setup(CHARACTER, title_of(CHARACTER), level_line(data), ICONS[CHARACTER])
+	_expand_armory_stage(panel)
 	if data != null:
 		var fitting := preload("res://ui/lobby/guardian_equipment.gd").new()
 		panel.add_custom(fitting)
@@ -122,7 +123,8 @@ static func _build_character(panel: LobbyPanel, data: PlayerDataService) -> void
 
 
 static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
-	panel.setup(ARSENAL, title_of(ARSENAL), "Oficina de campo · inspeção, comparação e equipamento", ICONS[ARSENAL])
+	panel.setup(ARSENAL, title_of(ARSENAL), "NOVA / Núcleo de armamento • três espaços de combate", ICONS[ARSENAL])
+	_expand_armory_stage(panel)
 	if data == null:
 		panel.add_text("Dados do jogador indisponíveis.")
 		return
@@ -130,20 +132,22 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 	tabs.add_theme_constant_override(&"separation", 8)
 	panel.add_custom(tabs)
 	var catalog_tab := LobbyStyle.button("Catálogo de armas", LobbyStyle.ICE, 16)
-	var builds_tab := LobbyStyle.button("Builds de armas", LobbyStyle.GOLD, 16)
+	var builds_tab := LobbyStyle.button("Equipamento", LobbyStyle.GOLD, 16)
 	builds_tab.name = "OpenArsenalBuilds"
 	catalog_tab.name = "OpenArsenalCatalog"
 	for tab: Button in [catalog_tab, builds_tab]:
 		tab.toggle_mode = true
 		tab.custom_minimum_size.y = 44
 		tabs.add_child(tab)
+	tabs.move_child(builds_tab, 0)
 	var workbench := preload("res://ui/lobby/guardian_armory.gd").new()
 	panel.add_custom(workbench)
-	workbench.setup(data, false)
+	workbench.hide()
 	var builds := preload("res://ui/lobby/guardian_equipment.gd").new()
 	panel.add_custom(builds)
-	builds.hide()
 	var switch := func(to_builds: bool) -> void:
+		if not to_builds and workbench.get_entry_focus() == null:
+			workbench.setup(data, false)
 		if to_builds and builds.data == null:
 			builds.setup(data)
 		builds.visible = to_builds
@@ -152,8 +156,17 @@ static func _build_arsenal(panel: LobbyPanel, data: PlayerDataService) -> void:
 		catalog_tab.set_pressed_no_signal(not to_builds)
 	builds_tab.pressed.connect(switch.bind(true))
 	catalog_tab.pressed.connect(switch.bind(false))
-	catalog_tab.set_pressed_no_signal(true)
-	panel.set_initial_focus(builds_tab)
+	switch.call(true)
+	panel.set_initial_focus(builds.get_entry_focus())
+
+static func _expand_armory_stage(panel: LobbyPanel) -> void:
+	var scroll := panel.get_content().get_parent() as ScrollContainer
+	scroll.custom_minimum_size.y = 474.0
+	var fit_width := func() -> void:
+		scroll.custom_minimum_size.x = clampf(panel.size.x - 160.0, 900.0, 1130.0)
+	panel.resized.connect(fit_width)
+	fit_width.call()
+
 
 static func _build_armament_counter(panel: LobbyPanel, data: PlayerDataService, id: StringName) -> void:
 	var vendor := id == WEAPON_VENDOR

@@ -2,7 +2,8 @@ extends VBoxContainer
 ## Configurações reais do NOVA. O inventário e o Loadout são a única fonte de verdade.
 
 const Armory = preload("res://ui/lobby/guardian_armory.gd")
-const GunPreview = preload("res://ui/lobby/weapon_workbench_preview.gd")
+const Showroom = preload("res://ui/lobby/arsenal_display.gd")
+const VEIL := preload("res://assets/ui/mobile/button_veil_crystal.svg")
 const METAL := Color("#141e29")
 const MUTED_METAL := Color("#9babbc")
 const SEC := Color("#7ddbd3")
@@ -26,8 +27,12 @@ var _status: Label
 var _inspection_title: Label
 var _inspection_subtitle: Label
 var _description: Label
-var _detail: Label
-var _gun_preview: GunPreview
+var _detail: GridContainer
+var _showroom: Showroom
+var _rarity_button: Button
+var _rarity_index := 0
+const RARITY_FILTER_NAMES := ["Todas", "Comum", "Épico", "Lendário"]
+const RARITY_FILTER_IDS := [&"", &"common", &"epic", &"legendary"]
 var _refresh_waiting := false
 
 
@@ -37,20 +42,25 @@ func setup(owner_data: PlayerDataService) -> void:
 	add_theme_constant_override(&"separation", 8)
 	_build_controls()
 	var roster := HBoxContainer.new()
-	roster.add_theme_constant_override(&"separation", 13)
+	roster.add_theme_constant_override(&"separation", 12)
 	add_child(roster)
-	var weapons := _column(roster, "ARMAS", "A", "WeaponLoadoutColumn")
+	var weapons := _column(roster, "EQUIPADO", "01", "WeaponLoadoutColumn")
+	weapons.custom_minimum_size.x = 236
+	weapons.size_flags_horizontal = Control.SIZE_FILL
+	_add_badge(weapons, "SUPER  /  VÉU", "Invisibilidade", VEIL, Color("#b6a3ff"))
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		_add_slot(weapons, slot)
-	weapons.custom_minimum_size.x = 242
-	weapons.size_flags_horizontal = Control.SIZE_FILL
-	weapons.add_child(_stored)
-	var inspection := VBoxContainer.new()
-	inspection.name = "WeaponBuildInspection"
-	inspection.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inspection.add_theme_constant_override(&"separation", 5)
-	roster.add_child(inspection)
+	_add_badge(weapons, "COMPANHEIRO  /  ÓCULO", "Drone flutuante", null, SEC)
+	var armatures := _column(roster, "VITRINE", "02", "EquippedShowroom")
+	armatures.custom_minimum_size.x = 295
+	_showroom = Showroom.new()
+	_showroom.name = "EquippedWeaponDisplay"
+	armatures.add_child(_showroom)
+	var inspection := _column(roster, "SELEÇÃO", "03", "WeaponBuildInspection")
+	inspection.custom_minimum_size.x = 344
+	inspection.size_flags_horizontal = Control.SIZE_FILL
 	_build_inspector(inspection)
+	add_child(_stored)
 	_status = _wrap("", 15, SEC)
 	add_child(_status)
 	data.loadout.equipped_changed.connect(_schedule_refresh)
@@ -62,7 +72,7 @@ func setup(owner_data: PlayerDataService) -> void:
 
 
 func get_entry_focus() -> Control:
-	return _build_choices[0]
+	return _cards[LoadoutSlots.KINETIC] as Control
 
 
 func _column(parent: HBoxContainer, title: String, index: String, node_name: String) -> VBoxContainer:
@@ -75,6 +85,39 @@ func _column(parent: HBoxContainer, title: String, index: String, node_name: Str
 	col.add_child(LobbyStyle.label("%s  /  %s" % [index, title], 15, SEC, LobbyStyle.FONT_MEDIUM))
 	return col
 
+
+func _add_badge(col: VBoxContainer, title: String, subtitle: String, texture: Texture2D, tint: Color) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override(&"panel", LobbyStyle.glass_panel(tint, false, 7.0, 5.0))
+	panel.custom_minimum_size.y = 49
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 7)
+	panel.add_child(row)
+	if texture != null:
+		var badge := TextureRect.new()
+		badge.texture = texture
+		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.custom_minimum_size = Vector2(36, 36)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(badge)
+		var eye := LobbyIcon.new()
+		eye.icon = LobbyIcon.VEIL
+		eye.tint = Color("#eae3ff")
+		eye.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		badge.add_child(eye)
+	else:
+		var glyph := LobbyIcon.new()
+		glyph.icon = LobbyIcon.COMPANION
+		glyph.tint = tint
+		row.add_child(glyph)
+	var stack := VBoxContainer.new()
+	row.add_child(stack)
+	stack.add_child(LobbyStyle.label(title, 12, tint, LobbyStyle.FONT_MEDIUM))
+	stack.add_child(LobbyStyle.label(subtitle, 15, LobbyStyle.TEXT))
+	
 
 func _build_controls() -> void:
 	var controls := HBoxContainer.new()
@@ -129,7 +172,7 @@ func _add_slot(col: VBoxContainer, slot: StringName) -> void:
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_theme_constant_override(&"separation", -1)
 	card.add_child(stack)
-	var rarity := LobbyStyle.label("", 12, SEC, LobbyStyle.FONT_MEDIUM)
+	var rarity := LobbyStyle.label("", 11, SEC, LobbyStyle.FONT_MEDIUM)
 	rarity.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rarity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stack.add_child(rarity)
@@ -153,8 +196,13 @@ func _build_inspector(section: VBoxContainer) -> void:
 	_inspection_subtitle = _wrap("", 14, SEC)
 	_inspection_subtitle.name = "BuildInspectionSubtitle"
 	section.add_child(_inspection_subtitle)
-	var toolbar := HBoxContainer.new()
-	toolbar.add_theme_constant_override(&"separation", 10)
+	_rarity_button = LobbyStyle.button("Raridade: Todas", SEC, 15)
+	_rarity_button.name = "FilterBuildRarity"
+	_rarity_button.custom_minimum_size.y = 42
+	_rarity_button.pressed.connect(_cycle_rarity)
+	section.add_child(_rarity_button)
+	var toolbar := VBoxContainer.new()
+	toolbar.add_theme_constant_override(&"separation", 5)
 	section.add_child(toolbar)
 	for slot: StringName in LoadoutSlots.WEAPON_SLOTS:
 		var picker := OptionButton.new()
@@ -172,15 +220,17 @@ func _build_inspector(section: VBoxContainer) -> void:
 	_equip_button.custom_minimum_size = Vector2(162, 46)
 	_equip_button.pressed.connect(_equip_candidate)
 	toolbar.add_child(_equip_button)
-	_description = _wrap("", 15, MUTED_METAL)
-	section.add_child(_description)
-	_gun_preview = GunPreview.new()
-	_gun_preview.name = "WeaponBuildTurntable"
-	_gun_preview.custom_minimum_size.x = 236
-	section.add_child(_gun_preview)
-	_detail = _wrap("", 15, LobbyStyle.TEXT)
+	_description = _wrap("", 14, MUTED_METAL)
+	_description.max_lines_visible = 1
+	_description.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_description.mouse_filter = Control.MOUSE_FILTER_PASS
+	_detail = GridContainer.new()
+	_detail.columns = 2
+	_detail.add_theme_constant_override(&"h_separation", 6)
+	_detail.add_theme_constant_override(&"v_separation", 1)
 	_detail.name = "BuildInspectionStats"
 	section.add_child(_detail)
+	section.add_child(_description)
 
 
 func _refresh() -> void:
@@ -189,9 +239,7 @@ func _refresh() -> void:
 		var item := data.loadout.get_equipped_item(slot)
 		var tint := data.catalog.get_rarity_color(item.rarity) if item != null else FAINT
 		var rarity := data.catalog.get_rarity(item.rarity) if item != null else null
-		var status := "EM USO" if item != null else "VAZIO"
-		if rarity != null:
-			status = rarity.display_name.to_upper()
+		var status := _rarity_name(item.rarity, rarity).to_upper() if item != null else "VAZIO"
 		var header := _rarity_lines[slot] as Label
 		header.text = "%s / %s" % [_slot_name(slot).to_upper(), status]
 		header.add_theme_color_override(&"font_color", tint.lightened(0.32))
@@ -202,6 +250,7 @@ func _refresh() -> void:
 		var icon := card.get_node(^"Icon") as TextureRect
 		icon.texture = GameplayHud.icon_for(weapon)
 		_style_slot(card, tint)
+		_showroom.set_equipped(LoadoutSlots.WEAPON_SLOTS.find(slot), weapon, item, tint)
 		_refresh_picker(slot)
 	_select_build(_build_index)
 	_refresh_inspection()
@@ -214,6 +263,12 @@ func _refresh_picker(slot: StringName) -> void:
 	picker.clear()
 	var selected := -1
 	for item: ItemDefinition in data.catalog.get_items_for_slot(slot):
+		if _weapon(item) == null:
+			continue
+		var rarity := data.catalog.get_rarity(item.rarity)
+		var rarity_name := _rarity_name(item.rarity, rarity)
+		if _rarity_index != 0 and item.rarity != RARITY_FILTER_IDS[_rarity_index]:
+			continue
 		var owns := data.inventory.has_item(item.id)
 		var synthesis := not owns and data.get_synthesis_cost(item.id) > 0
 		if not owns and not synthesis:
@@ -225,14 +280,16 @@ func _refresh_picker(slot: StringName) -> void:
 			suffix = " · Síntese"
 		elif result == Loadout.Result.LEVEL_TOO_LOW:
 			suffix = " · nível %d" % item.required_level
-		picker.add_item(item.display_name + suffix)
+		picker.add_item("%s · %s%s" % [item.display_name, rarity_name, suffix], -1)
 		picker.set_item_metadata(index, item.id)
 		picker.set_item_disabled(index, result != Loadout.Result.OK)
 		if item.id == desired:
 			selected = index
 	if picker.item_count == 0:
-		picker.add_item("Nenhum item para este espaço")
+		picker.add_item("Nenhuma arma com este filtro")
 		picker.disabled = true
+		if slot == _slot:
+			_candidate = &""
 		return
 	picker.disabled = true
 	for i in picker.item_count:
@@ -242,13 +299,14 @@ func _refresh_picker(slot: StringName) -> void:
 				selected = i
 			break
 	picker.select(selected)
-	if slot == _slot and selected >= 0:
-		_candidate = StringName(picker.get_item_metadata(selected))
+	if slot == _slot:
+		_candidate = StringName(picker.get_item_metadata(selected)) if selected >= 0 else &""
 
 
 func _select_slot(slot: StringName, focus_picker: bool) -> void:
 	_slot = slot
 	_candidate = data.loadout.get_equipped(slot)
+	_showroom.highlight(LoadoutSlots.WEAPON_SLOTS.find(slot))
 	for key: StringName in LoadoutSlots.WEAPON_SLOTS:
 		(_cards[key] as Button).set_pressed_no_signal(key == slot)
 		(pickers[key] as OptionButton).visible = key == slot
@@ -258,6 +316,13 @@ func _select_slot(slot: StringName, focus_picker: bool) -> void:
 		var picker := pickers[slot] as OptionButton
 		if not picker.disabled:
 			picker.grab_focus.call_deferred()
+
+
+func _cycle_rarity() -> void:
+	_rarity_index = (_rarity_index + 1) % RARITY_FILTER_NAMES.size()
+	_rarity_button.text = "Raridade: %s" % RARITY_FILTER_NAMES[_rarity_index]
+	_refresh_picker(_slot)
+	_refresh_inspection()
 
 
 func _choose_item(index: int, slot: StringName) -> void:
@@ -276,15 +341,19 @@ func _refresh_inspection() -> void:
 	var item := data.catalog.get_item(_candidate)
 	var equipped := data.loadout.get_equipped_item(_slot)
 	_inspection_title.text = item.display_name if item != null else "Espaço sem arma"
-	_inspection_subtitle.text = "INSPEÇÃO / %s" % _slot_name(_slot).to_upper()
+	_inspection_subtitle.text = _slot_name(_slot).to_upper()
 	_description.text = item.description if item != null else "Selecione uma arma para inspecionar ou equipar."
-	_detail.text = ""
+	_description.tooltip_text = _description.text
+	for child: Node in _detail.get_children():
+		_detail.remove_child(child)
+		child.queue_free()
 	_equip_button.disabled = true
 	_equip_button.text = "Indisponível"
 	if item != null:
 		var rarity := data.catalog.get_rarity(item.rarity)
 		if rarity != null:
-			_inspection_subtitle.text += "  ·  %s  ·  NÍVEL MÍN. %d" % [rarity.display_name.to_upper(), item.required_level]
+			_inspection_subtitle.text += "  /  %s%s" % [_rarity_name(item.rarity, rarity).to_upper(),
+				"  /  NV %d" % item.required_level if item.required_level > 1 else ""]
 		var result := data.loadout.check_equip(item.slot, item.id)
 		if item == equipped:
 			_equip_button.text = "Em uso"
@@ -296,18 +365,27 @@ func _refresh_inspection() -> void:
 		else:
 			_equip_button.text = Loadout.result_to_text(result).capitalize()
 	var weapon := _weapon(item)
-	_gun_preview.visible = weapon != null
-	_gun_preview.show_weapon(weapon)
 	if weapon != null:
+		_inspection_subtitle.text += "  ·  %s" % _ammo_line(weapon)
 		var reference := _weapon(equipped) if item != equipped else null
-		var values := PackedStringArray()
 		for entry: Dictionary in Armory.stat_rows(weapon, reference):
-			# Estabilidade comum não ocupa um atributo repetido neste painel.
-			if str(entry["label"]) == "Estabilidade":
+			var caption := str(entry["label"])
+			if caption == "Estabilidade":
 				continue
+			if caption.begins_with("Dano"):
+				caption = "Dano / golpe" if weapon.is_melee() else "Dano / tiro"
+			if caption.begins_with("Precisão"):
+				caption = "Dispersão"
+			var column := VBoxContainer.new()
+			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			column.add_theme_constant_override(&"separation", -3)
+			_detail.add_child(column)
+			column.add_child(LobbyStyle.label(caption, 11, MUTED_METAL))
 			var diff := str(entry["delta"])
-			values.append("%s   %s%s" % [entry["label"], entry["value"], "   (%s)" % diff if diff not in ["—", "="] else ""])
-		_detail.text = "\n".join(values)
+			var label := LobbyStyle.label(entry["value"] + ("  %s" % diff if diff not in ["—", "="] else ""),
+				13, entry["tint"] if diff not in ["—", "="] else LobbyStyle.TEXT, LobbyStyle.FONT_MEDIUM)
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			column.add_child(label)
 
 
 func _equip_candidate() -> void:
@@ -372,7 +450,28 @@ func _schedule_refresh(_id: StringName = &"", _value: Variant = null) -> void:
 
 
 static func _slot_name(slot: StringName) -> String:
-	return "Corpo a corpo" if slot == LoadoutSlots.GLAIVE else LoadoutSlots.get_display_name(slot)
+	match slot:
+		LoadoutSlots.KINETIC:
+			return "Primária"
+		LoadoutSlots.ENERGY:
+			return "Secundária"
+		_:
+			return "Pesada"
+
+
+static func _rarity_name(id: StringName, definition: RarityDefinition) -> String:
+	var index := RARITY_FILTER_IDS.find(id)
+	if index > 0:
+		return RARITY_FILTER_NAMES[index]
+	return definition.display_name if definition != null else String(id).capitalize()
+
+
+static func _ammo_line(weapon: WeaponDefinition) -> String:
+	if weapon.is_melee():
+		return "SEM MUNIÇÃO"
+	if weapon.has_unlimited_reserve():
+		return "RESERVA ∞"
+	return "MUNIÇÃO PESADA" if weapon.get_ammo_kind() == WeaponDefinition.AmmoKind.HEAVY else "MUNIÇÃO ESPECIAL"
 
 
 static func _weapon(item: ItemDefinition) -> WeaponDefinition:

@@ -90,7 +90,7 @@ func test_owned_weapon_equips_from_panel_and_build_roundtrips() -> void:
 	if equip == null:
 		return
 	equip.pressed.emit()
-	check_eq(data.loadout.get_equipped(LoadoutSlots.ENERGY), &"lumen", "equipar muda o loadout usado pelo jogo")
+	check_eq(data.loadout.get_equipped(LoadoutSlots.KINETIC), &"lumen", "equipar muda o loadout usado pelo jogo")
 	var profile := preload("res://ui/lobby/guardian_equipment.gd").new()
 	add_node(profile)
 	profile.setup(data)
@@ -101,7 +101,7 @@ func test_owned_weapon_equips_from_panel_and_build_roundtrips() -> void:
 	var restored_section := LoadoutSaveSection.new(restored)
 	restored_section.restore_state(state, restored_section.get_section_version())
 	check_eq(restored.apply_build(0), Loadout.Result.OK, "build guardada e relida pelo save real")
-	check_eq(restored.get_equipped(LoadoutSlots.ENERGY), &"lumen", "build repõe a arma escolhida")
+	check_eq(restored.get_equipped(LoadoutSlots.KINETIC), &"lumen", "build repõe a arma escolhida")
 	await wait_frames(2)
 
 
@@ -113,6 +113,8 @@ func test_lobby_entry_points_build_workbench_and_close() -> void:
 			continue
 		add_node(panel)
 		var target_name := "ArsenalWorkbench" if id == LobbyPanels.ARSENAL else "InventoryWorkbench"
+		if id == LobbyPanels.ARSENAL:
+			(panel.find_child("OpenArsenalCatalog", true, false) as Button).pressed.emit()
 		check(panel.find_child(target_name, true, false) != null, "lobby monta a bancada no painel")
 		await wait_frames(2)
 		panel.get_close_button().pressed.emit()
