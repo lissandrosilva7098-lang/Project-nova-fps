@@ -8,6 +8,7 @@ extends Control
 const _SETTINGS_SCENE := preload("res://ui/settings/settings_screen.tscn")
 const _SAVED_TEXT := "Progresso salvo."
 const _SAVE_FAILED_TEXT := "Não foi possível salvar."
+const _VEHICLE_FAILED_TEXT := "Sem espaço seguro. Tente em terreno aberto."
 
 var _settings_screen: Control = null
 var _arsenal: LobbyPanel = null
@@ -15,6 +16,7 @@ var _arsenal: LobbyPanel = null
 @onready var _resume_button: Button = %ResumeButton
 @onready var _settings_button: Button = %SettingsButton
 @onready var _map_button: Button = %MapButton
+@onready var _vehicle_button: Button = %VehicleButton
 @onready var _arsenal_button: Button = %ArsenalButton
 @onready var _capture_button: Button = %CaptureButton
 @onready var _save_button: Button = %SaveButton
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_settings_button.pressed.connect(_on_settings_pressed)
 	_map_button.pressed.connect(_on_map_pressed)
+	_vehicle_button.pressed.connect(_on_vehicle_pressed)
 	_arsenal_button.pressed.connect(_on_arsenal_pressed)
 	_capture_button.pressed.connect(_on_capture_pressed)
 	_save_button.pressed.connect(_on_save_pressed)
@@ -44,6 +47,8 @@ func _on_game_state_changed(_previous_state: int, new_state: int) -> void:
 	if should_show:
 		_status_label.text = ""
 		_map_button.visible = get_tree().get_first_node_in_group(&"pause_map") != null
+		var driver := _find_driver()
+		_vehicle_button.visible = driver != null and driver.can_call_exploration_vehicle()
 		if InputService.current_scheme != InputService.Scheme.TOUCH:
 			_resume_button.grab_focus()
 	else:
@@ -82,6 +87,21 @@ func _on_map_pressed() -> void:
 		var atlas := get_tree().get_first_node_in_group(&"pause_map")
 		if atlas != null:
 			atlas.call(&"open_from_pause", _map_button)
+
+
+func _find_driver() -> Player:
+	return get_tree().get_first_node_in_group(&"player") as Player
+
+
+func _on_vehicle_pressed() -> void:
+	if not visible or not _vehicle_button.is_visible_in_tree() \
+			or is_instance_valid(_settings_screen) or is_instance_valid(_arsenal):
+		return
+	var driver := _find_driver()
+	if driver != null and driver.summon_exploration_vehicle():
+		GameManager.set_paused(false)
+	else:
+		_status_label.text = _VEHICLE_FAILED_TEXT
 
 
 func _on_arsenal_pressed() -> void:

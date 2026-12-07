@@ -33,6 +33,9 @@ const PULSE_COOLDOWN_SECONDS := 8.0
 const AirJump := preload("res://player/components/air_jump.gd")
 const PlayerParkour := preload("res://player/components/player_parkour.gd")
 const PulseGrenade := preload("res://combat/pulse_grenade.gd")
+const ROVER_SCENE := preload("res://world/vehicle/exploration_rover.tscn")
+const RoverSites := preload("res://world/vehicle/exploration_rover_sites.gd")
+const ROVER_FREE_LOOK := deg_to_rad(72.0)
 const GROUND_ACCELERATION := 40.0
 const AIR_ACCELERATION := 12.0
 ## Altura abaixo da qual o personagem é devolvido ao ponto de surgimento.
@@ -67,6 +70,10 @@ var _respawn_timer: float = 0.0
 ## Combate ligado (disparo, mira, recarga, troca de arma, golpe). O lobby
 ## (Bastião Órion) desliga: o protagonista anda com a arma baixada, sem atirar.
 var _combat_enabled: bool = true
+var _exploration_rover: ExplorationRover
+var _riding_rover := false
+var _rover_look_yaw := 0.0
+var _walking_collision_mask := PhysicsLayers.WORLD
 
 @onready var _rig: CameraRig = %CameraRig
 @onready var _body_mesh: CharacterVisual = %BodyMesh
@@ -136,7 +143,7 @@ func is_crouched() -> bool:
 
 
 func activate_veil() -> bool:
-	if _is_dead or not _combat_enabled:
+	if _is_dead or not is_combat_enabled():
 		return false
 	if not _veil.activate(VEIL.duration_seconds,
 			VEIL.cooldown_seconds * PlayerData.get_stat_modifier(EquipmentStats.FOCUS)):
@@ -280,6 +287,15 @@ func _on_weapon_gesture_connection_changed(_device: int, _connected: bool) -> vo
 func _input(event: InputEvent) -> void:
 	if _is_dead:
 		return
+	if _riding_rover:
+		if event.is_action_pressed(InputActions.INTERACT) and not event.is_echo():
+			_interaction.interact()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(InputActions.CROUCH) and event is InputEventJoypadButton:
+			# This button doubles as Back; it must not pause or navigate while driving.
+			InputService.note_gamepad_crouch()
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_released(InputActions.JUMP):
 		_jump_event_held = false
 	elif event.is_action_pressed(InputActions.JUMP) and not event.is_echo() and not _jump_event_held:
@@ -400,7 +416,7 @@ func request_light_weapon_swap() -> bool:
 
 
 func _switch_light_weapon(step: int = 1) -> bool:
-	if not is_inside_tree() or not can_process() or get_tree().paused or not _combat_enabled or _is_dead:
+	if not is_inside_tree() or not can_process() or get_tree().paused or not is_combat_enabled() or _is_dead:
 		return false
 	if _katana.is_swinging() or _weapon.is_swapping():
 		return false
@@ -471,12 +487,15 @@ func _physics_process(delta: float) -> void:
 		_process_death(delta)
 		return
 	_apply_combat_slots_refresh()
-	if _combat_enabled and _gamepad_weapon.advance(delta) == WeaponButtonGesture.Result.HOLD:
-		_weapon.set_trigger(false)
-		_switch_heavy_weapon()
 	_regen_delay = maxf(0.0, _regen_delay - delta)
 	if _regen_delay <= 0.0 and _health.current_health < _health.max_health:
 		_health.heal(4.0 * _recovery * delta)
+	if _riding_rover:
+		_advance_rover(delta)
+		return
+	if _combat_enabled and _gamepad_weapon.advance(delta) == WeaponButtonGesture.Result.HOLD:
+		_weapon.set_trigger(false)
+		_switch_heavy_weapon()
 	_apply_look(delta)
 	_apply_crouch_request()
 	_stance.update()
@@ -580,6 +599,7 @@ func place_at_spawn(spawn_transform: Transform3D) -> void:
 
 ## Devolve o personagem ao ponto de surgimento.
 func respawn() -> void:
+	_release_rover(true)
 	_air_jump.reset()
 	_parkour.reset()
 	_ledge_intent = false
@@ -620,7 +640,139 @@ func set_combat_enabled(enabled: bool) -> void:
 
 
 func is_combat_enabled() -> bool:
-	return _combat_enabled
+	return _combat_enabled and not _riding_rover
+
+
+func _exploration_world() -> Node3D:
+	# A future outdoor map opts in with the same group; interiors, arena and
+	# Órion do not inherit permission merely by being gameplay scenes.
+	var current := get_parent()
+	while current != null:
+		if current is Node3D and current.is_in_group(ExplorationRover.WORLD_GROUP):
+			return current as Node3D
+		current = current.get_parent()
+	return null
+
+
+func get_exploration_vehicle() -> ExplorationRover:
+	return _exploration_rover if is_instance_valid(_exploration_rover) else null
+
+
+func is_riding_exploration_vehicle() -> bool:
+	return _riding_rover
+
+
+func can_call_exploration_vehicle() -> bool:
+	return is_inside_tree() and not _is_dead and not _riding_rover and _exploration_world() != null
+
+
+func summon_exploration_vehicle() -> bool:
+	if not can_call_exploration_vehicle() or not is_on_floor() or _parkour.is_climbing() or _parkour.is_sliding():
+		return false
+	var placement := RoverSites.dispatch(self, get_exploration_vehicle())
+	if placement.is_empty():
+		return false
+	if not is_instance_valid(_exploration_rover):
+		_exploration_rover = ROVER_SCENE.instantiate() as ExplorationRover
+		_exploration_world().add_child(_exploration_rover)
+	_exploration_rover.stop()
+	_exploration_rover.global_transform = placement["ground"]
+	_exploration_rover.reset_physics_interpolation()
+	return true
+
+
+func can_board_exploration_vehicle(rover: ExplorationRover) -> bool:
+	return rover == get_exploration_vehicle() and can_call_exploration_vehicle() and is_on_floor() \
+		and not _parkour.is_climbing() and not _parkour.is_sliding() \
+		and global_position.distance_to(rover.global_position) <= 2.60 \
+		and RoverSites.can_reach(self, rover)
+
+
+func board_exploration_vehicle(rover: ExplorationRover) -> bool:
+	if not can_board_exploration_vehicle(rover):
+		return false
+	_riding_rover = true
+	_rover_look_yaw = 0.0
+	_walking_collision_mask = collision_mask
+	collision_mask = 0
+	rover.set_driver(self)
+	_interaction.set_exclusive_target(rover)
+	_gamepad_weapon.reset()
+	_parkour.reset()
+	_stance.reset_request()
+	_stance.update()
+	_sprint_requested = false
+	_crouch_requested = false
+	_jump_requested = false
+	_air_jump.reset()
+	_ledge_intent = false
+	_cancel_melee()
+	_cancel_pulse()
+	_end_veil()
+	_weapon.clear_trigger_intent()
+	_weapon.cancel_reload()
+	_is_aiming = false
+	_aim_toggled = false
+	_rig.set_aiming(false)
+	_rig.reset_ground_gait()
+	_rig.set_stance_offset(0.0)
+	velocity = Vector3.ZERO
+	_sync_rover_seat(rover)
+	reset_physics_interpolation()
+	_update_body_visibility()
+	return true
+
+
+func leave_exploration_vehicle() -> bool:
+	var rover := get_exploration_vehicle()
+	if not _riding_rover or rover == null:
+		return false
+	var exit := RoverSites.dismount(self, rover)
+	if exit.is_empty():
+		return false
+	_release_rover(false)
+	global_position = exit["point"]
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	_update_body_visibility()
+	return true
+
+
+func _advance_rover(delta: float) -> void:
+	var rover := get_exploration_vehicle()
+	if rover == null:
+		_release_rover(false)
+		return
+	var axes := Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
+		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
+	rover.drive(axes, delta)
+	var look := InputService.consume_look_delta() + InputService.get_gamepad_look_degrees(delta)
+	_rover_look_yaw = clampf(_rover_look_yaw - deg_to_rad(look.x), -ROVER_FREE_LOOK, ROVER_FREE_LOOK)
+	var vertical_sign := 1.0 if GameSettings.get_bool(SettingKeys.CONTROLS_INVERT_Y) else -1.0
+	_rig.add_pitch(look.y * vertical_sign)
+	_sync_rover_seat(rover)
+	if global_position.y < FALL_LIMIT_Y:
+		respawn()
+
+
+func _sync_rover_seat(rover: ExplorationRover) -> void:
+	global_position = rover.seat_position()
+	global_rotation = Vector3(0.0, rover.global_rotation.y + _rover_look_yaw, 0.0)
+
+
+func _release_rover(despawn: bool) -> void:
+	var rover := get_exploration_vehicle()
+	if _riding_rover:
+		_riding_rover = false
+		collision_mask = _walking_collision_mask
+		if rover != null:
+			rover.set_driver(null)
+		if _interaction != null:
+			_interaction.set_exclusive_target(null)
+	if despawn and rover != null:
+		_exploration_rover = null
+		rover.remove_from_group(&"interactable")
+		rover.queue_free()
 
 
 func get_camera_rig() -> CameraRig:
@@ -866,7 +1018,7 @@ func _update_body_visibility() -> void:
 	_weapon.set_third_person(third_person)
 	if _katana != null:
 		_katana.set_third_person(third_person)
-		_weapon.set_models_visible(_combat_enabled and not _katana.is_blade_active())
+		_weapon.set_models_visible(is_combat_enabled() and not _katana.is_blade_active())
 
 
 func _apply_weapon_input() -> void:
@@ -892,6 +1044,7 @@ func _apply_weapon_input() -> void:
 
 
 func _on_health_died(_info: DamageInfo) -> void:
+	_release_rover(true)
 	_parkour.reset()
 	_ledge_intent = false
 	_crouch_requested = false
@@ -940,7 +1093,7 @@ func _on_sight_weapon_equipped(_definition: WeaponDefinition) -> void:
 
 
 func should_show_crosshair() -> bool:
-	return _combat_enabled and not _is_dead and not (_katana != null and _katana.is_blade_active()) \
+	return is_combat_enabled() and not _is_dead and not (_katana != null and _katana.is_blade_active()) \
 		and _weapon.magazine > 0 and not _weapon.is_reloading() and not _weapon.is_swapping()
 
 

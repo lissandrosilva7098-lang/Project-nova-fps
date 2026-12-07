@@ -43,7 +43,7 @@ fog_height_density = 0.013
 fog_density = 0.00137
 fog_sky_affect = 0.08
 
-[node name="EarthFrontier" type="Node3D"]
+[node name="EarthFrontier" type="Node3D" groups=["supports_exploration_rover"]]
 script = ExtResource("1")
 player_scene = ExtResource("2")
 

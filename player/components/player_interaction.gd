@@ -36,6 +36,17 @@ var _focused: Node = null
 var _focused_id: int = 0
 var _scan_timer: float = 0.0
 var _enabled: bool = true
+var _exclusive_target: Node = null
+
+
+## Seated travel should never interact with incidental terminals or loot.
+func set_exclusive_target(target: Node) -> void:
+	var previous_focus := _focused_id
+	_exclusive_target = target
+	refresh()
+	# Boarding may keep the same node but changes “Pilotar” to “Desembarcar”.
+	if _focused_id != 0 and _focused_id == previous_focus:
+		focus_changed.emit(_focused)
 
 
 ## Liga ao corpo do jogador (posição e direção "à frente" = -Z do corpo).
@@ -103,6 +114,8 @@ func interact() -> bool:
 func find_best_target() -> Node:
 	if _body == null or not _body.is_inside_tree():
 		return null
+	if is_instance_valid(_exclusive_target):
+		return _exclusive_target if _accepts(_exclusive_target) else null
 	var origin := _body.global_position + Vector3.UP * REFERENCE_HEIGHT
 	var forward := -_body.global_basis.z
 	forward.y = 0.0

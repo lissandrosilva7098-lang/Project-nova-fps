@@ -67,6 +67,7 @@ var _layout: Dictionary = {}
 var _layout_preview := false
 var _preview_stick_visible := true
 var _interaction: PlayerInteraction = null
+var _driver_candidate: Player = null
 ## Elementos escondidos por quem usa os controles (lobby: sem os de combate).
 var _suppressed: Array[StringName] = []
 
@@ -323,12 +324,18 @@ func is_layout_element_enabled(id: StringName) -> bool:
 
 
 func _refresh_optional_elements() -> void:
+	var driving := not _layout_preview and is_instance_valid(_driver_candidate) \
+		and _driver_candidate.is_riding_exploration_vehicle()
 	for id: StringName in _elements:
 		var show_element := is_layout_element_enabled(id)
 		if not _layout_preview:
 			show_element = show_element and not _suppressed.has(id)
 			if id == ELEMENT_INTERACT:
-				show_element = show_element and is_instance_valid(_interaction) and _interaction.has_focus()
+				# Always leave a way out when switching from controller to touch,
+				# even if the user hid the generic interaction button on foot.
+				show_element = (show_element or driving) and is_instance_valid(_interaction) and _interaction.has_focus()
+			elif driving and id != ELEMENT_MOVE_STICK and id != ELEMENT_PAUSE:
+				show_element = false
 		_set_element_shown(id, show_element)
 	# Ocultar só a arte continua diferente de remover o controle no editor.
 	# Ao remover de verdade, o próximo toque na zona não reinicia o analógico.
@@ -355,6 +362,7 @@ func _refresh() -> void:
 
 
 func _bind_player(player: Player) -> void:
+	_driver_candidate = player
 	for button: TouchButton in _buttons:
 		button.bind_player(player)
 	if _interaction != null and _interaction.focus_changed.is_connected(_on_focus_changed):
@@ -371,6 +379,7 @@ func _on_player_spawned(player: Node3D) -> void:
 
 
 func _on_player_despawned() -> void:
+	_driver_candidate = null
 	for button: TouchButton in _buttons:
 		button.bind_player(null)
 	_interaction = null
