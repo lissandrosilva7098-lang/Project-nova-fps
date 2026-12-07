@@ -90,8 +90,9 @@ func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots()
 		var skeletons := arms.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
 			skeleton = skeletons[0] as Skeleton3D
-	var suit := arms.find_child("Suit", true, false) as MeshInstance3D
-	check(skeleton != null and suit != null and suit.skin != null, "manga visível usa a pele importada")
+	var suit := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
+	check(skeleton != null and suit != null and suit.skin != null and suit.is_visible_in_tree(),
+		"a manga visível usa a pele importada")
 	if skeleton == null or suit == null or suit.skin == null:
 		return
 	check(suit.lod_bias >= 64.0, "vista próxima não simplifica a topologia da manga")
@@ -527,3 +528,101 @@ func _expect_character_hands(arm: FpsArmRig, parts: Dictionary, materials: Dicti
 	for legacy_name: String in ["Gloves", "GloveTextile", "Suit"]:
 		var legacy := arm.find_child(legacy_name, true, false) as MeshInstance3D
 		check(legacy == null or not legacy.is_visible_in_tree(), "malha antiga não volta: %s / %s" % [id, legacy_name])
+
+
+func test_palms_and_digits_follow_the_real_arsenal_meshes() -> void:
+	var player := await _spawn()
+	var weapon := player.get_weapon()
+	var arms := player.find_child("FpsArmRig", true, false) as FpsArmRig
+	var skeleton := arms.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var guns: Array[StringName] = [&"nemesis_vortex", &"lumen", &"caldera", &"vesper", &"relay", &"zephyr_pulse", &"meridian"]
+	weapon.set_loadout(guns)
+	for id: StringName in guns:
+		check(weapon.equip_by_id(id), "equipa para medir a malha: %s" % id)
+		await wait_physics_frames(6)
+		var model := weapon.get_view_model()
+		var triangles := _world_grip_triangles(model)
+		check(triangles.size() > 60, "contato medido na geometria real: %s" % id)
+		var right := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.R")) * FpsArmRig.RIGHT_PALM)
+		check(_grip_mesh_distance(triangles, right) < 0.021, "a palma dominante não flutua: %s" % id)
+		var left := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L")) * FpsArmRig.LEFT_PALM)
+		var max_gap := 0.032 if id in [&"lumen", &"nemesis_vortex"] else 0.019
+		check(_grip_mesh_distance(triangles, left) < max_gap, "a palma de apoio chega à superfície real: %s" % id)
+		var pads := 0
+		for digit: String in ["index", "middle", "ring", "pinky"]:
+			var pad := _visible_finger_pad(skeleton, digit + ".03.L")
+			if _grip_mesh_distance(triangles, pad) < 0.029:
+				pads += 1
+		check(pads >= 2, "mão de apoio tem dedos sobre a malha, não apenas a palma: %s" % id)
+		if id in [&"caldera", &"vesper"]:
+			var hand := skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.L")).basis.y
+			var forearm := skeleton.get_bone_global_pose(skeleton.find_bone(&"forearm.L")).basis.y
+			check(rad_to_deg(hand.angle_to(forearm)) < 46.0, "punho de apoio acompanha o antebraço: %s" % id)
+	var blade := player.get_node(^"Katana") as PlayerKatana
+	var previous := PlayerData.loadout.get_equipped(LoadoutSlots.GLAIVE)
+	for id: StringName in [PlayerKatana.ID, PlayerKatana.DAGGER_ID]:
+		# A katana é opcional em checkouts que não incluem a arte licenciada.
+		if id == PlayerKatana.ID and not PlayerKatana.model_is_available():
+			continue
+		PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, id)
+		await wait_physics_frames(36)
+		check(blade.toggle_drawn(), "saca a lâmina real: %s" % id)
+		await wait_physics_frames(8)
+		var model := blade.get_fps_blade()
+		if model == null:
+			continue
+		var triangles := _world_grip_triangles(model)
+		var palm := skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(&"hand.R")) * FpsArmRig.RIGHT_PALM)
+		check(_grip_mesh_distance(triangles, palm) < 0.022, "palma segura o cabo: %s" % id)
+		var index := _visible_finger_pad(skeleton, "index.03.R")
+		check(_grip_mesh_distance(triangles, index) < 0.033, "indicador recolhe ao redor do cabo: %s" % id)
+		var wrapped := 0
+		for digit: String in ["middle", "ring", "pinky"]:
+			if _grip_mesh_distance(triangles, _visible_finger_pad(skeleton, digit + ".03.R")) < 0.023:
+				wrapped += 1
+		check(wrapped >= 2, "outros dedos envolvem o cabo: %s" % id)
+		blade.cancel()
+		await wait_physics_frames(3)
+	PlayerData.loadout.set_slot_unchecked(LoadoutSlots.GLAIVE, previous)
+
+
+func _visible_finger_pad(skeleton: Skeleton3D, name_key: String) -> Vector3:
+	var pose := skeleton.get_bone_global_pose(skeleton.find_bone(name_key))
+	return skeleton.to_global(pose * Vector3(0.0, 0.013, 0.0))
+
+
+func _world_grip_triangles(model: Node3D) -> PackedVector3Array:
+	var triangles := PackedVector3Array()
+	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := part as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var faces := mesh.mesh.get_faces()
+		var to_world := mesh.global_transform
+		for point: Vector3 in faces:
+			triangles.append(to_world * point)
+	return triangles
+
+
+func _grip_mesh_distance(triangles: PackedVector3Array, point: Vector3) -> float:
+	var distance_sq := INF
+	for i in range(0, triangles.size(), 3):
+		var a := triangles[i]
+		var b := triangles[i + 1]
+		var c := triangles[i + 2]
+		# Prune geometry far from the hand; both gun and skin use real meshes.
+		if minf(a.distance_squared_to(point), minf(b.distance_squared_to(point),
+				c.distance_squared_to(point))) > 0.20:
+			continue
+		var normal := (b - a).cross(c - a).normalized()
+		if not normal.is_zero_approx():
+			var projection := point - normal * normal.dot(point - a)
+			if (b - a).cross(projection - a).dot(normal) >= -0.0000001 \
+					and (c - b).cross(projection - b).dot(normal) >= -0.0000001 \
+					and (a - c).cross(projection - c).dot(normal) >= -0.0000001:
+				distance_sq = minf(distance_sq, projection.distance_squared_to(point))
+				continue
+		distance_sq = minf(distance_sq, Geometry3D.get_closest_point_to_segment(point, a, b).distance_squared_to(point))
+		distance_sq = minf(distance_sq, Geometry3D.get_closest_point_to_segment(point, b, c).distance_squared_to(point))
+		distance_sq = minf(distance_sq, Geometry3D.get_closest_point_to_segment(point, c, a).distance_squared_to(point))
+	return sqrt(distance_sq)

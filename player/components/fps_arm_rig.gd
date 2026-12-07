@@ -91,6 +91,26 @@ const SUPPORT_FINE_FOLD := {
 }
 const LUMEN_CELL_FOLD := {&"middle.01.L": -10.0, &"middle.02.L": -9.0, &"ring.01.L": -11.0, &"ring.02.L": -10.0}
 
+# Palma apoiada na superfície externa do guarda-mão. Os pontos do polegar
+# vêm da lateral real das malhas, em espaço visual e sem mover a arma ou a mira.
+const FOREGRIP_THUMB_LANDINGS := {
+	&"caldera": Vector3(-0.061, -0.037, -0.390),
+	&"vesper": Vector3(-0.044, -0.025, -0.288),
+	&"relay": Vector3(-0.049, -0.028, -0.286),
+	&"meridian": Vector3(-0.055, -0.037, -0.309),
+	&"zephyr_pulse": Vector3(-0.049, -0.030, -0.272),
+}
+
+# Sem o gatilho, o indicador acompanha os outros dedos ao redor do cabo.
+# Os clipes ainda dirigem punho, cotovelo e trajetória de ataque.
+const BLADE_HANDLE_CURL := {
+	&"thumb.01.R": -22.0, &"thumb.02.R": -14.0,
+	&"index.01.R": -46.0, &"index.02.R": -28.0, &"index.03.R": -13.0,
+	&"middle.01.R": -12.0, &"middle.02.R": -7.0,
+	&"ring.01.R": -11.0, &"ring.02.R": -6.0,
+	&"pinky.01.R": -10.0, &"pinky.02.R": -6.0,
+}
+
 const GRIP_FINGER_OPEN := {
 	&"index.01.L": 6.0, &"index.02.L": 15.0, &"middle.02.L": 14.0, &"ring.02.L": 10.0,
 	&"thumb.02.R": 13.0, &"index.02.R": 13.0, &"middle.02.R": 19.0, &"ring.02.R": 7.0,
@@ -130,6 +150,8 @@ var _fine_bones_left := PackedInt32Array()
 var _fine_bends_left := PackedFloat32Array()
 var _cell_bones_left := PackedInt32Array()
 var _cell_bends_left := PackedFloat32Array()
+var _blade_curl_bones := PackedInt32Array()
+var _blade_curl_radians := PackedFloat32Array()
 var _phase := 0.0
 var _fire_age := INF
 var _model: Node3D
@@ -214,6 +236,11 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 					_mantle_digit_flex.append([0.72, 1.0, 0.44][joint - 1])
 					if index not in _support_bones:
 						_support_bones.append(index)
+	for name_key: StringName in BLADE_HANDLE_CURL:
+		var blade_finger := _skeleton.find_bone(name_key)
+		if blade_finger >= 0:
+			_blade_curl_bones.append(blade_finger)
+			_blade_curl_radians.append(deg_to_rad(float(BLADE_HANDLE_CURL[name_key])))
 	for name_key: StringName in GRIP_FINGER_OPEN:
 		var bone_id := _skeleton.find_bone(name_key)
 		if bone_id >= 0:
@@ -716,15 +743,15 @@ static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 		&"lumen":
 			return Vector3(-0.030, 0.003, 0.009)
 		&"vesper":
-			return Vector3(-0.025, -0.045, 0.048)
+			return Vector3(-0.005, -0.011, 0.008)
 		&"caldera":
-			return Vector3(-0.018, -0.064, 0.086)
+			return Vector3(-0.009, -0.050, 0.058)
 		&"relay":
-			return Vector3(-0.018, -0.060, 0.063)
+			return Vector3(-0.010, -0.030, 0.059)
 		&"zephyr_pulse":
-			return Vector3(-0.018, -0.041, 0.069)
+			return Vector3(-0.010, -0.030, 0.067)
 		&"meridian":
-			return Vector3(-0.012, -0.053, 0.084)
+			return Vector3(0.002, -0.029, 0.109)
 		&"nemesis_vortex":
 			return Vector3(-0.019, -0.073, 0.137)
 		_:
@@ -733,14 +760,18 @@ static func _support_contact_clearance(weapon_id: StringName) -> Vector3:
 
 static func _support_grip_angles(weapon_id: StringName) -> Vector3:
 	match weapon_id:
-		&"nemesis_vortex", &"meridian":
+		&"nemesis_vortex":
 			return Vector3(-11.0, 0.0, 0.0)
+		&"meridian":
+			return Vector3(-11.0, -8.0, -2.0)
 		&"vesper":
-			return Vector3(-16.0, 0.0, -9.0)
-		&"caldera", &"zephyr_pulse":
-			return Vector3(-19.0, 0.0, 0.0)
+			return Vector3(-10.0, -9.0, -6.0)
+		&"caldera":
+			return Vector3(-15.0, -14.0, -3.0)
+		&"zephyr_pulse":
+			return Vector3(-18.0, -5.0, 0.0)
 		&"relay":
-			return Vector3(-20.0, 0.0, -9.0)
+			return Vector3(-15.0, -6.0, -6.0)
 		_:
 			return Vector3.ZERO
 
@@ -827,6 +858,7 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	var target := _left_grip.global_position + _model.global_basis * _left_fit_offset
 	var compact_weight := 1.0 if _is_sidearm else 0.0
 	var magazine_weight := 0.0
+	var release := 0.0
 	if clip == RELOAD:
 		var insert_at := _weapon.definition.reload_insert_fraction
 		var insert_from := maxf(insert_at - WeaponModelAnimator.INSERT_SPAN, WeaponModelAnimator.EJECT_END)
@@ -834,7 +866,7 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var second := smoothstep(insert_from - 0.045, insert_from + 0.075, phase) * (1.0 - smoothstep(insert_at + 0.018, minf(0.98, insert_at + 0.25), phase))
 		magazine_weight = maxf(first, second)
 		_mag_contact_weight = magazine_weight
-		var release := smoothstep(0.08, 0.20, phase) * (1.0 - smoothstep(insert_at + 0.035, 0.96, phase))
+		release = smoothstep(0.08, 0.20, phase) * (1.0 - smoothstep(insert_at + 0.035, 0.96, phase))
 		compact_weight *= 1.0 - maxf(release, magazine_weight)
 		var authored_palm := _skeleton.to_global(_skeleton.get_bone_global_pose(_hand_l) * LEFT_PALM)
 		target = target.lerp(authored_palm, release)
@@ -851,10 +883,12 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	var wrist_basis := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
 	var gun_basis := _skeleton.global_basis.orthonormalized().inverse() * _model.global_basis.orthonormalized()
 	if not _left_fit_angles.is_zero_approx():
-		var strength := influence * (1.0 - magazine_weight)
+		var wash := maxf(release, magazine_weight) if FOREGRIP_THUMB_LANDINGS.has(_weapon.definition.id) else magazine_weight
+		var strength := influence * (1.0 - wash)
 		var roll := Basis(gun_basis.z.normalized(), deg_to_rad(_left_fit_angles.z * strength))
+		var yaw := Basis(gun_basis.y.normalized(), deg_to_rad(_left_fit_angles.y * strength))
 		var pitch := Basis(gun_basis.x.normalized(), deg_to_rad(_left_fit_angles.x * strength))
-		wrist_basis = roll * pitch * wrist_basis
+		wrist_basis = roll * yaw * pitch * wrist_basis
 	if compact_weight > 0.0:
 		# Palma contra a lateral da mão principal em vez da pose sob o fuzil.
 		var brace_target := _skeleton.to_local(target)
@@ -888,11 +922,16 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var magazine_alignment := 0.88 if _weapon.definition.id == &"lumen" else 0.78
 		wrist_basis = wrist_basis.slerp(grasp, magazine_weight * magazine_alignment)
 	var is_vortex := _weapon.definition.id == VORTEX_ID
-	var flex_limit := 24.0 if is_vortex else 49.0
-	var twist_limit := deg_to_rad(26.0) if is_vortex else PI
+	var has_landing := FOREGRIP_THUMB_LANDINGS.has(_weapon.definition.id)
+	var hold := influence * (1.0 - maxf(release, magazine_weight))
+	var flex_limit := 24.0 if is_vortex else lerpf(49.0, 43.0, hold) if has_landing else 49.0
+	var twist_limit := deg_to_rad(26.0) if is_vortex else lerpf(PI, deg_to_rad(32.0), hold) if has_landing else PI
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
 		influence, Vector3(-0.38, -1.00, 0.09) * (0.62 if clip == RELOAD else 1.0)
 		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor, deg_to_rad(flex_limit), twist_limit)
+	if has_landing and hold > 0.01 and _support_thumb.size() == 2:
+		var thumb_landing: Vector3 = FOREGRIP_THUMB_LANDINGS[_weapon.definition.id]
+		_conform_support_thumb(_model.to_global(thumb_landing), hold * 0.92)
 	if _is_sidearm and _support_thumb.size() == 2:
 		if magazine_weight > 0.08 and _magazine != null and _magazine_bounds.has_volume():
 			var face := Vector3(_magazine_bounds.position.x - 0.006,
@@ -1082,6 +1121,9 @@ func _pose_katana(blade: Node3D, phase: float) -> void:
 	_solve_arm(_upper_r, _lower_r, _hand_r, _skeleton.to_local(blade.global_position), RIGHT_PALM, wrist_basis, 1.0)
 	hand = _skeleton.get_bone_global_pose(_hand_r)
 	blade.global_position = _skeleton.to_global(hand * RIGHT_PALM)
+	var wrap_strength := 1.06 if _katana.is_dagger_active() else 1.0
+	for i in _blade_curl_bones.size():
+		_fold_once(_blade_curl_bones[i], _blade_curl_radians[i] * wrap_strength)
 	if _hand_l >= 0 and _upper_l >= 0 and _lower_l >= 0:
 		var guard := _skeleton.get_bone_global_pose(_hand_l).basis.orthonormalized()
 		var lift := sin(PI * phase)
