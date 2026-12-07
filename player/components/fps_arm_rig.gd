@@ -119,10 +119,51 @@ const GRIP_FINGER_OPEN := {
 # Da passada para a parada, a manga não deve aparecer de repente no meio da tela.
 const RUN_ANCHOR_RESPONSE := 18.0
 
+# Pilot glove local rotations, fitted against the Sabiá rim's real skinned
+# leather surfaces. Preset applies only on the driver's wheel; hand scale and
+# weapon curves stay untouched. The thumb closes from the opposite side.
+const WHEEL_DIGIT_POSE := {
+	&"thumb.01.L": Quaternion(-0.7371480, 0.4549306, 0.1636145, 0.4721030),
+	&"thumb.02.L": Quaternion(0.6569771, -0.0224616, -0.3236363, 0.6805411),
+	&"index.01.L": Quaternion(-0.3284623, 0.0026984, 0.1716487, 0.9287852),
+	&"index.02.L": Quaternion(-0.4110821, -0.0000000, -0.0000000, 0.9115983),
+	&"index.03.L": Quaternion(-0.3071693, -0.0000000, -0.0000000, 0.9516549),
+	&"middle.01.L": Quaternion(-0.3088715, 0.0064080, -0.0632223, 0.9489785),
+	&"middle.02.L": Quaternion(-0.5787703, 0.0000000, -0.0000000, 0.8154906),
+	&"middle.03.L": Quaternion(-0.3798463, 0.0000000, -0.0000000, 0.9250496),
+	&"ring.01.L": Quaternion(-0.3009516, 0.0531730, -0.1486253, 0.9404846),
+	&"ring.02.L": Quaternion(-0.5746142, 0.0000000, -0.0000000, 0.8184244),
+	&"ring.03.L": Quaternion(-0.4203217, 0.0000000, -0.0000000, 0.9073752),
+	&"pinky.01.L": Quaternion(-0.3560823, 0.0524001, -0.2825502, 0.8891710),
+	&"pinky.02.L": Quaternion(-0.5415455, -0.0000000, 0.0000000, 0.8406714),
+	&"pinky.03.L": Quaternion(-0.4137353, 0.0000000, -0.0000000, 0.9103972),
+	&"thumb.01.R": Quaternion(-0.7633779, -0.4887808, -0.0596875, 0.4180729),
+	&"thumb.02.R": Quaternion(0.6826922, -0.0207118, 0.0564223, 0.7282300),
+	&"index.01.R": Quaternion(-0.3546753, -0.0027116, -0.1693933, 0.9195129),
+	&"index.02.R": Quaternion(-0.4215302, -0.0000000, 0.0000000, 0.9068143),
+	&"index.03.R": Quaternion(-0.3105340, 0.0000000, 0.0000000, 0.9505623),
+	&"middle.01.R": Quaternion(-0.3165064, -0.0142552, 0.0400689, 0.9476365),
+	&"middle.02.R": Quaternion(-0.5985076, -0.0000000, 0.0000000, 0.8011171),
+	&"middle.03.R": Quaternion(-0.3873369, 0.0000000, 0.0000000, 0.9219382),
+	&"ring.01.R": Quaternion(-0.3188246, -0.0505848, 0.1641008, 0.9321282),
+	&"ring.02.R": Quaternion(-0.5738231, -0.0000000, 0.0000000, 0.8189792),
+	&"ring.03.R": Quaternion(-0.4086661, 0.0000000, 0.0000000, 0.9126840),
+	&"pinky.01.R": Quaternion(-0.3821821, -0.0356792, 0.3258932, 0.8639777),
+	&"pinky.02.R": Quaternion(-0.5112357, 0.0000000, -0.0000000, 0.8594406),
+	&"pinky.03.R": Quaternion(-0.3878206, 0.0000000, 0.0000000, 0.9217349),
+}
+const WHEEL_WRIST_OFFSET_L := Vector3(0.0008232, 0.0007995, 0.0006607)
+const WHEEL_WRIST_OFFSET_R := Vector3(-0.0025773, 0.0009331, -0.0018963)
+const WHEEL_WRIST_ANGLES_L := Vector2(-4.5150199, -11.0321840)
+const WHEEL_WRIST_ANGLES_R := Vector2(-5.9836796, 7.7515864)
+
+
 var _body: Node
 var _run_anchor := 0.0
 var _driving_left: Node3D
 var _driving_right: Node3D
+var _wheel_digit_bones := PackedInt32Array()
+var _wheel_digit_rotations: Array[Quaternion] = []
 var _weapon: WeaponController
 var _katana: PlayerKatana
 var _rig: CameraRig
@@ -243,6 +284,11 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 		if blade_finger >= 0:
 			_blade_curl_bones.append(blade_finger)
 			_blade_curl_radians.append(deg_to_rad(float(BLADE_HANDLE_CURL[name_key])))
+	for bone_name: StringName in WHEEL_DIGIT_POSE:
+		var bone_id := _skeleton.find_bone(bone_name)
+		if bone_id >= 0:
+			_wheel_digit_bones.append(bone_id)
+			_wheel_digit_rotations.append(WHEEL_DIGIT_POSE[bone_name])
 	for name_key: StringName in GRIP_FINGER_OPEN:
 		var bone_id := _skeleton.find_bone(name_key)
 		if bone_id >= 0:
@@ -430,78 +476,38 @@ func _pose_driving(blade: Node3D) -> void:
 
 
 func _close_driving_fingers() -> void:
-	# The wheel is a narrow round tube, not a weapon grip. Each finger
-	# closes on its own part of the tube instead of sharing one hook pose.
-	for bone in _mantle_digits:
-		var segments := String(_skeleton.get_bone_name(bone)).split(".")
-		var digit := segments[0]
-		if digit == "thumb":
-			continue
-		var side := 1.0 if segments[2] == "R" else -1.0
-		var joint := int(segments[1]) - 1
-		var curl := Vector3(-36.0, -64.0, -40.0)
-		var convergence := 10.0
-		match digit:
-			"middle":
-				curl = Vector3(-33.0, -67.0, -43.0)
-				convergence = -5.0
-			"ring":
-				curl = Vector3(-36.0, -69.0, -48.0)
-				convergence = -19.0
-			"pinky":
-				curl = Vector3(-34.0, -66.0, -51.0)
-				convergence = -26.0
-		var pose := Quaternion(Vector3.RIGHT, deg_to_rad(curl[joint]))
-		if joint == 0:
-			pose = Quaternion(Vector3.FORWARD, deg_to_rad(convergence * side)) * pose
-		_skeleton.set_bone_pose_rotation(bone, pose)
-	_close_driving_thumb(_driving_left, &"thumb.01.L", &"thumb.02.L", -1.0)
-	_close_driving_thumb(_driving_right, &"thumb.01.R", &"thumb.02.R", 1.0)
-
-
-func _close_driving_thumb(grip: Node3D, base_name: StringName, tip_name: StringName, side: float) -> void:
-	var wheel := grip.get_parent_node_3d()
-	var base := _skeleton.find_bone(base_name)
-	var tip := _skeleton.find_bone(tip_name)
-	if wheel == null or base < 0 or tip < 0:
-		return
-	# The thumb opposes the four fingers on the driver-facing side. Aim
-	# across the wheel here, not away from it with a generic melee curl.
-	var contact := grip.position
-	var mid_target := _skeleton.to_local(wheel.to_global(contact + Vector3(side * 0.022, 0.019, -0.006)))
-	var pad_target := _skeleton.to_local(wheel.to_global(contact + Vector3(-side * 0.014, 0.036, -0.017)))
-	_aim_driver_thumb_joint(base, mid_target, 0.82)
-	_aim_driver_thumb_joint(tip, pad_target, 0.91)
-
-
-func _aim_driver_thumb_joint(bone: int, target: Vector3, weight: float) -> void:
-	var part := _skeleton.get_bone_global_pose(bone)
-	var along := (target - part.origin).normalized()
-	if not along.is_zero_approx():
-		var turn := _shortest_rotation(part.basis.y, along)
-		_set_support_rotation(bone, Basis(Quaternion.IDENTITY.slerp(turn, weight)) * part.basis)
+	for i in _wheel_digit_bones.size():
+		_skeleton.set_bone_pose_rotation(_wheel_digit_bones[i], _wheel_digit_rotations[i])
 
 
 func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
-	var wheel_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * marker.global_basis.orthonormalized()
-	# The marker is a palm frame, not a point with the wheel's default axes.
-	# +Y goes towards the fingers (under/back to up/front), -Z faces the rim.
+	var wheel := marker.get_parent_node_3d()
+	var side := -1.0 if is_left else 1.0
+	var finger_axis := Vector3(-side * 0.04, 0.46, -0.887).normalized()
+	var back_of_knuckles := Vector3(side, 0.08, 0.07).slide(finger_axis).normalized()
+	var wheel_wrist := Basis(finger_axis.cross(back_of_knuckles), finger_axis, back_of_knuckles)
+	var wheel_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * wheel.global_basis.orthonormalized() * wheel_wrist
 	var upper := _upper_l if is_left else _upper_r
 	var lower := _lower_l if is_left else _lower_r
 	var hand := _hand_l if is_left else _hand_r
 	var palm_offset := LEFT_PALM if is_left else RIGHT_PALM
-	var palm := _skeleton.to_local(marker.global_position)
-	var wrist_goal := palm - wheel_to_skeleton * palm_offset
+	var clearance := WHEEL_WRIST_OFFSET_L if is_left else WHEEL_WRIST_OFFSET_R
+	var fine_angles := WHEEL_WRIST_ANGLES_L if is_left else WHEEL_WRIST_ANGLES_R
+	var fitted_basis := wheel_to_skeleton * Basis(Vector3.RIGHT, deg_to_rad(fine_angles.x)) \
+			* Basis(Vector3.UP, deg_to_rad(fine_angles.y))
+	var fit_offset := _skeleton.global_basis.orthonormalized().inverse() * wheel.global_basis * clearance
+	var wrist_goal := _skeleton.to_local(wheel.to_global(marker.position + Vector3(side * 0.032, 0.0, -0.019))) - wheel_to_skeleton * palm_offset + fit_offset
+	var palm := wrist_goal + fitted_basis * palm_offset
 	var shoulder := _skeleton.get_bone_global_pose(upper).origin
 	var elbow := _skeleton.get_bone_global_pose(lower).origin
 	var forearm := elbow.distance_to(_skeleton.get_bone_global_pose(hand).origin)
 	# Select the elbow on the IK circle closest to a forearm that leads
 	# straight in from behind the rim. A fixed "down" pole bends the wrist
 	# back into itself once the wheel moves the grips lower during a turn.
-	var wanted_elbow := wrist_goal - wheel_to_skeleton.y * forearm
+	var wanted_elbow := wrist_goal - fitted_basis.y * forearm
 	var authored_bend := (elbow - shoulder).normalized()
 	var pole := (wanted_elbow - shoulder).normalized() - authored_bend
-	_solve_arm(upper, lower, hand, palm, palm_offset, wheel_to_skeleton, 1.0,
+	_solve_arm(upper, lower, hand, palm, palm_offset, fitted_basis, 1.0,
 		pole, PI, deg_to_rad(24.0))
 
 

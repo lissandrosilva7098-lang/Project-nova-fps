@@ -145,3 +145,39 @@ func test_sabia_pilot_contact_points_are_inside_cockpit_and_follow_wheel() -> vo
 		"pegadas fazem o mesmo giro horário do volante")
 	check_near(left.global_position.distance_to(right.global_position), left_rest.distance_to(right_rest), 0.001,
 		"alvos nunca escorregam ou mudam o afastamento")
+
+
+func test_sabia_round_black_leather_wheel_and_crimson_field_trim() -> void:
+	var rover := add_node(ROVER.instantiate()) as ExplorationRover
+	var visual := rover.get_node(^"Visual")
+	var body := visual.get_node(^"SuspendedMonocoque") as Node3D
+	var wheel := body.get_node(^"SteeringColumn/SteeringWheel") as Node3D
+	var rim := wheel.get_node(^"RimLeather") as MeshInstance3D
+	var arc := rim.mesh as TorusMesh
+	check(arc != null, "aro contínuo e circular, sem base achatada")
+	if arc != null:
+		check_near((arc.inner_radius + arc.outer_radius) * 0.5, 0.185, 0.001, "mesmo raio em todas as direções")
+		check_near((arc.outer_radius - arc.inner_radius) * 0.5, 0.022, 0.001, "seção redonda estofada no aro")
+		var size := arc.get_aabb().size
+		check_near(size.x, size.z, 0.001, "malha do aro tem diâmetros simétricos")
+		check_near(rim.position.z, 0.018, 0.001, "aro alinha ao eixo e à posição do motorista")
+		var grip := wheel.get_node(^"GripRight") as Node3D
+		var centerline := grip.position - Vector3(0.0, -0.019, 0.039)
+		check_near(Vector2(centerline.x, centerline.y).length(), 0.185, 0.001, "pegada segue o novo raio do aro")
+	var leather := rim.material_override as StandardMaterial3D
+	check(leather != null and leather.albedo_color.get_luminance() < 0.15 and leather.normal_texture != null,
+		"couro preto fosco com relevo, não plástico brilhante")
+	var spokes := (wheel.get_node(^"ForgedSpokes") as MeshInstance3D).mesh
+	check(spokes.get_aabb().end.z < rim.position.z, "raios finos rebaixados, atrás da face das mãos")
+	var chrome_red := (wheel.get_node(^"CenterMark") as MeshInstance3D).material_override as StandardMaterial3D
+	check(chrome_red != null and chrome_red.albedo_color.r > chrome_red.albedo_color.g * 2.5, "marca de centro vermelha")
+	var saw_black := false
+	var saw_red := false
+	for child: Node in body.get_children():
+		if child is MeshInstance3D:
+			var mat := (child as MeshInstance3D).material_override as StandardMaterial3D
+			if mat != null and mat.resource_name == "SabiaSatinBlack":
+				saw_black = mat.albedo_color.get_luminance() < 0.12 and mat.normal_texture != null
+			if mat != null and mat.resource_name == "SabiaCrimsonEnamel":
+				saw_red = mat.albedo_color.r > mat.albedo_color.g * 3.0
+	check(saw_black and saw_red, "carroceria usa pintura preta acetinada com detalhes vermelhos reais")

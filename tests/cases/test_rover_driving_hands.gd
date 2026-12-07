@@ -40,7 +40,14 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 	var initial_upper := _bone_pos(skeleton, &"upperarm.L").distance_to(_bone_pos(skeleton, &"forearm.L"))
 	var initial_lower := _bone_pos(skeleton, &"forearm.L").distance_to(_bone_pos(skeleton, &"hand.L"))
 	arm_rig.set_driving_pose(left, right)
+	var neutral_palms := PackedVector3Array()
 	var neutral_tip: Vector3
+	var rim := wheel.get_node_or_null(^"RimLeather") as MeshInstance3D
+	var spokes := wheel.get_node_or_null(^"ForgedSpokes") as MeshInstance3D
+	check(rim != null and rim.mesh is TorusMesh and spokes != null,
+		"volante usa a borracha e os raios 3D reais, não um aro substituto de teste")
+	if rim == null or not rim.mesh is TorusMesh or spokes == null:
+		return
 	for angle: float in [0.0, 0.56, -0.65, 0.969, -0.969]:
 		wheel.basis = Basis(Vector3.BACK, angle)
 		player.rotation.y = angle * -0.91
@@ -49,8 +56,13 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 		check(arm_rig.is_visible_in_tree(), "ambas as luvas ficam visíveis ao dirigir")
 		var lp := _palm_pos(skeleton, &"hand.L", FpsArmRig.LEFT_PALM)
 		var rp := _palm_pos(skeleton, &"hand.R", FpsArmRig.RIGHT_PALM)
-		check(lp.distance_to(left.global_position) < 0.006, "palma esquerda segue o aro em %.2f rad (%.3f m)" % [angle, lp.distance_to(left.global_position)])
-		check(rp.distance_to(right.global_position) < 0.006, "palma direita segue o aro em %.2f rad (%.3f m)" % [angle, rp.distance_to(right.global_position)])
+		if is_zero_approx(angle):
+			neutral_palms = PackedVector3Array([wheel.to_local(lp), wheel.to_local(rp)])
+		else:
+			check(wheel.to_local(lp).distance_to(neutral_palms[0]) < 0.003,
+				"palma esquerda gira rigidamente com o aro em %.2f rad" % angle)
+			check(wheel.to_local(rp).distance_to(neutral_palms[1]) < 0.003,
+				"palma direita gira rigidamente com o aro em %.2f rad" % angle)
 		check(absf(_bone_pos(skeleton, &"upperarm.L").distance_to(_bone_pos(skeleton, &"forearm.L")) - initial_upper) < 0.004, "volante não estica braço")
 		check(absf(_bone_pos(skeleton, &"forearm.L").distance_to(_bone_pos(skeleton, &"hand.L")) - initial_lower) < 0.004, "volante não estica antebraço")
 		for side: String in ["L", "R"]:
@@ -80,6 +92,7 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 			neutral_tip = tip_relative
 		else:
 			check(tip_relative.distance_to(neutral_tip) < 0.08, "dedos giram com a empunhadura")
+		_check_driving_skin(arm_rig, skeleton, rim, spokes, angle)
 		check_eq(mesh.layers, 0, "arma não aparece na câmera ao dirigir")
 	arm_rig.clear_driving_pose()
 	await tree.process_frame
@@ -94,3 +107,92 @@ func _bone_pos(skeleton: Skeleton3D, bone: StringName) -> Vector3:
 
 func _palm_pos(skeleton: Skeleton3D, bone: StringName, offset: Vector3) -> Vector3:
 	return skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(bone)) * offset)
+
+## Medir as superfícies renderizadas, não só as marcas usadas pela IK. A
+## referência de contato vem das dimensões da malha de borracha do veículo.
+func _check_driving_skin(arms: FpsArmRig, skeleton: Skeleton3D, rim: MeshInstance3D,
+		spokes: MeshInstance3D, angle: float) -> void:
+	var torus := rim.mesh as TorusMesh
+	var center_radius := (torus.inner_radius + torus.outer_radius) * 0.5
+	var rubber_radius := (torus.outer_radius - torus.inner_radius) * 0.5
+	var rim_from_skeleton := rim.global_transform.affine_inverse() * skeleton.global_transform
+	var spoke_from_rim := spokes.global_transform.affine_inverse() * rim.global_transform
+	var spoke_bounds := spokes.get_aabb().grow(0.0004)
+	var spoke_faces := spokes.mesh.get_faces()
+	var min_glove_l := INF
+	var min_glove_r := INF
+	var total := 0
+	for layer: String in ["PilotAnatomicalGlove", "PilotLeatherPanels", "PilotWristSkin", "PilotKnitCuff", "PilotSleeveCuff"]:
+		var glove := arms.find_child(layer, true, false) as MeshInstance3D
+		check(glove != null and glove.is_visible_in_tree() and glove.skin != null,
+			"testa cada camada visível do braço: " + layer)
+		if glove == null or not glove.is_visible_in_tree() or glove.skin == null:
+			continue
+		var transforms: Array[Transform3D] = []
+		for bind in glove.skin.get_bind_count():
+			var bone := skeleton.find_bone(glove.skin.get_bind_name(bind))
+			if bone < 0:
+				bone = glove.skin.get_bind_bone(bind)
+			transforms.append(rim_from_skeleton * skeleton.get_bone_global_pose(bone) * glove.skin.get_bind_pose(bind))
+		var minimum := INF
+		var spoke_hit := false
+		for surface in glove.mesh.get_surface_count():
+			var arrays := glove.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			if vertices.is_empty() or joints.is_empty():
+				continue
+			total += vertices.size()
+			var stride := int(float(joints.size()) / float(vertices.size()))
+			var skin := PackedVector3Array()
+			skin.resize(vertices.size())
+			for i in vertices.size():
+				var point := Vector3.ZERO
+				for k in stride:
+					if weights[i * stride + k] > 0.0:
+						point += (transforms[joints[i * stride + k]] * vertices[i]) * weights[i * stride + k]
+				skin[i] = point
+				var d := _rubber_clearance(point, center_radius, rubber_radius)
+				minimum = minf(minimum, d)
+				if layer == "PilotAnatomicalGlove":
+					if point.x < 0.0:
+						min_glove_l = minf(min_glove_l, d)
+					else:
+						min_glove_r = minf(min_glove_r, d)
+			for i in range(0, faces.size(), 3):
+				var a := skin[faces[i]]
+				var b := skin[faces[i + 1]]
+				var c := skin[faces[i + 2]]
+				# Vértices do lado de fora ainda podem esconder uma face que
+				# corta a borracha entre dois pontos. Amostrar as arestas e o interior.
+				for point: Vector3 in [(a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5, (a + b + c) / 3.0]:
+					minimum = minf(minimum, _rubber_clearance(point, center_radius, rubber_radius))
+				if spoke_hit:
+					continue
+				var sa := spoke_from_rim * a
+				var sb := spoke_from_rim * b
+				var sc := spoke_from_rim * c
+				spoke_hit = _spoke_segment(sa, sb, spoke_bounds, spoke_faces) \
+						or _spoke_segment(sb, sc, spoke_bounds, spoke_faces) \
+						or _spoke_segment(sc, sa, spoke_bounds, spoke_faces)
+		check(minimum >= -0.001, "%s não atravessa a borracha em %.2f rad (folga %.2f mm)" % [layer, angle, minimum * 1000.0])
+		check(not spoke_hit, "%s não atravessa um raio real em %.2f rad" % [layer, angle])
+	check(total > 1000, "contato usa milhares de vértices deformados reais")
+	check(maxf(min_glove_l, min_glove_r) <= 0.008,
+		"as duas luvas chegam na borracha sem flutuar em %.2f rad (%.2f / %.2f mm)" %
+			[angle, min_glove_l * 1000.0, min_glove_r * 1000.0])
+
+
+func _rubber_clearance(point: Vector3, center_radius: float, rubber_radius: float) -> float:
+	return Vector2(Vector2(point.x, point.z).length() - center_radius, point.y).length() - rubber_radius
+
+
+func _spoke_segment(a: Vector3, b: Vector3, bounds: AABB, faces: PackedVector3Array) -> bool:
+	if not bounds.intersects_segment(a, b):
+		return false
+	for i in range(0, faces.size(), 3):
+		if Geometry3D.segment_intersects_triangle(a, b, faces[i], faces[i + 1], faces[i + 2]) != null:
+			return true
+	return false

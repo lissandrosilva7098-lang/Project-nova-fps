@@ -15,6 +15,9 @@ const COMPRESSION := 0.105
 const DROOP := 0.220
 const STEER_ANGLE := 0.38
 const WHEEL_TURN_RATIO := 2.55
+const RIM_RADIUS := 0.185
+const RIM_SECTION := 0.022
+const RIM_DEPTH := 0.018
 const COCKPIT_STEERING_CENTER := Vector3(0.0, 1.072, -0.052)
 const COCKPIT_STEERING_RAKE := -0.57
 const COCKPIT_HIP := Vector3(0.0, 0.765, 0.435)
@@ -56,6 +59,9 @@ var _speed_digits: Label3D
 var _speed_displayed := -1
 var _shell: Node3D
 var _steering_wheel: Node3D
+var _steering_leather: StandardMaterial3D
+var _rim_stitch: StandardMaterial3D
+var _steering_spoke_finish: StandardMaterial3D
 var _grip_left: Node3D
 var _grip_right: Node3D
 var _seat_hip: Node3D
@@ -83,35 +89,48 @@ var _rear_led: StandardMaterial3D
 func _ready() -> void:
 	# No extra light sources or high-frequency emissive grid. Existing NOVA PBR
 	# microfinish assets still read at close range without a second texture pack.
-	_paint = _mat("#465258", 0.47, 0.44)
+	_paint = _mat("#161719", 0.38, 0.49)
+	_paint.resource_name = "SabiaSatinBlack"
+	_paint.metallic_specular = 0.27
 	_paint.albedo_texture = PAINT_COLOR
 	_paint.clearcoat_enabled = true
-	_paint.clearcoat = 0.22
-	_paint.clearcoat_roughness = 0.43
+	_paint.clearcoat = 0.14
+	_paint.clearcoat_roughness = 0.49
 	_surface(_paint, PAINT_NORMAL, 0.74, 0.15)
-	_trim = _mat("#2a3336", 0.63, 0.38)
+	_trim = _mat("#222326", 0.52, 0.46)
 	_surface(_trim, ALLOY_NORMAL, 0.9, 0.31)
-	_carbon = _mat("#172223", 0.25, 0.53)
+	_carbon = _mat("#111215", 0.23, 0.61)
 	_surface(_carbon, ALLOY_NORMAL, 2.35, 0.24)
-	_rubber = _mat("#1f2323", 0.0, 0.84)
+	_rubber = _mat("#141517", 0.0, 0.85)
 	_surface(_rubber, ALLOY_NORMAL, 3.25, 0.24)
-	_upholstery = _mat("#344140", 0.0, 0.72)
+	_steering_leather = _mat("#1c1d20", 0.0, 0.72)
+	_steering_leather.resource_name = "SabiaBlackLeather"
+	_steering_leather.metallic_specular = 0.31
+	_surface(_steering_leather, LEATHER_GRAIN, 12.5, 0.29)
+	_rim_stitch = _mat("#801522", 0.0, 0.85)
+	_rim_stitch.metallic_specular = 0.22
+	_steering_spoke_finish = _mat("#222326", 0.22, 0.63)
+	_steering_spoke_finish.metallic_specular = 0.24
+	_surface(_steering_spoke_finish, ALLOY_NORMAL, 9.5, 0.22)
+	_upholstery = _mat("#242528", 0.0, 0.74)
 	_surface(_upholstery, LEATHER_GRAIN, 3.05, 0.30)
-	_uplift_trim = _mat("#55584b", 0.0, 0.77)
+	_uplift_trim = _mat("#2e2e32", 0.0, 0.77)
 	_surface(_uplift_trim, LEATHER_GRAIN, 3.35, 0.31)
-	_machined = _mat("#939b96", 0.90, 0.30)
+	_machined = _mat("#424549", 0.76, 0.41)
 	_surface(_machined, ALLOY_NORMAL, 1.15, 0.35)
-	_accent = _mat("#a36a43", 0.52, 0.40)
+	_accent = _mat("#871724", 0.41, 0.49)
+	_accent.resource_name = "SabiaCrimsonEnamel"
+	_accent.metallic_specular = 0.32
 	_surface(_accent, ALLOY_NORMAL, 1.0, 0.22)
-	_glass = _mat("#174248", 0.51, 0.17)
+	_glass = _mat("#230e17", 0.39, 0.26)
 	_glass.emission_enabled = true
-	_glass.emission = Color("#103841")
-	_glass.emission_energy_multiplier = 0.60
-	_cool_led = _led("#9bc9c8", "#adeae0", 0.80)
-	_rear_led = _led("#6b2d24", "#ed5740", 0.94)
-	_cover_enamel = _field_enamel("#435158", "#909b97", 0.625, 0.66)
-	_rib_enamel = _field_enamel("#5b6667", "#a2a89f", 0.55, 0.62)
-	_arch_enamel = _field_enamel("#686454", "#aaa28c", 0.58, 0.74)
+	_glass.emission = Color("#290913")
+	_glass.emission_energy_multiplier = 0.46
+	_cool_led = _led("#c8c9ce", "#e1e7f2", 0.71)
+	_rear_led = _led("#752031", "#f43f5d", 0.94)
+	_cover_enamel = _field_enamel("#191a1d", "#414246", 0.56, 0.35)
+	_rib_enamel = _field_enamel("#222326", "#4a4b50", 0.60, 0.36)
+	_arch_enamel = _field_enamel("#272729", "#535356", 0.55, 0.42)
 
 	_shell = Node3D.new()
 	_shell.name = "SuspendedMonocoque"
@@ -241,8 +260,8 @@ func _assemble_access_panels() -> void:
 	_skin_ridge(1.081, 1.081, -0.31, 0.31, 0.023, 0.015, _trim)
 	_skin_label("SABIÁ   /   NVR-04", -0.901, 0.0, 0.025, 23, 0.00214, Color("#cad3cd"), true)
 	_skin_label("BUS A  /  CÉLULA DE CAMPO", -0.880, 0.0, 0.033, 17, 0.00106, Color("#9aa9a7"), true)
-	_skin_label("BAIA  //  EQUIP.", 1.017, 0.0, 0.024, 18, 0.00165, Color("#c5b997"))
-	_skin_label("ISOLADOR  /  04", -0.38, 1.45, 0.026, 18, 0.00146, Color("#bbbdb1"))
+	_skin_label("BAIA  //  EQUIP.", 1.017, 0.0, 0.024, 18, 0.00165, Color("#babbc0"))
+	_skin_label("ISOLADOR  /  04", -0.38, 1.45, 0.026, 18, 0.00146, Color("#a7a6ae"))
 	# Real metal tow eye at the central nose, with a separate backing socket.
 	_wire([Vector3(-0.050, 0.356, -1.471), Vector3(-0.052, 0.354, -1.522),
 		Vector3(-0.039, 0.317, -1.547), Vector3(0.0, 0.303, -1.551),
@@ -328,7 +347,7 @@ func _assemble_cockpit() -> void:
 	_speed_digits.font_size = 40
 	_speed_digits.pixel_size = 0.0011
 	_speed_digits.outline_size = 0
-	_speed_digits.modulate = Color("#a9dfd2")
+	_speed_digits.modulate = Color("#efb7c0")
 	_shell.add_child(_speed_digits)
 	_mount_point(_shell, &"DashReference", Vector3(0.0, 0.958, -0.275))
 	_mount_point(_shell, &"FootwellCenter", Vector3(0.0, 0.364, -0.347))
@@ -408,35 +427,58 @@ func _assemble_steering_wheel() -> void:
 	# They are true children of the rotating assembly, not projected overlays.
 	_grip_left = _mount_steering_grip(&"GripLeft", -1.0)
 	_grip_right = _mount_steering_grip(&"GripRight", 1.0)
-	var wheel_path := PackedVector3Array()
-	for i: int in 61:
-		var angle := TAU * float(i) / 60.0
-		wheel_path.append(_steering_rim_point(angle))
-	_inst(_steering_wheel, Kit.tube(wheel_path, 0.020, 11), _upholstery)
-	for rotation: float in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
-		var spoke := PackedVector3Array()
-		var end := _steering_rim_point(rotation - PI * 0.5)
-		for i: int in 11:
-			var t := float(i) / 10.0
-			var axis := end * t
-			axis.z += 0.014 * sin(PI * t)
-			spoke.append(axis)
-		_inst(_steering_wheel, Kit.tube(spoke, 0.021, 8), _trim)
-	for side: float in [-1.0, 1.0]:
-		var grip := PackedVector3Array()
-		for i: int in 13:
-			grip.append(_steering_rim_point(side * lerpf(1.21, 1.95, float(i) / 12.0)))
-		_inst(_steering_wheel, Kit.tube(grip, 0.0235, 9), _upholstery)
+	# One geometrically circular leather rim, with a uniformly round section;
+	# no flat bottom or thick cosmetic blocks over the two real palm contacts.
+	var leather := TorusMesh.new()
+	leather.inner_radius = RIM_RADIUS - RIM_SECTION
+	leather.outer_radius = RIM_RADIUS + RIM_SECTION
+	leather.rings = 80
+	leather.ring_segments = 22
+	var rim := _inst(_steering_wheel, leather, _steering_leather)
+	rim.name = "RimLeather"
+	rim.rotation.x = PI * 0.5
+	rim.position.z = RIM_DEPTH
+	var spokes := _inst(_steering_wheel, Kit.steering_spokes(), _steering_spoke_finish)
+	spokes.name = "ForgedSpokes"
 	var marker := PackedVector3Array()
-	for i: int in 8:
-		marker.append(_steering_rim_point(lerpf(-0.088, 0.088, float(i) / 7.0)))
-	_inst(_steering_wheel, Kit.tube(marker, 0.0215, 9), _accent)
-	var horn := _inst(_steering_wheel, _cylinder(0.049, 0.061, 0.034, 18), _trim)
+	for i: int in 9:
+		marker.append(_steering_rim_point(lerpf(-0.067, 0.067, float(i) / 8.0)))
+	var top_mark := _inst(_steering_wheel, Kit.tube(marker, RIM_SECTION + 0.0008, 12), _rim_stitch)
+	top_mark.name = "CenterMark"
+	_assemble_rim_thread()
+	var horn := _inst(_steering_wheel, _cylinder(0.047, 0.059, 0.032, 24), _carbon)
+	horn.name = "HornHub"
 	horn.rotation.x = PI * 0.5
-	horn.position.z = 0.013
-	var cap := _inst(_steering_wheel, _cylinder(0.030, 0.044, 0.009, 18), _machined)
-	cap.rotation.x = PI * 0.5
-	cap.position.z = 0.032
+	horn.position.z = 0.009
+	var inset := _inst(_steering_wheel, _cylinder(0.033, 0.037, 0.008, 24), _trim)
+	inset.rotation.x = PI * 0.5
+	inset.position.z = 0.028
+	var badge := TorusMesh.new()
+	badge.inner_radius = 0.023
+	badge.outer_radius = 0.026
+	badge.rings = 32
+	badge.ring_segments = 7
+	var red_ring := _inst(_steering_wheel, badge, _accent)
+	red_ring.rotation.x = PI * 0.5
+	red_ring.position.z = 0.032
+
+
+func _assemble_rim_thread() -> void:
+	# Thin thread runs just inside the face of the padded tube; it is one
+	# lightweight mesh rather than extra individual pieces in the scene.
+	var thread := SurfaceTool.new()
+	thread.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index: int in 54:
+		var angle := float(index) / 54.0 * TAU
+		var line := PackedVector3Array()
+		for i: int in 4:
+			var t := float(i) / 3.0
+			var a := angle + lerpf(-0.021, 0.021, t)
+			var from_center := lerpf(0.170, 0.174, t)
+			line.append(Vector3(sin(a) * from_center, cos(a) * from_center, 0.0358))
+		thread.append_from(Kit.tube(line, 0.00095, 5), 0, Transform3D.IDENTITY)
+	var stitch := _inst(_steering_wheel, thread.commit(), _rim_stitch)
+	stitch.name = "RedLeatherThread"
 
 
 func _mount_steering_grip(label: StringName, side: float) -> Node3D:
@@ -494,7 +536,7 @@ func get_seat_hip() -> Node3D:
 
 
 func _steering_rim_point(angle: float) -> Vector3:
-	return Vector3(sin(angle) * 0.194, maxf(cos(angle) * 0.166, -0.128), 0.018 - 0.008 * cos(angle))
+	return Vector3(sin(angle) * RIM_RADIUS, cos(angle) * RIM_RADIUS, RIM_DEPTH)
 
 
 func _assemble_wheel_art() -> void:
@@ -545,6 +587,7 @@ func _new_corner(side: float, axle: float) -> void:
 	_batch(Kit.fender(side, axle, true), Transform3D.IDENTITY, _trim)
 	_batch(Kit.fender_lip(side, axle), Transform3D.IDENTITY, _trim)
 	_batch(Kit.crescent_plate(side, axle), Transform3D.IDENTITY, _arch_enamel)
+	_batch(Kit.fender_crimson_inlay(side, axle), Transform3D.IDENTITY, _accent)
 
 	var forward := 1.0 if axle < 0.0 else -1.0
 	# Laminated wheel arches brace into the shell at each end; this also

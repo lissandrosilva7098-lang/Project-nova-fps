@@ -202,6 +202,64 @@ static func seat_pad(profile: Array[Vector4], bounds: Vector4, rise: float) -> A
 	return tool.commit()
 
 
+## Slim die-cast steering arms. The front tapers into the BACK of the leather
+## at the rim; forged plate thickness is independent of the palm surface.
+static func steering_spokes() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var contour := PackedVector2Array([
+		Vector2(0.044, -0.024), Vector2(0.084, -0.021), Vector2(0.135, -0.011),
+		Vector2(0.169, -0.012), Vector2(0.177, -0.007), Vector2(0.177, 0.007),
+		Vector2(0.169, 0.012), Vector2(0.135, 0.011), Vector2(0.084, 0.021),
+		Vector2(0.044, 0.024),
+	])
+	for angle: float in [-1.37, 1.37, PI]:
+		var along := Vector2(sin(angle), cos(angle))
+		var across := Vector2(cos(angle), -sin(angle))
+		var front := PackedVector3Array()
+		var edge := PackedVector3Array()
+		var rear := PackedVector3Array()
+		for pt: Vector2 in contour:
+			var xy := along * pt.x + across * pt.y
+			var soft_xy := along * pt.x + across * pt.y * 0.76
+			var z := lerpf(0.014, 0.004, smoothstep(0.050, 0.171, pt.x))
+			front.append(Vector3(soft_xy.x, soft_xy.y, z))
+			edge.append(Vector3(xy.x, xy.y, z - 0.004))
+			rear.append(Vector3(soft_xy.x, soft_xy.y, z - 0.014))
+		for i: int in contour.size():
+			var j := (i + 1) % contour.size()
+			_flat_quad(tool, edge[i], edge[j], front[j], front[i])
+			_flat_quad(tool, rear[i], rear[j], edge[j], edge[i])
+		for i: int in range(1, contour.size() - 1):
+			_flat(tool, front[0], front[i], front[i + 1])
+			_flat(tool, rear[0], rear[i + 1], rear[i])
+	tool.generate_normals()
+	return tool.commit()
+
+
+## Tapered accent on the outer edge of the plate, not a wide racing stripe.
+static func fender_crimson_inlay(side: float, z: float) -> ArrayMesh:
+	var tool := _tool()
+	for i: int in 21:
+		for j: int in 3:
+			var a := Vector2i(i, j)
+			var b := Vector2i(i, j + 1)
+			var c := Vector2i(i + 1, j + 1)
+			var d := Vector2i(i + 1, j)
+			for point: Vector2i in ([a, b, c, a, c, d] if side < 0.0 else [a, c, b, a, d, c]):
+				var t := float(point.x) / 21.0
+				var u := lerpf(0.24, 0.76, t)
+				var width := 0.055 * smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.80, 1.0, t))
+				var v := 0.909 + lerpf(-width, width, float(point.y) / 3.0)
+				var p := _arch_point(side, z, u, v, false)
+				var du := _arch_point(side, z, u + 0.001, v, false) - p
+				var dv := _arch_point(side, z, u, v + 0.001, false) - p
+				var n := (dv.cross(du) * side).normalized()
+				_vertex(tool, p + n * 0.009, n, Vector2(float(point.y) / 3.0, t))
+	tool.index()
+	return tool.commit()
+
+
 static func _body_point(v: Vector4, a: float, wp: float, vp: float, footwell := false) -> Vector3:
 	var u := sin(a)
 	var c := cos(a)
