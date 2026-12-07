@@ -53,6 +53,28 @@ func test_driving_palms_follow_rotating_wheel_through_free_look() -> void:
 		check(rp.distance_to(right.global_position) < 0.006, "palma direita segue o aro em %.2f rad (%.3f m)" % [angle, rp.distance_to(right.global_position)])
 		check(absf(_bone_pos(skeleton, &"upperarm.L").distance_to(_bone_pos(skeleton, &"forearm.L")) - initial_upper) < 0.004, "volante não estica braço")
 		check(absf(_bone_pos(skeleton, &"forearm.L").distance_to(_bone_pos(skeleton, &"hand.L")) - initial_lower) < 0.004, "volante não estica antebraço")
+		for side: String in ["L", "R"]:
+			var palm := wheel.to_local(lp if side == "L" else rp)
+			var wrist := wheel.to_local(_bone_pos(skeleton, StringName("hand." + side)))
+			var knuckle := wheel.to_local(_bone_pos(skeleton, StringName("middle.01." + side)))
+			check(wrist.z > palm.z + 0.025 and wrist.y < palm.y - 0.015,
+				"%s: pulso vem por trás e por baixo do aro (Δy %.3f; Δz %.3f)" %
+					[side, wrist.y - palm.y, wrist.z - palm.z])
+			check(knuckle.z < wrist.z - 0.035 and knuckle.y > wrist.y + 0.020,
+				"%s: dedos saem do pulso para frente e para cima" % side)
+			var elbow := wheel.to_local(_bone_pos(skeleton, StringName("forearm." + side)))
+			var bend := rad_to_deg((wrist - elbow).angle_to(knuckle - wrist))
+			check(bend <= 72.0, "%s: pulso não dobra além da pegada natural (%.1f graus)" % [side, bend])
+			var marker := left if side == "L" else right
+			var thumb_base := wheel.to_local(_bone_pos(skeleton, StringName("thumb.01." + side)))
+			var thumb_pad := wheel.to_local(_bone_pos(skeleton, StringName("thumb.02." + side)))
+			var curled_index := wheel.to_local(_bone_pos(skeleton, StringName("index.02." + side)))
+			var curled_middle := wheel.to_local(_bone_pos(skeleton, StringName("middle.02." + side)))
+			check(absf(thumb_pad.x - marker.position.x) < absf(thumb_base.x - marker.position.x) - 0.015,
+				"%s: polegar fecha na direção do aro em vez de ficar aberto" % side)
+			check(thumb_pad.z > marker.position.z - 0.026 and
+				maxf(curled_index.z, curled_middle.z) < marker.position.z - 0.042,
+				"%s: polegar e dedos fecham por lados opostos da borracha" % side)
 		var tip_relative := wheel.to_local(_bone_pos(skeleton, &"middle.03.L"))
 		if is_zero_approx(angle):
 			neutral_tip = tip_relative

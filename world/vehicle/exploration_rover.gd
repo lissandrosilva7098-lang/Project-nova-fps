@@ -12,7 +12,10 @@ const COAST_ACCELERATION := 13.0
 const TURN_SPEED := 1.95
 const CLEARANCE_SIZE := Vector3(1.90, 1.91, 2.84)
 const CLEARANCE_CENTER := Vector3(0.0, 1.0, 0.0)
-const SEAT := Vector3(0.0, 0.065, 0.37)
+const SEAT := Vector3(0.0, 0.065, 0.473)
+## Origin below and slightly behind the hip; the existing eye-height
+## profile is measured from here, the same reference as seat checks.
+const ORIGIN_FROM_HIP := Vector3(0.0, -0.70, 0.038)
 const MOTOR_RATE := 8000
 static var _motor_wave: AudioStreamWAV
 
@@ -59,7 +62,15 @@ func set_driver(driver: Node3D) -> void:
 
 
 func seat_position() -> Vector3:
-	return to_global(SEAT)
+	return driver_seat_transform().origin
+
+
+func driver_seat_transform() -> Transform3D:
+	var hip := get_driver_hip()
+	if hip != null:
+		var cockpit := hip.global_transform.orthonormalized()
+		return Transform3D(cockpit.basis, cockpit * ORIGIN_FROM_HIP)
+	return Transform3D(global_basis.orthonormalized(), to_global(SEAT))
 
 
 func get_steering_grips() -> Array[Node3D]:

@@ -15,10 +15,10 @@ const COMPRESSION := 0.105
 const DROOP := 0.220
 const STEER_ANGLE := 0.38
 const WHEEL_TURN_RATIO := 2.55
-const COCKPIT_STEERING_CENTER := Vector3(0.0, 1.198, -0.065)
+const COCKPIT_STEERING_CENTER := Vector3(0.0, 1.072, -0.052)
 const COCKPIT_STEERING_RAKE := -0.57
 const COCKPIT_HIP := Vector3(0.0, 0.765, 0.435)
-const GRIP_STATION := 1.41
+const GRIP_STATION := 1.74
 const PALM_CLEARANCE := 0.039
 const CONTACT_GAP := 0.017
 const MAX_SHELL_HEAVE := 0.28
@@ -360,6 +360,8 @@ func _assemble_drivers_seat() -> void:
 		Vector4(1.050, 0.163, 0.755, 0.905), Vector4(1.106, 0.134, 0.784, 0.916),
 		Vector4(1.150, 0.062, 0.822, 0.906), Vector4(1.161, 0.021, 0.851, 0.878),
 	])
+	_mount_point(seat, &"SeatBackLower", Kit.seat_frame(profile, 0.84, 0.0, 0.031).origin)
+	_mount_point(seat, &"SeatBackUpper", Kit.seat_frame(profile, 0.966, 0.0, 0.028).origin)
 	var seatback := _inst(seat, Kit.bucket_back(profile), _trim)
 	seatback.name = "SculptedBucketBack"
 	var pad := _inst(seat, Kit.seat_pad(profile, Vector4(0.653, 0.989, -1.04, 1.04), 0.026), _upholstery)
@@ -386,8 +388,9 @@ func _assemble_steering_wheel() -> void:
 	# into the seated side of the dashboard. The old assembly started over
 	# the hood; this axis and the wheel are behind the instruments now.
 	var bulkhead := column.position - column.basis.z * 0.302
-	_wire([Vector3(0.0, 0.925, -0.322), Vector3(0.0, 0.986, -0.322),
-		bulkhead + Vector3(0.0, -0.016, 0.008), bulkhead], 0.057, _carbon, 14)
+	# A recessed collar connects directly to the center of the driver's console.
+	_wire([Vector3(0.0, 0.849, -0.322), Vector3(0.0, 0.901, -0.322),
+		bulkhead + Vector3(0.0, -0.013, 0.008), bulkhead], 0.048, _carbon, 14)
 	var gaiter := _inst(column, _cylinder(0.044, 0.055, 0.084, 18), _trim)
 	gaiter.rotation.x = PI * 0.5
 	gaiter.position.z = -0.260
@@ -403,10 +406,8 @@ func _assemble_steering_wheel() -> void:
 	# Stable rig targets at the centre of the gloves' palms on the wheel.
 	# The axis convention is +Z toward the driver, +Y toward the rim's top.
 	# They are true children of the rotating assembly, not projected overlays.
-	_grip_left = _mount_point(_steering_wheel, &"GripLeft",
-		_steering_rim_point(-GRIP_STATION) + Vector3.BACK * PALM_CLEARANCE)
-	_grip_right = _mount_point(_steering_wheel, &"GripRight",
-		_steering_rim_point(GRIP_STATION) + Vector3.BACK * PALM_CLEARANCE)
+	_grip_left = _mount_steering_grip(&"GripLeft", -1.0)
+	_grip_right = _mount_steering_grip(&"GripRight", 1.0)
 	var wheel_path := PackedVector3Array()
 	for i: int in 61:
 		var angle := TAU * float(i) / 60.0
@@ -436,6 +437,19 @@ func _assemble_steering_wheel() -> void:
 	var cap := _inst(_steering_wheel, _cylinder(0.030, 0.044, 0.009, 18), _machined)
 	cap.rotation.x = PI * 0.5
 	cap.position.z = 0.032
+
+
+func _mount_steering_grip(label: StringName, side: float) -> Node3D:
+	# Wheel-local +Z faces the driver. Put the palm under and behind the
+	# rubber, with the fingers rising towards the dashboard around the rim.
+	var position_on_rim := _steering_rim_point(side * GRIP_STATION)
+	var grip := _mount_point(_steering_wheel, label,
+		position_on_rim + Vector3(0.0, -0.019, PALM_CLEARANCE))
+	var along_fingers := Vector3(-side * 0.095, 0.49, -0.865).normalized()
+	var palm_normal := Vector3(-side * 0.06, 0.84, -0.54).slide(along_fingers).normalized()
+	var knuckle_normal := -palm_normal
+	grip.basis = Basis(along_fingers.cross(knuckle_normal), along_fingers, knuckle_normal)
+	return grip
 
 
 func _assemble_pedals() -> void:

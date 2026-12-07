@@ -4,6 +4,11 @@ extends RefCounted
 ## while the driver's full body is rendered in an external camera/shadow.
 const DRIVER_LAYER_NUMBER := 8
 const DRIVER_MASK := 1 << (DRIVER_LAYER_NUMBER - 1)
+# The contact marker is the cushion centre, not its compressed driving
+# position. Settle the exterior pelvis into the lumbar pad; never move the
+# first-person origin/eye with this correction.
+const CUSHION_SETTLE := Vector3(0.0, 0.0, 0.034)
+const WRIST_FROM_PALM := Vector3(0.0, 0.050, -0.025)
 const HIDDEN_SEATED_PARTS: Array[StringName] = [&"Cape"]
 const _CHAINS: Array[Array] = [
 	[&"thigh.L", &"shin.L", &"foot.L"], [&"thigh.R", &"shin.R", &"foot.R"],
@@ -58,7 +63,7 @@ func begin(body: CharacterVisual, camera: Camera3D) -> void:
 	for chain in _CHAINS:
 		for bone: StringName in chain:
 			_remember_bone(bone)
-	for descriptor: StringName in [&"hips", &"spine", &"chest", &"head"]:
+	for descriptor: StringName in [&"hips", &"spine", &"chest", &"neck", &"head", &"shoulder.L", &"shoulder.R"]:
 		_remember_bone(descriptor)
 
 
@@ -78,9 +83,9 @@ func advance(seat: Node3D, grips: Array[Node3D], pedals: Array[Node3D], head_yaw
 	_body.global_transform = Transform3D(seat.global_basis.orthonormalized(), seat.global_position)
 	var hip: int = _bones[&"hips"]
 	# Move the visual skeleton's pelvis onto the cushion, not its old feet.
-	_body.global_position += seat.global_position - _skeleton.to_global(_skeleton.get_bone_global_pose(hip).origin)
-	_lean(&"spine", Vector3.RIGHT, -0.105)
-	_lean(&"chest", Vector3.RIGHT, -0.052)
+	_body.global_position += seat.to_global(CUSHION_SETTLE) \
+		- _skeleton.to_global(_skeleton.get_bone_global_pose(hip).origin)
+	var total_rake := _settle_against_backrest(seat)
 	for i: int in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var pedal: Node3D = pedals[i] if pedals.size() > i else null
@@ -89,15 +94,58 @@ func advance(seat: Node3D, grips: Array[Node3D], pedals: Array[Node3D], head_yaw
 		var feet_tilt := Basis(Vector3.RIGHT, -0.16)
 		_aim_end(_CHAINS[i], feet_tilt)
 		var grip: Node3D = grips[i] if grips.size() > i else null
-		var wrist_goal := grip.global_position - grip.global_basis.y * 0.047 			if is_instance_valid(grip) else seat.to_global(Vector3(side * 0.20, 0.40, -0.49))
-		_solve(_CHAINS[i + 2], _skeleton.to_local(wrist_goal), Vector3(side * 0.78, -0.86, 0.12))
+		var wrist_goal := grip.global_position - grip.global_basis * WRIST_FROM_PALM 			if is_instance_valid(grip) else seat.to_global(Vector3(side * 0.20, 0.40, -0.49))
+		var wrist_local := _skeleton.to_local(wrist_goal)
+		_reach_with_shoulder(i, wrist_local)
+		_solve(_CHAINS[i + 2], wrist_local, Vector3(side * 0.78, -0.86, 0.12))
 		if is_instance_valid(grip) and _bones.has(_CHAINS[i + 2][2]):
 			var hand: int = _bones[_CHAINS[i + 2][2]]
 			var palm := _skeleton.global_basis.inverse() * grip.global_basis.orthonormalized()
-			var toward_rim := Basis(Vector3.BACK, -side * PI * 0.5)
-			_turn(hand, palm.orthonormalized() * toward_rim)
+			_turn(hand, palm.orthonormalized())
+	# Counter only at the neck/head, keeping the eyes on the road without
+	# pulling the supported thorax off the seat when the camera looks around.
+	_lean(&"neck", Vector3.RIGHT, -total_rake * 0.59)
+	_lean(&"head", Vector3.RIGHT, -total_rake * 0.41)
 	_lean(&"head", Vector3.UP, clampf(head_yaw * 0.56, -0.67, 0.67))
 	_skeleton.force_update_all_bone_transforms()
+
+
+## Fit the body to the actual recline of the bucket. In this coordinate
+## system positive X pitch sends an upright axis toward +Z, into the seat.
+## The old negative pitches drove the abdomen forward above the cushion.
+func _settle_against_backrest(seat: Node3D) -> float:
+	var seat_rake := 0.56
+	var shell := seat.get_parent()
+	if shell != null:
+		var lower := shell.get_node_or_null(^"SeatBackLower") as Node3D
+		var upper := shell.get_node_or_null(^"SeatBackUpper") as Node3D
+		if lower != null and upper != null:
+			var measured := seat.to_local(upper.global_position) - seat.to_local(lower.global_position)
+			if measured.y > 0.04:
+				seat_rake = clampf(atan2(measured.z, measured.y), 0.35, 0.73)
+	var pelvis := seat_rake * 0.45
+	var lumbar := seat_rake * 0.33
+	var thorax := -seat_rake * 0.095
+	_lean(&"hips", Vector3.RIGHT, pelvis)
+	_lean(&"spine", Vector3.RIGHT, lumbar)
+	_lean(&"chest", Vector3.RIGHT, thorax)
+	return pelvis + lumbar + thorax
+
+
+## The existing clavicles articulate naturally when the lowered wheel is
+## far through its turn. The back stays seated instead of leaning forward
+## to gain reach or scaling the arm bones.
+func _reach_with_shoulder(side: int, target: Vector3) -> void:
+	var arm := _CHAINS[side + 2]
+	if not _bones.has(arm[0]) or not _bones.has(arm[1]) or not _bones.has(arm[2]):
+		return
+	var upper: int = _bones[arm[0]]
+	var lower: int = _bones[arm[1]]
+	var wrist: int = _bones[arm[2]]
+	var span := target.distance_to(_skeleton.get_bone_global_pose(upper).origin)
+	var length := _skeleton.get_bone_rest(lower).origin.length() + _skeleton.get_bone_rest(wrist).origin.length()
+	var amount := 0.13 + 0.45 * smoothstep(length * 0.76, length * 1.02, span)
+	_lean(&"shoulder.L" if side == 0 else &"shoulder.R", Vector3.UP, -amount if side == 0 else amount)
 
 
 func _lean(name: StringName, axis: Vector3, radians: float) -> void:

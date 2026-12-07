@@ -120,10 +120,17 @@ func test_sabia_pilot_contact_points_are_inside_cockpit_and_follow_wheel() -> vo
 	check(dash.position.z < column.position.z and column.position.z < hip.position.z,
 		"volante fica entre painel e assento, não sobre o capô")
 	check_near(hip.position.z - column.position.z, 0.50, 0.025, "alcance de aproximadamente meio metro do quadril ao volante")
+	var mount := column.position - column.basis.z * 0.302
+	check(mount.y < dash.position.y and absf(mount.y - 0.909) < 0.022,
+		"coluna entra no centro da face do painel em vez de apoiar no topo")
+	check(column.position.y < 1.10, "cubo da direção rebaixado na cabine")
 	check_eq(left, wheel.get_node("GripLeft"), "alvo esquerdo preso ao aro real")
 	check_eq(right, wheel.get_node("GripRight"), "alvo direito preso ao aro real")
 	check_near(left.position.x, -right.position.x, 0.0001, "pegadas espelhadas naturalmente")
-	check_near(left.position.z, 0.056, 0.003, "palma apoia na face do aro voltada ao piloto")
+	check_near(left.position.z, 0.058, 0.003, "palma apoia na face do aro voltada ao piloto")
+	for grip: Node3D in [left, right]:
+		check(grip.position.y < -0.035 and grip.basis.y.y > 0.43 and grip.basis.y.z < -0.60,
+			"a mão pega no aro de baixo e de trás para cima e para frente")
 	var footwell := chassis.get_node("FootwellCenter") as Node3D
 	var metal_pedal := pedal_right.get_node("PedalSurface") as Node3D
 	check(pedal_left.position.z < column.position.z and pedal_right.position.y < hip.position.y - 0.25,

@@ -423,27 +423,86 @@ func _pose_driving(blade: Node3D) -> void:
 	if driver_back.is_zero_approx():
 		return
 	var cockpit_basis := Basis(Vector3.UP.cross(driver_back), Vector3.UP, driver_back)
-	global_transform = Transform3D(cockpit_basis, steering.global_position + cockpit_basis * Vector3(0.0, 0.16, 0.35))
+	global_transform = Transform3D(cockpit_basis, steering.global_position + cockpit_basis * Vector3(0.0, 0.15, 0.46))
 	_pose_driving_hand(_driving_left, true)
 	_pose_driving_hand(_driving_right, false)
-	for i in _mantle_digits.size():
-		var bone := _mantle_digits[i]
-		var name_of_bone := _skeleton.get_bone_name(bone)
-		var bend := -19.0 if name_of_bone.begins_with("thumb") else -59.0
-		# Curl into the rubber, keeping the thumb less flexed than the fingers.
-		_skeleton.set_bone_pose_rotation(bone, Quaternion(Vector3.RIGHT, deg_to_rad(bend * _mantle_digit_flex[i])))
+	_close_driving_fingers()
+
+
+func _close_driving_fingers() -> void:
+	# The wheel is a narrow round tube, not a weapon grip. Each finger
+	# closes on its own part of the tube instead of sharing one hook pose.
+	for bone in _mantle_digits:
+		var segments := String(_skeleton.get_bone_name(bone)).split(".")
+		var digit := segments[0]
+		if digit == "thumb":
+			continue
+		var side := 1.0 if segments[2] == "R" else -1.0
+		var joint := int(segments[1]) - 1
+		var curl := Vector3(-36.0, -64.0, -40.0)
+		var convergence := 10.0
+		match digit:
+			"middle":
+				curl = Vector3(-33.0, -67.0, -43.0)
+				convergence = -5.0
+			"ring":
+				curl = Vector3(-36.0, -69.0, -48.0)
+				convergence = -19.0
+			"pinky":
+				curl = Vector3(-34.0, -66.0, -51.0)
+				convergence = -26.0
+		var pose := Quaternion(Vector3.RIGHT, deg_to_rad(curl[joint]))
+		if joint == 0:
+			pose = Quaternion(Vector3.FORWARD, deg_to_rad(convergence * side)) * pose
+		_skeleton.set_bone_pose_rotation(bone, pose)
+	_close_driving_thumb(_driving_left, &"thumb.01.L", &"thumb.02.L", -1.0)
+	_close_driving_thumb(_driving_right, &"thumb.01.R", &"thumb.02.R", 1.0)
+
+
+func _close_driving_thumb(grip: Node3D, base_name: StringName, tip_name: StringName, side: float) -> void:
+	var wheel := grip.get_parent_node_3d()
+	var base := _skeleton.find_bone(base_name)
+	var tip := _skeleton.find_bone(tip_name)
+	if wheel == null or base < 0 or tip < 0:
+		return
+	# The thumb opposes the four fingers on the driver-facing side. Aim
+	# across the wheel here, not away from it with a generic melee curl.
+	var contact := grip.position
+	var mid_target := _skeleton.to_local(wheel.to_global(contact + Vector3(side * 0.022, 0.019, -0.006)))
+	var pad_target := _skeleton.to_local(wheel.to_global(contact + Vector3(-side * 0.014, 0.036, -0.017)))
+	_aim_driver_thumb_joint(base, mid_target, 0.82)
+	_aim_driver_thumb_joint(tip, pad_target, 0.91)
+
+
+func _aim_driver_thumb_joint(bone: int, target: Vector3, weight: float) -> void:
+	var part := _skeleton.get_bone_global_pose(bone)
+	var along := (target - part.origin).normalized()
+	if not along.is_zero_approx():
+		var turn := _shortest_rotation(part.basis.y, along)
+		_set_support_rotation(bone, Basis(Quaternion.IDENTITY.slerp(turn, weight)) * part.basis)
 
 
 func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
 	var wheel_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * marker.global_basis.orthonormalized()
-	# Fingers point inward around the rim. Flip in the steering plane, not
-	# around world up: the marked wrists rotate rigidly with the wheel.
-	var wrist := wheel_to_skeleton * Basis(Vector3.BACK, -PI / 2.0 if is_left else PI / 2.0)
-	var side := -1.0 if is_left else 1.0
-	_solve_arm(_upper_l if is_left else _upper_r, _lower_l if is_left else _lower_r,
-		_hand_l if is_left else _hand_r, _skeleton.to_local(marker.global_position),
-		LEFT_PALM if is_left else RIGHT_PALM, wrist, 1.0,
-		Vector3(side * 0.9, -1.8, 0.48), deg_to_rad(48.0), deg_to_rad(24.0))
+	# The marker is a palm frame, not a point with the wheel's default axes.
+	# +Y goes towards the fingers (under/back to up/front), -Z faces the rim.
+	var upper := _upper_l if is_left else _upper_r
+	var lower := _lower_l if is_left else _lower_r
+	var hand := _hand_l if is_left else _hand_r
+	var palm_offset := LEFT_PALM if is_left else RIGHT_PALM
+	var palm := _skeleton.to_local(marker.global_position)
+	var wrist_goal := palm - wheel_to_skeleton * palm_offset
+	var shoulder := _skeleton.get_bone_global_pose(upper).origin
+	var elbow := _skeleton.get_bone_global_pose(lower).origin
+	var forearm := elbow.distance_to(_skeleton.get_bone_global_pose(hand).origin)
+	# Select the elbow on the IK circle closest to a forearm that leads
+	# straight in from behind the rim. A fixed "down" pole bends the wrist
+	# back into itself once the wheel moves the grips lower during a turn.
+	var wanted_elbow := wrist_goal - wheel_to_skeleton.y * forearm
+	var authored_bend := (elbow - shoulder).normalized()
+	var pole := (wanted_elbow - shoulder).normalized() - authored_bend
+	_solve_arm(upper, lower, hand, palm, palm_offset, wheel_to_skeleton, 1.0,
+		pole, PI, deg_to_rad(24.0))
 
 
 func _process(delta: float) -> void:
