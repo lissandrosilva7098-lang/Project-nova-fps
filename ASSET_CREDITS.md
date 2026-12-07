@@ -219,3 +219,5 @@ Godot, com licença BSD-3-Clause reproduzida em
 - **Sci-Fi Weapon Shots SFX [Free/CC0]**, de **lentikula** ([página oficial](https://lentikula.itch.io/sci-fi-weapon-shots-sfx-freecc0)), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). `Laser Pistol 4` foi recortado e misturado a uma tomada do Pulso Zéfiro; `Laser Rifle 5` foi adaptado como camada curta de energia da Vórtice Nêmesis. Gravações balísticas e vozes do mix foram preservadas.
 
 - **Space Station Kit 1.0**, de **Kenney** ([página oficial](https://kenney.nl/assets/space-station-kit), [arquivo publicado pelo autor](https://opengameart.org/content/space-station-kit)), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Três peças e um mapa de cores originais compõem os dutos de alimentação e retorno na galeria de serviço da Estação Aurora.
+
+- **Space Ambient Theme** (`ScifiAmbient.wav`), de **Theodore Kerr** ([fonte](https://theodore-kerr.itch.io/sci-fi-space-ambient-theme), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Trecho adaptado para o trânsito orbital: recorte, fades e compressão Ogg.

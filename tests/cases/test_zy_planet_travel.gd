@@ -118,6 +118,12 @@ func _fly_from(world: WorldRoot, destination: StringName) -> bool:
 	choice.pressed.emit()
 	check(not confirm.disabled, "selecionar habilita a decolagem")
 	confirm.pressed.emit()
+	var hears_orbit := await wait_until(func() -> bool:
+		var track := flight.get_node_or_null(^"OrbitalAmbient") as AudioStreamPlayer
+		return (track != null and track.playing and track.bus == AudioManager.BUS_MUSIC
+			and track.stream is AudioStreamOggVorbis),
+		700)
+	check(hears_orbit, "trânsito real toca o trecho de Kerr no barramento de música")
 	check(bool(flight.get("_in_flight")), "confirmar inicia o embarque")
 	return true
 

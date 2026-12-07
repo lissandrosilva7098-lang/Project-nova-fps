@@ -9,6 +9,8 @@ const SHIP_MESH = preload("res://assets/models/hub/hub_ship.obj")
 const SHIP_HULL = preload("res://world/hub/materials/hub_ship_hull.tres")
 const SHIP_GLOW = preload("res://assets/models/hub/hub_ship_glow.obj")
 
+const ORBITAL_AMBIENT := preload("res://assets/audio/music/orbital_kerr/space_ambient_excerpt.ogg")
+
 var _world: WorldRoot
 var _origin: TravelPortDefinition
 var _console: Interactable
@@ -207,6 +209,15 @@ func _launch_shot(t: float) -> void:
 	_camera.fov = lerpf(64.0, 78.0, surge)
 
 func _cross_space(port: TravelPortDefinition) -> void:
+	# Limited to the orbital shot. The existing music player and world music
+	# stay untouched; deleting the flight pad also stops this local player.
+	var orbital_audio := AudioStreamPlayer.new()
+	orbital_audio.name = "OrbitalAmbient"
+	orbital_audio.bus = AudioManager.BUS_MUSIC
+	orbital_audio.stream = ORBITAL_AMBIENT
+	orbital_audio.volume_db = -10.0
+	add_child(orbital_audio)
+	orbital_audio.play()
 	var space := NovaStarmapView.new()
 	space.cinematic = true
 	space.active = port
@@ -243,6 +254,7 @@ func _cross_space(port: TravelPortDefinition) -> void:
 			_set_caption("04   /   APROXIMAÇÃO", port.region),
 		0.0, 1.0, 3.65)
 	await tween.finished
+	orbital_audio.queue_free()
 
 func _make_space_ship() -> SubViewportContainer:
 	var container := SubViewportContainer.new()
