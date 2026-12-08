@@ -5,10 +5,10 @@ Modelo modular gerado por `tools/blender/build_protagonist_helmet_tatico.py`
 enviada pelo dono em 2026-12-07. Qualidade/detalhe acima de leveza, a pedido
 do dono.
 
-- Dimensões externas medidas: **24,1 × 31,3 × 26,5 cm** (largura × altura ×
+- Dimensões externas medidas: **24,1 × 31,3 × 27,2 cm** (largura × altura ×
   profundidade), incluindo módulos laterais e vedação do pescoço.
 - Cabeça adulta de referência: ~15,5 × 24 × 20 cm, com folga interna.
-- Triângulos: **8.724**. Materiais PBR: preto fosco, grafite, metal escuro,
+- Triângulos: **10.416**. Materiais PBR: preto fosco, grafite, metal escuro,
   visor escuro, emblema e borracha (sem texturas externas).
 - Origem no centro do capacete, na altura dos olhos; frente em -Z no glTF.
   Para anexar ao osso `head`, posicionar a origem na altura dos olhos do

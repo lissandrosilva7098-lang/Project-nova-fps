@@ -190,12 +190,12 @@ def front_patch(name, rows, mat, lift=0.0035):
 
 # 4) Moldura profunda + visor recuado, largo e fechando em V.
 front_patch("MolduraVisor", [
-    (-0.086, 0.10), (-0.052, 0.58), (-0.010, 0.98),
-    (0.034, 1.04), (0.068, 0.95), (0.088, 0.76),
+    (-0.072, 0.08), (-0.042, 0.46), (-0.006, 0.80),
+    (0.028, 0.85), (0.056, 0.78), (0.072, 0.62),
 ], BORRACHA, lift=0.0015)
 front_patch("VisorFrontal", [
-    (-0.078, 0.05), (-0.048, 0.52), (-0.008, 0.90),
-    (0.032, 0.97), (0.062, 0.88), (0.080, 0.70),
+    (-0.066, 0.04), (-0.038, 0.40), (-0.004, 0.73),
+    (0.026, 0.78), (0.050, 0.70), (0.064, 0.54),
 ], VISOR, lift=0.006)
 
 # 5) Proteção da mandíbula/queixo, abaixo do visor.
@@ -296,6 +296,20 @@ for nome, z in (("JuncaoTopo1", 0.092), ("JuncaoTopo2", 0.122)):
     rx, ry, cy = shell_radius_at(z)
     loft(nome, [(z - 0.0018, rx + 0.0012, ry + 0.0012, cy),
                 (z + 0.0018, rx + 0.0012, ry + 0.0012, cy)], BORRACHA)
+
+
+for side, label in ((1, "Direita"), (-1, "Esquerda")):
+    box(f"PlacaDiagonal{label}", (side * 0.094, 0.032, -0.055),
+        (0.008, 0.078, 0.105), GRAFITE, rot=(0.55, 0, side * 0.12), bevel=0.003)
+    box(f"PlacaTemporal{label}", (side * 0.096, -0.020, 0.075),
+        (0.012, 0.120, 0.070), PRETO_FOSCO, rot=(-0.35, 0, side * 0.10), bevel=0.003)
+for i, (z, w) in enumerate(((0.070, 0.135), (0.012, 0.150), (-0.048, 0.140), (-0.105, 0.118))):
+    rx, ry, cy = shell_radius_at(z)
+    box(f"PainelTraseiro{i + 1}", (0, cy - ry - 0.004, z),
+        (w, 0.012, 0.050), PRETO_FOSCO,
+        rot=(-0.10, 0, 0), bevel=0.005)
+box("JuncaoTraseiraCentral", (0, -0.132, -0.010), (0.008, 0.010, 0.210),
+    BORRACHA, bevel=0.002)
 
 # Raiz modular para anexar ao osso da cabeça.
 root = bpy.data.objects.new("CapaceteProtagonista", None)
