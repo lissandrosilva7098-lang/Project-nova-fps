@@ -100,13 +100,13 @@ def superellipse_point(angle, rx, ry, cy, exponent=3.3):
 
 # Perfil do casco: (z, raio_x, raio_y, centro_y). Frente = +Y.
 SHELL_PROFILE = [
-    (-0.150, 0.066, 0.088, -0.014),
-    (-0.125, 0.080, 0.102, -0.012),
+    (-0.150, 0.066, 0.088, -0.026),
+    (-0.125, 0.080, 0.102, -0.020),
     (-0.085, 0.090, 0.117, -0.008),
     (-0.035, 0.103, 0.125, -0.004),
     (0.015, 0.104, 0.126, -0.003),
     (0.065, 0.100, 0.121, -0.005),
-    (0.105, 0.090, 0.109, -0.007),
+    (0.105, 0.090, 0.109, 0.002),
     (0.132, 0.073, 0.095, -0.009),
     (0.148, 0.046, 0.061, -0.011),
 ]
@@ -289,9 +289,9 @@ for i, (z0, z1) in enumerate(((0.045, 0.085), (-0.005, 0.038), (-0.058, -0.012),
     prof = []
     for z in (z0, z1):
         rx, ry, cy = shell_radius_at(z)
-        prof.append((z, rx + 0.006, ry + 0.006, cy))
+        prof.append((z, rx + 0.009, ry + 0.009, cy))
     loft(f"PlacaNuca{i + 1}", prof, GRAFITE if i % 2 == 0 else PRETO_FOSCO,
-         segments=24, angle_start=math.radians(212), angle_end=math.radians(328))
+         segments=12, angle_start=math.radians(218), angle_end=math.radians(322))
 for nome, z in (("JuncaoTopo1", 0.092), ("JuncaoTopo2", 0.122)):
     rx, ry, cy = shell_radius_at(z)
     loft(nome, [(z - 0.0018, rx + 0.0012, ry + 0.0012, cy),
@@ -303,11 +303,6 @@ for side, label in ((1, "Direita"), (-1, "Esquerda")):
         (0.008, 0.078, 0.105), GRAFITE, rot=(0.55, 0, side * 0.12), bevel=0.003)
     box(f"PlacaTemporal{label}", (side * 0.096, -0.020, 0.075),
         (0.012, 0.120, 0.070), PRETO_FOSCO, rot=(-0.35, 0, side * 0.10), bevel=0.003)
-for i, (z, w) in enumerate(((0.070, 0.135), (0.012, 0.150), (-0.048, 0.140), (-0.105, 0.118))):
-    rx, ry, cy = shell_radius_at(z)
-    box(f"PainelTraseiro{i + 1}", (0, cy - ry - 0.004, z),
-        (w, 0.012, 0.050), PRETO_FOSCO,
-        rot=(-0.10, 0, 0), bevel=0.005)
 box("JuncaoTraseiraCentral", (0, -0.132, -0.010), (0.008, 0.010, 0.210),
     BORRACHA, bevel=0.002)
 
