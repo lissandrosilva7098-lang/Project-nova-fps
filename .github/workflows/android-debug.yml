@@ -13,6 +13,7 @@ name: APK Android (debug)
 on:
   push:
     branches:
+      - chatgpt/apk-revisao-capacete-cinza
       - ccr-8c2eba1e-5sc3c5
       - claude/nova-fase-02-4-540dd9
       - ccr-0ef3c016-6p3xap
@@ -193,6 +194,15 @@ jobs:
           timeout 1200 "$GODOT" --headless --path . --script res://tests/test_runner.gd 2>&1 | tee "$RUNNER_TEMP/logs/testes.log"
           grep -q 'falharam=0' "$RUNNER_TEMP/logs/testes.log"
 
+      - name: Selecionar o visualizador do capacete para a prévia independente
+        if: github.ref == 'refs/heads/chatgpt/apk-revisao-capacete-cinza'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i 's@^run/main_scene=.*@run/main_scene="res://assets/models/characters/protagonista/capacete_blueprint/Revisao.tscn"@' project.godot
+          sed -i 's/^package\/unique_name=.*/package\/unique_name="com.projetonova.capacete"/; s/^package\/name=.*/package\/name="NOVA Capacete"/' export_presets.cfg
+          echo "EXPECTED_PACKAGE=com.projetonova.capacete" >> "$GITHUB_ENV"
+
       - name: Exportar o APK de debug (godot --export-debug)
         run: |
           set -o pipefail
@@ -289,6 +299,10 @@ jobs:
           assets_count=$(grep -c '^assets/' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
           say "entradas em assets/: $assets_count"
           grep -E '^assets/(project\.binary|_cl_|assets\.sparsepck)$' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" | tee -a "$report" || true
+          if [ "$EXPECTED_PACKAGE" = com.projetonova.capacete ]; then
+            grep -q "capacete_blueprint/Revisao.tscn" "$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+            grep -q "NOVA_Capacete_Cinza.glb" "$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+          fi
           for marker_name in "core/boot/boot" "world/hub/hub_orion" "ui/lobby/lobby_hud" "world/arena/nova_arena" "player/player" "weapons/weapon_controller" "enemies/enemy" "ui/hud/gameplay_hud"; do
             if grep -q "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt"; then
               say "presente: $(grep -m1 "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt")"
