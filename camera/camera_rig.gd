@@ -46,6 +46,49 @@ const LOW_READY := {
 	&"relay": [Vector3(13.0, 17.0, 7.0), Vector3(0.137, -0.054, 0.010)],
 	&"meridian": [Vector3(14.0, 11.0, 7.0), Vector3(0.141, -0.057, 0.028)],
 }
+# Ajustes de repouso/passada em torno da pega dominante. Cada arma tem
+# proporções diferentes entre a coronha, o guarda-mão e a boca do cano.
+# A recarga usa seu ajuste próprio para a mão acompanhar o carregador.
+const READY_FRAMING := {
+	&"challenger": [Vector3(-8.0000, -2.5000, 1.5000), Vector3(-0.1500, -0.0110, 0.3080)],
+	&"hitpoints": [Vector3(-2.1656, 17.3015, 14.3083), Vector3(-0.1262, 0.0637, 0.2713)],
+	&"point": [Vector3(-4.6206, 7.7353, 11.5153), Vector3(-0.1432, 0.0128, 0.0613)],
+	&"codreanu": [Vector3(11.6990, 10.7186, -13.3872), Vector3(-0.0811, -0.2074, 0.3704)],
+	&"caldera": [Vector3(1.5166, -5.5802, -4.2450), Vector3(-0.1229, -0.0922, 0.1585)],
+	&"meridian": [Vector3(-7.4752, -10.9989, -3.3442), Vector3(-0.1685, -0.0574, 0.0317)],
+	&"relay": [Vector3(0.4871, -8.3394, -6.0493), Vector3(-0.1278, -0.0537, 0.0820)],
+	&"vesper": [Vector3(4.5060, -6.2028, -6.8752), Vector3(-0.1178, -0.0436, 0.1493)],
+	&"zephyr_pulse": [Vector3(2.0560, -8.3222, -7.1373), Vector3(-0.1372, -0.0469, 0.1253)],
+	&"quaternius_arco": [Vector3(-1.1195, 13.1676, -25.0730), Vector3(-0.1548, -0.0240, 0.0019)],
+	&"quaternius_indice": [Vector3(9.4475, 6.0677, -1.4279), Vector3(-0.1161, -0.0492, 0.1802)],
+	&"quaternius_pulsar": [Vector3(3.1020, 4.0476, -11.0752), Vector3(-0.1343, -0.0690, -0.0761)],
+	&"quaternius_rubra": [Vector3(4.2697, 5.1631, -2.3057), Vector3(-0.0855, -0.0848, 0.2686)],
+	&"quaternius_siroco": [Vector3(2.8424, 9.4782, -1.2461), Vector3(-0.1148, -0.0183, 0.2424)],
+	&"quaternius_vertice": [Vector3(2.2516, -5.6364, -2.3945), Vector3(-0.1214, -0.0938, 0.1113)],
+	&"quaternius_vigilia": [Vector3(3.9658, -3.8796, -6.2105), Vector3(-0.1486, -0.0730, 0.1595)],
+	&"nemesis_vortex": [Vector3(-1.0079, -13.9253, -12.2178), Vector3(-0.1588, -0.0648, -0.0106)],
+	&"lumen": [Vector3(-15.1500, -18.3306, -48.8418), Vector3(-0.2496, 0.0256, 0.0874)],
+}
+# Ajustes por modelo durante a recarga, medidos na inserção do carregador.
+const RELOAD_FRAMING := {
+	&"codreanu": [Vector3(52.9966, 47.9934, 54.3516), Vector3(0.1192, -0.3393, 0.3791)],
+	&"nemesis_vortex": [Vector3(-2.2741, 5.8938, 24.4521), Vector3(0.0173, 0.1086, 0.0412)],
+	&"zephyr_pulse": [Vector3(36.8029, 17.4795, 34.4264), Vector3(0.0113, -0.0988, 0.2550)],
+	&"lumen": [Vector3(88.2932, 3.1529, 47.0619), Vector3(-0.1510, -0.0135, 0.2464)],
+	&"vesper": [Vector3(47.3488, 25.1295, 37.5986), Vector3(-0.0100, -0.1009, 0.2442)],
+	&"caldera": [Vector3(35.9308, 25.8920, 26.8694), Vector3(0.0950, -0.1916, 0.1963)],
+	&"relay": [Vector3(32.3540, 22.8210, 27.5178), Vector3(0.0436, -0.0266, 0.2140)],
+	&"meridian": [Vector3(26.8389, 17.6988, 11.6085), Vector3(0.0744, -0.1152, 0.1871)],
+	&"hitpoints": [Vector3(58.2650, 52.4328, 76.0788), Vector3(-0.0485, -0.0947, 0.5572)],
+	&"point": [Vector3(45.3467, 34.1723, 37.0507), Vector3(-0.1740, 0.1822, 0.1855)],
+	&"quaternius_arco": [Vector3(29.6257, 22.5153, 33.4574), Vector3(-0.1439, 0.0388, 0.3878)],
+	&"quaternius_indice": [Vector3(27.4388, 21.1389, 14.5388), Vector3(-0.1080, -0.0117, 0.3513)],
+	&"quaternius_pulsar": [Vector3(25.7829, 18.9718, 25.5188), Vector3(-0.1382, -0.0317, 0.3514)],
+	&"quaternius_rubra": [Vector3(28.0934, 17.9651, 18.8730), Vector3(-0.0925, -0.0603, 0.2881)],
+	&"quaternius_siroco": [Vector3(27.5766, 20.1108, 24.0878), Vector3(-0.1155, -0.0254, 0.3638)],
+	&"quaternius_vertice": [Vector3(27.2942, 17.0989, 13.1392), Vector3(-0.0801, -0.0609, 0.2753)],
+	&"quaternius_vigilia": [Vector3(27.8068, 19.3529, 18.6406), Vector3(-0.0928, -0.0475, 0.3124)],
+}
 const DEFAULT_READY_ANGLES := Vector3(12.0, 14.0, 5.0)
 const DEFAULT_READY_OFFSET := Vector3(0.112, -0.059, 0.0)
 var _air_thrust_left := 0.0
@@ -148,6 +191,10 @@ func _process(delta: float) -> void:
 				# shot, not the length of the sleeve.
 				var seat := smoothstep(0.43, 0.59, reload) * (1.0 - smoothstep(0.74, 0.88, reload))
 				reload_height -= 0.030 + 0.035 * seat
+			if firearm.definition.id == &"challenger":
+				rightward = -0.101
+				reload_height = 0.234
+				reload_depth = 0.092
 			var raised := Vector3(rightward, reload_height, reload_depth)
 			socket_target += offset.lerp(raised, lift)
 			# O conjunto de primeira pessoa sai discretamente para a esquerda
@@ -179,6 +226,16 @@ func _process(delta: float) -> void:
 				# sem modificar o cabo, o eixo da mira nem a recarga.
 				socket_target += Vector3(-0.012, 0.015, 0.029) * show_hand
 
+			var framing_angles := Vector3.ZERO
+			var fit: Array = READY_FRAMING.get(firearm.definition.id, [])
+			if not fit.is_empty():
+				var pose_weight := 1.0 - lift
+				var fit_offset: Vector3 = fit[1]
+				# Reserve profundidade para o recuo e para lentes fechadas.
+				fit_offset.z *= framing_margin
+				socket_target += fit_offset * pose_weight
+				framing_angles = fit[0] * pose_weight
+
 			# Compensa o quadro da arma, não a lente do mundo: aumentar o FOV
 			# não deve puxar a manga inteira para dentro da visão.
 			socket_target.x *= framing
@@ -188,10 +245,10 @@ func _process(delta: float) -> void:
 			var narrow := (1.0 - smoothstep(50.0, 60.0, configured_fov)) * (1.0 - lift)
 			socket_target += Vector3(0.066, -0.050, 0.0) * narrow
 			if firearm.definition.id == &"challenger":
-				# FOV fechado: a coronha longa cortava o punho direito
-				# no limite inferior. Reserve espaço para um trecho da manga.
-				var cuff_margin := (1.0 - smoothstep(50.0, 64.0, configured_fov)) * (1.0 - lift)
-				socket_target += Vector3(0.010, 0.057, 0.0) * cuff_margin
+				# A palma continua no guarda-mão; o punho sai pela borda inferior.
+				socket_target += Vector3(-0.036, -0.005, 0.030) * narrow
+				var wide := smoothstep(70.0, 90.0, configured_fov) * (1.0 - lift)
+				socket_target += Vector3(-0.012, -0.038, 0.010) * wide
 			if firearm.definition.id == &"nemesis_vortex":
 				# Lentes muito abertas não devem revelar a manga inteira.
 				var wide := smoothstep(72.0, 90.0, configured_fov) * (1.0 - lift)
@@ -213,7 +270,13 @@ func _process(delta: float) -> void:
 			if firearm.definition.id == &"nemesis_vortex":
 				# Mostrar o conjunto de recarga sem arrastar a câmera do mundo.
 				reload_presentation = Vector3(38.0, 21.0, 3.0) * lift
-			socket_angles = (angles * (1.0 - 0.9 * lift) + rocking + reload_presentation) * (PI / 180.0)
+			if firearm.definition.id == &"challenger":
+				reload_presentation = Vector3(28.7, 23.3, 13.65) * lift
+			var reload_fit: Array = RELOAD_FRAMING.get(firearm.definition.id, [])
+			if not reload_fit.is_empty():
+				socket_target += (reload_fit[1] as Vector3) * lift
+				reload_presentation += (reload_fit[0] as Vector3) * lift
+			socket_angles = (angles * (1.0 - 0.9 * lift) + framing_angles + rocking + reload_presentation) * (PI / 180.0)
 			var model := firearm.get_view_model()
 			var grip := model.get_node_or_null(^"GripRight") as Node3D if model != null else null
 			if grip != null:

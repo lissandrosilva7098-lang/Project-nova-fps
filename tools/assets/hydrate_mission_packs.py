@@ -99,6 +99,10 @@ def kenney(src: Path, folder: Path) -> None:
         files = sorted(x for x in z.namelist() if x.startswith("Models/GLB format/") and x.endswith(".glb"))
         if len(files) != 97:
             raise ValueError("Kenney Space Station Kit esperado com 97 GLBs")
+        # Os GLBs referenciam este atlas por URI relativo e com esta caixa.
+        textures = folder / "Textures"
+        textures.mkdir(exist_ok=True)
+        (textures / "colormap.png").write_bytes(z.read("Models/GLB format/Textures/colormap.png"))
         for entry in files:
             filename = PurePosixPath(entry).name
             data = z.read(entry)
