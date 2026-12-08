@@ -78,7 +78,7 @@ def finish(obj, mat, smooth=True, bevel=0.0):
     return obj
 
 
-def mesh_object(name, verts, faces, mat, smooth=True, bevel=0.0):
+def mesh_object(name, verts, faces, mat, smooth=False, bevel=0.0):
     data = bpy.data.meshes.new(name)
     data.from_pydata(verts, [], faces)
     bm = bmesh.new()
@@ -91,7 +91,7 @@ def mesh_object(name, verts, faces, mat, smooth=True, bevel=0.0):
     return finish(obj, mat, smooth, bevel)
 
 
-def superellipse_point(angle, rx, ry, cy, exponent=2.0):
+def superellipse_point(angle, rx, ry, cy, exponent=3.3):
     c, s = math.cos(angle), math.sin(angle)
     x = rx * math.copysign(abs(c) ** (2.0 / exponent), c)
     y = cy + ry * math.copysign(abs(s) ** (2.0 / exponent), s)
@@ -123,8 +123,8 @@ def shell_radius_at(z):
     return prof[-1][1:]
 
 
-def loft(name, profile, mat, segments=56, angle_start=0.0, angle_end=math.tau,
-         cap_top=False, exponent=2.0):
+def loft(name, profile, mat, segments=24, angle_start=0.0, angle_end=math.tau,
+         cap_top=False, exponent=3.3):
     verts, faces = [], []
     full = abs((angle_end - angle_start) - math.tau) < 1e-6
     cols = segments if full else segments + 1
@@ -169,7 +169,7 @@ loft("ProtecaoTraseira", back_profile, GRAFITE, segments=14,
 def front_patch(name, rows, mat, lift=0.0035):
     """Placa sobre a frente do casco. rows: (z, meia_largura_relativa)."""
     verts, faces = [], []
-    cols = 33
+    cols = 13
     for z, half in rows:
         rx, ry, cy = shell_radius_at(z)
         for i in range(cols):
@@ -188,11 +188,15 @@ def front_patch(name, rows, mat, lift=0.0035):
     return obj
 
 
-# 4) Visor frontal fechado, largo em cima e fechando em V no centro.
+# 4) Moldura profunda + visor recuado, largo e fechando em V.
+front_patch("MolduraVisor", [
+    (-0.086, 0.10), (-0.052, 0.58), (-0.010, 0.98),
+    (0.034, 1.04), (0.068, 0.95), (0.088, 0.76),
+], BORRACHA, lift=0.0015)
 front_patch("VisorFrontal", [
     (-0.078, 0.05), (-0.048, 0.52), (-0.008, 0.90),
     (0.032, 0.97), (0.062, 0.88), (0.080, 0.70),
-], VISOR)
+], VISOR, lift=0.006)
 
 # 5) Proteção da mandíbula/queixo, abaixo do visor.
 front_patch("ProtecaoMandibula", [
@@ -263,6 +267,22 @@ for nome, z in (("JuncaoSuperior", 0.065), ("JuncaoInferior", -0.032)):
 # Placa da testa sob a barra frontal.
 # Crista central e placas laterais do topo.
 
+
+
+# Placas independentes angulares (silhueta facetada da referência).
+box("PlacaTopoCentral", (0, -0.012, 0.140), (0.072, 0.150, 0.010), GRAFITE,
+    rot=(0.07, 0, 0), bevel=0.004)
+for side, label in ((1, "Direita"), (-1, "Esquerda")):
+    box(f"PlacaTopo{label}", (side * 0.064, -0.010, 0.118),
+        (0.048, 0.145, 0.008), PRETO_FOSCO, rot=(0.05, side * 0.55, 0), bevel=0.003)
+    box(f"PlacaLateral{label}", (side * 0.096, 0.012, 0.042),
+        (0.010, 0.105, 0.085), GRAFITE, rot=(0.12, 0, side * 0.18), bevel=0.003)
+    box(f"PlacaMandibula{label}", (side * 0.066, 0.062, -0.082),
+        (0.040, 0.032, 0.095), PRETO_FOSCO, rot=(0.28, side * 0.15, side * 0.38), bevel=0.003)
+    box(f"PlacaSobreModulo{label}", (side * 0.104, -0.010, 0.038),
+        (0.010, 0.085, 0.040), PRETO_FOSCO, rot=(0, 0, side * 0.25), bevel=0.004)
+    box(f"PlacaSobModulo{label}", (side * 0.100, 0.020, -0.078),
+        (0.010, 0.068, 0.048), GRAFITE, rot=(0.15, 0, side * -0.45), bevel=0.004)
 
 # Placas segmentadas curvas da nuca e junções do topo (referência).
 for i, (z0, z1) in enumerate(((0.045, 0.085), (-0.005, 0.038), (-0.058, -0.012), (-0.112, -0.065))):
