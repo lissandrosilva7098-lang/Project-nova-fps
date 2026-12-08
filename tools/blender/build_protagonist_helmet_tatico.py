@@ -91,7 +91,7 @@ def mesh_object(name, verts, faces, mat, smooth=True, bevel=0.0):
     return finish(obj, mat, smooth, bevel)
 
 
-def superellipse_point(angle, rx, ry, cy, exponent=2.45):
+def superellipse_point(angle, rx, ry, cy, exponent=2.0):
     c, s = math.cos(angle), math.sin(angle)
     x = rx * math.copysign(abs(c) ** (2.0 / exponent), c)
     y = cy + ry * math.copysign(abs(s) ** (2.0 / exponent), s)
@@ -100,15 +100,15 @@ def superellipse_point(angle, rx, ry, cy, exponent=2.45):
 
 # Perfil do casco: (z, raio_x, raio_y, centro_y). Frente = +Y.
 SHELL_PROFILE = [
-    (-0.145, 0.082, 0.104, -0.012),
-    (-0.120, 0.094, 0.118, -0.010),
-    (-0.080, 0.101, 0.128, -0.006),
-    (-0.030, 0.105, 0.134, -0.002),
-    (0.020, 0.104, 0.133, -0.002),
-    (0.070, 0.100, 0.127, -0.004),
-    (0.110, 0.090, 0.114, -0.006),
-    (0.135, 0.072, 0.094, -0.008),
-    (0.148, 0.045, 0.062, -0.010),
+    (-0.150, 0.066, 0.088, -0.014),
+    (-0.125, 0.080, 0.102, -0.012),
+    (-0.085, 0.090, 0.117, -0.008),
+    (-0.035, 0.103, 0.125, -0.004),
+    (0.015, 0.104, 0.126, -0.003),
+    (0.065, 0.100, 0.121, -0.005),
+    (0.105, 0.090, 0.109, -0.007),
+    (0.132, 0.073, 0.095, -0.009),
+    (0.148, 0.046, 0.061, -0.011),
 ]
 
 
@@ -124,7 +124,7 @@ def shell_radius_at(z):
 
 
 def loft(name, profile, mat, segments=56, angle_start=0.0, angle_end=math.tau,
-         cap_top=False, exponent=2.45):
+         cap_top=False, exponent=2.0):
     verts, faces = [], []
     full = abs((angle_end - angle_start) - math.tau) < 1e-6
     cols = segments if full else segments + 1
@@ -190,20 +190,20 @@ def front_patch(name, rows, mat, lift=0.0035):
 
 # 4) Visor frontal fechado, largo em cima e fechando em V no centro.
 front_patch("VisorFrontal", [
-    (-0.062, 0.10), (-0.040, 0.45), (-0.010, 0.68),
-    (0.030, 0.74), (0.060, 0.70), (0.078, 0.55),
+    (-0.078, 0.05), (-0.048, 0.52), (-0.008, 0.90),
+    (0.032, 0.97), (0.062, 0.88), (0.080, 0.70),
 ], VISOR)
 
 # 5) Proteção da mandíbula/queixo, abaixo do visor.
 front_patch("ProtecaoMandibula", [
-    (-0.148, 0.28), (-0.125, 0.55), (-0.095, 0.70),
-    (-0.068, 0.72), (-0.052, 0.48),
+    (-0.152, 0.08), (-0.132, 0.36), (-0.102, 0.60),
+    (-0.078, 0.68), (-0.060, 0.38),
 ], GRAFITE, lift=0.003)
 
 # 6) Sobrancelha / barra frontal acima do visor.
 front_patch("BarraFrontal", [
-    (0.082, 0.70), (0.098, 0.78), (0.112, 0.70),
-], METAL_ESCURO, lift=0.005)
+    (0.082, 0.60), (0.104, 0.68), (0.128, 0.52),
+], PRETO_FOSCO, lift=0.004)
 
 
 def box(name, loc, size, mat, rot=(0, 0, 0), bevel=0.003):
@@ -225,16 +225,12 @@ def cylinder(name, loc, radius, depth, mat, rot=(0, math.pi / 2, 0), vertices=36
 
 # 7) Módulos laterais: disco auricular + bloco tecnológico, espelhados.
 for side, label in ((1, "Direito"), (-1, "Esquerdo")):
-    cylinder(f"ModuloLateral{label}", (side * 0.104, -0.005, -0.010),
-             0.034, 0.016, GRAFITE)
-    cylinder(f"ModuloLateral{label}Centro", (side * 0.111, -0.005, -0.010),
-             0.019, 0.010, METAL_ESCURO)
-    box(f"ModuloLateral{label}Bloco", (side * 0.100, 0.045, 0.055),
-        (0.018, 0.055, 0.030), GRAFITE, rot=(0, 0, side * 0.10))
-    # Respiros da bochecha: três fendas discretas.
-    for i in range(3):
-        box(f"Respiro{label}{i + 1}", (side * 0.096, 0.075 - i * 0.004, -0.085 + i * 0.016),
-            (0.010, 0.030, 0.006), BORRACHA, rot=(0.25, 0, side * 0.35), bevel=0.002)
+    cylinder(f"ModuloLateral{label}", (side * 0.102, -0.008, -0.012),
+             0.044, 0.014, GRAFITE)
+    cylinder(f"ModuloLateral{label}Anel", (side * 0.108, -0.008, -0.012),
+             0.032, 0.010, PRETO_FOSCO)
+    cylinder(f"ModuloLateral{label}Centro", (side * 0.112, -0.008, -0.012),
+             0.020, 0.010, METAL_ESCURO)
 
 # 8) Emblema triangular frontal (contorno) + triângulo pequeno no queixo.
 def triangle_emblem(name, center, size, mat, tilt=0.0):
@@ -247,18 +243,15 @@ def triangle_emblem(name, center, size, mat, tilt=0.0):
         ang = math.atan2(z2 - z1, x2 - x1)
         box(f"{name}{i + 1}",
             (cx + (x1 + x2) / 2, cy, cz + (z1 + z2) / 2),
-            (length, 0.004, size * 0.16), mat,
+            (length, 0.003, abs(size) * 0.10), mat,
             rot=(tilt, -ang, 0), bevel=0.001)
 
 
-rx, ry, cy = shell_radius_at(0.097)
-triangle_emblem("EmblemaTriangular", (0.0, cy + ry + 0.013, 0.097), 0.020, EMBLEMA, tilt=-0.10)
+rx, ry, cy = shell_radius_at(0.104)
+triangle_emblem("EmblemaTriangular", (0.0, cy + ry + 0.009, 0.104), -0.036, EMBLEMA, tilt=-0.18)
 rx, ry, cy = shell_radius_at(-0.128)
 triangle_emblem("EmblemaQueixo", (0.0, cy + ry + 0.008, -0.128), 0.016, EMBLEMA, tilt=0.30)
 
-# 9) Aro inferior de borracha (vedação do pescoço).
-loft("AroInferior", [(-0.150, 0.080, 0.102, -0.012), (-0.138, 0.084, 0.106, -0.012)],
-     BORRACHA)
 
 
 # 10) Passada de detalhe fino (qualidade acima de leveza, a pedido do dono).
@@ -268,37 +261,21 @@ for nome, z in (("JuncaoSuperior", 0.065), ("JuncaoInferior", -0.032)):
     loft(nome, [(z - 0.002, rx + 0.0012, ry + 0.0012, cy),
                 (z + 0.002, rx + 0.0012, ry + 0.0012, cy)], BORRACHA)
 # Placa da testa sob a barra frontal.
-front_patch("PlacaTesta", [(0.084, 0.52), (0.105, 0.58), (0.126, 0.46)],
-            GRAFITE, lift=0.002)
 # Crista central e placas laterais do topo.
-box("CristaSuperior", (0, -0.012, 0.146), (0.030, 0.160, 0.010), GRAFITE,
-    rot=(0.06, 0, 0), bevel=0.005)
-for side, label in ((1, "Direita"), (-1, "Esquerda")):
-    # Placa da bochecha e parafusos do módulo lateral.
-    box(f"PlacaBochecha{label}", (side * 0.092, 0.058, -0.045),
-        (0.012, 0.064, 0.080), GRAFITE, rot=(0.10, 0, side * 0.22), bevel=0.004)
-    cylinder(f"AnelModulo{label}", (side * 0.113, -0.005, -0.010),
-             0.026, 0.006, METAL_ESCURO)
-    for i, dz in enumerate((-0.055, 0.035)):
-        cylinder(f"Parafuso{label}{i + 1}", (side * 0.104, 0.052, dz),
-                 0.005, 0.008, EMBLEMA, vertices=12)
-# Respiro do queixo: quatro fendas horizontais.
-for i in range(4):
-    z = -0.108 + i * 0.011
+
+
+# Placas segmentadas curvas da nuca e junções do topo (referência).
+for i, (z0, z1) in enumerate(((0.045, 0.085), (-0.005, 0.038), (-0.058, -0.012), (-0.112, -0.065))):
+    prof = []
+    for z in (z0, z1):
+        rx, ry, cy = shell_radius_at(z)
+        prof.append((z, rx + 0.006, ry + 0.006, cy))
+    loft(f"PlacaNuca{i + 1}", prof, GRAFITE if i % 2 == 0 else PRETO_FOSCO,
+         segments=24, angle_start=math.radians(212), angle_end=math.radians(328))
+for nome, z in (("JuncaoTopo1", 0.092), ("JuncaoTopo2", 0.122)):
     rx, ry, cy = shell_radius_at(z)
-    box(f"RespiroQueixo{i + 1}", (0, cy + ry + 0.006, z),
-        (0.052 - i * 0.006, 0.006, 0.005), BORRACHA, rot=(0.35, 0, 0), bevel=0.002)
-# Placas segmentadas da nuca.
-for i, z in enumerate((0.055, 0.005, -0.045, -0.095)):
-    rx, ry, cy = shell_radius_at(z)
-    box(f"PlacaNuca{i + 1}", (0, cy - ry - 0.001, z),
-        (0.104 - i * 0.008, 0.006, 0.036), GRAFITE, rot=(-0.08, 0, 0), bevel=0.004)
-# Nervuras da vedação do pescoço.
-for i, z in enumerate((-0.146, -0.140, -0.134)):
-    rx, ry, cy = shell_radius_at(z)
-    loft(f"NervuraPescoco{i + 1}",
-         [(z - 0.0015, rx + 0.002, ry + 0.002, cy),
-          (z + 0.0015, rx + 0.002, ry + 0.002, cy)], BORRACHA)
+    loft(nome, [(z - 0.0018, rx + 0.0012, ry + 0.0012, cy),
+                (z + 0.0018, rx + 0.0012, ry + 0.0012, cy)], BORRACHA)
 
 # Raiz modular para anexar ao osso da cabeça.
 root = bpy.data.objects.new("CapaceteProtagonista", None)
