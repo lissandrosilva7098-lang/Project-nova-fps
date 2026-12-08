@@ -766,13 +766,14 @@ def build_meshes():
         # Macacão (manga) contínuo do ombro ao punho.
         pts = [ua[0], ua[0].lerp(ua[1], 0.5), ua[0].lerp(ua[1], 0.9), ua[1], fa[0].lerp(fa[1], 0.12),
                fa[0].lerp(fa[1], 0.5), fa[0].lerp(fa[1], 0.86), fa[1] + Vector((0, 0.012, 0))]
-        radii = [0.056, 0.052, 0.047, 0.046, 0.042, 0.039, 0.030, 0.026]
+        # Manga na proporção do soldado do jogo (antes fina perto do aro do volante).
+        radii = [0.072, 0.068, 0.062, 0.060, 0.055, 0.052, 0.042, 0.034]
         bp.add("Suit", nb.loft("sleeve", pts, radii, sides=12, up=(0, 0, 1)), bp.SUIT, [up, fore, hand])
         # Mantém o antebraço unido à manga; a peça do bíceps fica fora da câmera.
-        elbow = nb.ellipsoid("elbow", (0.045, 0.045, 0.04), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=8, v_segments=4)
+        elbow = nb.ellipsoid("elbow", (0.058, 0.058, 0.052), fa[0] + Vector((0.006 * k, 0.0, -0.03)), u_segments=8, v_segments=4)
         bp.add("Armor", elbow, bp.DARK, {fore: 0.6, up: 0.4})
         # Manopla NOVA: metal fosco, acabamento grafite e uma pequena marca carmim.
-        gaunt = lambda t: (0.046 - 0.011 * t, 0.044 - 0.012 * t)  # noqa: E731
+        gaunt = lambda t: (0.058 - 0.014 * t, 0.056 - 0.015 * t)  # noqa: E731
         bp.add("Armor", bp.bevel(plate("gauntlet", fore, (-40, 205), (0.14, 0.605), gaunt, k, 0.012, 0.004, 8, 4), 0.004), FP_PLATE, {fore: 1.0})
         bp.add("Armor", bp.bevel(plate("gauntlet_ridge", fore, (60, 120), (0.22, 0.565), gaunt, k, 0.008, 0.020, 3, 2), 0.003), bp.GREY, {fore: 1.0})
         bp.add("Armor", plate("gauntlet_under", fore, (215, 320), (0.2, 0.61), gaunt, k, 0.012, 0.0, 4, 3), bp.GREY, {fore: 1.0})

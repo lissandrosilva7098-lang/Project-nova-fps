@@ -20,6 +20,11 @@ const CHARACTER_ARM_MATERIALS := {
 # A manopla rígida antiga continua no arquivo-fonte para outras vistas,
 # mas não deve cobrir a manga em nenhuma pose de primeira pessoa.
 const LEGACY_ARM_PARTS := [&"Gloves", &"GloveTextile", &"Suit", &"Armor", &"Lights"]
+# Manga na proporção do soldado do jogo: o modelo FPS original é fino perto
+# do aro do volante. Expande só a manga (não a luva) ao redor do eixo do
+# braço/antebraço. Ao regenerar o GLB com os raios novos de build_fp_arms.py,
+# remover esta expansão para não engrossar duas vezes.
+const SLEEVE_THICKNESS := 1.35
 # One rigid adjustment of the visible body around the existing dominant grip.
 # Weapon nodes used for the hand, sight and shot stay at their original pose.
 const VORTEX_READY_SEAT := -0.076
@@ -300,6 +305,7 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 			_grip_clearance_bones.append(bone_id)
 			_grip_clearance_is_left.append(name_key.ends_with(".L"))
 			_grip_clearance_radians.append(deg_to_rad(float(GRIP_FINGER_OPEN[name_key])))
+	_thicken_sleeves(arms)
 	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -316,6 +322,59 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_on_equip(_weapon.definition)
 	visible = _weapon_bone >= 0 and _animation.has_animation(IDLE)
 	set_process(visible)
+
+
+func _thicken_sleeves(arms: Node3D) -> void:
+	var segments := {}
+	for pair: Array in [[_upper_l, _lower_l], [_lower_l, _hand_l],
+			[_upper_r, _lower_r], [_lower_r, _hand_r]]:
+		if pair[0] >= 0 and pair[1] >= 0:
+			segments[pair[0]] = [_skeleton.get_bone_global_rest(pair[0]).origin,
+				_skeleton.get_bone_global_rest(pair[1]).origin]
+	if segments.is_empty():
+		return
+	for child: Node in arms.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		if instance.name != &"PilotSleeveCuff" or instance.skin == null:
+			continue
+		var source := instance.mesh as ArrayMesh
+		if source == null:
+			continue
+		var bind_bones: Array[int] = []
+		for bind_index in instance.skin.get_bind_count():
+			bind_bones.append(instance.skin.get_bind_bone(bind_index))
+		var thickened := ArrayMesh.new()
+		for surface in source.get_surface_count():
+			var arrays := source.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			if bones.is_empty() or weights.is_empty():
+				thickened.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				continue
+			var per_vertex := bones.size() / maxi(vertices.size(), 1)
+			for i in vertices.size():
+				var dominant := -1
+				var best := -1.0
+				for k in per_vertex:
+					var weight := weights[i * per_vertex + k]
+					if weight > best:
+						best = weight
+						dominant = bones[i * per_vertex + k]
+				if dominant < 0 or dominant >= bind_bones.size():
+					continue
+				var bone := bind_bones[dominant]
+				if not segments.has(bone):
+					continue
+				var a: Vector3 = segments[bone][0]
+				var b: Vector3 = segments[bone][1]
+				var closest := a + (b - a) * clampf(
+					(vertices[i] - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+				vertices[i] = closest + (vertices[i] - closest) * SLEEVE_THICKNESS
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+			thickened.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			thickened.surface_set_material(surface, source.surface_get_material(surface))
+		instance.mesh = thickened
 
 
 func get_clip() -> StringName:
@@ -520,8 +579,9 @@ func _pose_driving_hand(marker: Node3D, is_left: bool) -> void:
 	# straight in from behind the rim. A fixed "down" pole bends the wrist
 	# back into itself once the wheel moves the grips lower during a turn.
 	var column_to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * column.global_basis.orthonormalized()
-	var elbow_under := column_to_skeleton * Vector3(side * 0.42, -0.78, 0.62).normalized()
-	var wanted_elbow := wrist_goal + (-fitted_basis.y).slerp(elbow_under, 0.82).normalized() * forearm
+	# Cotovelo baixo e perto do corpo, sem abrir para o lado.
+	var elbow_under := column_to_skeleton * Vector3(side * 0.10, -0.95, 0.45).normalized()
+	var wanted_elbow := wrist_goal + (-fitted_basis.y).slerp(elbow_under, 0.90).normalized() * forearm
 	var authored_bend := (elbow - shoulder).normalized()
 	var pole := (wanted_elbow - shoulder).normalized() - authored_bend
 	_solve_arm(upper, lower, hand, palm, palm_offset, fitted_basis, 1.0,
