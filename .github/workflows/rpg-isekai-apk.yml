@@ -82,9 +82,11 @@ jobs:
             echo "::notice::Assets vieram do backup ($(stat -c %s "$zip") bytes)"
           else
             echo "Primeira vez: baixando do SwissTransfer"
-            python3 -m pip install --quiet playwright
-            python3 -m playwright install --with-deps chromium > "$LOGS/playwright-install.log" 2>&1
-            python3 -I ci/baixar_swisstransfer.py "$(head -1 ci/fonte_assets.txt)" "$zip" "$DL/navegador" 2>&1 | tee "$LOGS/01-download.log"
+            # venv próprio: o modo isolado (-I) não enxerga pacotes do site do usuário.
+            python3 -m venv "$RUNNER_TEMP/venv-pw"
+            "$RUNNER_TEMP/venv-pw/bin/python" -m pip install --quiet playwright
+            "$RUNNER_TEMP/venv-pw/bin/python" -m playwright install --with-deps chromium > "$LOGS/playwright-install.log" 2>&1
+            "$RUNNER_TEMP/venv-pw/bin/python" -I ci/baixar_swisstransfer.py "$(head -1 ci/fonte_assets.txt)" "$zip" "$DL/navegador" 2>&1 | tee "$LOGS/01-download.log"
             rm -rf "$DL/navegador"
             unzip -l "$zip" > "$LOGS/01-zip-lista.txt"
             tail -1 "$LOGS/01-zip-lista.txt"
