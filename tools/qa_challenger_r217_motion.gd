@@ -95,9 +95,9 @@ func _phase(label: String, count: int) -> void:
 	for i in count:
 		await RenderingServer.frame_post_draw
 		var before: Skeleton3D = _hands.get("_skeleton")
-		var after: Skeleton3D = _hands.get("_challenger_skeleton")
-		var skin: Node3D = _hands.get("_challenger_visual")
-		var original: Node3D = _hands.get("_challenger_driver")
+		var after: Skeleton3D = _hands.get("_r217_skeleton")
+		var skin: Node3D = _hands.get("_r217_visual")
+		var original: Node3D = _hands.get("_r217_driver")
 		if skin.visible == original.visible:
 			_bad_visual += 1
 		var offset := 0.0

@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://weapons/data/weapon_definition.gd" id="1"]
 [ext_resource type="Script" path="res://weapons/data/weapon_sound_set.gd" id="2"]
+
+[ext_resource type="Resource" path="res://weapons/fps_grips/point.tres" id="fps_grip"]
 
 [sub_resource type="Resource" id="SoundSet"]
 script = ExtResource("2")
@@ -11,6 +13,7 @@ energy_layer_on_every_shot = false
 
 [resource]
 script = ExtResource("1")
+fps_grip_profile = ExtResource("fps_grip")
 sound_set = SubResource("SoundSet")
 weapon_category = 0
 firearm_ammo = 0

@@ -131,9 +131,9 @@ func _ready() -> void:
 	_camera.current = true
 
 
-var _challenger_airborne := false
-var _challenger_landing := 0.0
-var _challenger_breath := 0.0
+var _fps_arms_airborne := false
+var _fps_arms_landing := 0.0
+var _fps_arms_breath := 0.0
 
 
 func _process(delta: float) -> void:
@@ -163,19 +163,19 @@ func _process(delta: float) -> void:
 	var aimed_anchor := Vector3.ZERO
 	var has_aimed_anchor := false
 	var player := get_parent() as Player
-	var owns_challenger := perspective == Perspective.FIRST_PERSON and player != null \
+	var uses_profile := perspective == Perspective.FIRST_PERSON and player != null \
 		and player.get_weapon() != null and player.get_weapon().definition != null \
-		and player.get_weapon().definition.id == &"challenger" and player.get_active_blade_definition() == null
-	if owns_challenger:
+		and player.get_weapon().definition.fps_grip_profile != null and player.get_active_blade_definition() == null
+	if uses_profile:
 		var airborne := not player.is_on_floor()
-		if _challenger_airborne and not airborne:
-			_challenger_landing = 0.010
-		_challenger_airborne = airborne
-		_challenger_landing *= exp(-19.0 * delta)
-		_challenger_breath = fposmod(_challenger_breath + delta * 1.55, TAU)
+		if _fps_arms_airborne and not airborne:
+			_fps_arms_landing = 0.010
+		_fps_arms_airborne = airborne
+		_fps_arms_landing *= exp(-19.0 * delta)
+		_fps_arms_breath = fposmod(_fps_arms_breath + delta * 1.55, TAU)
 	else:
-		_challenger_airborne = false
-		_challenger_landing = 0.0
+		_fps_arms_airborne = false
+		_fps_arms_landing = 0.0
 	if _is_aiming:
 		var weapon_model := player.get_weapon().get_view_model() if player != null else null
 		var anchor := weapon_model.get_node_or_null("SightAnchor") as Node3D if weapon_model != null else null
@@ -291,12 +291,13 @@ func _process(delta: float) -> void:
 				reload_presentation = Vector3(38.0, 21.0, 3.0) * lift
 			if firearm.definition.id == &"challenger":
 				reload_presentation = Vector3(28.7, 23.3, 13.65) * lift
+				socket_target += Vector3(-0.009, 0.028, -0.031) * (1.0 - lift) * (1.0 - _ready_run_mix)
+			if uses_profile:
 				var still := (1.0 - smoothstep(0.25, 2.2, Vector2(player.velocity.x, player.velocity.z).length())) * (1.0 - _ready_run_mix)
-				var bounce := -clampf(player.velocity.y, -6.0, 6.0) * 0.00175 if _challenger_airborne else -_challenger_landing
+				var bounce := -clampf(player.velocity.y, -6.0, 6.0) * 0.00175 if _fps_arms_airborne else -_fps_arms_landing
 				# Local viewmodel only. The camera's FOV, ADS anchor and
 				# authored reload route remain the same.
-				socket_target += Vector3(-0.009, 0.028, -0.031) * (1.0 - lift) * (1.0 - _ready_run_mix)
-				socket_target.y += (sin(_challenger_breath) * 0.0023 * still + bounce * (1.0 - _ready_run_mix)) * (1.0 - lift)
+				socket_target.y += (sin(_fps_arms_breath) * 0.0023 * still + bounce * (1.0 - _ready_run_mix)) * (1.0 - lift)
 				socket_target.y -= 0.023 * _ready_run_mix * (1.0 - lift)
 			var reload_fit: Array = RELOAD_FRAMING.get(firearm.definition.id, [])
 			if not reload_fit.is_empty():

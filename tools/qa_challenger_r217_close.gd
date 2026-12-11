@@ -59,10 +59,10 @@ func _run() -> void:
 		quit(2)
 		return
 	if old:
-		pose_rig.call("_show_challenger_r217", false)
+		pose_rig.call("_show_r217_viewmodel", false)
 	var sk: Skeleton3D = pose_rig.get("_skeleton")
-	var target: Skeleton3D = pose_rig.get("_challenger_skeleton")
-	var visual: Node3D = pose_rig.get("_challenger_visual")
+	var target: Skeleton3D = pose_rig.get("_r217_skeleton")
+	var visual: Node3D = pose_rig.get("_r217_visual")
 	var inspection_view := SubViewport.new()
 	inspection_view.size = Vector2i(1000, 620)
 	inspection_view.world_3d = root.world_3d
@@ -115,6 +115,6 @@ func _run() -> void:
 		var result := inspection_view.get_texture().get_image().save_jpg(folder.path_join("frame-%03d.jpg" % i), .94)
 		if result == OK: frames += 1
 	print("AUDIT reload=", started, " magazine=", weapon.magazine, " visual=", visual.visible,
-		" legacy=", pose_rig.get("_challenger_driver").visible, " frames=", frames,
+		" legacy=", pose_rig.get("_r217_driver").visible, " frames=", frames,
 		" max_wrist_error_m=", max_wrist_error, " max_wrist_angle_rad=", max_angle)
 	quit(0 if started and weapon.magazine == 30 and frames == 100 and max_wrist_error < 0.0001 and visual.visible != old else 3)

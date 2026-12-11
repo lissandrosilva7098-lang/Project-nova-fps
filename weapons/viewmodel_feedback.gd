@@ -45,6 +45,11 @@ var _reload_elapsed: float = 0.0
 var _reloading: bool = false
 var _swapping: bool = false
 var _swap_total: float = 0.0
+var _fps_swap_amplitude := 1.0
+var _fps_swap_progress := 0.0
+var _last_swap_grip := Vector3.ZERO
+var _has_last_swap_grip := false
+var _handoff_translation := Vector3.ZERO
 var _body_model: Node3D = null
 var _body_rest: Transform3D = Transform3D.IDENTITY
 
@@ -92,7 +97,8 @@ func _process(delta: float) -> void:
 		if _weapon == null or not _weapon.is_swapping():
 			_swapping = false
 		else:
-			swap_curve = swap_weight(_weapon.get_swap_progress(), WeaponController.SWAP_LOWER_SECONDS / maxf(_swap_total, 0.01))
+			_fps_swap_progress = _weapon.get_swap_progress()
+			swap_curve = swap_weight(_fps_swap_progress, WeaponController.SWAP_LOWER_SECONDS / maxf(_swap_total, 0.01))
 		_apply_body_swap(swap_curve)
 	if _model == null or not is_instance_valid(_model):
 		if not _swapping:
@@ -113,10 +119,20 @@ func _process(delta: float) -> void:
 			compact = _weapon.definition != null and _weapon.definition.weapon_category == WeaponDefinition.Category.SIDEARM
 		drop = reload_weight(progress) * RELOAD_DROP_METERS
 		rotation += reload_rotation(progress, compact)
-	drop += swap_curve * SWAP_DROP_METERS
-	rotation += Vector3(SWAP_PITCH_DEGREES, 0.0, SWAP_ROLL_DEGREES) * swap_curve
+	# Hold one visual amplitude across the model-change boundary. The
+	# body-view cut, socket phase and inventory keep their own motion.
+	drop += swap_curve * SWAP_DROP_METERS * _fps_swap_amplitude
+	rotation += Vector3(SWAP_PITCH_DEGREES, 0.0, SWAP_ROLL_DEGREES) * swap_curve * _fps_swap_amplitude
 	_model.position = _rest.origin + Vector3(0.0, -drop, _kick * KICK_BACK_METERS)
 	_model.rotation_degrees = _rest.basis.orthonormalized().get_euler() * (180.0 / PI) + rotation
+	if _swapping and _fps_swap_amplitude < 1.0:
+		var hinge := WeaponController.SWAP_LOWER_SECONDS / maxf(_swap_total, 0.01)
+		_model.position += _handoff_translation * (1.0 - smoothstep(hinge, 0.88, _fps_swap_progress))
+		var marker := _fps_swap_anchor()
+		var pivot := _model.get_parent() as Node3D
+		_has_last_swap_grip = marker != null and pivot != null
+		if _has_last_swap_grip:
+			_last_swap_grip = pivot.to_local(marker.global_position)
 	if not _reloading and not _swapping and _kick < _SETTLE_EPSILON:
 		_kick = 0.0
 		_model.transform = _rest
@@ -165,15 +181,38 @@ func _apply_body_swap(curve: float) -> void:
 
 
 func _on_weapon_equipped(_definition: WeaponDefinition) -> void:
+	var carry := _has_last_swap_grip
+	var previous := _last_swap_grip
+	_handoff_translation = Vector3.ZERO
 	_reloading = false
 	_kick = 0.0
 	_capture_model()
 	if _swapping:
-		# A arma nova nasce na pose mais baixa da troca (sem um quadro na pose de repouso).
+		# A arma nova nasce no ponto baixo, compartilha a âncora da mão
+		# anterior neste quadro e volta ao próprio encaixe durante a subida.
 		_process(0.0)
+		if carry and _has_last_swap_grip and _fps_swap_amplitude < 1.0:
+			_handoff_translation = (previous - _last_swap_grip).limit_length(0.14)
+			_process(0.0)
 
 
-func _on_swap_started(_from_id: StringName, _to_id: StringName, duration: float) -> void:
+func _fps_swap_anchor() -> Node3D:
+	if not is_instance_valid(_model):
+		return null
+	var profile := _weapon.definition.fps_grip_profile if _weapon.definition != null else null
+	var mark := _model.get_node_or_null(profile.dominant_anchor) as Node3D if profile != null else null
+	return mark if mark != null else _model.get_node_or_null(^"GripRight") as Node3D
+
+
+func _on_swap_started(from_id: StringName, to_id: StringName, duration: float) -> void:
+	_fps_swap_amplitude = 1.0
+	_fps_swap_progress = 0.0
+	_has_last_swap_grip = false
+	_handoff_translation = Vector3.ZERO
+	var outgoing := DataRegistry.get_definition(WeaponDefinition.CATEGORY, from_id) as WeaponDefinition
+	var incoming := DataRegistry.get_definition(WeaponDefinition.CATEGORY, to_id) as WeaponDefinition
+	if outgoing != null and incoming != null and outgoing.fps_grip_profile != null and incoming.fps_grip_profile != null:
+		_fps_swap_amplitude = maxf(outgoing.fps_grip_profile.swap_amplitude, incoming.fps_grip_profile.swap_amplitude)
 	_swapping = true
 	_swap_total = duration
 	_reloading = false

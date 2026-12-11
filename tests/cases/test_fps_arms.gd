@@ -268,12 +268,23 @@ func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots()
 	if arms == null:
 		check(false, "rig FPS presente")
 		return
-	var skeleton := arms.find_child("Skeleton3D", true, false) as Skeleton3D
-	if skeleton == null:
+	var active := arms.get_node_or_null(^"R217Viewmodel") as Node3D
+	var skeleton: Skeleton3D
+	var suit: MeshInstance3D
+	var cloth_surface := 0
+	if active != null and active.is_visible_in_tree():
+		skeleton = active.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		suit = active.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		for i in suit.mesh.get_surface_count():
+			var material := suit.mesh.surface_get_material(i)
+			if material != null and material.resource_name == "Tecido preto":
+				cloth_surface = i
+				break
+	else:
 		var skeletons := arms.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
 			skeleton = skeletons[0] as Skeleton3D
-	var suit := arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
+		suit = arms.find_child("PilotSleeveCuff", true, false) as MeshInstance3D
 	check(skeleton != null and suit != null and suit.skin != null and suit.is_visible_in_tree(),
 		"a manga visível usa a pele importada")
 	if skeleton == null or suit == null or suit.skin == null:
@@ -285,17 +296,17 @@ func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots()
 		Input.action_press(InputActions.FIRE)
 		await wait_physics_frames(4)
 		Input.action_release(InputActions.FIRE)
-		peak = maxf(peak, _max_skin_edge(suit, skeleton))
+		peak = maxf(peak, _max_skin_edge(suit, skeleton, cloth_surface))
 		await wait_physics_frames(10)
 	weapon.magazine -= 1
 	weapon.request_reload()
 	await wait_physics_frames(28)
-	peak = maxf(peak, _max_skin_edge(suit, skeleton))
+	peak = maxf(peak, _max_skin_edge(suit, skeleton, cloth_surface))
 	check(peak > 0.0 and peak < 0.22, "triângulo mais longo da manga %.3f m; não estica em tiro e recarga" % peak)
 
 
-func _max_skin_edge(suit: MeshInstance3D, skeleton: Skeleton3D) -> float:
-	var surface := suit.mesh.surface_get_arrays(0)
+func _max_skin_edge(suit: MeshInstance3D, skeleton: Skeleton3D, surface_index := 0) -> float:
+	var surface := suit.mesh.surface_get_arrays(surface_index)
 	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
 	var joints: PackedInt32Array = surface[Mesh.ARRAY_BONES]
@@ -709,7 +720,9 @@ func _expect_character_hands(arm: FpsArmRig, parts: Dictionary, materials: Dicti
 	check(arm.is_visible_in_tree(), "rig visível: %s" % id)
 	for part_name: StringName in parts:
 		var part := arm.find_child(part_name, true, false) as MeshInstance3D
-		check(part != null and is_same(parts[part_name], part) and part.is_visible_in_tree()
+		var definition := DataRegistry.get_definition(WeaponDefinition.CATEGORY, id) as WeaponDefinition
+		var old_visible := definition == null or definition.fps_grip_profile == null
+		check(part != null and is_same(parts[part_name], part) and part.is_visible_in_tree() == old_visible
 			and is_same(materials[part_name], part.get_active_material(0)),
 			"mesma peça e material sem troca: %s / %s" % [id, part_name])
 	for legacy_name: String in ["Gloves", "GloveTextile", "Suit"]:
@@ -826,8 +839,8 @@ func test_fps_view_shows_just_cloth_skin_and_glove_for_all_firearms() -> void:
 	for id: StringName in ids:
 		check(weapon.equip_by_id(id), "equipou %s" % id)
 		await wait_physics_frames(12)
-		var use_r217 := id == &"challenger"
-		var r217 := arms.get_node_or_null(^"ChallengerR217") as Node3D
+		var use_r217 := weapon.definition.fps_grip_profile != null
+		var r217 := arms.get_node_or_null(^"R217Viewmodel") as Node3D
 		check((r217 != null and r217.is_visible_in_tree()) == use_r217, "%s seleciona um único viewmodel" % id)
 		for name in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin", "PilotAnatomicalGlove"]:
 			var piece := arms.find_child(name, true, false) as MeshInstance3D

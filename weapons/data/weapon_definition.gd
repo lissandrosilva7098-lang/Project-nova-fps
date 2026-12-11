@@ -65,6 +65,8 @@ enum SightStyle { HOLOGRAPHIC_RING, CHEVRON }
 @export var fire_cue: StringName = &"weapon_pulse_fire"
 ## Sons próprios da arma (pasta por arma). Vazio = sons genéricos.
 @export var sound_set: WeaponSoundSet = null
+## Optional art calibration; not involved in shooting/reload gameplay.
+@export var fps_grip_profile: FpsGripProfile = null
 ## Fração da recarga (0 a 1) em que o carregador novo encaixa: a animação do
 ## `Magazine`, o som `reload_mid` e o sinal `reload_inserted` usam este instante.
 @export_range(0.2, 0.95, 0.01) var reload_insert_fraction: float = 0.7
