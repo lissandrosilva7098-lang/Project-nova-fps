@@ -120,7 +120,7 @@ material_override = ExtResource("field_ember")
 cast_shadow = 0
 
 [node name="R216_LeftSupport" type="Marker3D" parent="."]
-position = Vector3(-0.026, -0.052, -0.186)
+position = Vector3(-0.042, -0.042, -0.211)
 
 [node name="R216_RightIndex" type="Marker3D" parent="."]
 position = Vector3(0.008, -0.098, -0.010)

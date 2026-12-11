@@ -3,9 +3,9 @@ extends RefCounted
 const FPS_PALM := Vector3(0.0, .055, -.037)
 const TPS_PALM := Vector3(0.0, -.026, -.081)
 const RELEASE := .035
-const LAND := .145
-const CLOSED := .195
-const OLD_CONTACT := .233
+const LAND := .18
+const CLOSED := .222
+const OLD_CONTACT := .25
 const OLD_OUT := .385
 const SEAT_HOLD := .057
 const OPEN_SPAN := .06
@@ -52,10 +52,11 @@ static func phase_name(p: float, seat: float) -> String:
 	return "retorno"
 
 static func contact_frame(gun_world: Transform3D, support: Transform3D, cell_hold: Transform3D, mag_rest: Transform3D, p: float, seat: float) -> Transform3D:
-	var toward_front := Vector3(.92,0.,-.39).normalized()
-	# +Y of the FP hand points along its fingers. +Z is the dorsal side.
-	var dorsal := Vector3.DOWN
-	var support_basis := Basis(toward_front.cross(dorsal),toward_front,dorsal).orthonormalized()
+	# Cup the outside bevel so the back of the glove faces the camera.
+	var fingers := Vector3(.48, .77, -.41).normalized()
+	var outward := Vector3(-.87, .28, .43)
+	var tangent := fingers.cross(outward).normalized()
+	var support_basis := Basis(tangent, fingers, tangent.cross(fingers))
 	var v := magazine_pose(p,seat)
 	var cell := mag_rest * Transform3D(Basis(Vector3.RIGHT,deg_to_rad(v.y)),Vector3(0.,-v.x,0.))
 	var cell_finger := Vector3(0.,.13,-.992).normalized()
@@ -66,8 +67,8 @@ static func contact_frame(gun_world: Transform3D, support: Transform3D, cell_hol
 	var weight := release*(1.-back) if p >= 0. else 0.
 	var local_target := support.origin.lerp(cell*cell_hold.origin,weight)
 	# Arc to the outside of the shell, not through it.
-	local_target.x -= (.032*sin(PI*release) + .047*sin(PI*back)) if p >= 0. else 0.
-	local_target.y -= .028*(sin(PI*release) + sin(PI*back)) if p >= 0. else 0.
+	local_target.x -= (.050*sin(PI*release) + .055*sin(PI*back)) if p >= 0. else 0.
+	local_target.y -= .045*(sin(PI*release) + sin(PI*back)) if p >= 0. else 0.
 	return gun_world * Transform3D(support_basis.slerp(cell_basis,weight),local_target)
 
 static func solve_left(sk: Skeleton3D, fps: bool, frame: Transform3D, influence: float, p: float, seat: float) -> float:
