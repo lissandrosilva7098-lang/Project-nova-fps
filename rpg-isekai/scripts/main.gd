@@ -1207,7 +1207,11 @@ func _show_boot_screen() -> void:
 	boot_label = Label.new()
 	boot_label.text = "Carregando o mundo... 0%"
 	boot_label.add_theme_font_size_override("font_size", 42)
-	boot_label.set_anchors_preset(Control.PRESET_CENTER)
+	# 510b: PRESET_CENTER com tamanho zero comecava o texto no centro e
+	# o empurrava para a direita; tela cheia + alinhamento centraliza.
+	boot_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	boot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	layer.add_child(boot_label)
 
 # ---------------------------------------------------------------- materiais/geometria
@@ -29491,7 +29495,10 @@ func culling_stats() -> Dictionary:
 
 # ---------------------------------------------------------------- loop/input
 func _input(event: InputEvent) -> void:
-	if capture_mode:
+	# 510b: durante a tela de carregamento HUD/jogador ainda nao existem
+	# (class_panel, player... nulos); toque, mouse ou eixo do controle
+	# chamavam attack()/_interact() sobre nulos e paravam o boot em erro.
+	if capture_mode or boot_loading:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
