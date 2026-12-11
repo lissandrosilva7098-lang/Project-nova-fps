@@ -1189,11 +1189,22 @@ func _ready() -> void:
 		boot_loading = true
 		_show_boot_screen()
 		await get_tree().process_frame
+		var anterior := _boot_etapa_anterior()
 		for i in steps.size():
+			var nome := _boot_nome_etapa(steps[i], i)
 			if boot_label != null:
-				boot_label.text = "Carregando o mundo... %d%%" % int(100.0 * float(i) / float(steps.size()))
+				boot_label.text = "Carregando o mundo... %d%%\n%s" % [int(100.0 * float(i) / float(steps.size())), nome]
+				if anterior != "":
+					boot_label.text += "\n\n(a última abertura parou em: %s)" % anterior
+			_boot_marcar(i, nome)
+			# mostra o nome da etapa ANTES de executá-la: se o jogo fechar, a
+			# tela e o arquivo user://boot_etapa.txt dizem qual etapa foi
+			await get_tree().process_frame
+			var t0 := Time.get_ticks_msec()
 			steps[i].call()
 			await get_tree().process_frame
+			print("BOOT %02d %-32s %5d ms  memoria %d MB  video %d MB (texturas %d, malhas %d)" % [i, nome, Time.get_ticks_msec() - t0, int(OS.get_static_memory_usage() / 1048576), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0), int(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0)])
+		_boot_marcar(-1, "")
 		boot_loading = false
 		if boot_label != null and is_instance_valid(boot_label):
 			boot_label.get_parent().queue_free()
@@ -1204,6 +1215,35 @@ func _ready() -> void:
 	_show_dialogue("Você desperta numa floresta desconhecida, nível 1 e desarmado.\nUse WASD para andar, Shift para correr, Espaço para pular.\nNo celular, toque na tela: joystick e botões touch aparecem; arraste o lado direito para girar a câmera.", 7.0)
 	if capture_mode:
 		_run_captures()
+
+## Diagnóstico da abertura no celular: grava a etapa em andamento em
+## user://boot_etapa.txt e apaga no fim. Se o jogo fechar no meio, a próxima
+## abertura mostra onde parou (e guarda em user://boot_historico.txt).
+const BOOT_ETAPA := "user://boot_etapa.txt"
+
+func _boot_nome_etapa(step: Callable, i: int) -> String:
+	var m := String(step.get_method())
+	if m == "" or m.begins_with("<"):
+		return String({22: "materiais PBR", 23: "estilo anime", 27: "luzes da noite"}.get(i, "etapa %d" % i))
+	return m.trim_prefix("_build_").replace("_", " ")
+
+func _boot_etapa_anterior() -> String:
+	if not FileAccess.file_exists(BOOT_ETAPA):
+		return ""
+	var t := FileAccess.get_file_as_string(BOOT_ETAPA).strip_edges()
+	var h := FileAccess.open("user://boot_historico.txt", FileAccess.READ_WRITE if FileAccess.file_exists("user://boot_historico.txt") else FileAccess.WRITE)
+	if h != null:
+		h.seek_end()
+		h.store_line("%s parou em: %s" % [Time.get_datetime_string_from_system(), t])
+	return t
+
+func _boot_marcar(i: int, nome: String) -> void:
+	if i < 0:
+		DirAccess.remove_absolute(BOOT_ETAPA)
+		return
+	var f := FileAccess.open(BOOT_ETAPA, FileAccess.WRITE)
+	if f != null:
+		f.store_string("%d %s (memoria %d MB)" % [i, nome, int(OS.get_static_memory_usage() / 1048576)])
 
 func _show_boot_screen() -> void:
 	var layer := CanvasLayer.new()

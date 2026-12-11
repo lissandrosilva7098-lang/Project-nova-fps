@@ -158,6 +158,11 @@ jobs:
           open(p, "w", encoding="utf-8").write(s)
           PY
           grep -n "vram_compression" project.godot
+          # Texturas importadas sem compressão (modo Lossless) vão para a GPU como RGBA8
+          # cru: uma 4K ocupa uns 85 MB. Com mais de 1.500 delas o celular ficava sem
+          # memória de vídeo no "Carregando o mundo". Aqui elas passam a comprimidas
+          # na GPU (ETC2/ASTC); ícones e interface ficam como estão.
+          python3 -I ci/texturas_vram.py "$LOGS/04-texturas-vram.txt" assets Assets
 
       - name: Importar o projeto com os assets
         run: |
