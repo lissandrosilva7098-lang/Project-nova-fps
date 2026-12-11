@@ -1,4 +1,5 @@
 extends SceneTree
+const TowerSystem = preload("res://scripts/tower.gd")
 ## Testes headless da primeira sequência jogável.
 ## Uso: godot --headless --path . --script tests/run_tests.gd
 
@@ -6971,5 +6972,50 @@ func _init() -> void:
 			tree_h_ok507 = false
 	check(tree_h_ok507, "507 arvores biomas altura real min %s max %s media %s" % [str(game.capital_biome_tree_height_mins), str(game.capital_biome_tree_height_maxs), str(game.capital_biome_tree_height_avgs)])
 	check(game.capital_biome_tree_min_trail_m > 4.0, "507 troncos grandes fora das trilhas (folga %.1f m)" % game.capital_biome_tree_min_trail_m)
+	# --- 508 Torre dos 100 Pisos ---
+	var tower := TowerSystem.new()
+	check(TowerSystem.TOTAL_FLOORS == 100 and TowerSystem.BOSS_COUNT == 20, "508 torre tem 100 pisos e 20 bosses")
+	check(TowerSystem.BOSS_MODELS.size() == 50, "508 torre tem 50 modelos de boss Atahan3D")
+	var boss_ids508 := {}
+	for b508 in TowerSystem.BOSS_MODELS:
+		boss_ids508[String(b508["id"])] = true
+	check(boss_ids508.size() == 50, "508 50 modelos sem id duplicado")
+	check(String(TowerSystem.BOSS_MODELS[0]["name"]).contains("RAZEKRITH") and String(TowerSystem.BOSS_MODELS[1]["name"]).contains("VEXARITH") and String(TowerSystem.BOSS_MODELS[2]["name"]).contains("Solvarion") and String(TowerSystem.BOSS_MODELS[3]["name"]).contains("THALVARIS"), "508 5 modelos das fotos estao na lista")
+	check(TowerSystem.is_boss_floor(5) and TowerSystem.is_boss_floor(100) and not TowerSystem.is_boss_floor(4) and not TowerSystem.is_boss_floor(99), "508 boss a cada 5 pisos (5..100)")
+	check(tower.boss_for_floor(5)["id"] == "razekrith" and tower.boss_for_floor(100)["id"] == "vixella", "508 piso 5 = RAZEKRITH, piso 100 = VIXELLA")
+	check(tower.theme_for_floor(1)["name"] != tower.theme_for_floor(6)["name"] and TowerSystem.THEMES.size() == 20, "508 visual muda a cada 5 pisos (20 temas)")
+	check(tower.hp_mult(1) < tower.hp_mult(6) and tower.hp_mult(96) > tower.hp_mult(50) and tower.dmg_mult(100) > tower.dmg_mult(5), "508 dificuldade sobe a cada 5 pisos")
+	check(tower.horde_size(1) == 4 and tower.horde_size(100) > tower.horde_size(1), "508 horda cresce com o piso (%d no piso 100)" % tower.horde_size(100))
+	check(tower.boss_room_horde(10) == 0, "508 solo: sem horda extra na sala do boss")
+	tower.set_party("bots", 3, ["guerreiro", "curandeiro"])
+	check(tower.boss_room_horde(10) > 0 and tower.horde_size(10) > 4, "508 em equipe: horda entra junto com o boss")
+	check(tower.has_healer_ally() and tower.healer_tick_hp(5.0) == 12.0, "508 aliado curandeiro cura 12 de vida a cada 5 s")
+	check(not TowerSystem.hp_regen_allowed(), "508 sem regeneracao de vida sozinha na torre")
+	check(not tower.can_enter_floor(6) and tower.can_enter_floor(1), "508 piso 6 trancado sem checkpoint")
+	check(tower.enter(1) and tower.inside and tower.floor == 1, "508 entra no piso 1")
+	var res508 := tower.defeat_boss(5)
+	check(not res508.is_empty() and tower.buff_pending and tower.max_checkpoint_floor() == 5, "508 vencer boss do piso 5 abre painel de buff e checkpoint")
+	check(tower.can_enter_floor(6) and tower.can_enter_floor(5), "508 checkpoint do piso 5 libera piso 6 e farm do 5")
+	check(tower.choose_buff("atk_up") and not tower.buff_pending and tower.atk_bonus() == 0.10, "508 buff +10% ataque escolhido e aplicado")
+	check(not tower.choose_buff("atk_up"), "508 sem buff pendente nao escolhe de novo")
+	var chest508 := tower.open_boss_chest(5)
+	check(int(chest508.get("coins", 0)) == 100 and int(chest508.get("equipment_stars", 0)) == 1, "508 bau unico do piso 5 paga 100 moedas")
+	var chest508b := tower.open_boss_chest(5)
+	check(bool(chest508b.get("already_open", false)), "508 bau unico nao paga duas vezes")
+	check(tower.roll_boss_drop(100) in ["rare", "epic", "legendary"], "508 drop de boss e raro/epico/lendario")
+	var drops508 := []
+	for i in 200:
+		drops508.append(tower.roll_horde_drop(1))
+	check(drops508.has("common") and drops508.count("legendary") == 0, "508 drop de horda: comum existe, lendario nao cai de horda")
+	var save508 := tower.to_save()
+	var tower2 := TowerSystem.new()
+	tower2.from_save(save508)
+	check(tower2.bosses_defeated.has(5) and tower2.chests_opened.has(5) and tower2.atk_bonus() == 0.10, "508 progresso da torre persiste no save")
+	check(game.tower != null and game.tower_inside == false, "508 main.gd tem instancia da torre")
+	game.use_speed_potion()
+	check(game.speed_potions == 0 and game.speed_boost_t == 0.0, "508 sem pocao de velocidade nao ativa boost")
+	game.speed_potions = 2
+	game.use_speed_potion()
+	check(game.speed_potions == 1 and game.speed_boost_t == 20.0, "508 pocao de velocidade: +40% por 20 s (tecla Y)")
 	print("RESULTADO: %d verificacoes, %d falhas" % [checks, failures])
 	quit(1 if failures > 0 else 0)

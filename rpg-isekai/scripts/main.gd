@@ -3,6 +3,7 @@ extends Node3D
 ## Mundo, personagens e sistemas construídos por código (geometria original low-poly),
 ## para manter tudo integrado e testável sem depender de assets externos.
 
+const TowerSystem = preload("res://scripts/tower.gd")
 const SAVE_PATH := "user://save.json"
 const MAX_LEVEL := 100 # teto de progressão do prompt mestre
 const STAGE_CHEST := 0
@@ -49,6 +50,10 @@ var player_burn_t := 0.0
 var player_poison_t := 0.0
 var player_slow_t := 0.0
 var mana_potions := 1 # poção de mana (H), vendida na Loja da Mira
+var speed_potions := 0 # poção de velocidade (Y): +40% por 20 s — nova na Torre
+var speed_boost_t := 0.0 # tempo restante do boost de velocidade
+var tower = null # Torre dos 100 Pisos (scripts/tower.gd)
+var tower_inside := false # dentro da torre: sem regen de vida sozinha
 var capture_mode := false
 # Natação + montaria (backlog ambicioso)
 var swimming := false
@@ -1148,6 +1153,7 @@ var boot_label: Label
 
 func _ready() -> void:
 	rng.seed = 20261209
+	tower = TowerSystem.new()
 	capture_mode = "--capture" in OS.get_cmdline_user_args()
 	# 510 CRASH ABERTURA (Lissandro: tela escura, musica e fecha):
 	# _ready construia o mundo inteiro sincrono antes do 1o frame
@@ -26080,6 +26086,17 @@ func use_mana_potion() -> void:
 	burst_particles(self, player.position + Vector3(0, 1.4, 0), Color(0.45, 0.7, 1), 26)
 	_refresh_hud()
 
+func use_speed_potion() -> void:
+	if speed_potions <= 0:
+		_toast("Sem poções de velocidade! Baús da Torre dão algumas (tecla Y).")
+		return
+	speed_potions -= 1
+	speed_boost_t = TowerSystem.SPEED_POTION_DURATION
+	_toast("💨 Poção de velocidade! +40% por 20 s")
+	_play_tone(880, 0.16)
+	burst_particles(self, player.position + Vector3(0, 1.4, 0), Color(0.6, 0.9, 1), 26)
+	_refresh_hud()
+
 func _cloak_speed_multiplier() -> float:
 	# Manto de Penas +15% e Botas Astrais +12% (acumulam multiplicativamente)
 	var mult := 1.15 if phoenix_cloak_crafted else 1.0
@@ -26120,6 +26137,112 @@ func use_elixir() -> void:
 	burst_particles(self, player.position + Vector3(0, 1.4, 0), Color(0.55, 1, 0.88), 38)
 	_refresh_hud()
 
+# ---------------------------------------------------------------- Torre dos 100 Pisos
+func tower_enter(f := 1, mode := "solo", bots: Array = []) -> bool:
+	if tower == null:
+		tower = TowerSystem.new()
+	tower.set_party(mode, 1 + bots.size() if mode == "bots" else 1, bots)
+	if not tower.enter(f):
+		_toast("Não dá para entrar no piso %d ainda — vença o boss anterior." % f)
+		return false
+	tower_inside = true
+	var th: Dictionary = tower.theme_for_floor(f)
+	_show_dialogue("🏰 Torre dos 100 Pisos — piso %d (%s).\nSem regeneração de vida aqui: use poções ou um curandeiro." % [f, String(th["name"])], 5.0)
+	tower_spawn_horde(f)
+	_refresh_hud()
+	return true
+
+func tower_exit() -> void:
+	if tower != null:
+		tower.exit()
+	tower_inside = false
+	_show_dialogue("Você saiu da Torre. Progresso e checkpoints salvos.", 4.0)
+
+func tower_spawn_horde(f: int) -> int:
+	if tower == null:
+		return 0
+	var n: int = tower.horde_size(f)
+	var base := player.position + Vector3(6, 0, 6) if player != null else Vector3(0, 0, 0)
+	for i in n:
+		var e := _spawn_skeleton(base + Vector3(float(i % 4) * 2.0 - 3.0, 0, float(i / 4) * 2.0 - 2.0))
+		e["hp"] = tower.horde_hp(f)
+		e["max_hp"] = tower.horde_hp(f)
+		e["damage"] = tower.horde_dmg(f)
+		e["speed"] = 2.7 * tower.speed_mult(f) * tower.party_mult()
+		e["name"] = "Horda da Torre Nv.%d" % f
+		if e.get("label") != null:
+			(e["label"] as Label3D).text = "Horda da Torre Nv.%d" % f
+	return n
+
+func tower_spawn_boss(f: int) -> Dictionary:
+	if tower == null or not TowerSystem.is_boss_floor(f):
+		return {}
+	var boss: Dictionary = tower.boss_for_floor(f)
+	var base := player.position + Vector3(0, 0, -10) if player != null else Vector3(0, 0, -10)
+	var e := _spawn_boss(base)
+	e["hp"] = tower.boss_hp(f)
+	e["max_hp"] = tower.boss_hp(f)
+	e["damage"] = tower.boss_dmg(f)
+	e["speed"] = 2.35 * tower.speed_mult(f)
+	e["name"] = String(boss.get("name", "Boss da Torre"))
+	if e.get("label") != null:
+		(e["label"] as Label3D).text = "👹 %s — Piso %d" % [String(boss.get("name", "")), f]
+	var glb := String(boss.get("glb", ""))
+	if glb != "" and ResourceLoader.exists(glb):
+		_swap_visual(e["node"], glb, 3.6, ["Idle"])
+	# em equipe, hordas entram junto com o boss na sala dele
+	for i in tower.boss_room_horde(f):
+		var h := _spawn_skeleton(base + Vector3(float(i % 3) * 3.0 - 3.0, 0, 4.0))
+		h["hp"] = tower.horde_hp(f)
+		h["max_hp"] = tower.horde_hp(f)
+		h["damage"] = tower.horde_dmg(f)
+	return e
+
+func tower_defeat_boss(f: int) -> Dictionary:
+	if tower == null:
+		return {}
+	var res: Dictionary = tower.defeat_boss(f)
+	if res.is_empty():
+		return res
+	_toast("🏆 Boss do piso %d vencido! Escolha um buff no painel da Torre." % f)
+	return res
+
+func tower_choose_buff(buff_id: String) -> bool:
+	if tower == null or not tower.choose_buff(buff_id):
+		return false
+	match buff_id:
+		"heal_full":
+			hp = max_hp
+		"mana_up":
+			max_mp += 50.0
+			mp = max_mp
+		"hp_up":
+			max_hp *= 1.10
+			hp = minf(max_hp, hp * 1.10)
+	_toast("✨ Buff da Torre: %s" % buff_id)
+	_refresh_hud()
+	return true
+
+func tower_open_boss_chest(f: int) -> Dictionary:
+	if tower == null:
+		return {}
+	var res: Dictionary = tower.open_boss_chest(f)
+	if res.is_empty() or bool(res.get("already_open", false)):
+		return res
+	coins += int(res.get("coins", 0))
+	potions += int(res.get("potions", 0))
+	mana_potions += int(res.get("mana_potions", 0))
+	speed_potions += int(res.get("speed_potions", 0))
+	_toast("🎁 Baú único do piso %d: %d moedas + poções!" % [f, int(res.get("coins", 0))])
+	_refresh_hud()
+	return res
+
+func tower_healer_tick(delta: float) -> void:
+	if tower == null or not tower_inside:
+		return
+	if tower.has_healer_ally() and hp < max_hp:
+		hp = minf(max_hp, hp + tower.healer_tick_hp(delta))
+
 func inventory_items() -> Array:
 	var items: Array = []
 	# painel de status no topo: nível/XP/atributos (progressão por classe)
@@ -26156,6 +26279,8 @@ func inventory_items() -> Array:
 		items.append("🧪 Poção de vida x%d — aperte R para usar (+45 de vida)" % potions)
 	if big_potions > 0:
 		items.append("🧪 Poção Maior x%d — aperte T para usar (+90 de vida)" % big_potions)
+	if speed_potions > 0:
+		items.append("💨 Poção de velocidade x%d — aperte Y para usar (+40%% por 20 s)" % speed_potions)
 	if amulet_crafted:
 		items.append("💎 Amuleto do Eco equipado (+25 de vida máxima)")
 	if herbs_material > 0:
@@ -27856,7 +27981,7 @@ func save_game(path := SAVE_PATH) -> bool:
 	var data := {
 		"stage": stage, "level": level, "xp": xp, "coins": coins,
 		"hp": hp, "max_hp": max_hp, "mp": mp, "max_mp": max_mp,
-		"has_weapon": has_weapon, "player_class": player_class, "stamina": stamina, "max_stamina": max_stamina, "level_applied": level_applied, "last_levelup_text": last_levelup_text, "mana_potions": mana_potions, "crypt_found": crypt_found, "crypt_kills": crypt_kills, "crypt_chest_open": crypt_chest_open, "burrow_found": burrow_found, "burrow_kills": burrow_kills, "burrow_chest_open": burrow_chest_open, "grotto_found": grotto_found, "grotto_kills": grotto_kills, "grotto_chest_open": grotto_chest_open, "falls_found": falls_found, "falls_kills": falls_kills, "falls_chest_open": falls_chest_open, "portal_state": portal_state, "active_portal_id": active_portal_id, "owned_equipment": owned_equipment, "equipped_weapon_id": equipped_weapon_id, "equipped_armor_id": equipped_armor_id, "forge_applied": forge_applied, "tower_loot_taken": tower_loot_taken,
+		"has_weapon": has_weapon, "player_class": player_class, "stamina": stamina, "max_stamina": max_stamina, "level_applied": level_applied, "last_levelup_text": last_levelup_text, "mana_potions": mana_potions, "speed_potions": speed_potions, "tower": tower.to_save() if tower != null else {}, "crypt_found": crypt_found, "crypt_kills": crypt_kills, "crypt_chest_open": crypt_chest_open, "burrow_found": burrow_found, "burrow_kills": burrow_kills, "burrow_chest_open": burrow_chest_open, "grotto_found": grotto_found, "grotto_kills": grotto_kills, "grotto_chest_open": grotto_chest_open, "falls_found": falls_found, "falls_kills": falls_kills, "falls_chest_open": falls_chest_open, "portal_state": portal_state, "active_portal_id": active_portal_id, "owned_equipment": owned_equipment, "equipped_weapon_id": equipped_weapon_id, "equipped_armor_id": equipped_armor_id, "forge_applied": forge_applied, "tower_loot_taken": tower_loot_taken,
 		"player_spec": player_spec, "guild_reputation": guild_reputation, "faction_rep": faction_rep, "player_faction": player_faction, "sell_count": sell_count, "skill_points": skill_points, "skill_nodes": skill_nodes, "stat_alloc": stat_alloc, "skill_applied": skill_applied, "skill_kill_counter": skill_kill_counter, "current_interior": current_interior, "player_pos": [player.position.x, player.position.y, player.position.z], "cam_yaw": cam_yaw, "base_chests_open": base_chests_open, "cam_dist": cam_dist, "first_person": first_person, "last_tp_dist": last_tp_dist, "world_scale": WORLD_SCALE, "visited_regions": visited_regions, "discovered_pois": discovered_pois, "poi_chests_open": poi_chests_open, "ambushes_done": ambushes_done, "convoy_state": convoy_state, "hunter_chest_open": hunter_chest_open, "caravan_ts": caravan_ts(), "horse_pos": [mount_node.position.x, mount_node.position.y, mount_node.position.z] if mount_node != null else [],
 		"weapon_damage": weapon_damage, "upgrade_bought": upgrade_bought,
 		"mission_kills": mission_kills, "chest_open": chest_open,
@@ -28277,6 +28402,12 @@ func load_game(path := SAVE_PATH) -> bool:
 	mp = float(d.get("mp", max_mp))
 	stamina = clampf(float(d.get("stamina", max_stamina)), 0.0, max_stamina)
 	mana_potions = maxi(0, int(d.get("mana_potions", 1)))
+	speed_potions = maxi(0, int(d.get("speed_potions", 0)))
+	if tower == null:
+		tower = TowerSystem.new()
+	if d.has("tower") and d["tower"] is Dictionary:
+		tower.from_save(d["tower"])
+		tower_inside = bool(tower.inside)
 	crypt_found = bool(d.get("crypt_found", false))
 	crypt_kills = clampi(int(d.get("crypt_kills", 0)), 0, 3)
 	crypt_chest_open = bool(d.get("crypt_chest_open", false))
@@ -29556,6 +29687,7 @@ func _input(event: InputEvent) -> void:
 			KEY_T: use_big_potion()
 			KEY_G: use_elixir()
 			KEY_H: use_mana_potion()
+			KEY_Y: use_speed_potion()
 			KEY_F5: save_game()
 			KEY_F9: load_game()
 			KEY_1:
@@ -29634,6 +29766,7 @@ func _physics_process(delta: float) -> void:
 		mark_discovered_pois()
 		_check_summits()
 	_update_guild_life(delta)
+	tower_healer_tick(delta) # Torre: aliado curandeiro cura (sem regen sozinha)
 	_update_caravans(delta)
 	_check_ambushes()
 	_update_enemy_labels(delta)
@@ -29718,6 +29851,11 @@ func _physics_process(delta: float) -> void:
 	speed *= _cloak_speed_multiplier() # Manto de Penas da Fênix: +15%
 	speed *= 1.0 + forge_speed_pct # armadura leve da ferraria
 	speed *= 1.0 + level_speed_pct() # velocidade que sobe com o nível (assassino/arqueiro)
+	if speed_boost_t > 0.0:
+		speed *= TowerSystem.SPEED_POTION_MULT # poção de velocidade da Torre
+		speed_boost_t = maxf(0.0, speed_boost_t - delta)
+	if tower != null:
+		speed *= 1.0 + tower.agi_bonus() # buff de agilidade da Torre
 	speed *= 1.0 + skill_speed_pct # velocidade da árvore/estatísticas
 	if swimming:
 		speed = (6.8 if sprinting else 4.4) * clampf(input_dir.length(), 0.0, 1.0)
