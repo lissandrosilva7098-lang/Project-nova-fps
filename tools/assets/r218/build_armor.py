@@ -56,11 +56,14 @@ for side,sign in [('R',1),('L',-1)]:
     a=np.arctan2(px*sign,pz); r=np.hypot(px,pz)
     tree=cKDTree(np.c_[p[:,1]*33,np.cos(a)*2.15,np.sin(a)*2.15])
     ys=np.linspace(.055,.312,36); angles=np.linspace(-math.pi,math.pi,96,endpoint=False)
-    grid=np.array([[np.quantile(r[tree.query([y*33,math.cos(t)*2.15,math.sin(t)*2.15],k=62)[1]],.81) for t in angles] for y in ys])
+    grid=np.array([[np.quantile(r[tree.query([y*33,math.cos(t)*2.15,math.sin(t)*2.15],k=62)[1]],.93) for t in angles] for y in ys])
     grid=gaussian_filter(grid,(1.6,2.25),mode=('nearest','wrap'))
     sampler=RegularGridInterpolator((ys,np.r_[angles,math.pi]),np.c_[grid,grid[:,0]])
     def cuff(y,t,d):
         reach=float(sampler((y,((t+math.pi)%(2*math.pi))-math.pi)))+d
+        # Preserve wall depth against the sleeve bulge at wrist flexion. The
+        # small offset is on the forearm only; never on the gripped surfaces.
+        reach+=.004*max(0,min(1,(y-.172)/.026))*max(0,min(1,(.27-y)/.025))
         return np.array([cx+sign*math.sin(t)*reach,y,cz+math.cos(t)*reach])
     # Formed shell, center channel and swept side wings, discontinuous behind elbow.
     for mid,span in [(0,1.08),(1.27,1.05),(-1.31,.94),(2.67,.92),(-2.46,.92)]:
@@ -68,15 +71,15 @@ for side,sign in [('R',1),('L',-1)]:
             for yy,ee,ss in [(.087,.167,span),(.177,.266,span*.92)]:
                 poly=[(yy,mid-ss*.31),(yy+.014,mid-ss*.5),(ee-.016,mid-ss*.45),(ee,mid-ss*.19),
                   (ee,mid+ss*.23),(ee-.011,mid+ss*.5),(yy+.016,mid+ss*.5),(yy,mid+ss*.21)]
-                plate('shell',i,poly,cuff,lift=.009,base=-.0018)
+                plate('shell',i,poly,cuff,lift=.012,base=-.003)
         else:
             yy=.127;ee=.263
             poly=[(yy,mid-ss*.21) for ss in [span]]+[(yy+.019,mid-span*.5),(ee-.019,mid-span*.5),(ee,mid-span*.27),
                   (ee-.007,mid+span*.32),(ee-.023,mid+span*.5),(yy+.03,mid+span*.42),(yy+.010,mid+span*.18)]
-            plate('shell',i,poly,cuff,lift=.006,base=-.0018)
+            plate('shell',i,poly,cuff,lift=.008,base=-.0025)
         if abs(mid)<2:
             poly=[(.198,mid-.117),(.251,mid-.117),(.256,mid+.036),(.246,mid+.142),(.198,mid+.142)]
-            plate('bevel',i,poly,cuff,lift=.002,base=.0077,bevel=.14)
+            plate('bevel',i,poly,cuff,lift=.002,base=.0095,bevel=.14)
     # Split wrist bearing sits on the forearm only, away from thumb and gripping hand.
     for mid in [0,1.04,2.08,3.12,-2.12,-1.07]:
         poly=[(.269,mid-.30),(.272,mid-.47),(.288,mid-.45),(.294,mid-.29),
