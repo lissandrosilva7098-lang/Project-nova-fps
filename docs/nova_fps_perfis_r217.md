@@ -56,3 +56,10 @@ Esta etapa não muda a malha nem atesta colisão de toda a superfície da
 luva. O teste de pose dá amostragem dos ossos e marcadores. Fora da câmera
 FPS, a extremidade da manga é recortada como no modelo R217 existente.
 Desempenho, controles e visual ainda precisam de teste no RedMagic.
+
+Nos perfis que pedem acompanhamento da palma, a faixa de aderência durante
+a retirada e a chegada do carregador é derivada do mesmo relógio do modelo.
+A mão deixa o apoio dianteiro antes, acompanha a peça, atravessa a fase vazia
+sem segurar um objeto invisível e só retorna após o encaixe. A Challenger mantém
+a janela específica aprovada como base; os contatos digitais continuam
+configuráveis. O polegar ainda precisa de polimento na inspeção lateral.

@@ -9,6 +9,8 @@ extends Resource
 ## Normalized coordinates on the actual Magazine bounds. Negative or >1
 ## coordinates allow contact just outside that face, not inside the mesh.
 @export var magazine_contacts: Dictionary[StringName, Vector3] = {}
+@export var track_magazine_palm := true
+@export var magazine_palm_mark := Vector3(-0.18, 0.61, 0.54)
 @export_range(0.0, 1.0, 0.01) var magazine_tip_blend := 0.68
 @export_range(0.0, 0.08, 0.001) var max_magazine_tip_shift := 0.033
 @export_range(0.0, 1.0, 0.01) var elbow_guide_left := 0.90

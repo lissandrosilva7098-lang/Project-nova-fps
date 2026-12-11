@@ -1570,11 +1570,27 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 					_mag_contact_weight = maxf(magazine_weight, bring * 0.82)
 				else:
 					_mag_contact_weight = magazine_weight
-			target = target.lerp(_magazine.to_global(_magazine_contact), magazine_weight)
+			var palm_contact := _magazine_contact
+			var track_palm := _active_grip_profile != null and _active_grip_profile.track_magazine_palm \
+				and _magazine_bounds.has_volume()
+			if track_palm:
+				# Catch the piece before it accelerates down. Keep the
+				# palm on it until it is visibly gone; approach the
+				# replacement while it is still outside the socket.
+				var end_of_eject := WeaponModelAnimator.EJECT_END
+				var grip_old := smoothstep(0.035, 0.141, phase) \
+					* (1.0 - smoothstep(end_of_eject, end_of_eject + 0.048, phase))
+				var grip_new := smoothstep(insert_from - 0.075, insert_from - 0.004, phase) \
+					* (1.0 - smoothstep(insert_at + 0.036, insert_at + 0.17, phase))
+				magazine_weight = maxf(grip_old, grip_new)
+				_mag_contact_weight = magazine_weight
+				palm_contact = _magazine_bounds.position + _active_grip_profile.magazine_palm_mark * _magazine_bounds.size
+			target = target.lerp(_magazine.to_global(palm_contact), magazine_weight)
 			if _is_sidearm:
-				# Desvie pela face livre antes de recolher o punho; não atravesse
-				# a quina do carregador onde a pose troca de referencial.
-				target -= _magazine.global_basis.x * _compact_magazine_escape(phase, insert_at) * 0.018
+				# The side escape belongs to the free motion, not to the
+				# moments when the palm is already carrying the piece.
+				var clearance := (1.0 - magazine_weight) if track_palm else 1.0
+				target -= _magazine.global_basis.x * _compact_magazine_escape(phase, insert_at) * 0.018 * clearance
 	if influence <= 0.0:
 		return
 	if not _rig.is_aiming() and _has_authored_left_shoulder:

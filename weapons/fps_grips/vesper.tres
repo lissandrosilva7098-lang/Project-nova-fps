@@ -18,5 +18,6 @@ magazine_contacts = Dictionary[StringName, Vector3]({
 &"ring.02.L": Vector3(0.61, 0.51, -0.04),
 &"pinky.02.L": Vector3(0.55, 0.4, 0.01)
 })
-magazine_tip_blend = 0.59
+magazine_tip_blend = 0.84
+max_magazine_tip_shift = 0.072
 swap_amplitude = 0.37
