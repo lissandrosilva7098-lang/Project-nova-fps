@@ -9,6 +9,7 @@ const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
 const R216_ARMS := preload("res://assets/models/characters/nova_r217_fps.glb")
 const R216_FINISH := preload("res://characters/r217_showcase_materials.gd")
 const VORTICE_CONTACT := preload("res://characters/vortice_contact.gd")
+const DRIVE_MOTION := preload("res://characters/drive_fp_motion.res")
 const IDLE := &"fp_idle"
 const FIRE := &"fp_fire"
 const RELOAD := &"fp_reload"
@@ -88,6 +89,15 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig, r216_p
 	_skeleton = skeletons[0] as Skeleton3D
 	_animation = animations[0] as AnimationPlayer
 	_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if r216_palette:
+		var clips := _animation.get_animation_library(&"").duplicate() as AnimationLibrary
+		_animation.remove_animation_library(&"")
+		_animation.add_animation_library(&"", clips)
+		for key in [&"fire", &"equip", &"reload"]:
+			var name_in_rig := StringName("fp_" + str(key))
+			clips.remove_animation(name_in_rig)
+			clips.add_animation(name_in_rig, DRIVE_MOTION.get_animation(key))
+		clips.add_animation(&"fp_reload_empty", DRIVE_MOTION.get_animation(&"empty"))
 	_weapon_bone = _skeleton.find_bone(&"fp_weapon")
 	_upper_l = _skeleton.find_bone(&"upperarm.L")
 	_lower_l = _skeleton.find_bone(&"forearm.L")
@@ -126,6 +136,8 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig, r216_p
 
 
 func get_clip() -> StringName:
+	if _animation != null and _animation.current_animation == "fp_reload_empty":
+		return RELOAD
 	return _animation.current_animation if _animation != null else &""
 
 
@@ -290,6 +302,8 @@ func _sample(clip: StringName, phase: float) -> void:
 		_skeleton.set_bone_pose_rotation(_support_bones[i], _uncorrected_support[i])
 	_uncorrected_support.clear()
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
+	if clip == RELOAD and _uses_r216_mesh and _weapon.magazine == 0:
+		name_to_play = &"fp_reload_empty"
 	if _animation.current_animation != name_to_play:
 		_animation.play(name_to_play)
 		_animation.advance(0.0)

@@ -85,6 +85,14 @@ func _process(delta: float) -> void:
 			socket_target = Vector3(0, 0, -0.31) - rest * anchor.position
 		else:
 			socket_target = Vector3(0.0, -0.1, -0.3)
+	# Give the weapon and hands their own small stride while sprinting.
+	# The camera's head movement alone leaves the weapon fixed on screen.
+	var player := get_parent() as Player
+	var weapon := player.get_weapon() if player != null else null
+	if perspective == Perspective.FIRST_PERSON and not _is_aiming and is_ground_sprinting() \
+			and weapon != null and not weapon.is_reloading() and not weapon.is_swapping():
+		var stride := _gait_weight
+		socket_target += Vector3(0.018 * sin(_gait_phase), -0.028 + 0.018 * cos(_gait_phase * 2.0), 0.025) * stride
 	# Cant the presentation toward the centre at rest; align the sight for ADS.
 	var yaw := deg_to_rad(3.0) if perspective == Perspective.FIRST_PERSON and not _is_aiming else 0.0
 	_view_socket.rotation.y = lerp_angle(_view_socket.rotation.y, yaw, weight)
