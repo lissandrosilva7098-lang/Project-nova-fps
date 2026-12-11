@@ -169,6 +169,8 @@ jobs:
           errs=$(grep -cE "(SCRIPT ERROR|Parse Error|ERROR):" "$LOGS/04-importacao.log")
           echo "::notice::Importação: código $code em $mins min, $errs linhas de erro"
           grep -E "(SCRIPT ERROR|Parse Error|ERROR):" "$LOGS/04-importacao.log" | sort | uniq -c | sort -rn | head -40
+          # O log completo passa do limite e é cortado ao guardar; os erros ficam inteiros aqui.
+          grep -aE -A2 "(SCRIPT ERROR|Parse Error|ERROR|WARNING):" "$LOGS/04-importacao.log" > "$LOGS/04-erros-importacao.txt" || true
           du -sh .godot || true; df -h / /mnt
           exit $code
 

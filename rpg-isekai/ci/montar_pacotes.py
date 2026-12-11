@@ -22,7 +22,8 @@ import zipfile
 TAMANHO_MAX = 1000 * 1024 * 1024
 DATA_FIXA = (2026, 1, 1, 0, 0, 0)
 EXTRAS = (".godot/uid_cache.bin", ".godot/global_script_class_cache.cfg")
-REF = re.compile(r'res://(\.godot/[^"\s]+)')
+# Os nomes podem ter espaço ("rowing-oar_Fresh pixel orm.png"): vai até a aspas.
+REF = re.compile(r'res://(\.godot/[^"\n]+)')
 
 
 
@@ -169,7 +170,16 @@ if True:
         print(f"{nome}: {len(grupo)} arquivos, {tamanho / 1048576:.0f} MiB", flush=True)
 
     # Amostras para o teste de fumaça: recursos de origem espalhados pelos pacotes.
-    recursos = [n[: -len(".import")] for n in fontes if n.endswith(".import")]
+    # Só recursos que o Godot conseguiu importar (o .import aponta para dado que existe).
+    sem_importacao = []
+    recursos = []
+    for n in fontes:
+        if n.endswith(".import"):
+            refs = REF.findall(z.ler(n).decode("utf-8", "replace"))
+            if refs and all(r in infos for r in refs):
+                recursos.append(n[: -len(".import")])
+            else:
+                sem_importacao.append(n[: -len(".import")])
     recursos += [n[: -len(".remap")] for n in fontes if n.endswith(".remap")]
     recursos = sorted(set(recursos))
     passo = max(1, len(recursos) // 40)
@@ -187,3 +197,7 @@ with open(json_saida, "w") as f:
 print(f"::notice::Pacotes de conteúdo: {len(pacotes)}, total {manifesto['total'] / 1048576:.0f} MiB, {len(escolhidos)} arquivos")
 if sem_dado:
     print(f"::warning::{len(sem_dado)} referências a .godot/ sem arquivo no export (ex.: {sem_dado[0]})")
+if sem_importacao:
+    print(f"::warning::{len(sem_importacao)} arquivos que o Godot não importou (ficam fora do jogo até corrigir), ex.: {sem_importacao[0]}")
+    with open(os.path.join(os.environ.get("LOGS", os.path.dirname(json_saida)), "06-nao-importados.txt"), "w") as f:
+        f.write("\n".join(sem_importacao) + "\n")
