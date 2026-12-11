@@ -1,6 +1,10 @@
 """Separa o conteúdo pesado do jogo em pacotes .zip que o jogo baixa na primeira abertura.
 
-Uso: python3 -I ci/montar_pacotes.py <export_completo.pck|.zip> <pasta_saida> <base_url> <versao> <conteudo.json>
+Uso: python3 -I ci/montar_pacotes.py <export_completo.pck|.zip> <pasta_saida> <base_url> <versao> <conteudo.json> [essenciais.txt]
+
+Com essenciais.txt (lista de res:// que a abertura do jogo carrega, gerada pelo próprio jogo
+com -- --listar-essenciais=), esses recursos vão primeiro, em pacotes marcados "essencial":
+o jogo baixa só eles antes de abrir e o resto chega em segundo plano.
 
 Entrada: o pacote completo exportado pelo Godot (--export-pack "Android Debug" completo.pck;
 o formato .pck aceita mais de 4 GB, o .zip do exportador não),
@@ -106,6 +110,16 @@ class Zip:
 
 
 origem, saida, base_url, versao, json_saida = sys.argv[1:6]
+lista_ess = sys.argv[6] if len(sys.argv) > 6 else ""
+essenciais_src = set()
+if lista_ess:
+    with open(lista_ess, encoding="utf-8") as f:
+        for linha in f:
+            linha = linha.strip()
+            if linha.startswith("res://"):
+                essenciais_src.add(linha[len("res://"):])
+    if not essenciais_src:
+        raise SystemExit(f"A lista do pacote inicial está vazia: {lista_ess}")
 os.makedirs(saida, exist_ok=True)
 
 if True:
@@ -134,18 +148,34 @@ if True:
         if n.endswith((".import", ".remap")):
             for ref in REF.findall(z.ler(n).decode("utf-8", "replace")):
                 dono.setdefault(ref, n)
-    ordem = sorted(escolhidos, key=lambda n: (dono.get(n, "~" + n), n))
+    def essencial(n):
+        if not essenciais_src:
+            return False
+        if n in EXTRAS:
+            return True
+        d = dono.get(n, n)
+        src = d[: -len(".import")] if d.endswith(".import") else d[: -len(".remap")] if d.endswith(".remap") else d
+        if src in essenciais_src:
+            return True
+        # arquivos de dados soltos (json, md, txt) e pequenos vão junto do começo
+        return d == n and not n.endswith((".import", ".remap")) and z.tamanho(n) < 1024 * 1024
 
-    grupos, atual, tam = [], [], 0
-    for n in ordem:
-        t = z.tamanho(n)
-        if atual and tam + t > TAMANHO_MAX:
-            grupos.append(atual)
-            atual, tam = [], 0
-        atual.append(n)
-        tam += t
-    if atual:
-        grupos.append(atual)
+    def agrupar(nomes):
+        res, atual, tam = [], [], 0
+        for n in sorted(nomes, key=lambda n: (dono.get(n, "~" + n), n)):
+            t = z.tamanho(n)
+            if atual and tam + t > TAMANHO_MAX:
+                res.append(atual)
+                atual, tam = [], 0
+            atual.append(n)
+            tam += t
+        if atual:
+            res.append(atual)
+        return res
+
+    ess = {n for n in escolhidos if essencial(n)}
+    grupos_ess = agrupar(ess)
+    grupos = grupos_ess + agrupar(escolhidos - ess)
 
     pacotes = []
     for idx, grupo in enumerate(grupos, 1):
@@ -166,8 +196,8 @@ if True:
         nome = f"rpg-conteudo-{idx:02d}-{sha[:10]}.zip"
         os.replace(tmp, os.path.join(saida, nome))
         tamanho = os.path.getsize(os.path.join(saida, nome))
-        pacotes.append({"arquivo": nome, "tamanho": tamanho, "sha256": sha, "arquivos": len(grupo)})
-        print(f"{nome}: {len(grupo)} arquivos, {tamanho / 1048576:.0f} MiB", flush=True)
+        pacotes.append({"arquivo": nome, "tamanho": tamanho, "sha256": sha, "arquivos": len(grupo), "essencial": idx <= len(grupos_ess)})
+        print(f"{nome}: {len(grupo)} arquivos, {tamanho / 1048576:.0f} MiB{' (inicial)' if idx <= len(grupos_ess) else ''}", flush=True)
 
     # Amostras para o teste de fumaça: recursos de origem espalhados pelos pacotes.
     # Só recursos que o Godot conseguiu importar (o .import aponta para dado que existe).
@@ -189,12 +219,14 @@ manifesto = {
     "versao": versao,
     "base_url": base_url,
     "total": sum(p["tamanho"] for p in pacotes),
-    "pacotes": [{k: p[k] for k in ("arquivo", "tamanho", "sha256")} for p in pacotes],
+    "pacotes": [{k: p[k] for k in ("arquivo", "tamanho", "sha256", "essencial")} for p in pacotes],
     "amostras": amostras,
 }
 with open(json_saida, "w") as f:
     json.dump(manifesto, f, indent=2, ensure_ascii=False)
 print(f"::notice::Pacotes de conteúdo: {len(pacotes)}, total {manifesto['total'] / 1048576:.0f} MiB, {len(escolhidos)} arquivos")
+inicial = sum(p["tamanho"] for p in pacotes if p["essencial"])
+print(f"::notice::Pacote inicial (baixado antes de jogar): {sum(1 for p in pacotes if p['essencial'])} pacote(s), {inicial / 1048576:.0f} MiB; {len(essenciais_src)} recursos na lista")
 if sem_dado:
     print(f"::warning::{len(sem_dado)} referências a .godot/ sem arquivo no export (ex.: {sem_dado[0]})")
 if sem_importacao:

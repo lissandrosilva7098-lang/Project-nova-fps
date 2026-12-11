@@ -39,6 +39,11 @@ for pasta in pastas:
                 mantidos += 1
                 continue
             s = re.sub(r"^compress/mode=\d+$", "compress/mode=2", s, flags=re.M)
+            # alta qualidade: ASTC 4x4 no Android (diferença quase invisível do original)
+            if re.search(r"^compress/high_quality=", s, re.M):
+                s = re.sub(r"^compress/high_quality=.*$", "compress/high_quality=true", s, flags=re.M)
+            else:
+                s = s.replace("compress/mode=2\n", "compress/mode=2\ncompress/high_quality=true\n", 1)
             # obriga a reimportar: o [remap] antigo aponta para o .ctex sem VRAM
             s = re.sub(r"^path=.*\n", "", s, flags=re.M)
             open(caminho, "w", encoding="utf-8").write(s)

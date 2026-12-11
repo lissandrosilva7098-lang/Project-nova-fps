@@ -7179,5 +7179,53 @@ func _init() -> void:
 	var bb512: AABB = game._aabb_in_parent(holder512.get_child(0) as Node3D) if holder512.get_child_count() > 0 else AABB()
 	check(bb512.size.y > bb512.size.x and bb512.size.y > bb512.size.z and bb512.size.y > 0.6, "512 espada convertida fica em pe e no tamanho da mao (%s)" % str(bb512.size))
 	holder512.free()
+	# --- 513: abertura no estilo dos jogos de mundo aberto no celular ---
+	# (download do pacote inicial + resto em segundo plano + regiões montadas ao chegar perto)
+	check(game.regioes_adiadas.is_empty(), "513 nos testes (headless) o mundo inteiro é montado na abertura")
+	var reg513: Array = game._regioes_streaming()
+	check(reg513.size() == 3, "513 três regiões grandes entram por streaming (Vale, Odyron, Capital)")
+	var ok513 := true
+	for r in reg513:
+		ok513 = ok513 and (r["passo"] as Callable).is_valid() and float(r["raio"]) > 50.0
+	check(ok513, "513 cada região adiada aponta para a etapa da abertura e tem raio")
+	check(game.conteudo_completo(), "513 sem baixador em segundo plano o conteúdo conta como completo")
+	var antes513 := int(game._model_cache.size())
+	var vazio513: Node3D = game._model_instance("res://assets/nao_baixado_ainda_513.glb")
+	check(vazio513 != null and not game._model_cache.has("res://assets/nao_baixado_ainda_513.glb") and int(game._model_cache.size()) == antes513, "513 modelo ainda não baixado não fica preso no cache")
+	vazio513.free()
+	# região de teste: montada só quando o jogador chega perto
+	var guard513 = game.regioes_adiadas
+	var passo513 := func() -> void:
+		var mi := MeshInstance3D.new()
+		mi.name = "RegiaoTeste513"
+		mi.mesh = BoxMesh.new()
+		mi.position = Vector3(5000, 0, 5000)
+		var om := OmniLight3D.new()
+		mi.add_child(om)
+		game.add_child(mi)
+	var fake513 := {"nome": "Teste 513", "passo": passo513, "centro": Vector3(5000, 0, 5000), "raio": 30.0, "montada": false}
+	game.regioes_adiadas = [fake513]
+	check(game.regiao_pendente_perto(Vector3(0, 0, 0)).is_empty(), "513 região longe do jogador não é montada")
+	check(not game.regiao_pendente_perto(Vector3(5100, 0, 5000)).is_empty(), "513 região perto do jogador fica pendente")
+	var luzes513 := int(game.night_lights.size())
+	var cull513 := int(game.cull_entries.size())
+	game.montar_regiao(fake513, false)
+	var no513: Node = game.get_node_or_null("RegiaoTeste513")
+	check(no513 != null and bool(fake513["montada"]) and game.regioes_montadas_depois >= 1, "513 região montada ao chegar perto")
+	check(int(game.cull_entries.size()) == cull513 + 1 and int(game.night_lights.size()) == luzes513 + 1, "513 região montada depois entra no culling e nas luzes da noite")
+	check(game.regiao_pendente_perto(Vector3(5100, 0, 5000)).is_empty(), "513 região já montada não monta de novo")
+	if no513 != null:
+		game.cull_entries.pop_back()
+		game.night_lights.pop_back()
+		no513.free()
+	game.regioes_adiadas = guard513
+	# baixador: pacote inexistente não conta como pronto; fila vazia = completo
+	var Baix513 = load("res://delivery/baixador.gd")
+	check(not Baix513.pronto({"arquivo": "nao_existe_513.zip", "tamanho": 1, "sha256": "x"}), "513 pacote que não está no aparelho não conta como pronto")
+	var b513: Node = Baix513.new()
+	root.add_child(b513)
+	b513.iniciar([], "http://exemplo.invalid/")
+	check(bool(b513.completo) and b513.texto_status() == "", "513 baixador sem fila fica completo e sem aviso na tela")
+	b513.free()
 	print("RESULTADO: %d verificacoes, %d falhas" % [checks, failures])
 	quit(1 if failures > 0 else 0)

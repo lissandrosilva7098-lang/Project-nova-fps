@@ -1,7 +1,9 @@
 extends Control
-## Tela de entrada do APK pequeno: baixa o conteúdo pesado (modelos, texturas, áudio) na
-## primeira abertura, confere o SHA-256 de cada pacote, monta os pacotes com
-## ProjectSettings.load_resource_pack e só então abre o jogo (res://main.tscn).
+## Tela de entrada do APK pequeno. Como nos jogos de mundo aberto no celular, a primeira
+## abertura baixa só o pacote inicial (o que o começo do mundo usa) e já abre o jogo
+## (res://main.tscn); o resto do conteúdo continua baixando em segundo plano, um pacote por
+## vez, pelo nó BaixadorConteudo (delivery/baixador.gd), que confere o SHA-256 e monta
+## cada pacote assim que chega. As regiões afastadas aparecem quando o download termina.
 ##
 ## Os pacotes são zips sem compressão publicados no Releases do GitHub, cada um abaixo
 ## de 2 GB. A lista (com tamanho e SHA-256) vem em res://delivery/conteudo.json, gerado
@@ -16,20 +18,15 @@ extends Control
 ## Com -- --baixar-sem-tocar o download começa sozinho (teste automático do download).
 
 const MANIFESTO := "res://delivery/conteudo.json"
-const PASTA := "user://conteudo"
 const CENA_JOGO := "res://main.tscn"
-const TENTATIVAS := 3
-const BLOCO_HASH := 8 * 1024 * 1024
+
+const Baixador := preload("res://delivery/baixador.gd")
 
 var manifesto: Dictionary = {}
-var fila: Array = []
-var atual: Dictionary = {}
-var tentativa := 0
-var baixados_bytes := 0
-var total_fila := 0
-var http: HTTPRequest
-var thread_hash: Thread
-var conferindo := false
+var iniciais: Array = []   # pacotes do começo do mundo que ainda faltam
+var resto: Array = []      # pacotes que baixam em segundo plano
+var baixador: Node
+var bytes_iniciais := 0
 
 var titulo: Label
 var status: Label
@@ -50,24 +47,36 @@ func _ready() -> void:
 	if (manifesto.get("pacotes", []) as Array).is_empty():
 		_abrir_jogo()
 		return
-	DirAccess.make_dir_recursive_absolute(PASTA)
+	DirAccess.make_dir_recursive_absolute(Baixador.PASTA)
 	_apagar_antigos()
-	fila.clear()
-	for p in manifesto["pacotes"]:
-		if not _pacote_pronto(p):
-			fila.append(p)
-	if fila.is_empty():
+	var pacotes: Array = manifesto["pacotes"]
+	# manifesto antigo (sem pacote marcado "essencial"): tudo é baixado antes de entrar
+	var tem_marca := false
+	for p in pacotes:
+		if bool((p as Dictionary).get("essencial", false)):
+			tem_marca = true
+	for p in pacotes:
+		if Baixador.pronto(p):
+			continue
+		if not tem_marca or bool(p.get("essencial", false)):
+			iniciais.append(p)
+		else:
+			resto.append(p)
+	bytes_iniciais = 0
+	for p in iniciais:
+		bytes_iniciais += int(p["tamanho"])
+	if iniciais.is_empty():
 		_montar_e_abrir()
 		return
-	total_fila = 0
-	for p in fila:
-		total_fila += int(p["tamanho"])
 	var livre := DirAccess.open("user://").get_space_left()
-	status.text = "Falta baixar o conteúdo do jogo: %s em %d pacote(s)." % [_tamanho(total_fila), fila.size()]
-	detalhe.text = "Use Wi-Fi. Espaço livre no aparelho: %s. Depois disso o jogo abre sem internet." % _tamanho(livre)
-	if livre > 0 and livre < total_fila + 256 * 1024 * 1024:
-		detalhe.text = "Espaço livre insuficiente: precisa de %s e há %s. Libere espaço e abra de novo." % [_tamanho(total_fila), _tamanho(livre)]
-	botao.text = "Baixar conteúdo (%s)" % _tamanho(total_fila)
+	var total_tudo := bytes_iniciais
+	for p in resto:
+		total_tudo += int(p["tamanho"])
+	status.text = "Falta baixar o começo do jogo: %s." % _tamanho(bytes_iniciais)
+	detalhe.text = "Use Wi-Fi. O resto do mundo (%s) baixa enquanto você joga. Espaço livre: %s." % [_tamanho(total_tudo - bytes_iniciais), _tamanho(livre)]
+	if livre > 0 and livre < total_tudo + 256 * 1024 * 1024:
+		detalhe.text = "Espaço livre insuficiente: o jogo completo precisa de %s e há %s. Libere espaço e abra de novo." % [_tamanho(total_tudo), _tamanho(livre)]
+	botao.text = "Baixar e jogar (%s)" % _tamanho(bytes_iniciais)
 	botao.visible = true
 	botao.grab_focus()
 	if "--baixar-sem-tocar" in OS.get_cmdline_user_args():
@@ -126,26 +135,12 @@ func _ler_manifesto() -> bool:
 	return true
 
 
-func _caminho(p: Dictionary) -> String:
-	return PASTA.path_join(String(p["arquivo"]))
-
-
-func _pacote_pronto(p: Dictionary) -> bool:
-	var arq := _caminho(p)
-	if not FileAccess.file_exists(arq) or not FileAccess.file_exists(arq + ".ok"):
-		return false
-	var f := FileAccess.open(arq, FileAccess.READ)
-	if f == null or f.get_length() != int(p["tamanho"]):
-		return false
-	return FileAccess.get_file_as_string(arq + ".ok").strip_edges() == String(p["sha256"])
-
-
 func _apagar_antigos() -> void:
 	var validos := {}
 	for p in manifesto["pacotes"]:
 		validos[String(p["arquivo"])] = true
 		validos[String(p["arquivo"]) + ".ok"] = true
-	var d := DirAccess.open(PASTA)
+	var d := DirAccess.open(Baixador.PASTA)
 	if d == null:
 		return
 	for nome in d.get_files():
@@ -153,106 +148,50 @@ func _apagar_antigos() -> void:
 			d.remove(nome)
 
 
+## O baixador fica na raiz da árvore: sobrevive à troca de cena e segue com o resto.
+func _criar_baixador() -> Node:
+	var b: Node = get_tree().root.get_node_or_null("BaixadorConteudo")
+	if b == null:
+		b = Baixador.new()
+		b.name = "BaixadorConteudo"
+		get_tree().root.add_child(b)
+	return b
+
+
 func _ao_apertar() -> void:
 	botao.visible = false
 	DisplayServer.screen_set_keep_on(true)
 	barra.visible = true
-	_proximo()
-
-
-func _proximo() -> void:
-	if fila.is_empty():
-		_montar_e_abrir()
+	if baixador != null:
+		baixador.retomar()
 		return
-	atual = fila[0]
-	tentativa += 1
-	if http == null:
-		http = HTTPRequest.new()
-		http.use_threads = true
-		http.download_chunk_size = 1024 * 1024
-		http.max_redirects = 10
-		http.timeout = 0.0
-		http.request_completed.connect(_ao_terminar_download)
-		add_child(http)
-	var parte := _caminho(atual) + ".part"
-	if FileAccess.file_exists(parte):
-		DirAccess.remove_absolute(parte)
-	http.download_file = parte
-	var url := String(atual.get("url", String(manifesto["base_url"]) + String(atual["arquivo"])))
-	var err := http.request(url)
-	if err != OK:
-		_falhou("não consegui iniciar o download (erro %d)" % err)
+	baixador = _criar_baixador()
+	baixador.pacote_pronto.connect(_ao_pacote_pronto)
+	baixador.falhou.connect(_falhou)
+	baixador.iniciar(iniciais + resto, String(manifesto["base_url"]))
 
 
 func _process(_delta: float) -> void:
-	if http == null or atual.is_empty() or conferindo:
+	if baixador == null or barra == null or not barra.visible:
 		return
-	var feito: int = baixados_bytes + max(http.get_downloaded_bytes(), 0)
-	barra.value = clampf(float(feito) / float(max(total_fila, 1)), 0.0, 1.0)
-	var n: int = (manifesto["pacotes"] as Array).find(atual) + 1
-	status.text = "Baixando pacote %d de %d..." % [n, manifesto["pacotes"].size()]
-	detalhe.text = "%s de %s. Deixe o jogo aberto até terminar." % [_tamanho(feito), _tamanho(total_fila)]
+	var feito: int = min(baixador.baixado(), bytes_iniciais)
+	barra.value = clampf(float(feito) / float(max(bytes_iniciais, 1)), 0.0, 1.0)
+	status.text = "Baixando o começo do jogo..."
+	detalhe.text = "%s de %s. O jogo abre quando esta parte terminar." % [_tamanho(feito), _tamanho(bytes_iniciais)]
 
 
-func _ao_terminar_download(resultado: int, codigo: int, _cab: PackedStringArray, _corpo: PackedByteArray) -> void:
-	if resultado != HTTPRequest.RESULT_SUCCESS or codigo != 200:
-		_falhou("download falhou (resultado %d, HTTP %d)" % [resultado, codigo])
-		return
-	var parte := _caminho(atual) + ".part"
-	var f := FileAccess.open(parte, FileAccess.READ)
-	var tam := f.get_length() if f != null else -1
-	f = null
-	if tam != int(atual["tamanho"]):
-		_falhou("tamanho diferente do esperado (%d em vez de %d)" % [tam, int(atual["tamanho"])])
-		return
-	conferindo = true
-	status.text = "Conferindo o pacote baixado..."
-	thread_hash = Thread.new()
-	thread_hash.start(_sha256.bind(parte))
-
-
-func _sha256(caminho: String) -> void:
-	var ctx := HashingContext.new()
-	ctx.start(HashingContext.HASH_SHA256)
-	var f := FileAccess.open(caminho, FileAccess.READ)
-	while f != null and f.get_position() < f.get_length():
-		ctx.update(f.get_buffer(BLOCO_HASH))
-	var hex := ctx.finish().hex_encode() if f != null else ""
-	call_deferred("_ao_conferir", hex)
-
-
-func _ao_conferir(hex: String) -> void:
-	thread_hash.wait_to_finish()
-	thread_hash = null
-	conferindo = false
-	var parte := _caminho(atual) + ".part"
-	if hex != String(atual["sha256"]):
-		DirAccess.remove_absolute(parte)
-		_falhou("o pacote chegou corrompido (SHA-256 não confere)")
-		return
-	var final := _caminho(atual)
-	if FileAccess.file_exists(final):
-		DirAccess.remove_absolute(final)
-	DirAccess.rename_absolute(parte, final)
-	var ok := FileAccess.open(final + ".ok", FileAccess.WRITE)
-	ok.store_string(hex)
-	ok = null
-	baixados_bytes += int(atual["tamanho"])
-	fila.pop_front()
-	atual = {}
-	tentativa = 0
-	_proximo()
+func _ao_pacote_pronto(p: Dictionary) -> void:
+	for q in iniciais:
+		if String(q["arquivo"]) == String(p["arquivo"]):
+			iniciais.erase(q)
+			break
+	if iniciais.is_empty() and barra.visible:
+		barra.visible = false
+		baixador.em_segundo_plano = true
+		_montar_e_abrir()
 
 
 func _falhou(motivo: String) -> void:
-	push_warning("Conteúdo: " + motivo)
-	if tentativa < TENTATIVAS:
-		detalhe.text = "Tentando de novo (%s)..." % motivo
-		await get_tree().create_timer(3.0).timeout
-		_proximo()
-		return
-	tentativa = 0
-	atual = {}
 	_erro("Não consegui baixar o conteúdo: %s. Confira a internet e tente de novo; o que já foi baixado fica guardado." % motivo)
 	botao.text = "Tentar de novo"
 	botao.visible = true
@@ -265,15 +204,25 @@ func _erro(texto: String) -> void:
 	DisplayServer.screen_set_keep_on(false)
 
 
+## Monta o que já está no aparelho e abre o jogo; o que falta segue em segundo plano.
 func _montar_e_abrir() -> void:
 	status.text = "Abrindo o jogo..."
-	barra.visible = false
 	detalhe.text = ""
-	DisplayServer.screen_set_keep_on(false)
+	var falta: Array = []
 	for p in manifesto["pacotes"]:
-		if not ProjectSettings.load_resource_pack(_caminho(p), true):
-			_erro("Não consegui abrir o pacote %s. Apague os dados do app e baixe de novo." % p["arquivo"])
-			return
+		if Baixador.pronto(p):
+			if not ProjectSettings.load_resource_pack(Baixador.caminho(p), true):
+				_erro("Não consegui abrir o pacote %s. Apague os dados do app e baixe de novo." % p["arquivo"])
+				return
+		else:
+			falta.append(p)
+	if not falta.is_empty() and baixador == null:
+		baixador = _criar_baixador()
+		baixador.em_segundo_plano = true
+		baixador.iniciar(falta, String(manifesto["base_url"]))
+	elif baixador != null:
+		baixador.em_segundo_plano = true
+	DisplayServer.screen_set_keep_on(false)
 	_abrir_jogo()
 
 

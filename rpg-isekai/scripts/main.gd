@@ -1182,6 +1182,21 @@ func _ready() -> void:
 		_build_hud, _build_audio,
 	]
 	var sync_boot := capture_mode or DisplayServer.get_name() == "headless"
+	# Streaming por região: no aparelho (e na lista de essenciais do CI) as
+	# regiões grandes e afastadas do começo só são montadas quando o jogador
+	# chega perto e o conteúdo baixado em segundo plano está completo.
+	var nomes_etapas: Array[String] = []
+	for i in steps.size():
+		nomes_etapas.append(_boot_nome_etapa(steps[i], i))
+	lista_essenciais = _arg_valor("--listar-essenciais=")
+	if not sync_boot or lista_essenciais != "":
+		regioes_adiadas = _regioes_streaming()
+		for i in range(steps.size() - 1, -1, -1):
+			for r in regioes_adiadas:
+				if steps[i] == r["passo"]:
+					steps.remove_at(i)
+					nomes_etapas.remove_at(i)
+					break
 	if sync_boot:
 		for step in steps:
 			step.call()
@@ -1191,7 +1206,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 		var anterior := _boot_etapa_anterior()
 		for i in steps.size():
-			var nome := _boot_nome_etapa(steps[i], i)
+			var nome := nomes_etapas[i]
 			if boot_label != null:
 				boot_label.text = "Carregando o mundo... %d%%\n%s" % [int(100.0 * float(i) / float(steps.size())), nome]
 				if anterior != "":
@@ -1215,6 +1230,8 @@ func _ready() -> void:
 	_show_dialogue("Você desperta numa floresta desconhecida, nível 1 e desarmado.\nUse WASD para andar, Shift para correr, Espaço para pular.\nNo celular, toque na tela: joystick e botões touch aparecem; arraste o lado direito para girar a câmera.", 7.0)
 	if capture_mode:
 		_run_captures()
+	if lista_essenciais != "":
+		_gravar_essenciais(lista_essenciais)
 
 ## Diagnóstico da abertura no celular: grava a etapa em andamento em
 ## user://boot_etapa.txt e apaga no fim. Se o jogo fechar no meio, a próxima
@@ -1262,6 +1279,167 @@ func _show_boot_screen() -> void:
 	boot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	layer.add_child(boot_label)
+
+# ---------------------------------------------------------------- streaming por região
+## Como em jogos de mundo aberto no celular: a abertura monta só o começo do
+## mundo; as regiões grandes e afastadas (Vale Dourado, Campo de Odyron,
+## Capital Imperial) entram quando o jogador chega perto, depois que o
+## conteúdo baixado em segundo plano terminou. Nos testes (headless) e nas
+## capturas o mundo inteiro continua sendo montado de uma vez.
+const REGIAO_FOLGA := 140.0 # começa a montar a região esta distância antes da borda
+const NO_BAIXADOR := "BaixadorConteudo"
+
+var regioes_adiadas: Array = []
+var regioes_montadas_depois := 0
+var regiao_montando := false
+var regiao_timer := 0.0
+var lista_essenciais := ""
+var download_label: Label
+var download_timer := 0.0
+
+func _regioes_streaming() -> Array:
+	return [
+		{"nome": "Vale Dourado", "passo": _build_golden_vale, "centro": VALE_CENTER, "raio": 170.0, "montada": false},
+		{"nome": "Campo de Odyron", "passo": _build_odyron_field, "centro": ODYRON_CENTER, "raio": 190.0, "montada": false},
+		{"nome": "Capital Imperial", "passo": _build_imperial_capital, "centro": Vector3(0, 0, -449), "raio": 240.0, "montada": false},
+	]
+
+func _arg_valor(prefixo: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefixo):
+			return a.trim_prefix(prefixo)
+	return ""
+
+## Nó que baixa os pacotes restantes em segundo plano (só no APK pequeno).
+func _baixador() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().root.get_node_or_null(NO_BAIXADOR)
+
+## Conteúdo completo: sem baixador (editor/testes/APK com tudo) ou download terminado.
+func conteudo_completo() -> bool:
+	var b := _baixador()
+	return b == null or bool(b.get("completo"))
+
+func regiao_pendente_perto(pos: Vector3) -> Dictionary:
+	for r in regioes_adiadas:
+		if bool(r["montada"]):
+			continue
+		var c: Vector3 = r["centro"]
+		var d := Vector2(pos.x - c.x, pos.z - c.z).length()
+		if d < float(r["raio"]) + REGIAO_FOLGA:
+			return r
+	return {}
+
+func _atualizar_regioes(delta: float) -> void:
+	regiao_timer -= delta
+	if regiao_timer > 0.0 or regiao_montando or regioes_adiadas.is_empty() or player == null:
+		return
+	regiao_timer = 0.5
+	var r := regiao_pendente_perto(player.position)
+	if r.is_empty() or not conteudo_completo():
+		return
+	montar_regiao(r)
+
+## Monta uma região adiada: chama a mesma etapa da abertura e aplica nela o que a
+## abertura aplica no mundo todo (materiais PBR, estilo anime, luzes, culling).
+func montar_regiao(r: Dictionary, com_tela := true) -> void:
+	if bool(r["montada"]) or regiao_montando:
+		return
+	regiao_montando = true
+	var aviso: Label = null
+	if com_tela and is_inside_tree():
+		aviso = Label.new()
+		aviso.text = "Carregando a região: %s..." % String(r["nome"])
+		aviso.add_theme_font_size_override("font_size", 40)
+		aviso.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		aviso.position.y = 120
+		var camada := CanvasLayer.new()
+		camada.layer = 90
+		add_child(camada)
+		camada.add_child(aviso)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var antes := {}
+	for c in get_children():
+		antes[c.get_instance_id()] = true
+	var t0 := Time.get_ticks_msec()
+	(r["passo"] as Callable).call()
+	var novos: Array = []
+	for c in get_children():
+		if not antes.has(c.get_instance_id()):
+			novos.append(c)
+	var protegidos := _cull_protegidos()
+	for c in novos:
+		if aviso != null and c == aviso.get_parent():
+			continue
+		_pbr_no(c)
+		_apply_pbr_maps(c)
+		_anime_no(c)
+		_apply_anime_style(c)
+		_collect_night_lights(c)
+		_cull_registrar(c, protegidos)
+	r["montada"] = true
+	regioes_montadas_depois += 1
+	print("REGIAO montada: %s em %d ms, %d nós; video %d MB" % [r["nome"], Time.get_ticks_msec() - t0, novos.size(), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)])
+	update_region_culling(true)
+	if aviso != null:
+		aviso.get_parent().queue_free()
+	regiao_montando = false
+
+## Linha discreta no canto enquanto o resto do mundo baixa em segundo plano.
+func _atualizar_aviso_download(delta: float) -> void:
+	download_timer -= delta
+	if download_timer > 0.0:
+		return
+	download_timer = 1.0
+	var b := _baixador()
+	var texto := ""
+	if b != null and not bool(b.get("completo")):
+		texto = String(b.call("texto_status"))
+		if player != null and not regiao_pendente_perto(player.position).is_empty():
+			texto += "\nEsta região aparece quando o download terminar."
+	if texto == "":
+		if download_label != null:
+			download_label.get_parent().queue_free()
+			download_label = null
+		return
+	if download_label == null:
+		var camada := CanvasLayer.new()
+		camada.layer = 80
+		add_child(camada)
+		download_label = Label.new()
+		download_label.add_theme_font_size_override("font_size", 22)
+		download_label.modulate = Color(1, 1, 1, 0.8)
+		download_label.position = Vector2(24, 8)
+		camada.add_child(download_label)
+	download_label.text = texto
+
+## CI: grava os recursos de res://assets que a abertura (com regiões adiadas)
+## deixou carregados. Eles formam o pacote inicial, baixado antes de entrar.
+func _gravar_essenciais(arquivo: String) -> void:
+	var achados: Array[String] = []
+	var pilha: Array[String] = ["res://assets", "res://Assets"]
+	while not pilha.is_empty():
+		var pasta: String = pilha.pop_back()
+		var d := DirAccess.open(pasta)
+		if d == null:
+			continue
+		for sub in d.get_directories():
+			pilha.append(pasta.path_join(sub))
+		for nome in d.get_files():
+			var origem := nome.trim_suffix(".import").trim_suffix(".remap")
+			if origem == nome and not nome.ends_with(".tres") and not nome.ends_with(".tscn") and not nome.ends_with(".res"):
+				continue
+			var caminho := pasta.path_join(origem)
+			if ResourceLoader.has_cached(caminho) and not achados.has(caminho):
+				achados.append(caminho)
+	achados.sort()
+	var f := FileAccess.open(arquivo, FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(achados) + "\n")
+	print("ESSENCIAIS: %d recursos carregados na abertura (regiões adiadas: %d)" % [achados.size(), regioes_adiadas.size()])
+	get_tree().quit(0 if f != null else 1)
 
 # ---------------------------------------------------------------- materiais/geometria
 func mat(color: Color, roughness := 0.9, emission := 0.0) -> StandardMaterial3D:
@@ -1990,7 +2168,10 @@ func burst_particles(parent: Node, pos: Vector3, color: Color, amount := 24) -> 
 ## Só o visual muda: nós, colisões, labels e dicionários de gameplay ficam.
 func _model_instance(path: String) -> Node3D:
 	if not _model_cache.has(path):
-		_model_cache[path] = load(path)
+		var carregado = load(path) if ResourceLoader.exists(path) else null
+		if carregado == null:
+			return Node3D.new() # ainda não baixado (pacote em segundo plano): tenta de novo depois
+		_model_cache[path] = carregado
 	var scene := _model_cache[path] as PackedScene
 	if scene == null:
 		return Node3D.new()
@@ -2493,33 +2674,37 @@ func _scatter_region_decor(center: Vector3, seed_v: int, region_name := "") -> v
 ## difusa correspondente: relevo e rugosidade reais no solo/praça/troncos.
 func _apply_pbr_maps(node: Node) -> void:
 	for c in node.get_children():
-		if c is MeshInstance3D:
-			var mi := c as MeshInstance3D
-			var m: Material = mi.material_override
-			if m == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
-				m = mi.mesh.surface_get_material(0)
-			if m is StandardMaterial3D:
-				var sm := m as StandardMaterial3D
-				if sm.albedo_texture != null and (sm.albedo_texture.resource_path.contains("_diff_1k.jpg") or sm.albedo_texture.resource_path.contains("_diff_4k.jpg")):
-					var res_suf := "_4k.jpg" if sm.albedo_texture.resource_path.contains("_diff_4k.jpg") else "_1k.jpg"
-					var base := sm.albedo_texture.resource_path.replace("_diff" + res_suf, "")
-					var nor_path := base + "_nor_gl" + res_suf
-					var arm_path := base + "_arm" + res_suf
-					if ResourceLoader.exists(nor_path) or ResourceLoader.exists(arm_path):
-						var dup := sm.duplicate() as StandardMaterial3D
-						if ResourceLoader.exists(nor_path):
-							dup.normal_enabled = true
-							dup.normal_texture = load(nor_path) as Texture2D
-						if ResourceLoader.exists(arm_path):
-							var arm := load(arm_path) as Texture2D
-							dup.ao_enabled = true
-							dup.ao_texture = arm
-							dup.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-							dup.roughness_texture = arm
-							dup.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-							dup.roughness = 1.0
-						mi.material_override = dup
+		_pbr_no(c)
 		_apply_pbr_maps(c)
+
+## Um nó só (sem descer na árvore): usado também nas regiões montadas depois.
+func _pbr_no(c: Node) -> void:
+	if c is MeshInstance3D:
+		var mi := c as MeshInstance3D
+		var m: Material = mi.material_override
+		if m == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			m = mi.mesh.surface_get_material(0)
+		if m is StandardMaterial3D:
+			var sm := m as StandardMaterial3D
+			if sm.albedo_texture != null and (sm.albedo_texture.resource_path.contains("_diff_1k.jpg") or sm.albedo_texture.resource_path.contains("_diff_4k.jpg")):
+				var res_suf := "_4k.jpg" if sm.albedo_texture.resource_path.contains("_diff_4k.jpg") else "_1k.jpg"
+				var base := sm.albedo_texture.resource_path.replace("_diff" + res_suf, "")
+				var nor_path := base + "_nor_gl" + res_suf
+				var arm_path := base + "_arm" + res_suf
+				if ResourceLoader.exists(nor_path) or ResourceLoader.exists(arm_path):
+					var dup := sm.duplicate() as StandardMaterial3D
+					if ResourceLoader.exists(nor_path):
+						dup.normal_enabled = true
+						dup.normal_texture = load(nor_path) as Texture2D
+					if ResourceLoader.exists(arm_path):
+						var arm := load(arm_path) as Texture2D
+						dup.ao_enabled = true
+						dup.ao_texture = arm
+						dup.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+						dup.roughness_texture = arm
+						dup.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+						dup.roughness = 1.0
+					mi.material_override = dup
 
 
 # ---------------------------------------------------------------- atmosfera
@@ -21013,23 +21198,27 @@ func _squad_ai(e: Dictionary, delta: float, dist: float) -> void:
 ## estilizados ocidentais) — o estilo vem de shading/cor/luz.
 func _apply_anime_style(node: Node) -> void:
 	for c in node.get_children():
-		if c is MeshInstance3D:
-			var mi := c as MeshInstance3D
-			var mats: Array = []
-			if mi.material_override != null:
-				mats.append(mi.material_override)
-			if mi.mesh != null:
-				for si in mi.mesh.get_surface_count():
-					var m := mi.mesh.surface_get_material(si)
-					if m != null:
-						mats.append(m)
-			for m in mats:
-				if m is StandardMaterial3D:
-					(m as StandardMaterial3D).diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-					(m as StandardMaterial3D).specular_mode = BaseMaterial3D.SPECULAR_TOON
+		_anime_no(c)
 		_apply_anime_style(c)
 	if node == self and player_visual != null:
 		_apply_outline(player_visual)
+
+## Um nó só (sem descer na árvore): usado também nas regiões montadas depois.
+func _anime_no(c: Node) -> void:
+	if c is MeshInstance3D:
+		var mi := c as MeshInstance3D
+		var mats: Array = []
+		if mi.material_override != null:
+			mats.append(mi.material_override)
+		if mi.mesh != null:
+			for si in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(si)
+				if m != null:
+					mats.append(m)
+		for m in mats:
+			if m is StandardMaterial3D:
+				(m as StandardMaterial3D).diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+				(m as StandardMaterial3D).specular_mode = BaseMaterial3D.SPECULAR_TOON
 
 func _apply_outline(node: Node) -> void:
 	for c in node.get_children():
@@ -30102,6 +30291,13 @@ func load_game(path := SAVE_PATH) -> bool:
 ## Medido neste ambiente (não é FPS de aparelho): ver README/STATUS.
 func _setup_region_culling() -> void:
 	cull_entries.clear()
+	var protected := _cull_protegidos()
+	for child in get_children():
+		_cull_registrar(child, protected)
+	update_region_culling(true)
+
+## Nós de jogo (jogador, coletáveis, portais, inimigos) nunca são escondidos pelo culling.
+func _cull_protegidos() -> Dictionary:
 	var protected := {}
 	for n in [player, camera, beacon, mount_node, chest_node, lotus_node, ice_crown_node,
 			kings_chalice_node, dragon_heart_node, leviathan_pearl_node,
@@ -30119,25 +30315,27 @@ func _setup_region_culling() -> void:
 		protected[(e["node"] as Node).get_instance_id()] = true
 		if e.has("indicator") and e["indicator"] != null:
 			protected[(e["indicator"] as Node).get_instance_id()] = true
-	for child in get_children():
-		if not (child is Node3D):
-			continue
-		var node := child as Node3D
-		if protected.has(node.get_instance_id()):
-			continue
-		if node is CollisionObject3D or node is DirectionalLight3D or node is Camera3D:
-			continue # colisão não renderiza; sol/câmera sempre ativos
-		if node.name == "Ground" or node.name.begins_with("Horizon"):
-			continue # horizonte de montanhas sempre visivel
-		var p := node.position
-		if p.y > 18.0:
-			continue # fundo alto: nuvens e topos de montanha
-		if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and node.name != "GiantRoad":
-			var aabb := (node as MeshInstance3D).mesh.get_aabb()
-			if aabb.size.x > 45.0 or aabb.size.z > 45.0:
-				continue # terreno, rio, mar e solos de região
-		cull_entries.append({"node": node, "pos": Vector2(p.x, p.z), "y": p.y, "culled": false})
-	update_region_culling(true)
+	return protected
+
+## Registra um filho direto do mundo no culling por distância (se couber).
+func _cull_registrar(child: Node, protected: Dictionary) -> void:
+	if not (child is Node3D):
+		return
+	var node := child as Node3D
+	if protected.has(node.get_instance_id()):
+		return
+	if node is CollisionObject3D or node is DirectionalLight3D or node is Camera3D:
+		return # colisão não renderiza; sol/câmera sempre ativos
+	if node.name == "Ground" or node.name.begins_with("Horizon"):
+		return # horizonte de montanhas sempre visivel
+	var p := node.position
+	if p.y > 18.0:
+		return # fundo alto: nuvens e topos de montanha
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and node.name != "GiantRoad":
+		var aabb := (node as MeshInstance3D).mesh.get_aabb()
+		if aabb.size.x > 45.0 or aabb.size.z > 45.0:
+			return # terreno, rio, mar e solos de região
+	cull_entries.append({"node": node, "pos": Vector2(p.x, p.z), "y": p.y, "culled": false})
 
 func update_region_culling(force := false) -> void:
 	if player == null:
@@ -30333,6 +30531,8 @@ func _physics_process(delta: float) -> void:
 	if atmosphere_timer <= 0.0:
 		atmosphere_timer = 0.5
 		_update_atmosphere(0.5)
+	_atualizar_regioes(delta)
+	_atualizar_aviso_download(delta)
 	cull_timer -= delta
 	if cull_timer <= 0.0:
 		cull_timer = 0.4 # culling por distância, 2-3x por segundo basta

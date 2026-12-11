@@ -194,6 +194,21 @@ jobs:
           grep 'FAIL: ' "$LOGS/05-testes.log" | head -40
           exit $code
 
+      - name: Listar o que a abertura do jogo usa (pacote inicial)
+        run: |
+          # O jogo abre com as regiões afastadas adiadas (como no celular) e grava os
+          # recursos de res://assets que ficaram carregados. Eles formam o pacote inicial,
+          # baixado antes de jogar; o resto baixa em segundo plano.
+          set +e
+          timeout 40m "$GODOT" --headless --path . res://main.tscn -- --listar-essenciais="$LOGS/06-essenciais.txt" > "$LOGS/06-listar-essenciais.log" 2>&1
+          code=$?
+          grep -E "ESSENCIAIS|REGIAO|SCRIPT ERROR" "$LOGS/06-listar-essenciais.log" | head -20
+          n=$(wc -l < "$LOGS/06-essenciais.txt" 2>/dev/null || echo 0)
+          if [ $code -ne 0 ] || [ "$n" -lt 50 ]; then
+            echo "::error::A lista do pacote inicial não foi gerada (código $code, $n recursos)"; exit 1
+          fi
+          echo "::notice::Pacote inicial: $n recursos que a abertura usa"
+
       - name: Exportar o pacote completo e separar o conteúdo baixável
         run: |
           set -euo pipefail
@@ -210,7 +225,7 @@ jobs:
           rm -rf "$DL/pacotes"
           python3 -I ci/montar_pacotes.py "$completo" "$DL/pacotes" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/" "${GITHUB_SHA:0:7}-${GITHUB_RUN_NUMBER}" \
-            "$DL/pacotes/conteudo.json" 2>&1 | tee "$LOGS/06-pacotes.log"
+            "$DL/pacotes/conteudo.json" "$LOGS/06-essenciais.txt" 2>&1 | tee "$LOGS/06-pacotes.log"
           rm -f "$completo"
           cp "$DL/pacotes/conteudo.json" delivery/conteudo.json
           cp "$DL/pacotes/conteudo.json" "$LOGS/06-conteudo.json"
