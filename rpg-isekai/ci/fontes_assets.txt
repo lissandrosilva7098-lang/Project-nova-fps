@@ -1,0 +1,6 @@
+# Zips de assets binários que o workflow junta ao projeto antes de importar.
+# Uma linha por zip: nome|link do SwissTransfer|SHA-256 informado pelo Muse|tag do backup no Releases|pasta de destino
+# Pasta de destino: "." extrai na raiz do projeto; outra pasta é usada quando o zip não traz assets/ no topo.
+# Depois do primeiro download o zip fica guardado no Release de backup, então o link pode expirar.
+assets-faltantes|https://www.swisstransfer.com/dl/01a2625d-a1aa-719d-9104-21925ac8cba4|d299056f24b9175d3578c899c6e655677ebf68c8f1d4ef32718307db3896fe91|rpg-isekai-assets-backup|.
+pack-aaa-atahan|https://www.swisstransfer.com/dl/01a264de-4c02-75b2-b9f9-13d6c89e682a|d832c7b00b008c53b071bafed1f906196c4a55a8369138a332010cced0dc4b9d|rpg-isekai-pack-aaa-atahan-backup|assets/packs_muse

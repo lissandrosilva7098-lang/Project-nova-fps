@@ -1,6 +1,10 @@
 """Extrai o zip de assets por cima do projeto, sem sobrescrever arquivos versionados no git.
 
-Uso: python3 -I ci/extrair_assets.py <zip> <raiz_do_projeto> <relatorio.txt>
+Uso: python3 -I ci/extrair_assets.py <zip> <raiz_do_projeto> <relatorio.txt> [pasta_destino]
+
+Com pasta_destino (ex.: assets/packs_muse), um zip cujas pastas de topo não sejam
+assets/, Assets/ ou addons/ é extraído dentro dessa pasta, para o conteúdo ficar
+junto do resto dos assets (e ir para os pacotes baixáveis, não para o APK).
 """
 import collections
 import os
@@ -9,8 +13,10 @@ import sys
 import zipfile
 
 zpath, raiz, relatorio = sys.argv[1], os.path.abspath(sys.argv[2]), sys.argv[3]
+pasta_destino = sys.argv[4].strip("/") if len(sys.argv) > 4 and sys.argv[4] not in ("", ".") else ""
 versionados = set(subprocess.check_output(["git", "-C", raiz, "ls-files"], text=True).splitlines())
-CONHECIDAS = {"assets", "addons", "scripts", "tests", "tools", ".godot"}
+CONHECIDAS = {"assets", "Assets", "addons", "scripts", "tests", "tools", ".godot"}
+DE_ASSETS = {"assets", "Assets", "addons"}
 
 with zipfile.ZipFile(zpath) as z:
     infos = [i for i in z.infolist() if not i.is_dir()]
@@ -20,12 +26,19 @@ with zipfile.ZipFile(zpath) as z:
         unico = next(iter(tops))
         if unico not in CONHECIDAS and all("/" in i.filename for i in infos):
             prefixo = unico + "/"
+    # Só as pastas de topo decidem; arquivos soltos no topo (ex.: um leia-me) vão
+    # para a pasta_destino, para não cair na raiz do projeto.
+    pastas_topo = {i.filename[len(prefixo):].split("/", 1)[0] for i in infos if "/" in i.filename[len(prefixo):]}
+    dentro = ""
+    if pasta_destino and not pastas_topo <= DE_ASSETS:
+        dentro = pasta_destino + "/"
     por_pasta = collections.Counter()
     bytes_pasta = collections.Counter()
     pulados, codigo_no_zip, gravados = [], [], 0
     for i in infos:
         nome = i.filename[len(prefixo):] if prefixo and i.filename.startswith(prefixo) else i.filename
-        norm = os.path.normpath(nome)
+        solto = pasta_destino and not dentro and "/" not in nome
+        norm = os.path.normpath((pasta_destino + "/" if solto else dentro) + nome)
         if norm.startswith("..") or os.path.isabs(norm):
             raise SystemExit(f"Caminho inseguro no zip: {i.filename}")
         topo = norm.split("/", 1)[0]
@@ -47,7 +60,7 @@ with zipfile.ZipFile(zpath) as z:
         gravados += 1
 
 with open(relatorio, "w") as f:
-    f.write(f"Prefixo removido: {prefixo or '(nenhum)'}\n")
+    f.write(f"Prefixo removido: {prefixo or '(nenhum)'}  extraído dentro de: {dentro or '(raiz)'}\n")
     f.write(f"Arquivos no zip: {len(infos)}  extraídos: {gravados}  pulados (já versionados no git): {len(pulados)}\n\n")
     f.write("Por pasta de topo (arquivos, MiB):\n")
     for k, v in sorted(por_pasta.items()):

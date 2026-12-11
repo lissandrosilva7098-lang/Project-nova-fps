@@ -7,6 +7,8 @@ config_version=5
 
 config/name="RPG Isekai — Primeira Aventura"
 run/main_scene="res://main.tscn"
+; No APK pequeno (preset "Android Base") o jogo abre primeiro a tela que baixa o conteúdo.
+run/main_scene.conteudo_baixavel="res://delivery/bootstrap.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [input_devices]
