@@ -21,8 +21,8 @@ const KICK_PITCH_DEGREES := 4.0
 ## Quão rápido o recuo volta ao repouso (maior = mais rápido).
 const RECOVERY_SPEED := 16.0
 ## Pose da recarga no ponto mais baixo.
-const RELOAD_DROP_METERS := 0.07
-const RELOAD_PITCH_DEGREES := 10.0
+const RELOAD_DROP_METERS := 0.035
+const RELOAD_PITCH_DEGREES := 19.0
 const RELOAD_ROLL_DEGREES := -22.0
 ## Fração da recarga gasta para entrar e para sair da pose de recarga.
 const RELOAD_BLEND := 0.18

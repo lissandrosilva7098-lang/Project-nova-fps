@@ -59,8 +59,13 @@ extends Node3D
 const CAPE_PREFIX := "cape."
 ## Ossos da parte superior (contrato do protagonista; o robô inimigo não tem shoot/reload).
 const UPPER_BODY_BONES: PackedStringArray = [
-	"spine", "chest", "neck", "head", "shoulder.L", "shoulder.R", "upper_arm.L", "upper_arm.R",
+	"spine", "spine_02", "chest", "neck", "head", "shoulder.L", "shoulder.R", "upper_arm.L", "upper_arm.R",
 	"forearm.L", "forearm.R", "hand.L", "hand.R", "weapon.R",
+	"thumb.01.L", "thumb.02.L", "index.01.L", "index.02.L",
+	"middle.01.L", "middle.02.L", "ring.01.L", "ring.02.L",
+	"pinky.01.L", "pinky.02.L", "thumb.01.R", "thumb.02.R",
+	"index.01.R", "index.02.R", "middle.01.R", "middle.02.R",
+	"ring.01.R", "ring.02.R", "pinky.01.R", "pinky.02.R",
 ]
 ## Colisões da capa: osso, raio, altura (cápsula ao longo do osso).
 const CAPE_COLLIDERS := [
