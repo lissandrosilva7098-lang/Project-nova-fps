@@ -7183,7 +7183,7 @@ func _init() -> void:
 	# (download do pacote inicial + resto em segundo plano + regiões montadas ao chegar perto)
 	check(game.regioes_adiadas.is_empty(), "513 nos testes (headless) o mundo inteiro é montado na abertura")
 	var reg513: Array = game._regioes_streaming()
-	check(reg513.size() == 3, "513 três regiões grandes entram por streaming (Vale, Odyron, Capital)")
+	check(reg513.size() == 2, "513 duas regiões grandes e afastadas entram por streaming (Odyron e Capital)")
 	var ok513 := true
 	for r in reg513:
 		ok513 = ok513 and (r["passo"] as Callable).is_valid() and float(r["raio"]) > 50.0

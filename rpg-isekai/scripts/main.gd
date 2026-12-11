@@ -1282,8 +1282,8 @@ func _show_boot_screen() -> void:
 
 # ---------------------------------------------------------------- streaming por região
 ## Como em jogos de mundo aberto no celular: a abertura monta só o começo do
-## mundo; as regiões grandes e afastadas (Vale Dourado, Campo de Odyron,
-## Capital Imperial) entram quando o jogador chega perto, depois que o
+## mundo; as regiões grandes e afastadas (Campo de Odyron e Capital Imperial)
+## entram quando o jogador chega perto, depois que o
 ## conteúdo baixado em segundo plano terminou. Nos testes (headless) e nas
 ## capturas o mundo inteiro continua sendo montado de uma vez.
 const REGIAO_FOLGA := 140.0 # começa a montar a região esta distância antes da borda
@@ -1299,7 +1299,6 @@ var download_timer := 0.0
 
 func _regioes_streaming() -> Array:
 	return [
-		{"nome": "Vale Dourado", "passo": _build_golden_vale, "centro": VALE_CENTER, "raio": 170.0, "montada": false},
 		{"nome": "Campo de Odyron", "passo": _build_odyron_field, "centro": ODYRON_CENTER, "raio": 190.0, "montada": false},
 		{"nome": "Capital Imperial", "passo": _build_imperial_capital, "centro": Vector3(0, 0, -449), "raio": 240.0, "montada": false},
 	]
