@@ -66,6 +66,18 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig, r216_p
 	add_child(arms)
 	if r216_palette:
 		R216_FINISH.apply_to(arms)
+		# Cover the exposed wrist in the first-person presentation so that the
+		# cuff reads as a continuous glove during aiming and reload.
+		for mesh in arms.find_children("*", "MeshInstance3D", true, false):
+			if mesh.mesh == null:
+				continue
+			for surface in mesh.mesh.get_surface_count():
+				var material: Material = mesh.mesh.surface_get_material(surface)
+				if material != null and material.resource_name == "Pele":
+					var glove := StandardMaterial3D.new()
+					glove.albedo_color = Color(0.075, 0.08, 0.09)
+					glove.roughness = 0.85
+					mesh.set_surface_override_material(surface, glove)
 	var skeletons := arms.find_children("*", "Skeleton3D", true, false)
 	var animations := arms.find_children("*", "AnimationPlayer", true, false)
 	if skeletons.is_empty() or animations.is_empty():
