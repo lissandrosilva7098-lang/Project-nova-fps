@@ -1143,44 +1143,72 @@ var music_slider: HSlider
 var music_mute_check: CheckBox
 var weather_sound_check: CheckBox
 
+var boot_loading := false
+var boot_label: Label
+
 func _ready() -> void:
 	rng.seed = 20261209
 	capture_mode = "--capture" in OS.get_cmdline_user_args()
-	_build_environment()
-	_build_world()
-	_build_hidden_places()
-	_build_portal_dungeons()
-	_spawn_wild_variety()
-	_build_player()
-	_build_mount()
-	_build_npcs_and_enemies()
-	_build_visual_props()
-	_build_giant_world()
-	_build_library_integration()
-	_build_sketchfab_pack()
-	_build_world_vegetation()
-	_build_reference_landscape()
-	_build_vertical_relief()
-	_build_golden_vale()
-	_build_odyron_field()
-	_build_cinematic_spread()
-	_build_imperial_capital()
-	_build_oga_ruins_monsters()
-	_build_enemy_bases()
-	_apply_pbr_maps(self)
-	_apply_anime_style(self)
-	_build_sparkles()
-	_setup_region_culling()
-	_build_atmosphere_effects()
-	_collect_night_lights(self)
-	_build_hud()
-	_build_audio()
+	# 510 CRASH ABERTURA (Lissandro: tela escura, musica e fecha):
+	# _ready construia o mundo inteiro sincrono antes do 1o frame
+	# (capital+6 biomas+vegetacao+texturas 4K), estourando memoria/
+	# tempo no Android. Agora no aparelho a construcao vai em etapas
+	# com tela de carregamento entre frames e a musica so entra no
+	# fim. Headless/testes e captura seguem sincronos (suite espera
+	# o mundo pronto apos 2 frames).
+	var steps: Array[Callable] = [
+		_build_environment, _build_world, _build_hidden_places,
+		_build_portal_dungeons, _spawn_wild_variety, _build_player,
+		_build_mount, _build_npcs_and_enemies, _build_visual_props,
+		_build_giant_world, _build_library_integration,
+		_build_sketchfab_pack, _build_world_vegetation,
+		_build_reference_landscape, _build_vertical_relief,
+		_build_golden_vale, _build_odyron_field, _build_cinematic_spread,
+		_build_imperial_capital, _build_oga_ruins_monsters,
+		_build_enemy_bases,
+		func() -> void: _apply_pbr_maps(self),
+		func() -> void: _apply_anime_style(self),
+		_build_sparkles, _setup_region_culling, _build_atmosphere_effects,
+		func() -> void: _collect_night_lights(self),
+		_build_hud, _build_audio,
+	]
+	var sync_boot := capture_mode or DisplayServer.get_name() == "headless"
+	if sync_boot:
+		for step in steps:
+			step.call()
+	else:
+		boot_loading = true
+		_show_boot_screen()
+		await get_tree().process_frame
+		for i in steps.size():
+			if boot_label != null:
+				boot_label.text = "Carregando o mundo... %d%%" % int(100.0 * float(i) / float(steps.size()))
+			steps[i].call()
+			await get_tree().process_frame
+		boot_loading = false
+		if boot_label != null and is_instance_valid(boot_label):
+			boot_label.get_parent().queue_free()
+			boot_label = null
 	apply_atmosphere()
 	_update_music()
 	_update_objective()
 	_show_dialogue("Você desperta numa floresta desconhecida, nível 1 e desarmado.\nUse WASD para andar, Shift para correr, Espaço para pular.\nNo celular, toque na tela: joystick e botões touch aparecem; arraste o lado direito para girar a câmera.", 7.0)
 	if capture_mode:
 		_run_captures()
+
+func _show_boot_screen() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.08, 0.14)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	boot_label = Label.new()
+	boot_label.text = "Carregando o mundo... 0%"
+	boot_label.add_theme_font_size_override("font_size", 42)
+	boot_label.set_anchors_preset(Control.PRESET_CENTER)
+	layer.add_child(boot_label)
 
 # ---------------------------------------------------------------- materiais/geometria
 func mat(color: Color, roughness := 0.9, emission := 0.0) -> StandardMaterial3D:
@@ -29582,7 +29610,7 @@ func _update_enemy_labels(delta: float) -> void:
 			label.outline_modulate = om
 
 func _physics_process(delta: float) -> void:
-	if capture_mode or player == null:
+	if capture_mode or boot_loading or player == null:
 		return
 	time_alive += delta
 	advance_time(delta)
