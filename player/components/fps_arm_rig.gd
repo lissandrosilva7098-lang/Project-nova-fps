@@ -416,7 +416,8 @@ func _r217_profile_contact(label: StringName, support: bool, authored: Vector3) 
 	# Only use the actual moving mesh while the support hand is attached.
 	# Open/empty travel and the post-insertion return retain their authored poses.
 	if support and _mag_contact_weight > 0.002 and _magazine_bounds.has_volume() \
-			and is_instance_valid(_magazine) and _magazine.is_visible_in_tree() \
+			and is_instance_valid(_magazine) \
+			and (_magazine.is_visible_in_tree() or profile.reload_motion != null) \
 			and profile.magazine_contacts.has(label):
 		var uv: Vector3 = profile.magazine_contacts[label]
 		var contact := _magazine.to_global(_magazine_bounds.position + uv * _magazine_bounds.size)
@@ -550,6 +551,8 @@ func _r217_limit_digit(bone: int, label: String) -> void:
 	var thumb := label.begins_with("thumb")
 	var distal := label.contains(".02.")
 	var open_limit := deg_to_rad(33.0 if label == "thumb.01.R" else (16.0 if thumb else 12.0))
+	if label == "thumb.02.L" and _active_grip_profile != null and _active_grip_profile.reload_motion != null:
+		open_limit = deg_to_rad(7.0)
 	var bend := deg_to_rad((44.0 if distal else 58.0) if thumb else (88.0 if distal else 76.0))
 	var twist := deg_to_rad(30.0 if label == "thumb.01.R" else (15.0 if thumb else 12.0))
 	var lateral := deg_to_rad((19.0 if distal else 30.0) if thumb else (26.0 if label.begins_with("index") else 19.0))
@@ -954,9 +957,7 @@ func _process(delta: float) -> void:
 		time = _weapon.get_reload_progress()
 		if _uses_continuous_reload():
 			# Mesma fase sub-tick usada pela animação do carregador.
-			var tick := 1.0 / float(Engine.physics_ticks_per_second)
-			time = clampf(time + Engine.get_physics_interpolation_fraction() * tick \
-				/ maxf(_weapon.definition.reload_seconds, 0.01), 0.0, 1.0)
+			time = FpsReloadChoreography.phase(time, _weapon.definition.reload_seconds)
 	elif _fire_age < 0.19:
 		clip = FIRE
 		time = _fire_age / 0.19
@@ -1380,6 +1381,8 @@ static func _support_grip_angles(weapon_id: StringName) -> Vector3:
 
 func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 	var support_release := smoothstep(0.02, 0.14, phase) * (1.0 - smoothstep(0.72, 0.96, phase)) if clip == RELOAD else 0.0
+	if clip == RELOAD and _active_grip_profile != null and _active_grip_profile.reload_motion != null:
+		support_release = 1.0 - _active_grip_profile.reload_motion.support(phase, _weapon.definition.reload_insert_fraction)
 	for i in _grip_clearance_bones.size():
 		var bone := _grip_clearance_bones[i]
 		var weight := 1.0 - support_release if _grip_clearance_is_left[i] else 1.0
@@ -1409,7 +1412,7 @@ func _fit_fingers_on_grip(clip: StringName, phase: float) -> void:
 	_set_dominant_thumb_clearance(support_release, lift_thumb)
 	if _weapon.definition.id == CHALLENGER_ID:
 		_set_challenger_index()
-		if clip == RELOAD:
+		if clip == RELOAD and (_active_grip_profile == null or _active_grip_profile.reload_motion == null):
 			_set_challenger_magazine_pinch()
 	if _lumen_wrap_weight > 0.01:
 		_finish_lumen_wrap()
@@ -1525,7 +1528,21 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	var compact_weight := 1.0 if _is_sidearm else 0.0
 	var magazine_weight := 0.0
 	var release := 0.0
-	if clip == RELOAD:
+	var choreography: FpsReloadChoreography
+	if clip == RELOAD and _active_grip_profile != null and _magazine != null and _magazine_bounds.has_volume():
+		choreography = _active_grip_profile.reload_motion
+	if choreography != null:
+		var at := _weapon.definition.reload_insert_fraction
+		release = 1.0 - choreography.support(phase, at)
+		magazine_weight = choreography.grip(phase, at)
+		_mag_contact_weight = magazine_weight
+		compact_weight *= 1.0 - release
+		var point := _magazine_bounds.position + _active_grip_profile.magazine_palm_mark * _magazine_bounds.size
+		var moving_contact := _magazine.to_global(point)
+		# While the replacement is exchanged, keep tracking the continuous
+		# virtual piece trajectory; only the mesh visibility is interrupted.
+		target = target.lerp(moving_contact, release)
+	elif clip == RELOAD:
 		var insert_at := _weapon.definition.reload_insert_fraction
 		var span := WeaponModelAnimator.CHALLENGER_FP_INSERT_SPAN if _weapon.definition.id == CHALLENGER_ID \
 			else WeaponModelAnimator.INSERT_SPAN
@@ -1632,12 +1649,15 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	var handoff := maxf(magazine_weight, _mag_contact_weight) if _weapon.definition.id == CHALLENGER_ID else magazine_weight
 	if handoff > 0.0 and _magazine != null:
 		var cell_axes := _magazine.global_basis.orthonormalized()
-		if _weapon.definition.id == CHALLENGER_ID and clip == RELOAD:
+		if _weapon.definition.id == CHALLENGER_ID and clip == RELOAD and choreography == null:
 			var straight := _model.global_basis.orthonormalized()
 			cell_axes = straight.slerp(cell_axes, magazine_weight)
 		var cell_basis := _skeleton.global_basis.orthonormalized().inverse() * cell_axes
 		var fingers := (cell_basis.y * 0.62 - cell_basis.z * 0.79).normalized()
 		var back := -cell_basis.x * 0.88 - cell_basis.y * 0.24
+		if choreography != null:
+			fingers = (cell_basis * choreography.fingers).normalized()
+			back = cell_basis * choreography.dorsal
 		if _weapon.definition.id == &"lumen":
 			# Dedos contornam a borda, em vez de pinçar o cartucho pela ponta.
 			fingers = (cell_basis.y * 0.63 - cell_basis.z * 0.73 + cell_basis.x * 0.26).normalized()
@@ -1645,6 +1665,8 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		back = (back - fingers * back.dot(fingers)).normalized()
 		var grasp := Basis(fingers.cross(back), fingers, back).orthonormalized()
 		var magazine_alignment := 0.88 if _weapon.definition.id == &"lumen" else 0.78
+		if choreography != null:
+			magazine_alignment = choreography.palm_alignment
 		wrist_basis = wrist_basis.slerp(grasp, handoff * magazine_alignment)
 	var is_vortex := _weapon.definition.id == VORTEX_ID
 	var has_landing := FOREGRIP_THUMB_LANDINGS.has(_weapon.definition.id)
@@ -1652,6 +1674,8 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	_support_grip_weight = hold
 	var calibrated_wrap := has_landing and _weapon.definition.id != CHALLENGER_ID
 	var flex_limit := 24.0 if is_vortex else lerpf(49.0, 43.0, hold) if calibrated_wrap else 49.0
+	if choreography != null:
+		flex_limit = lerpf(flex_limit, choreography.wrist_flex_degrees, magazine_weight)
 	var twist_limit := deg_to_rad(26.0) if is_vortex else lerpf(PI, deg_to_rad(32.0), hold) if calibrated_wrap else PI
 	var elbow_bias := Vector3(-0.38, -1.00, 0.09) * (1.0 - 0.38 * _reload_pose_blend(clip, phase) if clip == RELOAD else 1.0) \
 		+ Vector3(-0.48, -1.0, 0.0) * _run_anchor

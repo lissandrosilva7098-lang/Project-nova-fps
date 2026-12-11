@@ -112,13 +112,19 @@ func _process(delta: float) -> void:
 		var duration := maxf(_reload_total, 0.01)
 		var progress := clampf(_reload_elapsed / duration, 0.0, 1.0)
 		var compact := false
+		var choreography: FpsReloadChoreography
 		if _weapon != null and _weapon.is_reloading():
-			var tick := 1.0 / float(Engine.physics_ticks_per_second)
-			progress = clampf(_weapon.get_reload_progress()
-				+ Engine.get_physics_interpolation_fraction() * tick / duration, 0.0, 1.0)
+			progress = FpsReloadChoreography.phase(_weapon.get_reload_progress(), duration)
+			if _weapon.definition != null and _weapon.definition.fps_grip_profile != null:
+				choreography = _weapon.definition.fps_grip_profile.reload_motion
 			compact = _weapon.definition != null and _weapon.definition.weapon_category == WeaponDefinition.Category.SIDEARM
-		drop = reload_weight(progress) * RELOAD_DROP_METERS
-		rotation += reload_rotation(progress, compact)
+		if choreography != null:
+			var angle := choreography.presentation(progress, _weapon.definition.reload_insert_fraction)
+			drop = choreography.display_drop * angle
+			rotation += choreography.display_degrees * angle
+		else:
+			drop = reload_weight(progress) * RELOAD_DROP_METERS
+			rotation += reload_rotation(progress, compact)
 	# Hold one visual amplitude across the model-change boundary. The
 	# body-view cut, socket phase and inventory keep their own motion.
 	drop += swap_curve * SWAP_DROP_METERS * _fps_swap_amplitude

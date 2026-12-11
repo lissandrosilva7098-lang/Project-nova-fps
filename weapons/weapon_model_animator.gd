@@ -55,6 +55,7 @@ var _reload_elapsed: float = 0.0
 var _reload_total: float = 0.0
 var _insert_fraction: float = 0.7
 var _use_body_model: bool = false
+var _fps_reload_motion: FpsReloadChoreography
 
 
 ## `body_model` = anima o modelo da mão (3ª pessoa) em vez do da câmera.
@@ -159,14 +160,16 @@ func _process(delta: float) -> void:
 ## arma recarregando, usa o próprio relógio.
 func _reload_progress() -> float:
 	if _weapon != null and _weapon.is_reloading() and _reload_total > 0.0:
-		var tick := 1.0 / float(Engine.physics_ticks_per_second)
-		var between_ticks := Engine.get_physics_interpolation_fraction() * tick / _reload_total
-		return clampf(_weapon.get_reload_progress() + between_ticks, 0.0, 1.0)
+		return FpsReloadChoreography.phase(_weapon.get_reload_progress(), _reload_total)
 	return clampf(_reload_elapsed / maxf(_reload_total, 0.01), 0.0, 1.0)
 
 
 func _core_dim(p: float) -> float:
 	var insert_start := maxf(_insert_fraction - INSERT_SPAN, EJECT_END)
+	if _fps_reload_motion != null:
+		var leaving := smoothstep(_fps_reload_motion.eject_start, _fps_reload_motion.eject_end, p)
+		var seated := smoothstep(_fps_reload_motion.insertion_start(_insert_fraction), _insert_fraction, p)
+		return lerpf(1.0, CORE_RELOAD_DIM, leaving * (1.0 - seated))
 	if p < UNLATCH_END or p >= _insert_fraction:
 		return 1.0
 	if p < EJECT_END:
@@ -178,6 +181,10 @@ func _core_dim(p: float) -> float:
 
 func _apply_magazine(p: float) -> void:
 	if _magazine == null:
+		return
+	if _fps_reload_motion != null:
+		_magazine.transform = _magazine_rest * _fps_reload_motion.magazine(p, _insert_fraction)
+		_magazine.visible = _fps_reload_motion.piece_visible(p, _insert_fraction)
 		return
 	var lead_in := not _use_body_model and _weapon != null and _weapon.definition.id == &"challenger"
 	var pose := magazine_pose(p, _insert_fraction, lead_in)
@@ -218,6 +225,11 @@ func _capture_model() -> void:
 	_core = null
 	_core_material = null
 	_magazine = null
+	_fps_reload_motion = null
+	if not _use_body_model and _weapon != null and _weapon.definition != null:
+		var fps := _weapon.definition.fps_grip_profile
+		if fps != null:
+			_fps_reload_motion = fps.reload_motion
 	if _model == null:
 		return
 	_core = _model.get_node_or_null("Core") as MeshInstance3D

@@ -1,6 +1,27 @@
-[gd_resource type="Resource" script_class="FpsGripProfile" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FpsGripProfile" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://weapons/data/fps_grip_profile.gd" id="1"]
+
+[ext_resource type="Script" path="res://weapons/data/fps_reload_choreography.gd" id="2"]
+
+[sub_resource type="Resource" id="Reload"]
+script = ExtResource("2")
+reach_start = 0.04
+eject_start = 0.185
+eject_end = 0.352
+insert_span = 0.19
+release_delay = 0.06
+return_end = 0.972
+extraction = Vector3(-0.019, -0.202, -0.036)
+staging = Vector3(-0.021, -0.232, -0.022)
+eject_pitch = 8.0
+feed_pitch = 5.0
+fingers = Vector3(0.29, 0.56, -0.76)
+dorsal = Vector3(-0.88, -0.34, 0.075)
+palm_alignment = 0.92
+wrist_flex_degrees = 38.0
+display_degrees = Vector3(15, 6, -15)
+display_drop = 0.0365
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +42,7 @@ magazine_contacts = Dictionary[StringName, Vector3]({
 magazine_tip_blend = 0.84
 max_magazine_tip_shift = 0.072
 swap_amplitude = 0.37
+reload_motion = SubResource("Reload")
+magazine_palm_mark = Vector3(-0.11, 0.56, 0.52)
+elbow_guide_left = 0.98
+elbow_guide_right = 0.97

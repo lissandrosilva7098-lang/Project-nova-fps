@@ -20,3 +20,6 @@ extends Resource
 @export_range(0.2, 1.0, 0.01) var swap_amplitude := 0.39
 ## Optional names from the loaded animation library, keyed by standard clip.
 @export var clip_overrides: Dictionary[StringName, StringName] = {}
+
+## Weapon-specific first-person reload; null preserves the legacy animation.
+@export var reload_motion: FpsReloadChoreography
