@@ -1,0 +1,438 @@
+name: NOVA FPS / recargas R220 (APK de teste)
+
+# Exporta um APK de DEPURAÇÃO do Projeto NOVA com o Godot 4.7, para instalar e
+# testar no celular. Não gera versão de produção nem usa credenciais de loja.
+#
+# Fontes das versões (código do Godot, tag 4.7-stable):
+#   platform/android/java/app/config.gradle -> javaVersion 17, buildTools 36.1.0,
+#                                              targetSdk 36 (minSdk 24)
+#   platform/android/export/export_plugin.cpp -> sem Gradle bastam: JDK, SDK com
+#       platform-tools e build-tools (apksigner), templates e um keystore de debug.
+#   NDK e CMake só são necessários para builds com Gradle (o projeto não usa).
+
+on:
+  push:
+    branches: ["chatgpt/nova-fps-r220-fases"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2-stable"
+  GODOT_RELEASE_BASE: "https://github.com/godotengine/godot-builds/releases/download"
+  ANDROID_BUILD_TOOLS: "36.1.0"
+  JAVA_VERSION: "17"
+  EXPORT_PRESET: "Android Debug"
+  EXPECTED_PACKAGE: "com.projetonova.fpsr220test"
+  APK_NAME: "NOVA-FPS-R220-teste-arm64.apk"
+  MIN_APK_BYTES: "10000000"
+
+jobs:
+  apk:
+    name: Exportar APK debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Conferir a preservação dos modelos e jogabilidade da R219
+        run: |
+          git diff --exit-code fbda4a6fcfb21a63cd05fd187631632dd6a0a4dd HEAD -- assets characters weapons/models weapons/weapon_controller.gd resources/definitions/weapons
+
+      - name: Preparar pastas de trabalho
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/apk"
+          # O Godot lê configurações e templates daqui (XDG), isolados do runner.
+          {
+            echo "XDG_CONFIG_HOME=$RUNNER_TEMP/xdg-config"
+            echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg-data"
+            echo "ANDROID_SDK_DIR=$RUNNER_TEMP/android-sdk"
+          } >> "$GITHUB_ENV"
+
+      - name: Reutilizar originais licenciados já verificados
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/nova-mission-packs
+          key: nova-mission-packs-${{ hashFiles('tools/assets/hydrate_mission_packs.py', 'tools/assets/import_mission_packs_native.py') }}
+
+      - name: Restaurar originais licenciados das missões
+        run: |
+          set -euo pipefail
+          if [ -f tools/assets/hydrate_mission_packs.py ]; then
+            python3 -m venv "$RUNNER_TEMP/nova-assets-venv"
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" -m pip install --disable-pip-version-check 'Pillow==13.0.0'
+            "$RUNNER_TEMP/nova-assets-venv/bin/python" tools/assets/hydrate_mission_packs.py --cache "$RUNNER_TEMP/nova-mission-packs"
+          fi
+
+      - name: Validador estático do projeto (tools/validate_project.py)
+        run: |
+          set -o pipefail
+          python3 -I tools/validate_project.py 2>&1 | tee "$RUNNER_TEMP/logs/01-validador-estatico.log"
+
+      - name: Instalar o JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Instalar Godot (download oficial + checksum SHA-512)
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          dest="$RUNNER_TEMP/godot"
+          mkdir -p "$dest"
+          cd "$dest"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$zip"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT=$dest/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+          "$dest/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --version | tail -n 1 | tee "$RUNNER_TEMP/logs/02-versao-godot.log"
+
+      - name: Instalar os templates de exportação do Godot (mesma versão, checksum SHA-512)
+        run: |
+          set -euo pipefail
+          tpz="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          work="$RUNNER_TEMP/templates"
+          mkdir -p "$work"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$tpz"
+          curl --fail --silent --show-error --location --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep " $tpz\$" SHA512-SUMS.txt | sha512sum -c -
+          echo "Arquivos Android dentro do pacote de templates:"
+          unzip -l "$tpz" | grep -i "android" || true
+          # Só o que a exportação sem Gradle usa (o pacote inteiro tem 1,3 GB).
+          unzip -o -j "$tpz" "templates/android_debug.apk" "templates/android_release.apk" "templates/version.txt" -d extracted
+          template_version="$(tr -d '[:space:]' < extracted/version.txt)"
+          echo "Versão dos templates: $template_version"
+          target="$XDG_DATA_HOME/godot/export_templates/$template_version"
+          mkdir -p "$target"
+          cp extracted/android_debug.apk extracted/android_release.apk extracted/version.txt "$target/"
+          ls -la "$target"
+          rm -f "$tpz"
+
+      - name: Preparar o Android SDK (platform-tools e build-tools ${{ env.ANDROID_BUILD_TOOLS }})
+        run: |
+          set -euo pipefail
+          runner_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$runner_sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager" || { echo "sdkmanager não encontrado em $sdkmanager"; exit 1; }
+          mkdir -p "$ANDROID_SDK_DIR"
+          # `yes` termina com SIGPIPE quando o sdkmanager fecha a entrada: não é erro.
+          set +o pipefail
+          yes | "$sdkmanager" --sdk_root="$ANDROID_SDK_DIR" --licenses > "$RUNNER_TEMP/logs/03-sdk-licencas.log" 2>&1
+          set -o pipefail
+          "$sdkmanager" --sdk_root="$ANDROID_SDK_DIR" "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS}" 2>&1 | tee "$RUNNER_TEMP/logs/03-sdk-instalacao.log"
+          for tool in "platform-tools/adb" "build-tools/${ANDROID_BUILD_TOOLS}/apksigner" "build-tools/${ANDROID_BUILD_TOOLS}/aapt2" "build-tools/${ANDROID_BUILD_TOOLS}/zipalign"; do
+            test -x "$ANDROID_SDK_DIR/$tool" || { echo "Ferramenta ausente: $tool"; exit 1; }
+          done
+          echo "SDK pronto em $ANDROID_SDK_DIR"
+
+      - name: Restaurar o keystore de debug (cache privado do repositório)
+        id: keystore_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/android-keystore
+          key: nova-android-fps-grip-preview-keystore-v1
+
+      - name: Preparar o keystore de debug (gerado aqui; nunca vai para o repositório)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/android-keystore"
+          mkdir -p "$dir"
+          if [ ! -s "$dir/debug.keystore" ] || [ ! -s "$dir/senha.txt" ]; then
+            echo "Gerando o keystore separado para a prévia FPS."
+            openssl rand -hex 16 | tr -d '\n' > "$dir/senha.txt"
+            keytool -genkeypair -keystore "$dir/debug.keystore" -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$(cat "$dir/senha.txt")" -keypass "$(cat "$dir/senha.txt")" \
+              -dname "CN=Projeto NOVA Debug,O=Projeto NOVA,C=BR" > /dev/null
+          else
+            echo "Keystore de debug restaurado do cache (mesma assinatura dos APKs anteriores)."
+          fi
+          pass="$(cat "$dir/senha.txt")"
+          echo "::add-mask::$pass"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$dir/debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+          echo "Impressão digital do certificado (SHA-256):"
+          keytool -list -keystore "$dir/debug.keystore" -storepass "$pass" -alias androiddebugkey | tail -n 2
+
+      - name: Configurar o editor do Godot (caminhos do JDK e do SDK)
+        run: |
+          set -euo pipefail
+          dir="$XDG_CONFIG_HOME/godot"
+          mkdir -p "$dir"
+          cat > "$dir/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_SDK_DIR"
+          EOF
+          cat "$dir/editor_settings-4.7.tres"
+
+      - name: Importar o projeto
+        run: |
+          set -o pipefail
+          # Em checkout frio, o editor pode sondar autoloads antes de
+          # converter texturas e GLTFs. Conclua a importação, então
+          # valide novamente o projeto com o cache efetivamente pronto.
+          timeout 1800 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao-fria.log"
+          timeout 450 "$GODOT" --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/04-importacao.log"
+          if grep -Eq "(SCRIPT ERROR|Parse Error|ERROR):" "$RUNNER_TEMP/logs/04-importacao.log"; then
+            echo "Falha na importação: não publicar APK com recursos ausentes."
+            exit 1
+          fi
+
+      - name: Validar os três viewmodels no jogo antes de exportar
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/profile-qa"
+          echo "660fd80f5b83fae75405c96291cdcb6c6fe15e34fef0407a5d2bfcd65116d609  assets/models/characters/nova_r217_fps.glb" | sha256sum -c -
+          "$GODOT" --headless --path . --fixed-fps 60 --script res://tools/qa_r218_weapon_profiles.gd -- "$RUNNER_TEMP/profile-qa" --armor 2>&1 | tee "$RUNNER_TEMP/apk/perfis-fps.log"
+          cp "$RUNNER_TEMP/profile-qa/"*.csv "$RUNNER_TEMP/apk/"
+          mkdir -p "$RUNNER_TEMP/r220-reload-qa" "$RUNNER_TEMP/r220-reload-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/r220-reload-data" "$GODOT" --headless --path . --fixed-fps 60 --script res://tools/qa_r220_landmarks.gd -- "$RUNNER_TEMP/r220-reload-qa" --r220 2>&1 | tee "$RUNNER_TEMP/apk/recargas-r220.log"
+          cp "$RUNNER_TEMP/r220-reload-qa/reload.csv" "$RUNNER_TEMP/apk/recargas-r220.csv"
+
+      - name: Exportar e alinhar APK sem assinar no processo do Godot
+        run: |
+          set -euo pipefail
+          # Com o acervo UHD, assinar enquanto o Godot mantém a memória da
+          # exportação ocupada pode matar o processo. Faça em etapas distintas.
+          cp export_presets.cfg "$RUNNER_TEMP/nova-export-presets-original.cfg"
+          trap 'cp "$RUNNER_TEMP/nova-export-presets-original.cfg" export_presets.cfg' EXIT
+          sed -i 's|^package/signed=true$|package/signed=false|; s|^package/unique_name="com.projetonova.game"$|package/unique_name="com.projetonova.fpsr220test"|; s|^package/name="Nova"$|package/name="NOVA FPS R220 Teste"|' export_presets.cfg
+          unsigned="$RUNNER_TEMP/nova-unsigned.apk"
+          timeout 1200 "$GODOT" --headless --path . --export-debug "$EXPORT_PRESET" "$unsigned" 2>&1 | tee "$RUNNER_TEMP/logs/05-exportacao.log"
+          test -s "$unsigned"
+          "$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS/zipalign" -c -P 16 4 "$unsigned"
+
+      - name: Assinar APK depois de encerrar o Godot
+        env:
+          JAVA_TOOL_OPTIONS: "-Xmx384m"
+        run: |
+          set -euo pipefail
+          "$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS/apksigner" sign \
+            --ks "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" --ks-key-alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" \
+            --ks-pass env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
+            --out "$RUNNER_TEMP/apk/$APK_NAME" "$RUNNER_TEMP/nova-unsigned.apk"
+          test -s "$RUNNER_TEMP/apk/$APK_NAME"
+
+      - name: Verificar o APK (arquivo, pacote, arquitetura, permissões e assinatura)
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/apk/$APK_NAME"
+          bt="$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS"
+          report="$RUNNER_TEMP/apk/verificacao-apk.txt"
+          : > "$report"
+          say() { echo "$*" | tee -a "$report"; }
+
+          size=$(stat -c %s "$apk")
+          say "Arquivo: $APK_NAME  tamanho: $size bytes ($((size / 1048576)) MiB)"
+          [ "$size" -ge "$MIN_APK_BYTES" ] || { say "ERRO: APK menor que o mínimo esperado ($MIN_APK_BYTES bytes)."; exit 1; }
+
+          unzip -tq "$apk" | tee -a "$report"
+          say "Tipo: $(file -b "$apk")"
+
+          "$bt/aapt2" dump badging "$apk" > "$RUNNER_TEMP/logs/06-badging.txt"
+          grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|application-label:|launchable-activity|native-code|supports-screens|uses-feature|uses-implied-feature)" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report" || true
+          if grep -q "^warn:" "$RUNNER_TEMP/logs/06-badging.txt"; then
+            say "Avisos do aapt2 (ver o relatório do projeto sobre o ícone temático):"
+            grep "^warn:" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report"
+          fi
+
+          pkg=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
+          [ "$pkg" = "$EXPECTED_PACKAGE" ] || { say "ERRO: pacote '$pkg' diferente de '$EXPECTED_PACKAGE'."; exit 1; }
+          say "Pacote OK: $pkg"
+
+          native=$(sed -n "s/^native-code: //p" "$RUNNER_TEMP/logs/06-badging.txt" | head -n 1)
+          [ "$native" = "'arm64-v8a'" ] || { say "ERRO: arquiteturas no APK: $native (esperado apenas 'arm64-v8a')."; exit 1; }
+          say "Arquitetura OK: $native"
+
+          say "Manifesto (orientação da tela e atividade principal):"
+          "$bt/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$RUNNER_TEMP/logs/06-manifesto.txt"
+          grep -E "screenOrientation|configChanges|resizeableActivity|hardwareAccelerated|glEsVersion|android.hardware|E: (uses-feature|uses-sdk|activity)" "$RUNNER_TEMP/logs/06-manifesto.txt" | sed 's/^ *//' | tee -a "$report" || true
+          # O Godot 4.7 grava a orientação 4 do projeto (SCREEN_SENSOR_LANDSCAPE) como 11 no manifesto:
+          # ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE (paisagem nos dois sentidos, respeitando o
+          # bloqueio de rotação do usuário). Fonte: platform/android/export/gradle_export_util.cpp.
+          if grep -Eq "screenOrientation\(0x0101001e\)=(0x)?0*(11|b|B)($|[^0-9a-fA-F])" "$RUNNER_TEMP/logs/06-manifesto.txt"; then
+            say "Orientação OK: paisagem (userLandscape, valor 11), igual ao pedido por display/window/handheld/orientation=4"
+          else
+            say "ERRO: o manifesto não declara a orientação paisagem esperada (userLandscape = 11)."
+            exit 1
+          fi
+
+          # Dados exatos para launchers de área de trabalho (DeskPad, modo desktop):
+          # o que um launcher usa para listar o app.
+          launcher="$RUNNER_TEMP/apk/launcher-deskpad.txt"
+          {
+            echo "PROJETO NOVA - dados para launchers (DeskPad / modo desktop)"
+            echo "Gerado do APK pelo aapt2 (dump badging e xmltree do AndroidManifest.xml)."
+            echo
+            grep -E "^(package:|application-label:|application-icon-160|launchable-activity|leanback-launchable-activity|application:|sdkVersion|targetSdkVersion)" "$RUNNER_TEMP/logs/06-badging.txt" || true
+            echo
+            echo "Atividades, filtros de intent, categorias e metadados do manifesto:"
+            grep -E "E: (application|activity|activity-alias|intent-filter|action|category|meta-data)|android:name\(|appCategory|isGame|resizeableActivity|exported|launchMode|supportsPictureInPicture|screenOrientation|taskAffinity" "$RUNNER_TEMP/logs/06-manifesto.txt" | sed 's/^ *//' || true
+          } > "$launcher"
+          grep -q "android.intent.category.LAUNCHER" "$RUNNER_TEMP/logs/06-manifesto.txt" || { say "ERRO: o manifesto não tem a categoria LAUNCHER."; exit 1; }
+          grep -q 'GodotAppLauncher' "$RUNNER_TEMP/logs/06-manifesto.txt" || { say "ERRO: o manifesto não tem a entrada de launcher do Godot (GodotAppLauncher)."; exit 1; }
+          {
+            echo
+            echo "LEITURA (Fase 02.3):"
+            echo "- O Godot 4.7 declara a entrada do launcher num activity-alias:"
+            echo "  com.godot.game.GodotAppLauncher (exported=true, MAIN + LAUNCHER + DEFAULT),"
+            echo "  que aponta para a atividade real com.godot.game.GodotApp (exported=false)."
+            if grep -q "^launchable-activity" "$RUNNER_TEMP/logs/06-badging.txt"; then
+              echo "- aapt2 badging informa: $(grep -m1 '^launchable-activity' "$RUNNER_TEMP/logs/06-badging.txt")"
+            else
+              echo "- O aapt2 badging NAO informa 'launchable-activity' (ele nao conta activity-alias)."
+              echo "  Um launcher que liste so <activity> com LAUNCHER, ou que abra a atividade real"
+              echo "  (nao exportada), nao encontra/nao abre o jogo. O launcher padrao do Android"
+              echo "  resolve o alias normalmente."
+            fi
+            echo "- android:isGame=true e appCategory=0 (CATEGORY_GAME): alguns sistemas mandam apps"
+            echo "  marcados como jogo para uma area propria (ex.: Game Space) em vez da lista comum."
+            echo "- Para abrir pelo adb:  am start -n com.projetonova.fpsr220test/com.godot.game.GodotAppLauncher"
+          } >> "$launcher"
+          say "Launcher: activity-alias com.godot.game.GodotAppLauncher (MAIN/LAUNCHER) -> com.godot.game.GodotApp"
+          cat "$launcher"
+
+          say "Maiores itens dentro do APK (dados do jogo, bibliotecas e classes):"
+          unzip -l "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print}' | sort -rn 2>/dev/null | head -n 6 | tee -a "$report" || true
+
+          say "Dados do jogo dentro do APK (o Godot grava os arquivos do projeto em assets/):"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+          assets_count=$(grep -c '^assets/' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "entradas em assets/: $assets_count"
+          grep -E '^assets/(project\.binary|_cl_|assets\.sparsepck)$' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" | tee -a "$report" || true
+          for marker_name in "core/boot/boot" "world/hub/hub_orion" "ui/lobby/lobby_hud" "world/arena/nova_arena" "player/player" "weapons/weapon_controller" "enemies/enemy" "ui/hud/gameplay_hud"; do
+            if grep -q "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt"; then
+              say "presente: $(grep -m1 "^assets/${marker_name}\." "$RUNNER_TEMP/logs/06-conteudo-apk.txt")"
+            else
+              say "ERRO: não há '${marker_name}' dentro do APK (dados do jogo ausentes)."
+              exit 1
+            fi
+          done
+          [ "$assets_count" -ge 50 ] || { say "ERRO: poucas entradas em assets/ ($assets_count)."; exit 1; }
+          audio_count=$(grep -c 'assets/audio/sfx/\|weapon_pulse_fire' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "arquivos de áudio de combate (sfx) dentro do APK: $audio_count"
+          visual_count=$(grep -c 'tile_simple_floor\|tile_tech_panels\|tile_rivet_panels\|trim_misc\|red_robot\|player_robot\|zephyr_body\|arch_pillar' "$RUNNER_TEMP/logs/06-conteudo-apk.txt" || true)
+          say "texturas PBR e modelos (Blender + TPS Demo) dentro do APK: $visual_count"
+          [ "$visual_count" -ge 20 ] || { say "ERRO: texturas ou modelos da Fase 02.3 não estão no APK ($visual_count)."; exit 1; }
+          [ "$audio_count" -ge 14 ] || { say "ERRO: os efeitos sonoros não estão dentro do APK ($audio_count)."; exit 1; }
+
+          # Fase 02.4: protagonista novo, Vórtice Nêmesis (arma inicial) e o conjunto de sons da arma.
+          # Cada recurso importado entra no APK como "<arquivo>.import" (redirecionamento) mais o
+          # arquivo convertido em ".godot/imported/" (o .glb/.obj/.wav original não vai).
+          list="$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+          require_entry() {
+            # $1 = expressão regular (grep -E) da entrada; $2 = descrição.
+            if grep -Eq "$1" "$list"; then
+              say "presente: $2 ($(grep -Em1 "$1" "$list"))"
+            else
+              say "ERRO: $2 não está dentro do APK (procurado: $1)."
+              exit 1
+            fi
+          }
+          say "Fase 02.4 - protagonista (nova_protagonist):"
+          require_entry '^assets/assets/models/characters/nova_protagonist\.glb\.import$' "redirecionamento do nova_protagonist.glb"
+          require_entry '^assets/\.godot/imported/nova_protagonist\.glb-[0-9a-f]+\.scn$' "cena importada do nova_protagonist.glb"
+          for mat in skin hair hood torso pauldron arms legs belt undersuit cape core; do
+            require_entry "^assets/assets/materials/protagonist_${mat}\.tres(\.remap)?$|^assets/\.godot/exported/.*protagonist_${mat}\.res$" "material protagonist_${mat}"
+          done
+          for tex in armor_albedo armor_normal armor_orm fabric_normal fabric_orm skin_albedo skin_normal hair_albedo; do
+            require_entry "^assets/assets/textures/protagonist/${tex}\.png\.import$" "redirecionamento da textura protagonist/${tex}.png"
+            require_entry "^assets/\.godot/imported/${tex}\.png-[0-9a-f]+\.[a-z0-9_.]*ctex$" "textura importada protagonist/${tex}.png"
+          done
+          say "Fase 02.4 - arma Vórtice Nêmesis (nemesis_vortex):"
+          require_entry '^assets/resources/definitions/weapons/nemesis_vortex\.tres(\.remap)?$' "definição da arma nemesis_vortex"
+          require_entry '^assets/weapons/models/nemesis_vortex_model\.tscn(\.remap)?$' "cena do modelo nemesis_vortex_model"
+          for model in knighty wolf cyclop scolitex vesper lumen meridian caldera relay; do
+            require_entry "^assets/\.godot/imported/${model}\.glb-[0-9a-f]+\.scn$" "modelo Aurora ${model}"
+          done
+          require_entry '^assets/Vefects/Invisible VFX/VFX/Materials/M_VFX_Invisible_01_Mesh\.tres(\.remap)?$' "material original de invisibilidade"
+          nemesis_meshes=$(grep -Ec '^assets/\.godot/imported/nemesis_[a-z_]+\.obj-[0-9a-f]+\.mesh$' "$list" || true)
+          say "malhas nemesis_*.obj importadas dentro do APK: $nemesis_meshes"
+          [ "$nemesis_meshes" -ge 10 ] || { say "ERRO: faltam malhas da Vórtice Nêmesis no APK ($nemesis_meshes de 10)."; exit 1; }
+          require_entry '^assets/\.godot/imported/weapon_nemesis_shell_albedo\.png-[0-9a-f]+\.[a-z0-9_.]+$' "textura weapon_nemesis_shell_albedo"
+          say "Fase 02.4 - sons da arma (assets/audio/sfx/weapons/nemesis_vortex/):"
+          weapon_sounds="fire_1 fire_2 fire_3 fire_4 fire_energy_1 fire_energy_2 impact_projectile_1 impact_projectile_2 impact_metal_1 impact_metal_2 impact_metal_3 impact_enemy_1 impact_enemy_2 impact_enemy_3 reload_start reload_mid reload_end equip dry_fire"
+          sound_total=0
+          for snd in $weapon_sounds; do
+            grep -Eq "^assets/assets/audio/sfx/weapons/nemesis_vortex/${snd}\.wav\.import$" "$list" || { say "ERRO: som nemesis_vortex/${snd}.wav não está no APK."; exit 1; }
+            grep -Eq "^assets/\.godot/imported/${snd}\.wav-[0-9a-f]+\.sample$" "$list" || { say "ERRO: som importado ${snd}.wav-*.sample não está no APK."; exit 1; }
+            sound_total=$((sound_total + 1))
+          done
+          say "sons da Vórtice Nêmesis dentro do APK: $sound_total de 19"
+          [ "$sound_total" -eq 19 ] || { say "ERRO: o conjunto de sons da arma está incompleto ($sound_total de 19)."; exit 1; }
+
+          say "Bibliotecas nativas dentro do APK:"
+          unzip -l "$apk" | grep -E "lib/.+\.so" | tee -a "$report"
+
+          say "Permissões declaradas:"
+          if grep -E "^uses-permission" "$RUNNER_TEMP/logs/06-badging.txt" | tee -a "$report"; then :; else say "(nenhuma)"; fi
+          if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/logs/06-badging.txt"; then
+            say "AVISO: o APK declara INTERNET (o jogo é offline)."
+          fi
+          if grep -q "android.permission.VIBRATE" "$RUNNER_TEMP/logs/06-badging.txt"; then
+            say "Vibração OK: permissão VIBRATE declarada (vibração de tiro e dano no toque)."
+          else
+            say "ERRO: a permissão VIBRATE não está no APK."
+            exit 1
+          fi
+
+          say "Assinatura:"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" 2>&1 | tee -a "$report"
+
+          say "Alinhamento (zipalign, páginas de 16 KB):"
+          if "$bt/zipalign" -c -P 16 -v 4 "$apk" > "$RUNNER_TEMP/logs/06-zipalign.txt" 2>&1; then
+            say "alinhamento OK"
+          else
+            say "AVISO: zipalign -P 16 acusou desalinhamento (ver 06-zipalign.txt)."
+          fi
+          sha256sum "$apk" | tee -a "$report"
+
+      - name: Confirmar que a luva e o cenário de teste estão no APK
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/apk"
+          ls="$RUNNER_TEMP/logs/06-conteudo-apk.txt"
+          grep -Eq 'nova_r217_fps\.glb-[0-9a-f]+\.scn$' "$ls"
+          grep -Eq 'challenger\.glb-[0-9a-f]+\.scn$' "$ls"
+          grep -Eq 'r218_armor_data\.gd(c|\.remap)?$' "$ls"
+          grep -Eq 'fps_reload_choreography\.gd(c|\.remap)?$' "$ls"
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
+
+      - name: Guardar APK e resultado de verificação
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-fps-r220-arm64
+          path: ${{ runner.temp }}/apk/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar prévia R220 no GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="nova-fps-r220-teste-${GITHUB_SHA:0:12}"
+          out="$RUNNER_TEMP/apk"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "NOVA FPS — R220 Recargas (teste Android)" \
+            --notes "Prévia das recargas e empunhaduras de Challenger, Vésper e Point. App ARM64 separado (com.projetonova.fpsr220test). Inclui verificação do APK e teste dos perfis em Godot; sem validação física no RedMagic." \
+            "$out/$APK_NAME" "$out/SHA256SUMS.txt" "$out/verificacao-apk.txt"

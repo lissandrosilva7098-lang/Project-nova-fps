@@ -6,22 +6,30 @@
 
 [sub_resource type="Resource" id="Reload"]
 script = ExtResource("2")
-reach_start = 0.04
-eject_start = 0.185
-eject_end = 0.352
-insert_span = 0.19
-release_delay = 0.06
-return_end = 0.972
-extraction = Vector3(-0.019, -0.202, -0.036)
-staging = Vector3(-0.021, -0.232, -0.022)
+reach_start = 0.052
+eject_start = 0.227
+eject_end = 0.366
+insert_span = 0.167
+release_delay = 0.085
+return_end = 0.95
+extraction = Vector3(-0.019,-0.183,-0.026)
+staging = Vector3(-0.017,-0.198,-0.016)
 eject_pitch = 8.0
 feed_pitch = 5.0
-fingers = Vector3(0.29, 0.56, -0.76)
-dorsal = Vector3(-0.88, -0.34, 0.075)
+fingers = Vector3(0.26,0.62,-0.74)
+dorsal = Vector3(-0.94,-0.29,0.10)
 palm_alignment = 0.92
 wrist_flex_degrees = 38.0
-display_degrees = Vector3(15, 6, -15)
-display_drop = 0.0365
+display_degrees = Vector3(13, 2, -7)
+display_drop = 0.037
+depart = 0.114
+departure_clearance = Vector3(-0.051,-0.047,0.031)
+return_clearance = Vector3(-0.035,-0.036,0.024)
+exchange_clearance = Vector3(-0.012,-0.016,0.012)
+presentation_seat = Vector3(-2.4, 1.60, 2.15)
+elbow_guide = Vector3(0.34,-0.08,0.28)
+wrist_steer_degrees = -4
+opening_degrees = 11
 
 [resource]
 script = ExtResource("1")

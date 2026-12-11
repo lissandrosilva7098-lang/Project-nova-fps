@@ -231,6 +231,7 @@ var _support_grip_weight := 0.0
 var _thumb_base_before_pose := Vector3.ZERO
 var _has_thumb_pose := false
 var _mag_contact_weight := 0.0
+var _r220_finger_open := 0.0
 var _lumen_wrap_weight := 0.0
 var _lumen_thumb_pad := Vector3.ZERO
 var _left_finger_chains: Array[Vector3i] = []
@@ -397,8 +398,25 @@ func _sync_r217_viewmodel(refine := false, switching := false, delta := 0.0) -> 
 				var distal_thumb := _r217_skeleton.find_bone(String(tip[1]).replace(".01.", ".02."))
 				if distal_thumb >= 0:
 					_r217_limit_digit(distal_thumb, _r217_skeleton.get_bone_name(distal_thumb))
+	if refine and _r220_finger_open > 0.01 and not switching and _weapon.is_reloading():
+		_r220_apply_open_fingers()
 	_r217_skeleton.force_update_all_bone_transforms()
 
+
+func _r220_apply_open_fingers() -> void:
+	for i in _r217_remap.size():
+		var label := _r217_digit_labels[i]
+		if not label.ends_with(".L"):
+			continue
+		var amount := 0.46 if label.contains(".02.") else 1.0
+		if label.begins_with("thumb"):
+			amount *= 0.53
+		elif label.begins_with("pinky"):
+			amount *= 0.80
+		var pose := _r217_skeleton.get_bone_pose_rotation(i)
+		var open := Quaternion(Vector3.RIGHT, deg_to_rad(_r220_finger_open * amount))
+		_r217_skeleton.set_bone_pose_rotation(i, (pose * open).normalized())
+		_r217_limit_digit(i, label)
 
 
 # A few R217 tips are longer or curve differently from the animation source.
@@ -1509,6 +1527,7 @@ func _set_dominant_thumb_clearance(reload_weight: float, lift: float) -> void:
 
 func _place_support_hand(clip: StringName, phase: float) -> void:
 	_mag_contact_weight = 0.0
+	_r220_finger_open = 0.0
 	_support_grip_weight = 0.0
 	_lumen_wrap_weight = 0.0
 	if _upper_l < 0 or _lower_l < 0 or _hand_l < 0 or _left_grip == null:
@@ -1541,7 +1560,9 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var moving_contact := _magazine.to_global(point)
 		# While the replacement is exchanged, keep tracking the continuous
 		# virtual piece trajectory; only the mesh visibility is interrupted.
-		target = target.lerp(moving_contact, release)
+		target = target.lerp(moving_contact, choreography.palm_gate(phase, at))
+		target += _model.global_basis * choreography.palm_clearance(phase, at)
+		_r220_finger_open = choreography.finger_open(phase, at) * choreography.opening_degrees
 	elif clip == RELOAD:
 		var insert_at := _weapon.definition.reload_insert_fraction
 		var span := WeaponModelAnimator.CHALLENGER_FP_INSERT_SPAN if _weapon.definition.id == CHALLENGER_ID \
@@ -1646,6 +1667,9 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 			var pose := _skeleton.get_bone_pose_rotation(bone)
 			var curl := Quaternion(Vector3.RIGHT, deg_to_rad(-21.0 * compact_weight * influence))
 			_skeleton.set_bone_pose_rotation(bone, (pose * curl).normalized())
+	if choreography != null:
+		var steer := deg_to_rad(choreography.wrist_steer_degrees) * choreography.finger_open(phase, _weapon.definition.reload_insert_fraction)
+		wrist_basis = Basis(gun_basis.z, steer) * wrist_basis
 	var handoff := maxf(magazine_weight, _mag_contact_weight) if _weapon.definition.id == CHALLENGER_ID else magazine_weight
 	if handoff > 0.0 and _magazine != null:
 		var cell_axes := _magazine.global_basis.orthonormalized()
@@ -1687,6 +1711,8 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 		var view_space := _skeleton.global_basis.orthonormalized().inverse() * eye
 		var relaxed := 1.0 - _reload_pose_blend(clip, phase) if clip == RELOAD else 1.0
 		elbow_bias += view_space * Vector3(0.09, -0.28, 0.43) * (1.0 - _run_anchor * 0.80) * relaxed
+	if choreography != null:
+		elbow_bias += choreography.elbow_guide * maxf(release, magazine_weight)
 	_solve_arm(_upper_l, _lower_l, _hand_l, _skeleton.to_local(target), LEFT_PALM, wrist_basis,
 		influence, elbow_bias, deg_to_rad(flex_limit), twist_limit)
 	if has_landing and hold > 0.01 and _support_thumb.size() == 2:

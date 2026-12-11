@@ -121,7 +121,7 @@ func _process(delta: float) -> void:
 		if choreography != null:
 			var angle := choreography.presentation(progress, _weapon.definition.reload_insert_fraction)
 			drop = choreography.display_drop * angle
-			rotation += choreography.display_degrees * angle
+			rotation += choreography.weapon_pose(progress, _weapon.definition.reload_insert_fraction)
 		else:
 			drop = reload_weight(progress) * RELOAD_DROP_METERS
 			rotation += reload_rotation(progress, compact)
