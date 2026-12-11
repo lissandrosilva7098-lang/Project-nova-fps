@@ -7017,5 +7017,113 @@ func _init() -> void:
 	game.speed_potions = 2
 	game.use_speed_potion()
 	check(game.speed_potions == 1 and game.speed_boost_t == 20.0, "508 pocao de velocidade: +40% por 20 s (tecla Y)")
+	# --- 509 Torre jogavel: entrada no mundo, arena, pisos, chefe, buff, bau ---
+	var ids509: Array = []
+	for it in game.interactables:
+		ids509.append(String(it["id"]))
+	check(ids509.has("tower100_enter") and ids509.has("tower100_next") and ids509.has("tower100_exit") and ids509.has("tower100_chest"), "509 entrada e interacoes da Torre existem")
+	var door509: Vector3 = game._wpos(game.TOWER100_ENTRANCE)
+	var ray509 := PhysicsRayQueryParameters3D.create(door509 + Vector3(0, 60, 6.5), door509 + Vector3(0, -5, 6.5))
+	var hit509: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(ray509)
+	check(not hit509.is_empty() and float((hit509["position"] as Vector3).y) < 4.0, "509 porta da Torre em chao livre (%s)" % str(hit509.get("position", "sem chao")))
+	game.tower = TowerSystem.new()
+	game.tower_inside = false
+	check(game.tower_start_options() == [1], "509 sem chefe vencido so da para comecar no piso 1")
+	check(game.tower_enter(1) and game.tower_inside and game.player.position.y < -400.0, "509 entrar leva o jogador para a arena da Torre")
+	var horde509 := 0
+	for e in game.enemies:
+		if String(e["kind"]) == "tower_horde":
+			horde509 += 1
+	check(horde509 == game.tower.horde_size(1), "509 piso 1 tem a horda inteira (%d)" % horde509)
+	var ruins_kills509: int = game.skeleton_kills
+	check(not game.tower_next_floor(), "509 escada travada com inimigos vivos")
+	for e in game.enemies.duplicate():
+		if String(e["kind"]).begins_with("tower_"):
+			game.kill_enemy(e)
+	check(game.tower_floor_cleared and game.tower_stairs_node.visible and game.skeleton_kills == ruins_kills509, "509 piso limpo libera a escada (sem contar na missao das ruinas)")
+	check(game.tower_next_floor() and game.tower.floor == 2 and game._tower_alive() > 0, "509 escada leva ao piso 2 com horda nova")
+	game._tower_begin_floor(5)
+	var boss509: Array = []
+	for e in game.enemies:
+		if String(e["kind"]) == "tower_boss":
+			boss509.append(e)
+	check(boss509.size() == 1 and game.tower_floor_label.text.contains("CHEFE"), "509 piso 5 tem o chefe e o aviso de chefe")
+	game.kill_enemy(boss509[0])
+	check(game.tower.bosses_defeated.has(5) and game.tower.buff_pending and game.tower_buff_panel.visible, "509 vencer o chefe salva checkpoint e abre o painel de buff")
+	check(not game.tower_next_floor() and game.tower_buff_panel.visible, "509 com buff pendente a escada abre o painel")
+	check(game.tower_choose_buff("atk_up") and game.tower.atk_bonus() > 0.0 and not game.tower_buff_panel.visible, "509 escolher buff fecha o painel")
+	var coins509: int = game.coins
+	var speed509: int = game.speed_potions
+	game.tower_open_boss_chest(5)
+	check(game.coins > coins509 and game.speed_potions > speed509, "509 bau do chefe da moedas e pocoes")
+	var coins509b: int = game.coins
+	game.tower_open_boss_chest(5)
+	check(game.coins == coins509b, "509 bau do chefe so abre uma vez")
+	check(game.tower_next_floor() and game.tower.floor == 6, "509 depois do chefe sobe para o piso 6")
+	var target509: Dictionary = {}
+	for e in game.enemies:
+		if String(e["kind"]) == "tower_horde":
+			target509 = e
+			break
+	var hp509: float = float(target509["hp"])
+	game.damage_enemy(target509, 10.0)
+	check(absf((hp509 - float(target509["hp"])) - 11.0) < 0.01, "509 buff de ataque aumenta o dano na Torre (+10%%)")
+	check(game.tower_start_options().has(6), "509 checkpoint do chefe libera comecar no piso 6")
+	game.open_tower_floor_panel()
+	check(game.tower_floor_panel.visible and game.tower_floor_list.get_child_count() == 3, "509 painel de pisos: piso 1, checkpoint 6 e farm do chefe 5")
+	game._player_defeated()
+	check(not game.tower_inside and game.player.position.y > -50.0 and game._tower_alive() == 0 and game.tower.bosses_defeated.has(5), "509 cair na Torre volta para a entrada e mantem o checkpoint")
+	game.speed_potions = 2
+	game.speed_boost_t = 0.0
+	game.pad_blocking = true
+	game.handle_gamepad_button(JOY_BUTTON_DPAD_RIGHT, true)
+	game.pad_blocking = false
+	check(game.speed_potions == 1 and game.speed_boost_t > 0.0, "509 LB + direcional direita usa a pocao de velocidade no controle")
+
+	# --- 510: personagens KayKit trocados pelos modelos AAA Hunt do pack do Muse ---
+	var rt510 = load("res://scripts/char_retarget.gd")
+	check(rt510.profile_for("Lyra, maga") == "f" and rt510.profile_for("Rurik, guerreiro") == "m" and rt510.profile_for("Guarda da Ronda") == "n", "510 nome do NPC escolhe o perfil do modelo (feminino/masculino/neutro)")
+	var cls510: String = game.player_class
+	game.player_class = ""
+	game._apply_class_model()
+	var hero510: Node = game.player_visual.get_node_or_null("ProtagonistModel")
+	check(hero510 != null and String(hero510.scene_file_path).begins_with("res://assets/packs_muse/aaa-hunt/"), "510 heroi jogavel e um modelo AAA Hunt")
+	var need510 := ["Idle", "Walking_A", "Running_A", "1H_Melee_Attack_Chop", "Dodge_Forward", "Blocking", "PickUp", "Sit_Chair_Idle", "Death_A", "Spellcast_Shoot"]
+	var miss510: Array = []
+	for nm in need510:
+		if game.player_anim == null or not game.player_anim.has_animation(nm):
+			miss510.append(nm)
+	check(miss510.is_empty(), "510 heroi novo tem as animacoes do jogo (faltam: %s)" % str(miss510))
+	var sk510: Skeleton3D = hero510.find_child("Skeleton3D", true, false) if hero510 != null else null
+	var hand510 := -1 if sk510 == null else sk510.find_bone("Hand_R")
+	var poses510 := {}
+	for nm in ["T-Pose", "1H_Melee_Attack_Chop"]:
+		if game.player_anim != null and game.player_anim.has_animation(nm) and hand510 >= 0:
+			game.player_anim.play(nm)
+			game.player_anim.seek(0.3, true)
+			await process_frame
+			poses510[nm] = sk510.get_bone_global_pose(hand510).origin
+	check(poses510.size() == 2 and (poses510["T-Pose"] as Vector3).distance_to(poses510["1H_Melee_Attack_Chop"]) > 0.15, "510 animacao do KayKit move o esqueleto do modelo novo (retarget)")
+	game._play_anim(game.player_anim, "Idle")
+	game.player_class = "mago"
+	game._apply_class_model()
+	hero510 = game.player_visual.get_node_or_null("ProtagonistModel")
+	check(hero510 != null and String(hero510.scene_file_path).ends_with("/battlemage.glb"), "510 classe mago troca o heroi pelo mago de batalha")
+	game.player_class = cls510
+	game._apply_class_model()
+	var old510 := 0
+	var new510 := 0
+	var stack510: Array = [game]
+	while not stack510.is_empty():
+		var n510: Node = stack510.pop_back()
+		var sf510 := String(n510.scene_file_path)
+		if sf510.begins_with("res://assets/models/kaykit/") and (sf510.ends_with("/Knight.glb") or sf510.ends_with("/Mage.glb") or sf510.ends_with("/Rogue.glb") or sf510.ends_with("/Barbarian.glb")):
+			old510 += 1
+		elif sf510.begins_with("res://assets/packs_muse/aaa-hunt/"):
+			new510 += 1
+		for c in n510.get_children():
+			stack510.append(c)
+	check(old510 == 0, "510 nenhum boneco KayKit humano sobrou no mundo (%d)" % old510)
+	check(new510 >= 20, "510 personagens AAA Hunt espalhados pelo mundo (%d)" % new510)
 	print("RESULTADO: %d verificacoes, %d falhas" % [checks, failures])
 	quit(1 if failures > 0 else 0)

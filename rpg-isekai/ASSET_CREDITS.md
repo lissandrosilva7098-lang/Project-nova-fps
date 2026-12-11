@@ -25,56 +25,58 @@
 
 Modelos originais do Sketchfab, licença CC Attribution conferida modelo a modelo, sem franquia. GLBs em `assets/library/tower-bosses/` (pack separado). Lista completa em `assets/library/tower-bosses-README.md`.
 
-| RAZEKRITH // The Crimson Nemesis | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/d9f0b13e26314c20b0b21206f6d31020 | CC Attribution (CC BY) | Chefe da Torre, piso 5 |
-| VEXARITH // The Obsidian Scorpion | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/ec3af367ba414cb395f2906509afd7f2 | CC Attribution (CC BY) | Chefe da Torre, piso 10 |
-| ECLIPSE NEMESIS // The Solvarion | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/dca314c275e84a6789f1e13db12b4907 | CC Attribution (CC BY) | Chefe da Torre, piso 15 |
-| THALVARIS // The Eternal Soulblade | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/7859d90c07054bfcb0e106e19c967098 | CC Attribution (CC BY) | Chefe da Torre, piso 20 |
-| VANTHERYN // The Crimson Veil | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/405998a014eb41d2b019ca311a071929 | CC Attribution (CC BY) | Chefe da Torre, piso 25 |
-| BONE BUTCHER // The Flesh Harvester | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/53b55689f8b640adbe550f8353ba7691 | CC Attribution (CC BY) | Chefe da Torre, piso 30 |
-| MYCELUNE // The Starlight Sporeling | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5a27c0c1b3e9419b9e87c6e2d20225e2 | CC Attribution (CC BY) | Chefe da Torre, piso 35 |
-| DREAD ORACLE // The Cursed Prophet | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/177688056c5c48938f1e2a6d90129a6e | CC Attribution (CC BY) | Chefe da Torre, piso 40 |
-| UNDEAD WIZARD // The Hollow Magus | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/670e9693185845019c341142e25e1380 | CC Attribution (CC BY) | Chefe da Torre, piso 45 |
-| AELTHIRA // The Silver Oracle | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/ea9b4323bf77441caf9e53f209c2c251 | CC Attribution (CC BY) | Chefe da Torre, piso 50 |
-| AURIC NEMESIS // The Gilded Abyss | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4159d069f80e4d12964f3e08dfd655d5 | CC Attribution (CC BY) | Chefe da Torre, piso 55 |
-| ZARAKHUL // The Bloodthorn Centaur | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/82f742c6fdd04e2f8f6ac6bdf10f9dbb | CC Attribution (CC BY) | Chefe da Torre, piso 60 |
-| HALDREON // The Halo Of The Forsworn | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9b5c78e5153541c1b6e2d4b6166daf87 | CC Attribution (CC BY) | Chefe da Torre, piso 65 |
-| VORMAK // The Ashen Headsman | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5c131cae29c143cd9fddd3f9a7142753 | CC Attribution (CC BY) | Chefe da Torre, piso 70 |
-| VESPERAXIS // The Obsidian Inquisitor | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/48afa6410eaf43f585447aace376ec9e | CC Attribution (CC BY) | Chefe da Torre, piso 75 |
-| MORGRAZ // The Skullrender Butcher | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/08c64110dc9c417c8ee79066191b8814 | CC Attribution (CC BY) | Chefe da Torre, piso 80 |
-| ZARVETHIS // The Gilded Soulreaper | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6657017dbf5b4e18995a1cd8d3c4af00 | CC Attribution (CC BY) | Chefe da Torre, piso 85 |
-| SYLVERAETH // The Autumn Soulkeeper | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/a5c21d098a46468381c8218df3e18ca8 | CC Attribution (CC BY) | Chefe da Torre, piso 90 |
-| SERAPHIELLE // The Celestial Oathmaiden | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/df7d19701854432abbed87fce92d49bc | CC Attribution (CC BY) | Chefe da Torre, piso 95 |
-| VIXELLA // The Wicked Temptress | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/bc9ea2e1cfe542ae939cb90945733eb2 | CC Attribution (CC BY) | Chefe da Torre, piso 100 |
-| RAVENYTH // The Gilded Night Empress | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/706cfa7b57e34536852930ac79facf07 | CC Attribution (CC BY) | Elite de horda da Torre |
-| VOID NEMESIS // The Abyssal Angel | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/612077d82bb64bd6a113142c496cdc89 | CC Attribution (CC BY) | Elite de horda da Torre |
-| VORTHAGAN // The Blackthorn Inquisitor | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/0e78722607974792a58c729a471d284f | CC Attribution (CC BY) | Elite de horda da Torre |
-| KHAIVOR // The Riftbound | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9aaeffdccdc347a6bfe3c8bca51dd588 | CC Attribution (CC BY) | Elite de horda da Torre |
-| LILITH VELORA // The Forbidden Temptress | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/98499d331e664092a0a7d1c91da0ceb6 | CC Attribution (CC BY) | Elite de horda da Torre |
-| NYXARION NEMESIS // The Violet Eclipse | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/e6c60be90b8c48b9b8d45b38aa71f9cf | CC Attribution (CC BY) | Elite de horda da Torre |
-| MALDRAVEN // The Forsaken Oathkeeper | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/3ee02adfeb0247d49723b0181974c0a5 | CC Attribution (CC BY) | Elite de horda da Torre |
-| NOXARIEL // The Sanctified Deathbringer | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/be5e75eee7ff470189ba6a0035c67c79 | CC Attribution (CC BY) | Elite de horda da Torre |
-| VARKESSA // The Infernal Emberblade | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/13c07cff4b884037a08b7463df5bc996 | CC Attribution (CC BY) | Elite de horda da Torre |
-| AELORINNE // The Ivory Starfleet Admiral | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/8db52f539de5455987f0b6c1259c1918 | CC Attribution (CC BY) | Elite de horda da Torre |
-| ALBREYNA // The Porcelain Sentinel | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/2179bdb06b7f40eeadb5046bd0f160d6 | CC Attribution (CC BY) | Elite de horda da Torre |
-| BRAMZIK // The Infernal Goat Rider | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/db95e91db8fb4bdd9a9ac8f29d25c36c | CC Attribution (CC BY) | Elite de horda da Torre |
-| THE HOLY RIDER // Mounted Crusader | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5211aa7a71c343f0aa11c8cc8c5daf1b | CC Attribution (CC BY) | Elite de horda da Torre |
-| THALVORIS // The Hollowcore Revenant | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/7d186d6f2476411ba08c6bf42f376076 | CC Attribution (CC BY) | Elite de horda da Torre |
-| ORDEVAL // The Gilded Lionheart | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/f13b4ac4767a4904b52566391e4699a1 | CC Attribution (CC BY) | Elite de horda da Torre |
-| SERAPHYNE // The Scarlet Valkyrie | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/c7ab522eb03f416591054f42a7e2c493 | CC Attribution (CC BY) | Elite de horda da Torre |
-| THRAGMOR // The Ironfang Berserker | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/3ac9465fb7bc45129bac69da61f6ea58 | CC Attribution (CC BY) | Elite de horda da Torre |
-| HELL NEMESIS // Infernal Warrior Of Hell | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6b8e0d2111ff455b9873f329ed6eb526 | CC Attribution (CC BY) | Elite de horda da Torre |
-| SHIROVANA // The Pale Ronin | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/666bc975a87644fab6e2feb9b2d5cc88 | CC Attribution (CC BY) | Elite de horda da Torre |
-| OSSKAROTH // The Boneheap Revenant | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/df15aa5a369d4b709b0e3b186462d1fc | CC Attribution (CC BY) | Elite de horda da Torre |
-| XELQORIS // The Prismatic Abyss Sovereign | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/e8aa1cb173cf4097ae3cf0218d5ee0d0 | CC Attribution (CC BY) | Elite de horda da Torre |
-| MALDRAVEN // The Thornbound Warlord | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/b3e4daae48ef4d818c8444c7dbccab54 | CC Attribution (CC BY) | Elite de horda da Torre |
-| VORGULTH // The Plaguebelly Devourer | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4d807577ae614fcdab8402a0607d9509 | CC Attribution (CC BY) | Elite de horda da Torre |
-| ISOLVANE // The Porcelain Duelist | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/416609d761ce4e0f807e0c7d3b502268 | CC Attribution (CC BY) | Elite de horda da Torre |
-| DRAKFORGE // The Cinderhammer Warlord | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4caca83c64fa4407bdab872d00e626a9 | CC Attribution (CC BY) | Elite de horda da Torre |
-| DRAKVALD // The Ivory Dreadmarshal | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6b40c280c5a4412eb7d472de0fc9b670 | CC Attribution (CC BY) | Elite de horda da Torre |
-| MORZHAK // The Graveborn Hexcaller | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/45551c557b85409db07a8ce5fe3521f8 | CC Attribution (CC BY) | Elite de horda da Torre |
-| MURKZEL // The Abyssal Tidecaller | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/47da8196778f4ee3a140c02bb4a31df0 | CC Attribution (CC BY) | Elite de horda da Torre |
-| AURAKHEN // The Suncrest Champion | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9662c39e91164b4b9bf6d52468b792e6 | CC Attribution (CC BY) | Elite de horda da Torre |
-| ISOLVÉRA // The Amethyst Heiress | 6 (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/84ffa86f6a7346a8b7273a704017294e | CC Attribution (CC BY) | Elite de horda da Torre |
+| Asset | Autor | Fonte | Licença | Uso no jogo |
+|---|---|---|---|---|
+| RAZEKRITH // The Crimson Nemesis | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/d9f0b13e26314c20b0b21206f6d31020 | CC Attribution (CC BY) | Chefe da Torre, piso 5 |
+| VEXARITH // The Obsidian Scorpion | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/ec3af367ba414cb395f2906509afd7f2 | CC Attribution (CC BY) | Chefe da Torre, piso 10 |
+| ECLIPSE NEMESIS // The Solvarion | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/dca314c275e84a6789f1e13db12b4907 | CC Attribution (CC BY) | Chefe da Torre, piso 15 |
+| THALVARIS // The Eternal Soulblade | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/7859d90c07054bfcb0e106e19c967098 | CC Attribution (CC BY) | Chefe da Torre, piso 20 |
+| VANTHERYN // The Crimson Veil | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/405998a014eb41d2b019ca311a071929 | CC Attribution (CC BY) | Chefe da Torre, piso 25 |
+| BONE BUTCHER // The Flesh Harvester | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/53b55689f8b640adbe550f8353ba7691 | CC Attribution (CC BY) | Chefe da Torre, piso 30 |
+| MYCELUNE // The Starlight Sporeling | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5a27c0c1b3e9419b9e87c6e2d20225e2 | CC Attribution (CC BY) | Chefe da Torre, piso 35 |
+| DREAD ORACLE // The Cursed Prophet | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/177688056c5c48938f1e2a6d90129a6e | CC Attribution (CC BY) | Chefe da Torre, piso 40 |
+| UNDEAD WIZARD // The Hollow Magus | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/670e9693185845019c341142e25e1380 | CC Attribution (CC BY) | Chefe da Torre, piso 45 |
+| AELTHIRA // The Silver Oracle | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/ea9b4323bf77441caf9e53f209c2c251 | CC Attribution (CC BY) | Chefe da Torre, piso 50 |
+| AURIC NEMESIS // The Gilded Abyss | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4159d069f80e4d12964f3e08dfd655d5 | CC Attribution (CC BY) | Chefe da Torre, piso 55 |
+| ZARAKHUL // The Bloodthorn Centaur | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/82f742c6fdd04e2f8f6ac6bdf10f9dbb | CC Attribution (CC BY) | Chefe da Torre, piso 60 |
+| HALDREON // The Halo Of The Forsworn | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9b5c78e5153541c1b6e2d4b6166daf87 | CC Attribution (CC BY) | Chefe da Torre, piso 65 |
+| VORMAK // The Ashen Headsman | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5c131cae29c143cd9fddd3f9a7142753 | CC Attribution (CC BY) | Chefe da Torre, piso 70 |
+| VESPERAXIS // The Obsidian Inquisitor | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/48afa6410eaf43f585447aace376ec9e | CC Attribution (CC BY) | Chefe da Torre, piso 75 |
+| MORGRAZ // The Skullrender Butcher | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/08c64110dc9c417c8ee79066191b8814 | CC Attribution (CC BY) | Chefe da Torre, piso 80 |
+| ZARVETHIS // The Gilded Soulreaper | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6657017dbf5b4e18995a1cd8d3c4af00 | CC Attribution (CC BY) | Chefe da Torre, piso 85 |
+| SYLVERAETH // The Autumn Soulkeeper | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/a5c21d098a46468381c8218df3e18ca8 | CC Attribution (CC BY) | Chefe da Torre, piso 90 |
+| SERAPHIELLE // The Celestial Oathmaiden | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/df7d19701854432abbed87fce92d49bc | CC Attribution (CC BY) | Chefe da Torre, piso 95 |
+| VIXELLA // The Wicked Temptress | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/bc9ea2e1cfe542ae939cb90945733eb2 | CC Attribution (CC BY) | Chefe da Torre, piso 100 |
+| RAVENYTH // The Gilded Night Empress | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/706cfa7b57e34536852930ac79facf07 | CC Attribution (CC BY) | Elite de horda da Torre |
+| VOID NEMESIS // The Abyssal Angel | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/612077d82bb64bd6a113142c496cdc89 | CC Attribution (CC BY) | Elite de horda da Torre |
+| VORTHAGAN // The Blackthorn Inquisitor | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/0e78722607974792a58c729a471d284f | CC Attribution (CC BY) | Elite de horda da Torre |
+| KHAIVOR // The Riftbound | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9aaeffdccdc347a6bfe3c8bca51dd588 | CC Attribution (CC BY) | Elite de horda da Torre |
+| LILITH VELORA // The Forbidden Temptress | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/98499d331e664092a0a7d1c91da0ceb6 | CC Attribution (CC BY) | Elite de horda da Torre |
+| NYXARION NEMESIS // The Violet Eclipse | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/e6c60be90b8c48b9b8d45b38aa71f9cf | CC Attribution (CC BY) | Elite de horda da Torre |
+| MALDRAVEN // The Forsaken Oathkeeper | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/3ee02adfeb0247d49723b0181974c0a5 | CC Attribution (CC BY) | Elite de horda da Torre |
+| NOXARIEL // The Sanctified Deathbringer | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/be5e75eee7ff470189ba6a0035c67c79 | CC Attribution (CC BY) | Elite de horda da Torre |
+| VARKESSA // The Infernal Emberblade | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/13c07cff4b884037a08b7463df5bc996 | CC Attribution (CC BY) | Elite de horda da Torre |
+| AELORINNE // The Ivory Starfleet Admiral | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/8db52f539de5455987f0b6c1259c1918 | CC Attribution (CC BY) | Elite de horda da Torre |
+| ALBREYNA // The Porcelain Sentinel | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/2179bdb06b7f40eeadb5046bd0f160d6 | CC Attribution (CC BY) | Elite de horda da Torre |
+| BRAMZIK // The Infernal Goat Rider | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/db95e91db8fb4bdd9a9ac8f29d25c36c | CC Attribution (CC BY) | Elite de horda da Torre |
+| THE HOLY RIDER // Mounted Crusader | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5211aa7a71c343f0aa11c8cc8c5daf1b | CC Attribution (CC BY) | Elite de horda da Torre |
+| THALVORIS // The Hollowcore Revenant | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/7d186d6f2476411ba08c6bf42f376076 | CC Attribution (CC BY) | Elite de horda da Torre |
+| ORDEVAL // The Gilded Lionheart | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/f13b4ac4767a4904b52566391e4699a1 | CC Attribution (CC BY) | Elite de horda da Torre |
+| SERAPHYNE // The Scarlet Valkyrie | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/c7ab522eb03f416591054f42a7e2c493 | CC Attribution (CC BY) | Elite de horda da Torre |
+| THRAGMOR // The Ironfang Berserker | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/3ac9465fb7bc45129bac69da61f6ea58 | CC Attribution (CC BY) | Elite de horda da Torre |
+| HELL NEMESIS // Infernal Warrior Of Hell | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6b8e0d2111ff455b9873f329ed6eb526 | CC Attribution (CC BY) | Elite de horda da Torre |
+| SHIROVANA // The Pale Ronin | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/666bc975a87644fab6e2feb9b2d5cc88 | CC Attribution (CC BY) | Elite de horda da Torre |
+| OSSKAROTH // The Boneheap Revenant | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/df15aa5a369d4b709b0e3b186462d1fc | CC Attribution (CC BY) | Elite de horda da Torre |
+| XELQORIS // The Prismatic Abyss Sovereign | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/e8aa1cb173cf4097ae3cf0218d5ee0d0 | CC Attribution (CC BY) | Elite de horda da Torre |
+| MALDRAVEN // The Thornbound Warlord | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/b3e4daae48ef4d818c8444c7dbccab54 | CC Attribution (CC BY) | Elite de horda da Torre |
+| VORGULTH // The Plaguebelly Devourer | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4d807577ae614fcdab8402a0607d9509 | CC Attribution (CC BY) | Elite de horda da Torre |
+| ISOLVANE // The Porcelain Duelist | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/416609d761ce4e0f807e0c7d3b502268 | CC Attribution (CC BY) | Elite de horda da Torre |
+| DRAKFORGE // The Cinderhammer Warlord | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4caca83c64fa4407bdab872d00e626a9 | CC Attribution (CC BY) | Elite de horda da Torre |
+| DRAKVALD // The Ivory Dreadmarshal | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6b40c280c5a4412eb7d472de0fc9b670 | CC Attribution (CC BY) | Elite de horda da Torre |
+| MORZHAK // The Graveborn Hexcaller | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/45551c557b85409db07a8ce5fe3521f8 | CC Attribution (CC BY) | Elite de horda da Torre |
+| MURKZEL // The Abyssal Tidecaller | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/47da8196778f4ee3a140c02bb4a31df0 | CC Attribution (CC BY) | Elite de horda da Torre |
+| AURAKHEN // The Suncrest Champion | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9662c39e91164b4b9bf6d52468b792e6 | CC Attribution (CC BY) | Elite de horda da Torre |
+| ISOLVÉRA // The Amethyst Heiress | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/84ffa86f6a7346a8b7273a704017294e | CC Attribution (CC BY) | Elite de horda da Torre |
 
 ## Pesquisa registrada
 - Kenney Nature Kit / Fantasy Town Kit: CC0, mas kenney.nl responde 403 neste
@@ -827,3 +829,38 @@ Fora por ora (decisão do Lissandro): cavalo, adaga medieval e bosque de pinheir
   de reserva (DaySky é o céu de dia); Sidekick veio em formato Unreal
   (uasset) e não foi integrado; demais pacotes (temáticos/modernos)
   guardados sem uso por não combinarem com a capital de fantasia.
+
+## Pack de modelos do Muse (AAA Hunt + Atahan3D), recebido em 2026-12-11
+
+Ficam em `assets/packs_muse/` e vão nos pacotes baixáveis. Licenças como informadas no
+`README_PACK.md` e no `aaa-hunt/CREDITS.md` do pack (conferidas pelo Muse na página de
+cada download em 2026-12-11); reconferir na fonte antes de pôr cada item no jogo.
+
+**Em uso no jogo desde 2026-12-11** (troca dos bonequinhos KayKit, pedida pelo Lissandro):
+os humanoides rigados de Fantasy Heroes, Wizards and Witches e Elves, Dwarves and Orcs
+(vinish.dev, CC BY 4.0, licença reconferida na página de cada pack em 2026-12-11) fazem o
+herói de cada classe, os NPCs e os bandidos. Crédito pedido pela fonte, por modelo:
+"<Nome do modelo>" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 —
+modificado: animações do KayKit (CC0) adaptadas ao esqueleto e escala ajustada no jogo. SHA-256 do zip: `d832c7b00b008c53b071bafed1f906196c4a55a8369138a332010cced0dc4b9d`.
+
+| Asset | Autor | Fonte | Licença | Pasta |
+|---|---|---|---|---|
+| Fantasy Heroes (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/fantasy-heroes | CC BY 4.0 | `aaa-hunt/01-fantasy-heroes/` |
+| Wizards and Witches (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/wizards-and-witches | CC BY 4.0 | `aaa-hunt/02-wizards-and-witches/` |
+| Horses (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/horses | CC BY 4.0 | `aaa-hunt/03-horses/` |
+| Mythical Creatures (11 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/mythical-creatures | CC BY 4.0 | `aaa-hunt/04-mythical-creatures/` |
+| Dark Fantasy Characters + 64 armas | DestroyerKoval (modelos de artistas do Sketchfab, lista no `CREDITS.txt` do pack) | https://destroyerkoval.itch.io/dark-fantasy-characters-free | CC BY 4.0 | `aaa-hunt/05-destroyerkoval/` |
+| Swords, Shields and Melee Arms (57 GLB) | 3DAssets.dev | https://3dassets.dev/packs/swords-shields-and-melee-arms | CC0 1.0 | `aaa-hunt/06-3dassets-weapons/` |
+| Medieval Village & Dungeon Kit | algumacoisaqq | https://algumacoisaqq.itch.io/medieval-village-dungeon-kit | CC0 1.0 | `aaa-hunt/07-medieval-village-dungeon-kit/` |
+| Medieval Village (14 GLB) | vinish.dev | https://vinish.dev/free-3d-models/medieval-village | CC BY 4.0 | `aaa-hunt/08-medieval-village/` |
+| Elves, Dwarves and Orcs (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/elves-dwarves-and-orcs | CC BY 4.0 | `aaa-hunt/10-elves-dwarves-orcs/` |
+| SOLMARA, MYRATHIEL, SKALDREYA, DURNHELM, DUSKRELLA, VERDESSA, KESSARA, NOXAVYRA, IRON VAGABOND, VARKHEN, MALGRISSA, AURIC WARLORD, YORUKAI, KROVATH, FLAME BULL, VERMILUNE, SHATTERVEIL, GRINLOCK (18 modelos GLB sem animação) | Atahan3D (@Atahan3D) | Sketchfab | CC Attribution | `atahan3d/` |
+
+Não incluído: Props de Masmorra da Stuffin3D (pago, preço mínimo US$ 4,00; não comprado).
+
+## Suplemento do Muse (2026-12-11)
+
+`assets/library/terrain3d.zip` e `assets/library/protonscatter.zip` (SHA-256 do zip
+do suplemento `07a1a72f8f5feddcd49aea35d7bcb4b6d52490464398823f679254065526ab70`):
+cópias dos addons Terrain3D e ProtonScatter da Asset Library do Godot (licença MIT,
+conforme a Asset Library). Ficam fora do APK e dos pacotes; servem aos testes da biblioteca.

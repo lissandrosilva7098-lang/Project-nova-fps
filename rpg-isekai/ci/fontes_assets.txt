@@ -5,3 +5,7 @@
 assets-faltantes|https://www.swisstransfer.com/dl/01a2625d-a1aa-719d-9104-21925ac8cba4|d299056f24b9175d3578c899c6e655677ebf68c8f1d4ef32718307db3896fe91|rpg-isekai-assets-backup|.
 pack-aaa-atahan|https://www.swisstransfer.com/dl/01a264de-4c02-75b2-b9f9-13d6c89e682a|d832c7b00b008c53b071bafed1f906196c4a55a8369138a332010cced0dc4b9d|rpg-isekai-pack-aaa-atahan-backup|assets/packs_muse
 suplemento-library|https://www.swisstransfer.com/dl/01a2651a-3640-7d1a-9e32-2c46109d96a7|07a1a72f8f5feddcd49aea35d7bcb4b6d52490464398823f679254065526ab70|rpg-isekai-suplemento-library-backup|assets/library
+# Torre dos 100 Pisos: 50 modelos Atahan3D (20 chefes + 30 elites) em 3 partes; a parte 3 traz também as 58 armas 3DAssets.dev convertidas (dequantize).
+torre-bosses-parte1|https://www.swisstransfer.com/dl/01a2659b-4785-7d02-b691-a444ea184e8c|7bbfbadfa8070c7e35a22ef714690f4449d08b712531a41fdb3ac26c87d2db99|rpg-isekai-torre-bosses-parte1-backup|assets/library
+torre-bosses-parte2|https://www.swisstransfer.com/dl/01a265b1-1b27-7fa1-bc43-a19e36359ba0|5d8303bbc673914380a88f5e42ff2c7c1e9da950397cbd47efbf4acd762990b4|rpg-isekai-torre-bosses-parte2-backup|assets/library
+torre-bosses-parte3|https://www.swisstransfer.com/dl/01a265bc-c0e8-7702-ae40-c9ea26edf9a6|42a5417ee9fcb0495f16347eba086a7ebc9b436cff82ad58dd2ea0b724571ac9|rpg-isekai-torre-bosses-parte3-backup|assets/library
