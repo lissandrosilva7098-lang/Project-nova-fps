@@ -1,0 +1,41 @@
+NOVA FPS — PRÉVIA DE ANATOMIA E EMPUNHADURA DA CHALLENGER
+Base original: 5fd7feec678b8e2f07ccbeb1b56f8ab8f5019401
+Branch de origem: atelier/nova-challenger-pegada-recarga
+
+Instalação para desenvolvimento:
+  Em uma cópia limpa desse commit, copie assets/ e characters/ para a raiz
+  e aplique apenas NOVA-FPS-da-base-original.patch com git apply.
+  Se já instalou a prévia de animação R217 com malha intacta, aplique
+  apenas NOVA-FPS-da-previa-R217.patch. Não aplicar em cima do híbrido
+  antigo ou da base Vórtice; são históricos distintos.
+
+Arquivos da implementação:
+  player/components/fps_arm_rig.gd     pose dos cotovelos, rotação e
+                                      limites dos dedos no viewmodel.
+  camera/camera_rig.gd                composição em repouso, respiração,
+                                      arma mais baixa ao correr e pequena
+                                      resposta ao salto e à aterrissagem.
+  nova_r217_fps.glb + acabamento       mesmos bytes da prévia; nenhuma
+                                      mudança na malha ou nos materiais.
+  reproducao/testes                  scripts Godot de conferência.
+
+O mesmo controlador ainda fornece as poses e o relógio de recarga,
+mira, disparo e troca. O ajuste visual não troca a câmera do mundo, não
+troca os clips originais, não altera o ViewSocket da terceira pessoa e
+não altera as regras de tiro ou munição. O ajuste R217 está restrito à Challenger.
+A Vésper é usada somente para verificar troca e fogo automático.
+
+A bancada e a arena são capturas de runtime no Godot 4.7.2.
+A captura lateral usa uma câmera de inspeção seguindo a arma; ela não
+altera a câmera do jogo. Contato observado nas imagens não equivale
+a certificação de colisão de toda a superfície em todos os quadros.
+Essa é uma prévia visual, não aceite final de todas as armas.
+
+Verificação em arena, Godot 4.7.2:
+  Repouso, caminhada, corrida, mira, disparo, recarga de 4 para 30,
+  salto, aterrissagem e troca para Vésper e retorno à Challenger.
+  Um disparo no teste semiautomático com autofire desligado; 12 com
+  a Vésper automática. Sem dois modelos de mão ativos no mesmo quadro.
+  O ângulo estimado mão–antebraço foi medido por eixos ósseos, não pela
+  superfície. A lateral ainda mostra o polegar direito alto em alguns
+  instantes e o contato fino no carregador precisa de nova revisão.

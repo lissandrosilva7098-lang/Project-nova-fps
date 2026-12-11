@@ -22,8 +22,14 @@ func test_equipped_arms_fit_grip_and_follow_actual_shot_and_reload() -> void:
 	if arms == null:
 		return
 	check_eq(arms.get_clip(), &"fp_idle", "clipe de repouso importado está tocando")
-	var bones := arms.find_children("*", "Skeleton3D", true, false)
-	check_eq(bones.size(), 1, "rig dedicado à câmera, não é o corpo inteiro")
+	var driver := arms.get_node_or_null(^"Arms") as Node3D
+	var bones := driver.find_children("*", "Skeleton3D", true, false) if driver != null else []
+	check_eq(bones.size(), 1, "rig motor dedicado à câmera, não é o corpo inteiro")
+	var presented := 0
+	for candidate: Node in arms.find_children("*", "Skeleton3D", true, false):
+		if (candidate as Skeleton3D).is_visible_in_tree():
+			presented += 1
+	check_eq(presented, 1, "somente um esqueleto FPS é desenhado")
 	var model := weapon.get_view_model()
 	var grip := model.get_node_or_null("GripRight") as Node3D
 	if bones.is_empty() or grip == null:
@@ -820,9 +826,26 @@ func test_fps_view_shows_just_cloth_skin_and_glove_for_all_firearms() -> void:
 	for id: StringName in ids:
 		check(weapon.equip_by_id(id), "equipou %s" % id)
 		await wait_physics_frames(12)
+		var use_r217 := id == &"challenger"
+		var r217 := arms.get_node_or_null(^"ChallengerR217") as Node3D
+		check((r217 != null and r217.is_visible_in_tree()) == use_r217, "%s seleciona um único viewmodel" % id)
 		for name in ["PilotSleeveCuff", "PilotKnitCuff", "PilotWristSkin", "PilotAnatomicalGlove"]:
 			var piece := arms.find_child(name, true, false) as MeshInstance3D
-			check(piece != null and piece.is_visible_in_tree(), "%s mantém %s" % [id, name])
+			check(piece != null and piece.is_visible_in_tree() != use_r217, "%s seleção de %s" % [id, name])
+		if use_r217 and r217 != null:
+			var skins := r217.find_children("*", "MeshInstance3D", true, false)
+			check_eq(skins.size(), 1, "R217 usa uma malha skinned; não soma outra mão à original")
+			if not skins.is_empty():
+				var fitted := skins[0] as MeshInstance3D
+				check(fitted.is_visible_in_tree() and fitted.skin != null and fitted.layers == 4,
+					"mangas, luvas e pulso R217 aparecem somente na camada FPS")
+			var source := arms.get_node(^"Arms").find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+			var target := r217.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+			for side: String in ["L", "R"]:
+				var wrist := "hand." + side
+				var source_pos := source.to_global(source.get_bone_global_pose(source.find_bone(wrist)).origin)
+				var target_pos := target.to_global(target.get_bone_global_pose(target.find_bone(wrist)).origin)
+				check(target_pos.distance_to(source_pos) < 0.001, "R217 segue o apoio do pulso " + side)
 		for name in ["Armor", "Lights"]:
 			var old := arms.find_child(name, true, false) as MeshInstance3D
 			check(old == null or not old.is_visible_in_tree(), "%s não mostra placas antigas" % id)

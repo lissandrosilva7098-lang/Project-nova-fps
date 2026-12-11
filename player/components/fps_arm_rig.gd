@@ -7,6 +7,21 @@ extends Node3D
 
 const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
 const CHALLENGER_ID := &"challenger"
+# Fingertip contact points sampled from the two unchanged meshes in bind pose.
+const CHALLENGER_FINGERTIPS := [
+	[&"thumb.02.L", &"thumb.01.L", Vector3(0.00283, 0.03169, -0.00447), Vector3(-0.00092, 0.01152, 0.05054)],
+	[&"index.03.L", &"index.02.L", Vector3(0.00486, 0.02803, 0.00150), Vector3(-0.01574, 0.01534, 0.04871)],
+	[&"middle.03.L", &"middle.02.L", Vector3(0.00356, 0.02728, -0.00233), Vector3(0.01211, 0.02763, 0.03379)],
+	[&"ring.03.L", &"ring.02.L", Vector3(-0.00479, 0.02930, 0.00269), Vector3(0.01366, 0.03654, 0.00158)],
+	[&"pinky.03.L", &"pinky.02.L", Vector3(-0.00333, 0.02232, -0.00318), Vector3(0.02609, 0.01825, -0.00233)],
+	[&"thumb.02.R", &"thumb.01.R", Vector3(-0.00283, 0.03169, -0.00447), Vector3(0.00092, 0.01152, 0.05054)],
+	[&"index.03.R", &"index.02.R", Vector3(-0.00498, 0.02791, 0.00167), Vector3(0.01574, 0.01534, 0.04871)],
+	[&"middle.03.R", &"middle.02.R", Vector3(-0.00356, 0.02728, -0.00233), Vector3(-0.01211, 0.02763, 0.03379)],
+	[&"ring.03.R", &"ring.02.R", Vector3(0.00276, 0.02965, 0.00282), Vector3(-0.01402, 0.03650, 0.00161)],
+	[&"pinky.03.R", &"pinky.02.R", Vector3(0.00333, 0.02232, -0.00318), Vector3(-0.02549, 0.01844, -0.00249)],
+]
+const CHALLENGER_R217_MATERIALS := preload("res://characters/r217_showcase_materials.gd")
+const CHALLENGER_R217 := "res://assets/models/characters/nova_r217_fps.glb"
 const VORTEX_ID := &"nemesis_vortex"
 # O visual pertence ao personagem, não à definição da arma. Os nomes Pilot*
 # são identificadores do GLB aprovado, usados por todas as poses do rig.
@@ -257,6 +272,246 @@ var _vortex_draw_seat := Transform3D.IDENTITY
 var _vortex_draw_weight := 0.0
 
 
+var _challenger_visual: Node3D
+var _challenger_skeleton: Skeleton3D
+var _challenger_remap: Array[int] = []
+var _challenger_basis: Array[Basis] = []
+var _challenger_driver: Node3D
+var _challenger_tip_source: Array[int] = []
+var _challenger_tip_target: Array[int] = []
+var _r217_wrist := Vector4.ZERO
+
+
+func _show_challenger_r217(enabled: bool) -> void:
+	if enabled and not is_instance_valid(_challenger_visual):
+		var prefab := load(CHALLENGER_R217) as PackedScene
+		if prefab == null:
+			return
+		var visual := prefab.instantiate() as Node3D
+		var sk := visual.find_children("*", "Skeleton3D", true, false)
+		if sk.is_empty():
+			visual.free()
+			return
+		visual.name = &"ChallengerR217"
+		add_child(visual)
+		CHALLENGER_R217_MATERIALS.apply_to(visual)
+		_challenger_visual = visual
+		_challenger_skeleton = sk[0] as Skeleton3D
+		for child in visual.find_children("*", "AnimationPlayer", true, false):
+			(child as AnimationPlayer).active = false
+		for child in visual.find_children("*", "MeshInstance3D", true, false):
+			var mesh := child as MeshInstance3D
+			mesh.layers = 1 << 2
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.lod_bias = 64.0
+			mesh.custom_aabb = mesh.get_aabb().grow(0.72)
+		for i in _challenger_skeleton.get_bone_count():
+			var source := _skeleton.find_bone(_challenger_skeleton.get_bone_name(i))
+			_challenger_remap.append(source)
+			var correction := Basis.IDENTITY
+			if source >= 0:
+				correction = _skeleton.get_bone_global_rest(source).basis.inverse() \
+					* _challenger_skeleton.get_bone_global_rest(i).basis
+			_challenger_basis.append(correction)
+		for tip: Array in CHALLENGER_FINGERTIPS:
+			_challenger_tip_source.append(_skeleton.find_bone(tip[0]))
+			_challenger_tip_target.append(_challenger_skeleton.find_bone(tip[1]))
+	if is_instance_valid(_challenger_visual):
+		_challenger_visual.visible = enabled
+		_challenger_driver.visible = not enabled
+
+
+# Use the final pose from the historical controller, including IK and the
+# contact with the magazine. Never edit R217's skin, weights or rest transforms.
+func _sync_challenger_r217(refine := false) -> void:
+	if not is_instance_valid(_challenger_visual) or not _challenger_visual.visible:
+		return
+	_skeleton.force_update_all_bone_transforms()
+	for i in _challenger_remap.size():
+		var source := _challenger_remap[i]
+		if source < 0:
+			continue
+		var pose := _skeleton.get_bone_global_pose(source)
+		var name_of_bone := String(_challenger_skeleton.get_bone_name(i))
+		var parent := _challenger_skeleton.get_bone_parent(i)
+		var parent_pose := _challenger_skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+		var target_basis := pose.basis * _challenger_basis[i]
+		var local_basis := parent_pose.basis.inverse() * target_basis
+		_challenger_skeleton.set_bone_pose_rotation(i, local_basis.orthonormalized().get_rotation_quaternion())
+		_challenger_skeleton.set_bone_pose_position(i, _challenger_skeleton.get_bone_rest(i).origin \
+			if name_of_bone.count(".") == 2 else parent_pose.affine_inverse() * pose.origin)
+	if refine:
+		var left := _r217_align_forearm(&"L", 0.90)
+		var right := _r217_align_forearm(&"R", 0.92)
+		_r217_wrist = Vector4(left.x, left.y, right.x, right.y)
+		for i in _challenger_remap.size():
+			var part := String(_challenger_skeleton.get_bone_name(i))
+			if part.count(".") == 2:
+				_r217_limit_digit(i, part)
+	# R217 has fewer animated phalanges than the source. Align the distal
+	# geometry with the animated source contact; do not stretch its bones.
+	for k in _challenger_tip_source.size():
+		var source := _challenger_tip_source[k]
+		var target := _challenger_tip_target[k]
+		if source < 0 or target < 0:
+			continue
+		var tip: Array = CHALLENGER_FINGERTIPS[k]
+		var bone_pose := _challenger_skeleton.get_bone_global_pose(target)
+		var goal := _skeleton.get_bone_global_pose(source) * (tip[2] as Vector3)
+		if refine:
+			goal = _r217_challenger_contact(k, goal)
+		var mark := tip[3] as Vector3
+		var is_thumb := String(tip[1]).begins_with("thumb")
+		var weight := _support_grip_weight if k < 5 else 1.0
+		if k < 5:
+			weight = maxf(weight, _mag_contact_weight)
+		if refine and not is_thumb and weight > 0.001:
+			_r217_guide_knuckle(target, goal, mark, weight * 0.60)
+			bone_pose = _challenger_skeleton.get_bone_global_pose(target)
+		var to_tip := goal - bone_pose.origin
+		var from_tip := bone_pose.basis * mark
+		if minf(from_tip.length_squared(), to_tip.length_squared()) < 0.000001:
+			continue
+		var turn := _shortest_rotation(from_tip.normalized(), to_tip.normalized())
+		var gain := minf(1.0, 1.5 / maxf(0.01, Quaternion.IDENTITY.angle_to(turn)))
+		var parent_basis := _challenger_skeleton.get_bone_global_pose(_challenger_skeleton.get_bone_parent(target)).basis
+		var local_basis := parent_basis.inverse() * Basis(Quaternion.IDENTITY.slerp(turn, gain)) * bone_pose.basis
+		_challenger_skeleton.set_bone_pose_rotation(target, local_basis.orthonormalized().get_rotation_quaternion())
+		if refine:
+			_r217_limit_digit(target, String(tip[1]))
+			if k == 5:
+				_r217_blend_joint_delta(target, Vector3(32, -30, 29), 0.88)
+			if is_thumb:
+				var distal_thumb := _challenger_skeleton.find_bone(String(tip[1]).replace(".01.", ".02."))
+				if distal_thumb >= 0:
+					_r217_limit_digit(distal_thumb, _challenger_skeleton.get_bone_name(distal_thumb))
+	_challenger_skeleton.force_update_all_bone_transforms()
+
+
+
+# A few R217 tips are longer or curve differently from the animation source.
+# Use marks outside the rendered receiver, not the old fingertip's position
+# inside its silhouette. Coordinates are in the weapon mesh's own frame.
+func _r217_challenger_contact(finger: int, authored: Vector3) -> Vector3:
+	if not is_instance_valid(_model):
+		return authored
+	var mark := Vector3.ZERO
+	var weight := 1.0
+	match finger:
+		0:
+			mark = Vector3(-0.055, 0.038, -0.307)
+			weight = _support_grip_weight * (1.0 - _mag_contact_weight)
+		1:
+			mark = Vector3(-0.060, 0.038, -0.278)
+			weight = _support_grip_weight * (1.0 - _mag_contact_weight)
+		2:
+			mark = Vector3(0.056, 0.043, -0.276)
+			weight = _support_grip_weight * (1.0 - _mag_contact_weight)
+		5:
+			mark = Vector3(0.042, -0.025, 0.044)
+		6:
+			mark = Vector3(0.041, -0.101, -0.052)
+		_:
+			return authored
+	return authored.lerp(_challenger_skeleton.to_local(_model.to_global(mark)), clampf(weight, 0.0, 1.0))
+
+
+# Keep shoulder and wrist fixed. Rotate the elbow on the existing reach
+# circle towards the palm's axis, then distribute twist into the forearm.
+# No new skeleton, no length/scale changes or physics queries.
+func _r217_align_forearm(side: StringName, weight: float) -> Vector2:
+	var upper := _challenger_skeleton.find_bone("upperarm." + side)
+	var forearm := _challenger_skeleton.find_bone("forearm." + side)
+	var hand := _challenger_skeleton.find_bone("hand." + side)
+	var up := _challenger_skeleton.get_bone_global_pose(upper)
+	var low := _challenger_skeleton.get_bone_global_pose(forearm)
+	var palm := _challenger_skeleton.get_bone_global_pose(hand)
+	var forward := palm.basis.y.normalized()
+	var axis := (palm.origin - up.origin).normalized()
+	var initial := rad_to_deg((palm.origin - low.origin).angle_to(forward))
+	var radial := low.origin - up.origin
+	var flat := radial - axis * radial.dot(axis)
+	var preferred := -forward + axis * forward.dot(axis)
+	if flat.length_squared() < 0.00001 or preferred.length_squared() < 0.00001:
+		return Vector2(initial, initial)
+	var angle := flat.signed_angle_to(preferred, axis)
+	var turn := clampf(angle, -0.85, 0.85) * weight * smoothstep(16.0, 60.0, initial) * (1.0 - smoothstep(2.52, PI, absf(angle)))
+	var elbow_goal := low.origin + flat.rotated(axis, turn) - flat
+	_r217_set_global_rotation(upper, Basis(_shortest_rotation(radial, elbow_goal - up.origin)) * up.basis)
+	low = _challenger_skeleton.get_bone_global_pose(forearm)
+	var animated_hand := _challenger_skeleton.get_bone_global_pose(hand)
+	var wrist_axis := (palm.origin - low.origin).normalized()
+	var corrected := Basis(_shortest_rotation(animated_hand.origin - low.origin, wrist_axis)) * low.basis
+	var seam := Basis(_shortest_rotation(forward, wrist_axis)) * palm.basis
+	var twist := corrected.z.signed_angle_to(seam.z, wrist_axis)
+	var correction := clampf(twist * 0.48, -0.49, 0.49) * (1.0 - smoothstep(2.50, PI, absf(twist)))
+	_r217_set_global_rotation(forearm, Basis(wrist_axis, correction) * corrected)
+	_r217_set_global_rotation(hand, palm.basis)
+	return Vector2(initial, rad_to_deg(wrist_axis.angle_to(forward)))
+
+
+# Retarget the bend first, not just the point. Preserve the R217 finger
+# segment lengths and follow the established curl plane when both fit.
+func _r217_guide_knuckle(distal: int, goal: Vector3, mark: Vector3, weight: float) -> void:
+	var proximal := _challenger_skeleton.get_bone_parent(distal)
+	var top := _challenger_skeleton.get_bone_global_pose(proximal)
+	var next := _challenger_skeleton.get_bone_global_pose(distal)
+	var first := next.origin - top.origin
+	var to_goal := goal - top.origin
+	var a := first.length()
+	var b := mark.length()
+	if minf(a, minf(b, to_goal.length())) < 0.001:
+		return
+	var axis := to_goal.normalized()
+	var pole := first - axis * first.dot(axis)
+	if pole.length_squared() < 0.000001:
+		return
+	var distance := clampf(to_goal.length(), absf(a - b) + 0.0005, a + b - 0.0005)
+	var dot := (a * a - b * b + distance * distance) / (2.0 * distance)
+	var middle := axis * dot + pole.normalized() * sqrt(maxf(a * a - dot * dot, 0.0))
+	var turn := _shortest_rotation(first, middle)
+	var blend := minf(weight, 0.68 / maxf(0.01, Quaternion.IDENTITY.angle_to(turn)))
+	_r217_set_global_rotation(proximal, Basis(Quaternion.IDENTITY.slerp(turn, blend)) * top.basis)
+	_r217_limit_digit(proximal, _challenger_skeleton.get_bone_name(proximal))
+
+
+
+# Use limits in each R217 joint's bind frame rather than copying thumb
+# abduction/twist from a hand with longer phalanges and different axes.
+func _r217_limit_digit(bone: int, label: String) -> void:
+	var rest := _challenger_skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+	var q := (rest.inverse() * _challenger_skeleton.get_bone_pose_rotation(bone)).normalized()
+	if q.w < 0.0:
+		q = -q
+	var radians := q.get_angle()
+	if radians < 0.0001:
+		return
+	var v := q.get_axis() * radians
+	var thumb := label.begins_with("thumb")
+	var distal := label.contains(".02.")
+	var open_limit := deg_to_rad(33.0 if label == "thumb.01.R" else (16.0 if thumb else 12.0))
+	var bend := deg_to_rad((44.0 if distal else 58.0) if thumb else (88.0 if distal else 76.0))
+	var twist := deg_to_rad(30.0 if label == "thumb.01.R" else (15.0 if thumb else 12.0))
+	var lateral := deg_to_rad((19.0 if distal else 30.0) if thumb else (26.0 if label.begins_with("index") else 19.0))
+	v = v.clamp(Vector3(-bend, -twist, -lateral), Vector3(open_limit, twist, lateral))
+	var amount := v.length()
+	_challenger_skeleton.set_bone_pose_rotation(bone, rest * Quaternion(v / amount, amount) if amount > 0.0001 else rest)
+
+
+func _r217_blend_joint_delta(bone: int, degrees: Vector3, weight: float) -> void:
+	var rest := _challenger_skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+	var radians := degrees * (PI / 180.0)
+	var pose := rest * Quaternion(radians.normalized(), radians.length())
+	var animated := _challenger_skeleton.get_bone_pose_rotation(bone)
+	_challenger_skeleton.set_bone_pose_rotation(bone, animated.slerp(pose, clampf(weight, 0.0, 1.0)))
+
+
+func _r217_set_global_rotation(bone: int, basis: Basis) -> void:
+	var parent := _challenger_skeleton.get_bone_parent(bone)
+	var frame := _challenger_skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	_challenger_skeleton.set_bone_pose_rotation(bone, (frame.transposed() * basis).orthonormalized().get_rotation_quaternion())
+
+
 func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> void:
 	_weapon = weapon
 	_katana = katana
@@ -266,6 +521,7 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	process_priority = 30
 	var arms := ARMS.instantiate() as Node3D
 	arms.name = &"Arms"
+	_challenger_driver = arms
 	add_child(arms)
 	var skeletons := arms.find_children("*", "Skeleton3D", true, false)
 	var animations := arms.find_children("*", "AnimationPlayer", true, false)
@@ -362,6 +618,7 @@ func get_clip_position() -> float:
 
 
 func _on_equip(definition: WeaponDefinition) -> void:
+	_show_challenger_r217(definition != null and definition.id == CHALLENGER_ID and not _katana.is_blade_active())
 	_restore_vortex_draw_seat()
 	_vortex_draw_nodes.clear()
 	_vortex_draw_weight = 0.0
@@ -583,10 +840,18 @@ func _process(delta: float) -> void:
 		hide()
 		return
 	var blade := _katana.get_fps_blade()
+	# A lâmina não é uma nova escolha do WeaponController: a definição
+	# da carabina continua equipada enquanto a katana está na mão.
+	# Substitua a visualização, não o áudio/relógio de troca da arma.
+	var use_r217 := _weapon.definition != null and _weapon.definition.id == CHALLENGER_ID \
+		and not _katana.is_blade_active() and not is_instance_valid(_driving_left)
+	if use_r217 != (is_instance_valid(_challenger_visual) and _challenger_visual.visible):
+		_show_challenger_r217(use_r217)
 	if is_instance_valid(_driving_left) and is_instance_valid(_driving_right):
 		show()
 		_clear_blade_ribbon()
 		_pose_driving(blade)
+		_sync_challenger_r217()
 		return
 	if _driving_left != null or _driving_right != null:
 		clear_driving_pose()
@@ -597,6 +862,7 @@ func _process(delta: float) -> void:
 		show()
 		_clear_blade_ribbon()
 		_pose_mantle(mantle, blade)
+		_sync_challenger_r217()
 		return
 	_restore_mantle_layers()
 	visible = (is_instance_valid(_model) and _model.is_visible_in_tree()) or (blade != null and blade.is_visible_in_tree())
@@ -665,6 +931,7 @@ func _process(delta: float) -> void:
 			# esquerdo ao guarda-mão durante o golpe do clipe fp_melee.
 			_pass_punch_back_to_grip(time)
 		_update_vortex_draw_seat(clip, time, delta)
+	_sync_challenger_r217(blade == null or not blade.is_visible_in_tree())
 
 
 func _restore_vortex_draw_seat() -> void:
