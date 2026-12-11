@@ -1164,7 +1164,7 @@ func _ready() -> void:
 	# o mundo pronto apos 2 frames).
 	var steps: Array[Callable] = [
 		_build_environment, _build_world, _build_hidden_places,
-		_build_portal_dungeons, _spawn_wild_variety, _build_player,
+		_build_portal_dungeons, _build_tower100, _spawn_wild_variety, _build_player,
 		_build_mount, _build_npcs_and_enemies, _build_visual_props,
 		_build_giant_world, _build_library_integration,
 		_build_sketchfab_pack, _build_world_vegetation,
@@ -21044,7 +21044,7 @@ func _build_hud() -> void:
 	toast_label = _hud_label("", Vector2(340, 150), 28, Color(1, 0.9, 0.45))
 	toast_label.size = Vector2(600, 40)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var controls := _hud_label("WASD mover • Shift correr • Espaço pular • C esquiva • X bloquear • F atacar • Q habilidade • V segundo poder • E interagir • I inventário • M mapa • R/T/G/H poções • F5 salvar • F9 carregar • Touch: joystick + botões", Vector2(24, 688), 15, Color(1, 1, 1, 0.85))
+	var controls := _hud_label("WASD mover • Shift correr • Espaço pular • C esquiva • X bloquear • F atacar • Q habilidade • V segundo poder • E interagir • I inventário • M mapa • R/T/G/H poções • Y poção de velocidade • F5 salvar • F9 carregar • Touch: joystick + botões", Vector2(24, 688), 15, Color(1, 1, 1, 0.85))
 	controls.size = Vector2(1230, 24)
 	controls.visible = false # controles ficam na ajuda (F1), não na HUD
 	_build_touch_controls() # antes dos painéis, para eles ficarem por cima
@@ -21097,7 +21097,7 @@ func _build_hud() -> void:
 	help_panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.09, 0.2, 0.97), 16))
 	hud_layer.add_child(help_panel)
 	var help_label := Label.new()
-	help_label.text = "🎮 Controles — três esquemas\n\n⌨ Teclado: WASD mover • Shift correr (toque duplo = dash) • Espaço pular • C dash/esquiva • X bloquear (segurar) • F atacar • Q habilidade • V segundo poder • E interagir • J montar/desmontar cavalo • P 1ª/3ª pessoa • nadar no rio/mar/lagos (fôlego) • R/T/G/H poções • I personagem/inventário • K habilidades • M mapa • F1 ajuda • F5 salvar • F9 carregar\n\n🖱 Mouse: clique esquerdo atacar • botão do meio interagir • segurar direito + arrastar girar câmera • rodinha do mouse aproxima/afasta a câmera • menus clicáveis\n\n🎮 Controle: analógico esquerdo mover • analógico direito câmera • A pular • B dash • X atacar • Y interagir • RB habilidade • clique no analógico direito segundo poder • LB ou LT bloquear • RT atacar • D-pad: ↑ mapa ↓ personagem ← poção → poção de mana • clique analógico esquerdo habilidades • Start ajuda • Back salvar\n\n📱 Celular: joystick virtual mover • botões Atacar/Habil./Poder 2/Pular/Esquiva/Defesa/Usar/Poção/Mana • arrastar o lado direito gira a câmera • botões 🗺 🎒 💾 ❔ no topo"
+	help_label.text = "🎮 Controles — três esquemas\n\n⌨ Teclado: WASD mover • Shift correr (toque duplo = dash) • Espaço pular • C dash/esquiva • X bloquear (segurar) • F atacar • Q habilidade • V segundo poder • E interagir • J montar/desmontar cavalo • P 1ª/3ª pessoa • nadar no rio/mar/lagos (fôlego) • R/T/G/H poções • Y poção de velocidade • I personagem/inventário • K habilidades • M mapa • F1 ajuda • F5 salvar • F9 carregar\n\n🖱 Mouse: clique esquerdo atacar • botão do meio interagir • segurar direito + arrastar girar câmera • rodinha do mouse aproxima/afasta a câmera • menus clicáveis\n\n🎮 Controle: analógico esquerdo mover • analógico direito câmera • A pular • B dash • X atacar • Y interagir • RB habilidade • clique no analógico direito segundo poder • LB ou LT bloquear • RT atacar • D-pad: ↑ mapa ↓ personagem ← poção → poção de mana (LB + → poção de velocidade) • clique analógico esquerdo habilidades • Start ajuda • Back salvar\n\n📱 Celular: joystick virtual mover • botões Atacar/Habil./Poder 2/Pular/Esquiva/Defesa/Usar/Poção/Mana • arrastar o lado direito gira a câmera • botões 🗺 🎒 💾 ❔ no topo"
 	help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help_label.add_theme_font_size_override("font_size", 20)
 	help_label.add_theme_color_override("font_color", Color(0.95, 0.93, 0.85))
@@ -21578,6 +21578,7 @@ func _map_interior_placements(rect: Rect2, placed_in: Array) -> Array:
 		interiors.append([FALLS_ENTRANCE, "Esconderijo (interior) ❓"])
 	for def in portal_defs:
 		interiors.append([def["entrance"], String(def["map_name"])])
+	interiors.append([TOWER100_ENTRANCE, "🏰 Torre dos 100 Pisos"])
 	var placed: Array = placed_in.duplicate()
 	var out := []
 	for inn in interiors:
@@ -21782,7 +21783,11 @@ func handle_gamepad_button(btn: int, pressed: bool) -> bool:
 		JOY_BUTTON_DPAD_UP: toggle_map()
 		JOY_BUTTON_DPAD_DOWN: toggle_inventory()
 		JOY_BUTTON_DPAD_LEFT: use_potion()
-		JOY_BUTTON_DPAD_RIGHT: use_mana_potion()
+		JOY_BUTTON_DPAD_RIGHT:
+			if pad_blocking:
+				use_speed_potion() # LB + direita = poção de velocidade
+			else:
+				use_mana_potion()
 		JOY_BUTTON_START: toggle_help()
 		JOY_BUTTON_BACK: save_game()
 		JOY_BUTTON_MISC1: toggle_camera_mode() # botão extra: 1ª/3ª pessoa
@@ -22610,6 +22615,8 @@ func _nearest_interactable() -> Dictionary:
 				continue # coletavel ainda renascendo
 		if String(it["id"]).begins_with("portal_exit_") and not bool(_portal_st(String(it["id"]).trim_prefix("portal_exit_")).get("done", false)):
 			continue # portal de saída só existe após concluir o objetivo
+		if String(it["id"]) == "tower100_next" and not (tower_inside and tower_floor_cleared):
+			continue # escada da Torre só aparece com o piso limpo
 		var ipos: Vector3 = it["pos"] if bool(it.get("world", false)) else _wpos(it["pos"])
 		var d: float = player.position.distance_to(ipos)
 		if d < float(it["radius"]) and d < best_dist:
@@ -22801,6 +22808,10 @@ func _interact() -> void:
 		"falls_exit": exit_falls()
 		"falls_chest": open_falls_chest()
 		"tower_loot": open_tower_loot()
+		"tower100_enter": open_tower_floor_panel()
+		"tower100_next": tower_next_floor()
+		"tower100_exit": tower_exit()
+		"tower100_chest": tower_open_boss_chest(tower.floor if tower != null else 0)
 		"campfire": _rest_full("⛺ Descanso na fogueira: vida, mana e fôlego restaurados!")
 		"altar": _rest_full("✨ Bênção do Altar Antigo: vida, mana e fôlego restaurados!")
 		"dungeon_side_chest": open_dungeon_side_chest()
@@ -26138,65 +26149,302 @@ func use_elixir() -> void:
 	_refresh_hud()
 
 # ---------------------------------------------------------------- Torre dos 100 Pisos
+# Entrada no mundo (coordenada antiga, passa pelo _wpos) e arena num
+# andar proprio bem abaixo de tudo (coordenada absoluta, fora do _wpos).
+# Cada piso usa a mesma arena, recolorida pelo tema da faixa de 5 pisos.
+const TOWER100_ENTRANCE := Vector3(104, 0, -24)
+const TOWER100_ARENA := Vector3(460, -420, 560)
+const TOWER100_ARENA_HALF := 15.0
+var tower_floor_cleared := false
+var tower_theme_meshes := {"wall": [], "floor": []}
+var tower_theme_light: OmniLight3D
+var tower_floor_label: Label3D
+var tower_stairs_node: Node3D
+var tower_chest_label: Label3D
+var tower_buff_panel: PanelContainer
+var tower_buff_title: Label
+var tower_buff_buttons: Array = []
+var tower_floor_panel: PanelContainer
+var tower_floor_list: VBoxContainer
+
+func _tower_arena_box(pos: Vector3, size: Vector3, kind: String) -> void:
+	var mi := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = mat(Color(0.5, 0.5, 0.55))
+	mi.mesh = mesh
+	mi.position = pos
+	add_child(mi)
+	(tower_theme_meshes[kind] as Array).append(mi)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = pos
+	add_child(body)
+
+func _build_tower100() -> void:
+	# entrada: torre alta de pedra com portal dourado na frente
+	var stone := Color(0.62, 0.6, 0.66)
+	add_cyl(self, TOWER100_ENTRANCE + Vector3(0, 11, -5), 4.0, 5.0, 22.0, stone)
+	add_cyl(self, TOWER100_ENTRANCE + Vector3(0, 22.6, -5), 5.4, 5.0, 1.2, stone.darkened(0.2))
+	_conical_roof(self, TOWER100_ENTRANCE + Vector3(0, 26.5, -5), 5.6, 7.0, Color(0.55, 0.22, 0.2))
+	add_collision_box(TOWER100_ENTRANCE + Vector3(0, 11, -5), Vector3(8.6, 22, 8.6))
+	for wy in [6.0, 12.0, 18.0]:
+		add_box(self, TOWER100_ENTRANCE + Vector3(0, wy, -0.3), Vector3(1.2, 2.2, 0.3), Color(1.0, 0.78, 0.4), 0.0, 1.1)
+	_build_portal_visual(TOWER100_ENTRANCE + Vector3(0, 0, 1.8), Color(1.0, 0.78, 0.32), "🏰 Torre dos 100 Pisos\nchefe a cada 5 pisos")
+	interactables.append({"pos": TOWER100_ENTRANCE + Vector3(0, 0, 4.4), "radius": 3.8, "prompt": "E — Entrar na Torre dos 100 Pisos", "id": "tower100_enter"})
+	# arena: piso, 4 paredes e teto, cores trocadas a cada faixa de 5 pisos
+	var c := TOWER100_ARENA
+	var w := TOWER100_ARENA_HALF * 2.0
+	_tower_arena_box(c + Vector3(0, -0.25, 0), Vector3(w, 0.5, w), "floor")
+	_tower_arena_box(c + Vector3(0, 9.25, 0), Vector3(w, 0.5, w), "wall")
+	for side in [-1.0, 1.0]:
+		_tower_arena_box(c + Vector3(float(side) * TOWER100_ARENA_HALF, 4.5, 0), Vector3(0.8, 9.0, w), "wall")
+		_tower_arena_box(c + Vector3(0, 4.5, float(side) * TOWER100_ARENA_HALF), Vector3(w, 9.0, 0.8), "wall")
+	for px in [-9.0, 9.0]:
+		for pz in [-9.0, 9.0]:
+			_tower_arena_box(c + Vector3(px, 4.5, pz), Vector3(1.6, 9.0, 1.6), "wall")
+	tower_theme_light = OmniLight3D.new()
+	tower_theme_light.position = c + Vector3(0, 7.0, 0)
+	tower_theme_light.omni_range = 30.0
+	tower_theme_light.light_energy = 1.6
+	add_child(tower_theme_light)
+	for tp in [c + Vector3(-13, 0, -6), c + Vector3(13, 0, -6), c + Vector3(-13, 0, 8), c + Vector3(13, 0, 8)]:
+		add_cyl(self, tp + Vector3(0, 1.1, 0), 0.07, 0.1, 2.2, Color(0.3, 0.2, 0.12))
+		add_sphere(self, tp + Vector3(0, 2.45, 0), 0.3, Color(1.0, 0.7, 0.35), Vector3(1, 1.35, 1), 1.9)
+	tower_floor_label = add_label(self, c + Vector3(0, 6.5, -14.0), "Torre dos 100 Pisos", Color(1, 0.9, 0.6), 64)
+	# escada para o próximo piso (norte), porta de saída (sul) e baú do chefe
+	tower_stairs_node = Node3D.new()
+	tower_stairs_node.position = c + Vector3(0, 0, -12.0)
+	add_child(tower_stairs_node)
+	for i in 4:
+		add_box(tower_stairs_node, Vector3(0, 0.2 + float(i) * 0.4, -float(i) * 0.6), Vector3(4.0, 0.4, 0.6), Color(0.85, 0.75, 0.5), 0.0, 0.5)
+	add_label(tower_stairs_node, Vector3(0, 3.4, 0), "⬆ Próximo piso", Color(1, 0.92, 0.6), 50)
+	tower_stairs_node.visible = false
+	portal_all_nodes.append(tower_stairs_node) # culling não reexibe a escada antes da hora
+	add_box(self, c + Vector3(0, 1.6, 14.4), Vector3(3.2, 3.2, 0.3), Color(0.08, 0.06, 0.05))
+	add_label(self, c + Vector3(0, 3.8, 13.6), "🚪 Sair da Torre", Color(0.85, 1, 0.8), 46)
+	_prop("res://assets/models/kaykit_dungeon/chest_gold.glb", c + Vector3(10, 0, -11), 1.7, 0.0)
+	tower_chest_label = add_label(self, c + Vector3(10, 3.4, -11), "🔒 Baú do chefe", Color(0.9, 0.82, 0.6), 42)
+	interactables.append({"pos": c + Vector3(0, 0, -11.0), "radius": 3.6, "prompt": "E — Subir para o próximo piso", "id": "tower100_next", "world": true})
+	interactables.append({"pos": c + Vector3(0, 0, 12.6), "radius": 3.4, "prompt": "E — Sair da Torre", "id": "tower100_exit", "world": true})
+	interactables.append({"pos": c + Vector3(10, 0, -9.0), "radius": 3.2, "prompt": "E — Abrir o baú do chefe", "id": "tower100_chest", "world": true})
+
+func _tower_apply_theme(f: int) -> void:
+	if tower == null:
+		return
+	var th: Dictionary = tower.theme_for_floor(f)
+	var wall_mat := mat(th["wall"])
+	var floor_mat := mat(th["floor"])
+	for mi in tower_theme_meshes["wall"]:
+		(mi as MeshInstance3D).material_override = wall_mat
+	for mi in tower_theme_meshes["floor"]:
+		(mi as MeshInstance3D).material_override = floor_mat
+	if tower_theme_light != null:
+		tower_theme_light.light_color = th["light"]
+	if tower_floor_label != null:
+		var boss_txt := " — CHEFE" if TowerSystem.is_boss_floor(f) else ""
+		tower_floor_label.text = "Piso %d/%d%s\n%s" % [f, TowerSystem.TOTAL_FLOORS, boss_txt, String(th["name"])]
+
+func _tower_clear_enemies() -> void:
+	for e in enemies.duplicate():
+		if String(e["kind"]).begins_with("tower_"):
+			if is_instance_valid(e.get("indicator")):
+				(e["indicator"] as Node).queue_free()
+			(e["node"] as Node).queue_free()
+			enemies.erase(e)
+
+func _tower_alive() -> int:
+	var n := 0
+	for e in enemies:
+		if String(e["kind"]).begins_with("tower_"):
+			n += 1
+	return n
+
+## Pisos que dá para escolher na entrada: o 1, o seguinte a cada
+## checkpoint (chefe vencido) e o próprio piso do chefe (para farmar).
+func tower_start_options() -> Array:
+	var out: Array = [1]
+	if tower == null:
+		return out
+	var cps: Array = tower.checkpoints()
+	cps.sort()
+	for b in cps:
+		var nxt := int(b) + 1
+		if nxt <= TowerSystem.TOTAL_FLOORS and not out.has(nxt):
+			out.append(nxt)
+	return out
+
 func tower_enter(f := 1, mode := "solo", bots: Array = []) -> bool:
 	if tower == null:
 		tower = TowerSystem.new()
 	tower.set_party(mode, 1 + bots.size() if mode == "bots" else 1, bots)
 	if not tower.enter(f):
-		_toast("Não dá para entrar no piso %d ainda — vença o boss anterior." % f)
+		_toast("Não dá para entrar no piso %d ainda — vença o chefe anterior." % f)
 		return false
 	tower_inside = true
+	_tower_close_panels()
+	player.position = TOWER100_ARENA + Vector3(0, 0.1, 10.5)
+	velocity_y = 0.0
+	player_visual.rotation.y = 0.0
+	cam_yaw = 0.0
+	_tower_begin_floor(f)
 	var th: Dictionary = tower.theme_for_floor(f)
-	_show_dialogue("🏰 Torre dos 100 Pisos — piso %d (%s).\nSem regeneração de vida aqui: use poções ou um curandeiro." % [f, String(th["name"])], 5.0)
-	tower_spawn_horde(f)
+	_show_dialogue("🏰 Torre dos 100 Pisos — piso %d (%s).\nSem regeneração de vida aqui: use poções. Vença todos os inimigos para liberar a escada." % [f, String(th["name"])], 6.0)
 	_refresh_hud()
 	return true
 
+func _tower_begin_floor(f: int) -> void:
+	tower.floor = f
+	tower_floor_cleared = false
+	_tower_clear_enemies()
+	_tower_apply_theme(f)
+	if tower_stairs_node != null:
+		tower_stairs_node.visible = false
+	if TowerSystem.is_boss_floor(f):
+		tower_spawn_boss(f)
+	else:
+		tower_spawn_horde(f)
+	_refresh_tower_chest_label()
+
 func tower_exit() -> void:
+	var was_inside := tower_inside
 	if tower != null:
 		tower.exit()
 	tower_inside = false
-	_show_dialogue("Você saiu da Torre. Progresso e checkpoints salvos.", 4.0)
+	tower_floor_cleared = false
+	_tower_clear_enemies()
+	_tower_close_panels()
+	if was_inside and player != null:
+		player.position = _wpos(TOWER100_ENTRANCE) + Vector3(0, 0.1, 6.5)
+		velocity_y = 0.0
+	_show_dialogue("Você saiu da Torre. Os checkpoints dos chefes vencidos ficam salvos.", 4.0)
+	_refresh_hud()
+
+func _tower_spot(i: int, n: int) -> Vector3:
+	# inimigos espalhados num arco ao norte do jogador
+	var ang := lerpf(-1.1, 1.1, float(i) / maxf(1.0, float(n - 1)))
+	var r := 6.5 + float(i % 3) * 1.6
+	return TOWER100_ARENA + Vector3(sin(ang) * r, 0, -1.5 - cos(ang) * r * 0.7)
 
 func tower_spawn_horde(f: int) -> int:
 	if tower == null:
 		return 0
 	var n: int = tower.horde_size(f)
-	var base := player.position + Vector3(6, 0, 6) if player != null else Vector3(0, 0, 0)
 	for i in n:
-		var e := _spawn_skeleton(base + Vector3(float(i % 4) * 2.0 - 3.0, 0, float(i / 4) * 2.0 - 2.0))
+		var e := _spawn_skeleton(_tower_spot(i, n))
+		e["kind"] = "tower_horde"
+		e["tower_floor"] = f
 		e["hp"] = tower.horde_hp(f)
 		e["max_hp"] = tower.horde_hp(f)
 		e["damage"] = tower.horde_dmg(f)
 		e["speed"] = 2.7 * tower.speed_mult(f) * tower.party_mult()
-		e["name"] = "Horda da Torre Nv.%d" % f
+		e["name"] = "Horda da Torre — piso %d" % f
 		if e.get("label") != null:
-			(e["label"] as Label3D).text = "Horda da Torre Nv.%d" % f
+			(e["label"] as Label3D).text = e["name"]
 	return n
 
 func tower_spawn_boss(f: int) -> Dictionary:
 	if tower == null or not TowerSystem.is_boss_floor(f):
 		return {}
 	var boss: Dictionary = tower.boss_for_floor(f)
-	var base := player.position + Vector3(0, 0, -10) if player != null else Vector3(0, 0, -10)
-	var e := _spawn_boss(base)
+	var e := _spawn_boss(TOWER100_ARENA + Vector3(0, 0, -6))
+	e["kind"] = "tower_boss"
+	e["tower_floor"] = f
 	e["hp"] = tower.boss_hp(f)
 	e["max_hp"] = tower.boss_hp(f)
 	e["damage"] = tower.boss_dmg(f)
 	e["speed"] = 2.35 * tower.speed_mult(f)
-	e["name"] = String(boss.get("name", "Boss da Torre"))
+	e["name"] = "👹 %s — piso %d" % [String(boss.get("name", "Chefe da Torre")), f]
 	if e.get("label") != null:
-		(e["label"] as Label3D).text = "👹 %s — Piso %d" % [String(boss.get("name", "")), f]
+		(e["label"] as Label3D).text = e["name"]
 	var glb := String(boss.get("glb", ""))
 	if glb != "" and ResourceLoader.exists(glb):
 		_swap_visual(e["node"], glb, 3.6, ["Idle"])
-	# em equipe, hordas entram junto com o boss na sala dele
-	for i in tower.boss_room_horde(f):
-		var h := _spawn_skeleton(base + Vector3(float(i % 3) * 3.0 - 3.0, 0, 4.0))
+	# em equipe, hordas entram junto com o chefe na sala dele
+	var extra: int = tower.boss_room_horde(f)
+	for i in extra:
+		var h := _spawn_skeleton(_tower_spot(i, extra) + Vector3(0, 0, 3.0))
+		h["kind"] = "tower_horde"
+		h["tower_floor"] = f
 		h["hp"] = tower.horde_hp(f)
 		h["max_hp"] = tower.horde_hp(f)
 		h["damage"] = tower.horde_dmg(f)
 	return e
+
+func _on_tower_enemy_killed(e: Dictionary) -> void:
+	var f := int(e.get("tower_floor", tower.floor if tower != null else 1))
+	var band := TowerSystem.band_of(f)
+	if String(e["kind"]) == "tower_boss":
+		coins += 150 * (band + 1)
+		_gain_xp(260 + 60 * band)
+	else:
+		coins += 12 + 6 * band
+		_gain_xp(30 + 10 * band)
+	if tower == null or not tower_inside or tower_floor_cleared or _tower_alive() > 0:
+		_refresh_hud()
+		return
+	_tower_floor_done(f, e)
+
+func _tower_floor_done(f: int, last: Dictionary) -> void:
+	tower_floor_cleared = true
+	if tower_stairs_node != null:
+		tower_stairs_node.visible = f < TowerSystem.TOTAL_FLOORS
+	if TowerSystem.is_boss_floor(f):
+		var res := tower_defeat_boss(f)
+		var rarity: String = tower.roll_boss_drop(f)
+		var stars := 5 if rarity == "legendary" else (4 if rarity == "epic" else 3)
+		if player_class != "":
+			var slot := "weapon" if rng.randf() < 0.5 else "armor"
+			spawn_equipment_drop(equipment_id_for_stars(player_class, slot, stars), (last["node"] as Node3D).position)
+		_refresh_tower_chest_label()
+		if bool(res.get("buff_pending", false)):
+			open_tower_buff_panel()
+		elif f >= TowerSystem.TOTAL_FLOORS:
+			_show_dialogue("👑 Você venceu o piso 100! A Torre dos 100 Pisos foi conquistada.", 7.0)
+		else:
+			_show_dialogue("🏆 Chefe do piso %d vencido de novo. A escada ao norte leva ao piso %d." % [f, f + 1], 5.0)
+	else:
+		var hc: Dictionary = tower.horde_cleared(f, tower.horde_size(f))
+		var bonus := 0
+		for d in hc.get("drops", []):
+			match String(d):
+				"uncommon": bonus += 10
+				"rare": bonus += 30
+				"epic": bonus += 90
+		bonus *= TowerSystem.band_of(f) + 1
+		coins += bonus
+		_show_dialogue("✅ Piso %d limpo! +%d moedas de espólio. Suba pela escada ao norte." % [f, bonus], 5.0)
+	_play_tone(659, 0.2)
+	_play_tone(988, 0.3)
+	_refresh_hud()
+
+func tower_next_floor() -> bool:
+	if tower == null or not tower_inside:
+		return false
+	if not tower_floor_cleared:
+		_toast("A escada só aparece depois de vencer todos os inimigos do piso.")
+		return false
+	if tower.buff_pending:
+		open_tower_buff_panel()
+		return false
+	var f: int = tower.floor
+	if f >= TowerSystem.TOTAL_FLOORS:
+		_toast("Este é o último piso. Use a porta ao sul para sair.")
+		return false
+	_tower_begin_floor(f + 1)
+	player.position = TOWER100_ARENA + Vector3(0, 0.1, 10.5)
+	velocity_y = 0.0
+	var th: Dictionary = tower.theme_for_floor(f + 1)
+	var msg := "⬆ Piso %d — %s." % [f + 1, String(th["name"])]
+	if TowerSystem.is_boss_floor(f + 1):
+		msg += "\n👹 Piso de chefe: %s!" % String(tower.boss_for_floor(f + 1).get("name", ""))
+	_show_dialogue(msg, 5.0)
+	_refresh_hud()
+	return true
 
 func tower_defeat_boss(f: int) -> Dictionary:
 	if tower == null:
@@ -26204,8 +26452,14 @@ func tower_defeat_boss(f: int) -> Dictionary:
 	var res: Dictionary = tower.defeat_boss(f)
 	if res.is_empty():
 		return res
-	_toast("🏆 Boss do piso %d vencido! Escolha um buff no painel da Torre." % f)
+	_toast("🏆 Chefe do piso %d vencido! Checkpoint salvo no piso %d." % [f, f + 1])
 	return res
+
+func _tower_buff_name(buff_id: String) -> String:
+	for b in TowerSystem.BUFFS:
+		if String(b["id"]) == buff_id:
+			return String(b["name"])
+	return buff_id
 
 func tower_choose_buff(buff_id: String) -> bool:
 	if tower == null or not tower.choose_buff(buff_id):
@@ -26219,7 +26473,11 @@ func tower_choose_buff(buff_id: String) -> bool:
 		"hp_up":
 			max_hp *= 1.10
 			hp = minf(max_hp, hp * 1.10)
-	_toast("✨ Buff da Torre: %s" % buff_id)
+	if tower_buff_panel != null:
+		tower_buff_panel.visible = false
+	_toast("✨ Buff da Torre: %s" % _tower_buff_name(buff_id))
+	if tower_inside and tower.floor < TowerSystem.TOTAL_FLOORS:
+		_show_dialogue("✨ %s. A escada ao norte leva ao piso %d; o baú do chefe fica à direita dela." % [_tower_buff_name(buff_id), tower.floor + 1], 5.0)
 	_refresh_hud()
 	return true
 
@@ -26227,21 +26485,153 @@ func tower_open_boss_chest(f: int) -> Dictionary:
 	if tower == null:
 		return {}
 	var res: Dictionary = tower.open_boss_chest(f)
-	if res.is_empty() or bool(res.get("already_open", false)):
+	if res.is_empty():
+		_toast("🔒 O baú só abre depois de vencer o chefe deste piso.")
+		return res
+	if bool(res.get("already_open", false)):
+		_toast("Este baú único já foi aberto.")
 		return res
 	coins += int(res.get("coins", 0))
 	potions += int(res.get("potions", 0))
 	mana_potions += int(res.get("mana_potions", 0))
 	speed_potions += int(res.get("speed_potions", 0))
-	_toast("🎁 Baú único do piso %d: %d moedas + poções!" % [f, int(res.get("coins", 0))])
+	_toast("🎁 Baú único do piso %d: %d moedas, %d poções de vida, %d de mana e %d de velocidade!" % [f, int(res.get("coins", 0)), int(res.get("potions", 0)), int(res.get("mana_potions", 0)), int(res.get("speed_potions", 0))])
+	if player_class != "":
+		spawn_equipment_drop(equipment_id_for_stars(player_class, "weapon" if rng.randf() < 0.5 else "armor", int(res.get("equipment_stars", 1))), player.position + Vector3(1.5, 0, 0))
+	burst_particles(self, player.position + Vector3(0, 1.4, 0), Color(1, 0.88, 0.4), 48)
+	_refresh_tower_chest_label()
 	_refresh_hud()
 	return res
+
+func _refresh_tower_chest_label() -> void:
+	if tower_chest_label == null or tower == null:
+		return
+	var f: int = tower.floor
+	if not TowerSystem.is_boss_floor(f):
+		tower_chest_label.text = "Baú do chefe (só nos pisos de chefe)"
+	elif tower.chests_opened.has(f):
+		tower_chest_label.text = "Baú do piso %d (já aberto)" % f
+	elif tower.bosses_defeated.has(f):
+		tower_chest_label.text = "🎁 Baú do piso %d" % f
+	else:
+		tower_chest_label.text = "🔒 Baú do piso %d" % f
 
 func tower_healer_tick(delta: float) -> void:
 	if tower == null or not tower_inside:
 		return
 	if tower.has_healer_ally() and hp < max_hp:
 		hp = minf(max_hp, hp + tower.healer_tick_hp(delta))
+
+# ---- painéis da Torre (criados na primeira vez que abrem)
+func _tower_close_panels() -> void:
+	if tower_floor_panel != null:
+		tower_floor_panel.visible = false
+	if tower_buff_panel != null and (tower == null or not tower.buff_pending):
+		tower_buff_panel.visible = false
+
+func _ensure_tower_panels() -> void:
+	if tower_buff_panel != null or hud_layer == null:
+		return
+	tower_buff_panel = PanelContainer.new()
+	tower_buff_panel.position = Vector2(340, 60)
+	tower_buff_panel.size = Vector2(600, 470)
+	tower_buff_panel.add_theme_stylebox_override("panel", _style(Color(0.12, 0.08, 0.14, 0.96), 18))
+	hud_layer.add_child(tower_buff_panel)
+	var bbox := VBoxContainer.new()
+	bbox.add_theme_constant_override("separation", 5)
+	tower_buff_panel.add_child(bbox)
+	tower_buff_title = Label.new()
+	tower_buff_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tower_buff_title.add_theme_font_size_override("font_size", 20)
+	tower_buff_title.add_theme_color_override("font_color", Color(1, 0.88, 0.6))
+	bbox.add_child(tower_buff_title)
+	for b in TowerSystem.BUFFS:
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(560, 56)
+		btn.add_theme_font_size_override("font_size", 18)
+		var bid := String(b["id"])
+		btn.text = "%s\n%s" % [String(b["name"]), String(b["desc"])]
+		btn.pressed.connect(func() -> void: tower_choose_buff(bid))
+		bbox.add_child(btn)
+		tower_buff_buttons.append(btn)
+	var later := Button.new()
+	later.text = "Escolher depois (pela escada)"
+	later.custom_minimum_size = Vector2(560, 40)
+	later.add_theme_font_size_override("font_size", 18)
+	later.pressed.connect(func() -> void: tower_buff_panel.visible = false)
+	bbox.add_child(later)
+	tower_buff_panel.visible = false
+	tower_floor_panel = PanelContainer.new()
+	tower_floor_panel.position = Vector2(340, 60)
+	tower_floor_panel.size = Vector2(600, 470)
+	tower_floor_panel.add_theme_stylebox_override("panel", _style(Color(0.1, 0.09, 0.07, 0.96), 18))
+	hud_layer.add_child(tower_floor_panel)
+	var fbox := VBoxContainer.new()
+	fbox.add_theme_constant_override("separation", 5)
+	tower_floor_panel.add_child(fbox)
+	var ftitle := Label.new()
+	ftitle.name = "TowerFloorTitle"
+	ftitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ftitle.add_theme_font_size_override("font_size", 20)
+	ftitle.add_theme_color_override("font_color", Color(1, 0.88, 0.6))
+	fbox.add_child(ftitle)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580, 330)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fbox.add_child(scroll)
+	tower_floor_list = VBoxContainer.new()
+	tower_floor_list.add_theme_constant_override("separation", 5)
+	scroll.add_child(tower_floor_list)
+	var fclose := Button.new()
+	fclose.text = "Fechar"
+	fclose.custom_minimum_size = Vector2(560, 40)
+	fclose.add_theme_font_size_override("font_size", 18)
+	fclose.pressed.connect(func() -> void: tower_floor_panel.visible = false)
+	fbox.add_child(fclose)
+	tower_floor_panel.visible = false
+
+func open_tower_buff_panel() -> void:
+	_ensure_tower_panels()
+	if tower_buff_panel == null or tower == null:
+		return
+	tower_buff_title.text = "🏆 Chefe do piso %d vencido!\nEscolha 1 buff (acumula a cada chefe)" % tower.floor
+	tower_buff_panel.visible = true
+	if tower_buff_buttons.size() > 0:
+		(tower_buff_buttons[0] as Button).grab_focus()
+
+func open_tower_floor_panel() -> void:
+	_ensure_tower_panels()
+	if tower_floor_panel == null:
+		return
+	for c in tower_floor_list.get_children():
+		c.queue_free()
+	var title: Label = tower_floor_panel.find_child("TowerFloorTitle", true, false)
+	var cps: Array = tower.checkpoints() if tower != null else []
+	title.text = "🏰 Torre dos 100 Pisos\nChefes vencidos: %d/%d • escolha onde começar" % [cps.size(), TowerSystem.BOSS_COUNT]
+	var first: Button = null
+	for f in tower_start_options():
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(560, 46)
+		btn.add_theme_font_size_override("font_size", 18)
+		var th: Dictionary = tower.theme_for_floor(f)
+		btn.text = "Piso %d — %s%s" % [f, String(th["name"]), "" if f == 1 else " (checkpoint)"]
+		var ff: int = f
+		btn.pressed.connect(func() -> void: tower_enter(ff))
+		tower_floor_list.add_child(btn)
+		if first == null:
+			first = btn
+	cps.sort()
+	for b in cps:
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(560, 46)
+		btn.add_theme_font_size_override("font_size", 18)
+		btn.text = "Piso %d — enfrentar %s de novo (farm)" % [int(b), String(tower.boss_for_floor(int(b)).get("name", "o chefe"))]
+		var fb := int(b)
+		btn.pressed.connect(func() -> void: tower_enter(fb))
+		tower_floor_list.add_child(btn)
+	tower_floor_panel.visible = true
+	if first != null:
+		first.grab_focus()
 
 func inventory_items() -> Array:
 	var items: Array = []
@@ -27063,6 +27453,8 @@ func damage_enemy(e: Dictionary, amount: float) -> void:
 	if String(e.get("squad_id", "")) != "":
 		squad_alert[String(e["squad_id"])] = true # grupo coordenado: um apanha, todos atacam
 	play_ci("sword_slice", -16.0)
+	if tower != null and String(e["kind"]).begins_with("tower_"):
+		amount *= 1.0 + tower.atk_bonus() # buff de ataque da Torre
 	e["hp"] = float(e["hp"]) - amount
 	_play_anim(_find_anim(e["node"]), "Hit_A")
 	var node: Node3D = e["node"]
@@ -27174,6 +27566,9 @@ func kill_enemy(e: Dictionary) -> void:
 		return
 	if String(e["kind"]).begins_with("portal_"):
 		_on_portal_enemy_killed(e)
+		return
+	if String(e["kind"]).begins_with("tower_"):
+		_on_tower_enemy_killed(e)
 		return
 	if e["kind"] == "slime":
 		coins += 5
@@ -27929,6 +28324,12 @@ func _player_defeated() -> void:
 	player_burn_t = 0.0
 	player_poison_t = 0.0
 	player_slow_t = 0.0
+	if tower_inside:
+		var lost_floor: int = tower.floor if tower != null else 0
+		tower_exit()
+		_show_dialogue("Você caiu no piso %d da Torre e acordou na entrada. Os checkpoints dos chefes vencidos continuam salvos." % lost_floor, 6.0)
+		_refresh_hud()
+		return
 	player.position = _wpos(Vector3(0, 0.1, -72)) if stage >= STAGE_CITY_NPC else _wpos(Vector3(0, 0.1, 20))
 	_show_dialogue("Você desmaiou e acordou em segurança, com parte da vida restaurada.\nGoblins Nv.5 são perigosos demais por enquanto.", 6.0)
 	_refresh_hud()
@@ -27953,6 +28354,8 @@ func _hurt_player(amount: float, source_kind := "") -> void:
 		amount *= 1.0 - forge_defense_pct # armadura da ferraria
 	amount *= 1.0 - level_defense_pct() # defesa que sobe com o nível/classe
 	amount *= 1.0 - skill_defense_pct # defesa da árvore/estatísticas
+	if tower_inside and tower != null:
+		amount *= 1.0 - minf(0.6, tower.def_bonus()) # buff de defesa da Torre (máx. 60%)
 	if shield_hp > 0.0:
 		var absorbed := minf(shield_hp, amount)
 		shield_hp -= absorbed
@@ -29512,6 +29915,9 @@ func load_game(path := SAVE_PATH) -> bool:
 	if bool(d.get("first_person", false)):
 		set_cam_dist(0.0)
 		update_region_culling(true)
+	if tower_inside or (tower != null and tower.inside):
+		tower_inside = true
+		tower_exit() # inimigos do piso não vão no save: volta para a entrada
 	_update_objective()
 	_toast("Progresso carregado!")
 	_play_tone(660, 0.15)
@@ -30096,7 +30502,7 @@ func _update_enemies(delta: float) -> void:
 		var to_player: Vector3 = player.position - node.position
 		to_player.y = 0
 		var dist := to_player.length()
-		var aggro := 13.0 if e["kind"] == "slime" else (17.0 if e["kind"] == "wolf" or e["kind"] == "snow_wolf" else (16.0 if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss"] else (12.0 if String(e["kind"]).begins_with("dungeon_") else 15.0)))
+		var aggro := 13.0 if e["kind"] == "slime" else (17.0 if e["kind"] == "wolf" or e["kind"] == "snow_wolf" else (16.0 if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss", "tower_boss"] else (12.0 if String(e["kind"]).begins_with("dungeon_") else 15.0)))
 		# 505 divisa das zonas de monstros: monstro de zona nao entra
 		# na Floresta Segura nem persegue quem recuou p/ dentro dela;
 		# volta ao posto. So a horda do evento de invasao atravessa.
@@ -30169,7 +30575,7 @@ func _update_enemies(delta: float) -> void:
 				wl.rotation.z = -0.38 - flap
 			if wr != null:
 				wr.rotation.z = 0.38 + flap
-		if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss"]:
+		if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss", "tower_boss"]:
 			e["slam_cd"] = maxf(0.0, float(e["slam_cd"]) - delta)
 			if String(e["boss_state"]) == "windup":
 				e["boss_timer"] = float(e["boss_timer"]) - delta
@@ -30301,7 +30707,7 @@ func _update_enemies(delta: float) -> void:
 			node.position.y = hop * 0.35
 			var body: MeshInstance3D = node.get_node("Body")
 			body.scale = Vector3(1.15 + hop * 0.12, 0.82 - hop * 0.16, 1.15 + hop * 0.12)
-		if dist < aggro and not bool(e.get("squad_moved", false)) and String(e.get("behavior", "")) != "ranged" and dist > (2.6 if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss"] else 1.55):
+		if dist < aggro and not bool(e.get("squad_moved", false)) and String(e.get("behavior", "")) != "ranged" and dist > (2.6 if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss", "tower_boss"] else 1.55):
 			node.position += to_player.normalized() * float(e["speed"]) * _enemy_slow_factor(e) * delta
 			node.rotation.y = atan2(-to_player.x, -to_player.z)
 		elif dist >= aggro:
@@ -30310,7 +30716,7 @@ func _update_enemies(delta: float) -> void:
 			to_home.y = 0
 			if to_home.length() > 1.0:
 				node.position += to_home.normalized() * float(e["speed"]) * 0.5 * _enemy_slow_factor(e) * delta
-		if dist <= (3.0 if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss"] else 1.8) and float(e["attack_cd"]) <= 0.0:
+		if dist <= (3.0 if e["kind"] in ["boss", "ice_golem", "dungeon_boss", "leviathan", "phoenix", "serpent", "astral_titan", "griffin_boss", "moon_owl_boss", "aurora_boss", "eclipse_boss", "roc_boss", "hydra_boss", "tree_guardian", "prism_boss", "reef_boss", "tower_boss"] else 1.8) and float(e["attack_cd"]) <= 0.0:
 			e["attack_cd"] = float(e.get("attack_rate", 1.1))
 			if String(e.get("behavior", "")) != "bomber":
 				_play_anim(_find_anim(node), "1H_Melee_Attack_Chop")
