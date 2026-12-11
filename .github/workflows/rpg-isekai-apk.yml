@@ -1,0 +1,327 @@
+name: APK Android do RPG Isekai
+
+# Monta o RPG Isekai (pasta rpg-isekai/, projeto Godot próprio) como APK pequeno + conteúdo
+# baixável. Os assets binários não ficam no git. Roda só nesta branch de trabalho do RPG.
+# 1. para cada linha de rpg-isekai/ci/fontes_assets.txt, pega o zip do backup no Releases ou,
+#    na primeira vez, do link do SwissTransfer (confere o SHA-256 e guarda o backup em partes
+#    de 1,9 GB, porque o link expira) e extrai por cima do projeto sem sobrescrever o git;
+# 2. importa com o Godot 4.7 e roda tests/run_tests.gd;
+# 3. exporta o pacote completo, separa res://assets e res://Assets em pacotes zip de até
+#    1 GB (sem compressão nem perda de qualidade) e grava a lista em delivery/conteudo.json;
+# 4. exporta o APK pequeno (preset "Android Base"), que baixa esses pacotes na 1ª abertura;
+# 5. testa no Linux que os pacotes montam e o jogo abre com eles, e publica tudo em Releases.
+# Os logs resumidos de cada execução vão para o Release "rpg-isekai-ci-logs".
+# Repositório público: o dono aceitou em 11/12/2026 que código, assets e APK fiquem visíveis.
+
+on:
+  push:
+    branches: [claude/project-thread-7d7s37]
+    paths:
+      - "rpg-isekai/**"
+      - ".github/workflows/rpg-isekai-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rpg-isekai-apk
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7-stable"
+  GODOT_RELEASE_BASE: "https://github.com/godotengine/godot-builds/releases/download"
+  ANDROID_BUILD_TOOLS: "36.1.0"
+  EXPORT_PRESET: "Android Debug"
+  BASE_PRESET: "Android Base"
+  APK_NAME: "rpg-isekai-debug.apk"
+  BACKUP_TAG: "rpg-isekai-assets-backup"
+  LOGS_TAG: "rpg-isekai-ci-logs"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  apk:
+    name: Assets + testes + APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: rpg-isekai
+    steps:
+      - name: Baixar o repositório (só a pasta do RPG)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: rpg-isekai
+
+      - name: Liberar espaço em disco
+        run: |
+          df -h / /mnt || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk /usr/share/swift \
+            /usr/local/share/powershell /usr/local/share/chromium /usr/local/lib/node_modules || true
+          sudo docker image prune -af > /dev/null 2>&1 || true
+          sudo swapoff -a || true; sudo rm -f /mnt/swapfile || true
+          df -h / /mnt || true
+          mkdir -p "$RUNNER_TEMP/logs"
+          {
+            echo "XDG_CONFIG_HOME=$RUNNER_TEMP/xdg-config"
+            echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg-data"
+            echo "ANDROID_SDK_DIR=$RUNNER_TEMP/android-sdk"
+            echo "LOGS=$RUNNER_TEMP/logs"
+          } >> "$GITHUB_ENV"
+          # O zip vai para o disco /mnt quando ele existe e tem espaço.
+          if sudo mkdir -p /mnt/dl && sudo chown "$USER" /mnt/dl; then echo "DL=/mnt/dl" >> "$GITHUB_ENV"; else mkdir -p "$RUNNER_TEMP/dl"; echo "DL=$RUNNER_TEMP/dl" >> "$GITHUB_ENV"; fi
+          echo "::notice::Disco livre: $(df -h --output=avail / | tail -1) em /, $(df -h --output=avail /mnt | tail -1) em /mnt"
+
+      - name: Obter e extrair os zips de assets (backup no Releases ou SwissTransfer)
+        run: |
+          set -euo pipefail
+          chmod +x ci/obter_fonte.sh
+          # Uma linha por zip: nome|link|sha256|tag do backup|pasta de destino (# comenta).
+          grep -vE '^\s*(#|$)' ci/fontes_assets.txt > "$RUNNER_TEMP/fontes.txt"
+          while IFS='|' read -r nome url sha tag destino; do
+            ci/obter_fonte.sh "$nome" "$url" "$(echo "$sha" | tr -d '[:space:]')" "$tag" "${destino:-.}" < /dev/null
+            df -h / /mnt
+          done < "$RUNNER_TEMP/fontes.txt"
+          du -sh assets Assets addons 2>/dev/null || true
+
+      - name: Instalar Godot e templates (download oficial + SHA-512)
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/godot"; mkdir -p "$dest"; cd "$dest"
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"; tpz="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          curl -fsSL --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$zip"
+          curl -fsSL --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/$tpz"
+          curl -fsSL --retry 3 -O "$GODOT_RELEASE_BASE/$GODOT_VERSION/SHA512-SUMS.txt"
+          grep -E " ($zip|$tpz)\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"; chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT=$dest/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+          unzip -o -j "$tpz" "templates/android_debug.apk" "templates/android_release.apk" "templates/version.txt" -d extracted
+          v="$(tr -d '[:space:]' < extracted/version.txt)"
+          mkdir -p "$XDG_DATA_HOME/godot/export_templates/$v"
+          cp extracted/* "$XDG_DATA_HOME/godot/export_templates/$v/"
+          rm -f "$tpz" "$zip"
+
+      - name: Instalar o JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Restaurar a chave de depuração (cache do Actions, fora do git e dos Releases)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/keystore-cache
+          key: rpg-isekai-debug-keystore-v1
+
+      - name: Preparar Android SDK e a chave de depuração
+        run: |
+          set -euo pipefail
+          runner_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkm="$runner_sdk/cmdline-tools/latest/bin/sdkmanager"
+          mkdir -p "$ANDROID_SDK_DIR"
+          set +o pipefail; yes | "$sdkm" --sdk_root="$ANDROID_SDK_DIR" --licenses > /dev/null 2>&1; set -o pipefail
+          "$sdkm" --sdk_root="$ANDROID_SDK_DIR" "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS}" > "$LOGS/03-sdk.log" 2>&1
+          dir="$RUNNER_TEMP/keystore"; mkdir -p "$dir"
+          if [ -s "$RUNNER_TEMP/keystore-cache/debug.keystore" ]; then
+            cp "$RUNNER_TEMP/keystore-cache/"* "$dir/"
+            echo "Chave de depuração restaurada do cache (mesma assinatura dos APKs anteriores)."
+          else
+            openssl rand -hex 16 | tr -d '\n' > "$dir/debug-senha.txt"
+            keytool -genkeypair -keystore "$dir/debug.keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$(cat "$dir/debug-senha.txt")" -keypass "$(cat "$dir/debug-senha.txt")" -dname "CN=RPG Isekai Debug,O=RPG Isekai,C=BR" > /dev/null
+            mkdir -p "$RUNNER_TEMP/keystore-cache"; cp "$dir/"* "$RUNNER_TEMP/keystore-cache/"
+            echo "::notice::Chave de depuração nova: se já houver um APK instalado, desinstale antes"
+          fi
+          pass="$(cat "$dir/debug-senha.txt")"; echo "::add-mask::$pass"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$dir/debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$XDG_CONFIG_HOME/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_SDK_DIR" > "$XDG_CONFIG_HOME/godot/editor_settings-4.7.tres"
+
+      - name: Ajustar a compressão de texturas para Android (só nesta montagem)
+        run: |
+          # O Android com GL Compatibility exige texturas ETC2/ASTC. A troca vale só na
+          # montagem; o project.godot do repositório não muda.
+          python3 -I - <<'PY'
+          import re
+          p = "project.godot"
+          s = open(p, encoding="utf-8").read()
+          for k, v in (("textures/vram_compression/import_etc2_astc", "true"), ("textures/vram_compression/import_s3tc_bptc", "false")):
+              if re.search(rf"^{re.escape(k)}=", s, re.M):
+                  s = re.sub(rf"^{re.escape(k)}=.*$", f"{k}={v}", s, flags=re.M)
+              else:
+                  s = s.replace("[rendering]\n", f"[rendering]\n\n{k}={v}\n", 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          grep -n "vram_compression" project.godot
+
+      - name: Importar o projeto com os assets
+        run: |
+          set +e
+          start=$(date +%s)
+          timeout 230m "$GODOT" --headless --path . --import > "$LOGS/04-importacao.log" 2>&1
+          code=$?
+          mins=$(( ($(date +%s) - start) / 60 ))
+          errs=$(grep -cE "(SCRIPT ERROR|Parse Error|ERROR):" "$LOGS/04-importacao.log")
+          echo "::notice::Importação: código $code em $mins min, $errs linhas de erro"
+          grep -E "(SCRIPT ERROR|Parse Error|ERROR):" "$LOGS/04-importacao.log" | sort | uniq -c | sort -rn | head -40
+          # O log completo passa do limite e é cortado ao guardar; os erros ficam inteiros aqui.
+          grep -aE -A2 "(SCRIPT ERROR|Parse Error|ERROR|WARNING):" "$LOGS/04-importacao.log" > "$LOGS/04-erros-importacao.txt" || true
+          du -sh .godot || true; df -h / /mnt
+          exit $code
+
+      - name: Rodar os testes do jogo
+        id: testes
+        continue-on-error: true
+        run: |
+          set +e
+          start=$(date +%s)
+          timeout 90m "$GODOT" --headless --path . --script res://tests/run_tests.gd > "$LOGS/05-testes.log" 2>&1
+          code=$?
+          pass=$(grep -c '^PASS: ' "$LOGS/05-testes.log"); fail=$(grep -c 'FAIL: ' "$LOGS/05-testes.log")
+          mins=$(( ($(date +%s) - start) / 60 ))
+          echo "pass=$pass" >> "$GITHUB_OUTPUT"; echo "fail=$fail" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "::notice::Testes: $pass passaram, $fail falharam, código $code, $mins min"
+          grep 'FAIL: ' "$LOGS/05-testes.log" | head -40
+          exit $code
+
+      - name: Exportar o pacote completo e separar o conteúdo baixável
+        run: |
+          set -euo pipefail
+          tag="rpg-isekai-${GITHUB_SHA:0:7}-${GITHUB_RUN_NUMBER}"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          completo="$DL/completo.pck"
+          set +e
+          timeout 120m "$GODOT" --headless --path . --export-pack "$EXPORT_PRESET" "$completo" > "$LOGS/06-exportacao-completa.log" 2>&1
+          code=$?
+          set -e
+          tail -n 40 "$LOGS/06-exportacao-completa.log"
+          test -s "$completo" || { echo "::error::O pacote completo não foi gerado (código $code)"; exit 1; }
+          echo "::notice::Pacote completo: $(( $(stat -c %s "$completo") / 1048576 )) MiB"
+          rm -rf "$DL/pacotes"
+          python3 -I ci/montar_pacotes.py "$completo" "$DL/pacotes" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/" "${GITHUB_SHA:0:7}-${GITHUB_RUN_NUMBER}" \
+            "$DL/pacotes/conteudo.json" 2>&1 | tee "$LOGS/06-pacotes.log"
+          rm -f "$completo"
+          cp "$DL/pacotes/conteudo.json" delivery/conteudo.json
+          cp "$DL/pacotes/conteudo.json" "$LOGS/06-conteudo.json"
+          ls -la "$DL/pacotes"; df -h / /mnt
+
+      - name: Exportar o APK pequeno (preset Android Base)
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/apk"; out="$RUNNER_TEMP/apk/$APK_NAME"
+          timeout 90m "$GODOT" --headless --path . --export-debug "$BASE_PRESET" "$out" > "$LOGS/06-exportacao.log" 2>&1
+          code=$?
+          tail -n 60 "$LOGS/06-exportacao.log"
+          test -s "$out" || { echo "::error::O APK não foi gerado (código $code)"; exit 1; }
+          size=$(stat -c %s "$out")
+          echo "APK_SIZE=$size" >> "$GITHUB_ENV"
+          echo "::notice::APK gerado: $size bytes ($((size / 1048576)) MiB)"
+
+      - name: Testar no Linux o APK pequeno com os pacotes baixáveis
+        run: |
+          # Mesmo conteúdo do APK, em .pck para o Godot de Linux abrir. Sem pacotes o jogo
+          # abriria a tela de download; com --teste-conteudo ele monta os pacotes da pasta,
+          # confere o SHA-256, carrega amostras e roda a cena do jogo por 600 quadros.
+          set +e -o pipefail
+          "$GODOT" --headless --path . --export-pack "$BASE_PRESET" "$DL/base.pck" > "$LOGS/09-base-pck.log" 2>&1
+          test -s "$DL/base.pck" || { echo "::error::Não consegui exportar o base.pck para o teste"; exit 1; }
+          cd "$RUNNER_TEMP"
+          timeout 30m "$GODOT" --headless --main-pack "$DL/base.pck" -- --teste-conteudo="$DL/pacotes" > "$LOGS/09-teste-conteudo.log" 2>&1
+          code=$?
+          grep -E "TESTE_CONTEUDO|SCRIPT ERROR" "$LOGS/09-teste-conteudo.log" | head -60
+          rm -f "$DL/base.pck"
+          if [ $code -ne 0 ] || ! grep -q "TESTE_CONTEUDO: cena do jogo rodou" "$LOGS/09-teste-conteudo.log"; then
+            echo "::error::O jogo não abriu com os pacotes baixáveis (código $code)"; exit 1
+          fi
+          echo "::notice::Pacotes montados e jogo aberto com eles no teste (Linux, sem tela)"
+
+      - name: Verificar o APK
+        run: |
+          # O shell padrão do Actions já vem com -e; aqui os avisos do unzip não podem parar o passo.
+          set +e -u -o pipefail
+          exec > >(tee -a "$LOGS/07-verificacao.log") 2>&1
+          apk="$RUNNER_TEMP/apk/$APK_NAME"; bt="$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS"
+          unzip -tq "$apk" > "$LOGS/07-unzip-teste.txt" 2>&1; echo "unzip -t: código $?"; tail -2 "$LOGS/07-unzip-teste.txt"
+          # Quanto de cada pasta do jogo (res://) entrou no APK; no APK o res:// fica dentro de assets/.
+          unzip -Z1 "$apk" > "$LOGS/07-conteudo.txt"
+          awk -F/ '$1=="assets" {print ($3=="" ? $2 : $2"/"$3)}' "$LOGS/07-conteudo.txt" | sort | uniq -c | sort -rn > "$LOGS/07-pastas.txt"
+          head -25 "$LOGS/07-pastas.txt"
+          echo "::notice::Arquivos do jogo no APK: $(grep -c '^assets/' "$LOGS/07-conteudo.txt"); de res://assets: $(grep -ci '^assets/assets/' "$LOGS/07-conteudo.txt") (esperado 0: vão nos pacotes baixáveis)"
+          "$bt/aapt2" dump badging "$apk" > "$LOGS/07-badging.txt" 2>&1 || true
+          grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|native-code)" "$LOGS/07-badging.txt" || true
+          if "$bt/apksigner" verify --print-certs "$apk" > "$LOGS/07-assinatura.txt" 2>&1; then
+            echo "::notice::Assinatura do APK verificada"
+          else
+            echo "::error::A assinatura do APK não confere"; cat "$LOGS/07-assinatura.txt"; exit 1
+          fi
+          unzip -l "$apk" > "$LOGS/07-lista.txt"; sort -k1 -rn "$LOGS/07-lista.txt" | head -25 > "$LOGS/07-maiores.txt" || true
+          cat "$LOGS/07-maiores.txt"
+          (cd "$RUNNER_TEMP/apk" && sha256sum "$APK_NAME" > SHA256.txt && cat SHA256.txt)
+
+      - name: Publicar o APK e os pacotes em Releases
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$LOGS/08-publicacao.log") 2>&1
+          apk="$RUNNER_TEMP/apk/$APK_NAME"; tag="$RELEASE_TAG"; pac="$DL/pacotes"
+          (cd "$RUNNER_TEMP/apk" && sha256sum "$APK_NAME") > "$pac/SHA256SUMS.txt"
+          (cd "$pac" && sha256sum rpg-conteudo-*.zip conteudo.json) >> "$pac/SHA256SUMS.txt"
+          cp ASSET_CREDITS.md "$pac/ASSET_CREDITS.md"
+          total=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['total'])" "$pac/conteudo.json")
+          npac=$(ls "$pac"/rpg-conteudo-*.zip | wc -l)
+          notas="$RUNNER_TEMP/notas.md"
+          {
+            echo "RPG Isekai, commit ${GITHUB_SHA:0:7}: $(git log -1 --format=%s)"
+            echo
+            echo "**Instale só o $APK_NAME** ($((APK_SIZE / 1048576)) MiB). Na primeira abertura o jogo mostra a tela \"Baixar conteúdo\" e baixa sozinho os $npac pacotes desta página ($((total / 1048576)) MiB no total, use Wi-Fi). Depois disso abre sem internet. Não precisa baixar os rpg-conteudo-*.zip à mão nem descompactar nada."
+            echo
+            echo "- Conteúdo em qualidade original: pacotes sem compressão, os mesmos arquivos importados do jogo completo."
+            echo "- Testes: ${{ steps.testes.outputs.pass }} passaram, ${{ steps.testes.outputs.fail }} falharam."
+            echo "- No CI (Linux, sem tela) os pacotes montaram e a cena do jogo rodou com eles."
+            echo "- Arquitetura arm64-v8a, assinatura de depuração (só para teste)."
+            echo
+            echo "Montado sem teste em aparelho: abrir no celular é o que confirma o download, o desempenho e os controles."
+          } > "$notas"
+          set -x
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "RPG Isekai ${GITHUB_SHA:0:7} (#${GITHUB_RUN_NUMBER}): APK + conteúdo baixável" --notes-file "$notas" --prerelease --latest=false
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "$apk" "$pac/conteudo.json" "$pac/SHA256SUMS.txt" "$pac/ASSET_CREDITS.md"
+          for f in "$pac"/rpg-conteudo-*.zip; do
+            for t in 1 2 3; do gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$f" && break; echo "nova tentativa $t"; sleep 20; done
+          done
+          set +x
+          # Confere que todos os arquivos do manifesto estão na página com o tamanho certo.
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"' > "$RUNNER_TEMP/publicados.txt"
+          python3 -I - "$pac/conteudo.json" "$RUNNER_TEMP/publicados.txt" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1]))
+          pub = dict(l.rsplit(" ", 1) for l in open(sys.argv[2]).read().split("\n") if l.strip())
+          faltam = [p["arquivo"] for p in m["pacotes"] if int(pub.get(p["arquivo"], -1)) != p["tamanho"]]
+          if faltam:
+              print("::error::Pacotes faltando ou com tamanho errado no Release: " + ", ".join(faltam)); sys.exit(1)
+          print(f"Todos os {len(m['pacotes'])} pacotes do manifesto estão publicados")
+          PY
+          echo "::notice::Publicado no Release $tag"
+
+      - name: Guardar os logs no Release rpg-isekai-ci-logs
+        if: always()
+        run: |
+          set +e
+          d="$RUNNER_TEMP/ci-logs/run-$GITHUB_RUN_NUMBER"; rm -rf "$RUNNER_TEMP/ci-logs"; mkdir -p "$d"
+          for f in "$LOGS"/*; do
+            [ -f "$f" ] || continue
+            if [ "$(stat -c %s "$f")" -gt 400000 ]; then
+              { head -n 300 "$f"; echo "... (cortado) ..."; tail -n 1500 "$f"; } > "$d/$(basename "$f")"
+            else cp "$f" "$d/"; fi
+          done
+          { echo "run $GITHUB_RUN_NUMBER commit $GITHUB_SHA"; df -h / /mnt; } > "$d/info.txt"
+          tar -czf "$RUNNER_TEMP/rpg-isekai-logs.tar.gz" -C "$RUNNER_TEMP/ci-logs" .
+          gh release view "$LOGS_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+            gh release create "$LOGS_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "RPG Isekai: logs da última montagem do APK" --notes "Logs resumidos da última execução do workflow rpg-isekai-apk.yml."
+          gh release upload "$LOGS_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/rpg-isekai-logs.tar.gz"

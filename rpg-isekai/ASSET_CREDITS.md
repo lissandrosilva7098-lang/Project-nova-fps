@@ -771,3 +771,33 @@ Fora por ora (decisão do Lissandro): cavalo, adaga medieval e bosque de pinheir
   de reserva (DaySky é o céu de dia); Sidekick veio em formato Unreal
   (uasset) e não foi integrado; demais pacotes (temáticos/modernos)
   guardados sem uso por não combinarem com a capital de fantasia.
+
+## Pack de modelos do Muse (AAA Hunt + Atahan3D), recebido em 2026-12-11
+
+Ficam em `assets/packs_muse/` e vão nos pacotes baixáveis, mas **ainda não são usados
+no jogo** (a troca dos bonequinhos KayKit espera ordem do Lissandro). Licenças como
+informadas no `README_PACK.md` e no `aaa-hunt/CREDITS.md` do pack (conferidas pelo Muse
+na página de cada download em 2026-12-11); reconferir na fonte antes de pôr cada item
+no jogo. SHA-256 do zip: `d832c7b00b008c53b071bafed1f906196c4a55a8369138a332010cced0dc4b9d`.
+
+| Asset | Autor | Fonte | Licença | Pasta |
+|---|---|---|---|---|
+| Fantasy Heroes (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/fantasy-heroes | CC BY 4.0 | `aaa-hunt/01-fantasy-heroes/` |
+| Wizards and Witches (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/wizards-and-witches | CC BY 4.0 | `aaa-hunt/02-wizards-and-witches/` |
+| Horses (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/horses | CC BY 4.0 | `aaa-hunt/03-horses/` |
+| Mythical Creatures (11 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/mythical-creatures | CC BY 4.0 | `aaa-hunt/04-mythical-creatures/` |
+| Dark Fantasy Characters + 64 armas | DestroyerKoval (modelos de artistas do Sketchfab, lista no `CREDITS.txt` do pack) | https://destroyerkoval.itch.io/dark-fantasy-characters-free | CC BY 4.0 | `aaa-hunt/05-destroyerkoval/` |
+| Swords, Shields and Melee Arms (57 GLB) | 3DAssets.dev | https://3dassets.dev/packs/swords-shields-and-melee-arms | CC0 1.0 | `aaa-hunt/06-3dassets-weapons/` |
+| Medieval Village & Dungeon Kit | algumacoisaqq | https://algumacoisaqq.itch.io/medieval-village-dungeon-kit | CC0 1.0 | `aaa-hunt/07-medieval-village-dungeon-kit/` |
+| Medieval Village (14 GLB) | vinish.dev | https://vinish.dev/free-3d-models/medieval-village | CC BY 4.0 | `aaa-hunt/08-medieval-village/` |
+| Elves, Dwarves and Orcs (12 GLB rigados) | vinish.dev | https://vinish.dev/free-3d-models/elves-dwarves-and-orcs | CC BY 4.0 | `aaa-hunt/10-elves-dwarves-orcs/` |
+| SOLMARA, MYRATHIEL, SKALDREYA, DURNHELM, DUSKRELLA, VERDESSA, KESSARA, NOXAVYRA, IRON VAGABOND, VARKHEN, MALGRISSA, AURIC WARLORD, YORUKAI, KROVATH, FLAME BULL, VERMILUNE, SHATTERVEIL, GRINLOCK (18 modelos GLB sem animação) | Atahan3D (@Atahan3D) | Sketchfab | CC Attribution | `atahan3d/` |
+
+Não incluído: Props de Masmorra da Stuffin3D (pago, preço mínimo US$ 4,00; não comprado).
+
+## Suplemento do Muse (2026-12-11)
+
+`assets/library/terrain3d.zip` e `assets/library/protonscatter.zip` (SHA-256 do zip
+do suplemento `07a1a72f8f5feddcd49aea35d7bcb4b6d52490464398823f679254065526ab70`):
+cópias dos addons Terrain3D e ProtonScatter da Asset Library do Godot (licença MIT,
+conforme a Asset Library). Ficam fora do APK e dos pacotes; servem aos testes da biblioteca.
