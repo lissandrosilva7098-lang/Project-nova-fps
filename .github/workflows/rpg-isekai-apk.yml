@@ -235,18 +235,31 @@ jobs:
 
       - name: Verificar o APK
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          exec > >(tee -a "$LOGS/07-verificacao.log") 2>&1
           apk="$RUNNER_TEMP/apk/$APK_NAME"; bt="$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS"
-          unzip -tq "$apk" | tail -2
+          unzip -tq "$apk" > "$LOGS/07-unzip-teste.txt" 2>&1; echo "unzip -t: código $?"; tail -2 "$LOGS/07-unzip-teste.txt"
+          # Quanto de cada pasta do jogo (res://) entrou no APK; no APK o res:// fica dentro de assets/.
+          unzip -Z1 "$apk" > "$LOGS/07-conteudo.txt"
+          awk -F/ '$1=="assets" {print ($3=="" ? $2 : $2"/"$3)}' "$LOGS/07-conteudo.txt" | sort | uniq -c | sort -rn > "$LOGS/07-pastas.txt"
+          head -25 "$LOGS/07-pastas.txt"
+          echo "::notice::Arquivos do jogo no APK: $(grep -c '^assets/' "$LOGS/07-conteudo.txt"); de res://assets: $(grep -c '^assets/assets/' "$LOGS/07-conteudo.txt"); de res://Assets: $(grep -c '^assets/Assets/' "$LOGS/07-conteudo.txt")"
           "$bt/aapt2" dump badging "$apk" > "$LOGS/07-badging.txt" 2>&1 || true
           grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|native-code)" "$LOGS/07-badging.txt" || true
-          "$bt/apksigner" verify --print-certs "$apk" > "$LOGS/07-assinatura.txt" 2>&1 && echo "::notice::Assinatura do APK verificada"
-          unzip -l "$apk" | sort -k1 -rn | head -15 > "$LOGS/07-maiores.txt"; cat "$LOGS/07-maiores.txt"
-          sha256sum "$apk" | tee "$RUNNER_TEMP/apk/SHA256.txt"
+          if "$bt/apksigner" verify --print-certs "$apk" > "$LOGS/07-assinatura.txt" 2>&1; then
+            echo "::notice::Assinatura do APK verificada"
+          else
+            echo "::error::A assinatura do APK não confere"; cat "$LOGS/07-assinatura.txt"; exit 1
+          fi
+          unzip -l "$apk" > "$LOGS/07-lista.txt"; sort -k1 -rn "$LOGS/07-lista.txt" | head -25 > "$LOGS/07-maiores.txt" || true
+          cat "$LOGS/07-maiores.txt"
+          (cd "$RUNNER_TEMP/apk" && sha256sum "$APK_NAME" > SHA256.txt && cat SHA256.txt)
 
       - name: Publicar o APK em Releases
         run: |
           set -euo pipefail
+          exec > >(tee -a "$LOGS/08-publicacao.log") 2>&1
+          set -x
           apk="$RUNNER_TEMP/apk/$APK_NAME"
           tag="rpg-isekai-apk-${GITHUB_SHA:0:7}-${GITHUB_RUN_NUMBER}"
           notas="$RUNNER_TEMP/notas.md"
