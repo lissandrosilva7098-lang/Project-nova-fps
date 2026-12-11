@@ -23349,14 +23349,80 @@ func weapon_model_path(it: Dictionary) -> String:
 		"arqueiro": ["bow_A_withString", "bow_B_withString", "bow_A", "bow_B", "bow_B_withString"],
 	}
 	var list: Array = table.get(cls, table["guerreiro"])
+	var conv := converted_weapon_path(cls, stars)
+	if conv != "":
+		return conv
 	return "res://assets/models/library/weapons/" + String(list[stars - 1]) + ".gltf"
+
+## Armas 3DAssets.dev (CC0) do pack do Muse, já sem a quantização que o Godot 4.7
+## não lê (pasta weapons-converted). Só armas brancas: mago e arqueiro seguem com
+## cajados e arcos do KayKit. Sem o pack instalado, volta para o KayKit.
+const CONVERTED_WEAPONS_DIR := "res://assets/library/weapons-converted/swords-shields-and-melee-arms-"
+const CONVERTED_WEAPONS := {
+	"guerreiro": ["arming-sword-38b19f2b", "knightly-arming-sword-b557e86c", "longsword-39b030d0", "bastard-sword-10675c11", "zweihander-a80d138f"],
+	"assassino": ["baselard-dagger-d07d114e", "rondel-dagger-8ac725d0", "seax-fd07fefe", "wakizashi-00c5c802", "katana-dc914408"],
+	"curandeiro": ["knobbed-mace-0785d190", "flanged-mace-f37a8bfa", "war-hammer-911b3c40", "", ""],
+	"necromante": ["", "", "", "glaive-57b96cbf", "winged-spear-0e416a76"],
+}
+const CONVERTED_SHIELDS := ["buckler-steel-1f9ba8ea", "round-shield-ironbound-46d29999", "heater-shield-81d557d5", "kite-shield-2d0f381c", "tower-shield-6b5d5cec"]
+
+func converted_weapon_path(cls: String, stars: int) -> String:
+	var lst: Array = CONVERTED_WEAPONS.get(cls, [])
+	if lst.is_empty():
+		return ""
+	var nome := String(lst[clampi(stars, 1, 5) - 1])
+	if nome == "":
+		return ""
+	var p := CONVERTED_WEAPONS_DIR + nome + ".glb"
+	return p if ResourceLoader.exists(p) else ""
+
+func shield_model_path(stars: int) -> String:
+	var st := clampi(stars, 1, 5)
+	var p := CONVERTED_WEAPONS_DIR + String(CONVERTED_SHIELDS[st - 1]) + ".glb"
+	if ResourceLoader.exists(p):
+		return p
+	var kay: Array = ["shield_A", "shield_B", "shield_C", "shield_B", "shield_C"]
+	return "res://assets/models/library/weapons/" + String(kay[st - 1]) + ".gltf"
+
+## Deixa o maior eixo da arma convertida em pé (como as do KayKit), seja qual for
+## a orientação em que o modelo veio.
+func _stand_up_weapon(wmodel: Node3D) -> void:
+	var bb := _aabb_in_parent(wmodel)
+	if bb.size.x > bb.size.y and bb.size.x >= bb.size.z:
+		wmodel.rotation.z = PI / 2.0
+	elif bb.size.z > bb.size.y and bb.size.z > bb.size.x:
+		wmodel.rotation.x = PI / 2.0
+
+## Caixa de todas as malhas do modelo, já com a rotação/escala do próprio modelo
+## (o espaço do pai). Diferente de _model_aabb, desce a hierarquia inteira.
+func _aabb_in_parent(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := Transform3D.IDENTITY
+		var q: Node = mi
+		while q != null and q != root:
+			if q is Node3D:
+				t = (q as Node3D).transform * t
+			q = q.get_parent()
+		var b: AABB = root.transform * (t * mi.get_aabb())
+		box = b if first else box.merge(b)
+		first = false
+	return box
 
 func _build_weapon_visual(parent: Node3D, it: Dictionary) -> void:
 	var sp0 := equipment_visual_spec(it)
 	var wpath := weapon_model_path(it)
 	var wmodel := _model_instance(wpath)
 	if wmodel != null and wmodel.get_child_count() > 0:
+		var convertida := wpath.contains("/weapons-converted/")
 		var bb := _model_aabb(wmodel)
+		if convertida:
+			_stand_up_weapon(wmodel)
+			bb = _aabb_in_parent(wmodel)
 		var target := (1.15 + 0.09 * float(sp0["stars"])) * float(sp0["scale"])
 		var max_dim := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
 		if max_dim > 0.01:
@@ -23506,10 +23572,13 @@ func _build_armor_visual(parent: Node3D, it: Dictionary) -> void:
 			add_sphere(parent, Vector3(sgn * (0.36 + float(i) * 0.07), 1.54 + pr * 0.7, -0.04), 0.03, accent, Vector3.ONE, glow + 0.4)
 	match cls:
 		"guerreiro":
-			var shield_name: String = ["shield_A", "shield_B", "shield_C", "shield_B", "shield_C"][stars - 1]
-			var shield := _model_instance("res://assets/models/library/weapons/" + shield_name + ".gltf")
+			var spath := shield_model_path(stars)
+			var shield := _model_instance(spath)
 			if shield != null and shield.get_child_count() > 0:
 				var sbb := _model_aabb(shield)
+				if spath.contains("/weapons-converted/"):
+					_stand_up_weapon(shield)
+					sbb = _aabb_in_parent(shield)
 				if sbb.size.y > 0.01:
 					var ssc := (0.75 + 0.07 * float(stars)) / sbb.size.y
 					shield.scale = Vector3.ONE * ssc
@@ -26376,9 +26445,34 @@ func tower_spawn_horde(f: int) -> int:
 		e["damage"] = tower.horde_dmg(f)
 		e["speed"] = 2.7 * tower.speed_mult(f) * tower.party_mult()
 		e["name"] = "Horda da Torre — piso %d" % f
+		if i == 0:
+			_tower_make_elite(e, f)
 		if e.get("label") != null:
 			(e["label"] as Label3D).text = e["name"]
 	return n
+
+## Primeiro inimigo de cada horda é um elite: modelo Atahan3D do pack do Muse
+## (estátua detalhada, sem animação), mais vida e mais dano.
+func _tower_make_elite(e: Dictionary, f: int) -> void:
+	var el: Dictionary = tower.elite_for_floor(f)
+	e["tower_elite"] = String(el.get("id", ""))
+	e["hp"] = float(e["hp"]) * 1.8
+	e["max_hp"] = float(e["max_hp"]) * 1.8
+	e["damage"] = float(e["damage"]) * 1.3
+	e["name"] = "⭐ %s — piso %d" % [String(el.get("name", "Elite da Torre")).split(" // ")[0], f]
+	var glb := String(el.get("glb", ""))
+	if glb != "" and ResourceLoader.exists(glb):
+		_drop_old_visuals(e["node"])
+		_swap_visual(e["node"], glb, 2.5, ["Idle"])
+		e["tower_elite_model"] = glb
+
+## Tira o visual trocado antes (KayKit/Sketchfab escondido) para não pesar na memória
+## quando o modelo da Torre entra no lugar.
+func _drop_old_visuals(node: Node) -> void:
+	for c in node.get_children():
+		if String(c.name).begins_with("SwapVisual") or String(c.name).begins_with("SketchfabVisual"):
+			node.remove_child(c)
+			c.queue_free()
 
 func tower_spawn_boss(f: int) -> Dictionary:
 	if tower == null or not TowerSystem.is_boss_floor(f):
@@ -26396,6 +26490,7 @@ func tower_spawn_boss(f: int) -> Dictionary:
 		(e["label"] as Label3D).text = e["name"]
 	var glb := String(boss.get("glb", ""))
 	if glb != "" and ResourceLoader.exists(glb):
+		_drop_old_visuals(e["node"])
 		_swap_visual(e["node"], glb, 3.6, ["Idle"])
 	# em equipe, hordas entram junto com o chefe na sala dele
 	var extra: int = tower.boss_room_horde(f)

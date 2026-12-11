@@ -21,6 +21,13 @@
 | Forest Ground 05 (textura difusa 1K, `forest_ground_05_diff_1k.jpg`) | Charlotte Baglioni | Poly Haven — https://polyhaven.com/a/forest_ground_05 | CC0 1.0 (confirmado em https://polyhaven.com/license em 2026-12-09; autora pela API `api.polyhaven.com/info/forest_ground_05`; MD5 `7fcf121f5d2ac2ffe665d42d5fe69478` conferido com a API `api.polyhaven.com/files/forest_ground_05`) | Solo de floresta do Bosque Lunar |
 
 
+## Armas brancas e escudos — 3DAssets.dev (2026-12-11)
+
+- **Pack:** Swords, Shields and Melee Arms — 3DAssets.dev — https://3dassets.dev/packs/swords-shields-and-melee-arms
+- **Licença:** CC0 1.0 Universal (conferida na página do pack em 2026-12-11: livre, sem crédito obrigatório).
+- **Uso:** espadas, adagas, maças, glaive, lança alada e escudos do guerreiro, assassino, curandeiro e necromante (`assets/library/weapons-converted/`).
+- **Modificação:** convertidos pelo Muse com `gltf-transform dequantize` (sem perda de geometria), porque o Godot 4.7 não lê `KHR_mesh_quantization`. Os originais quantizados não vão no jogo.
+
 ## Torre dos 100 Pisos — 50 modelos Atahan3D (2026-12-11)
 
 Modelos originais do Sketchfab, licença CC Attribution conferida modelo a modelo, sem franquia. GLBs em `assets/library/tower-bosses/` (pack separado). Lista completa em `assets/library/tower-bosses-README.md`.
