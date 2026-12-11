@@ -23,12 +23,42 @@ def notice(msg: str) -> None:
     print(f"::notice::{msg}", flush=True)
 
 
+def recusar_cookies(page) -> None:
+    """Fecha o aviso de cookies (module-rgpd-component) com a opção mais privada.
+
+    Procura um botão de recusar; se não achar, só remove o aviso da página, sem aceitar nada.
+    """
+    page.wait_for_timeout(3000)
+    banner = page.locator("module-rgpd-component")
+    if banner.count() == 0:
+        print("Sem aviso de cookies.", flush=True)
+        return
+    try:
+        textos = banner.first.get_by_role("button").all_inner_texts()
+        print("Botões do aviso de cookies:", [t.strip() for t in textos], flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("Não consegui listar os botões do aviso:", e, flush=True)
+    for nome in ("Refuse all", "Reject all", "Refuse", "Reject", "Decline", "Deny",
+                 "Only necessary", "Necessary only", "Continue without accepting",
+                 "Tout refuser", "Refuser"):
+        b = banner.first.get_by_role("button", name=nome, exact=True)
+        if b.count() > 0:
+            b.first.click(timeout=10_000)
+            print(f"Aviso de cookies recusado ('{nome}').", flush=True)
+            page.wait_for_timeout(1500)
+            if banner.count() == 0 or not banner.first.is_visible():
+                return
+    page.evaluate("() => document.querySelectorAll('module-rgpd-component').forEach(e => e.remove())")
+    print("Aviso de cookies removido da página (nada foi aceito).", flush=True)
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(downloads_path=tmp)
     ctx = browser.new_context(accept_downloads=True, locale="en-GB")
     page = ctx.new_page()
     page.goto(url, wait_until="networkidle", timeout=120_000)
     print("Título da página:", page.title(), flush=True)
+    recusar_cookies(page)
     botao = page.get_by_role("button", name="Download", exact=True)
     if botao.count() == 0:
         botao = page.get_by_role("button", name="Download all")
