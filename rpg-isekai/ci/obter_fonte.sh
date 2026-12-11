@@ -55,3 +55,7 @@ while read -r f; do
 done < "$DL/textos-$nome.txt"
 rm -f "$DL/textos-$nome.txt"
 rm -f "$zip"
+# Packs de modelos (assets/packs_*) trazem zips dentro; abre os que só têm modelos e texturas.
+case "$destino" in
+  assets/packs_*) python3 -I ci/abrir_zips_internos.py "$destino" "$LOGS/02-zips-internos-$nome.txt" ;;
+esac
