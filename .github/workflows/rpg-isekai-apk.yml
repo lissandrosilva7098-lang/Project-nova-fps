@@ -235,7 +235,8 @@ jobs:
 
       - name: Verificar o APK
         run: |
-          set -uo pipefail
+          # O shell padrão do Actions já vem com -e; aqui os avisos do unzip não podem parar o passo.
+          set +e -u -o pipefail
           exec > >(tee -a "$LOGS/07-verificacao.log") 2>&1
           apk="$RUNNER_TEMP/apk/$APK_NAME"; bt="$ANDROID_SDK_DIR/build-tools/$ANDROID_BUILD_TOOLS"
           unzip -tq "$apk" > "$LOGS/07-unzip-teste.txt" 2>&1; echo "unzip -t: código $?"; tail -2 "$LOGS/07-unzip-teste.txt"
