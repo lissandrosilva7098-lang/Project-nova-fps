@@ -24,6 +24,8 @@ var player_visual: Node3D
 var player_anim: AnimationPlayer
 var player_anim_state := ""
 var _model_cache := {}
+## Personagens novos (AAA Hunt) no lugar dos bonecos KayKit + ações KayKit redirecionadas.
+var char_rt = preload("res://scripts/char_retarget.gd").new()
 var weapon_node: Node3D
 var camera: Camera3D
 var cam_yaw := 0.0
@@ -1101,8 +1103,9 @@ const RAVINE_SITES := [[Vector3(260, 0, -260), 0.0, "Vala Profunda", 16.0], [Vec
 # personagem do NOVA ficar pronto, ele entra como protagonista e base de
 # NPCs humanos (homens/mulheres) trocando só o modelo, normalizado p/ 1,8 m.
 const HUMAN_HEIGHT_M := 1.8
-const PROTAGONIST_MODEL := "res://assets/models/kaykit/Knight.glb" # trocar pelo personagem do NOVA
-const NPC_HUMAN_MODELS := {"homem": "res://assets/models/kaykit/Barbarian.glb", "mulher": "res://assets/models/kaykit/Mage.glb", "ladino": "res://assets/models/kaykit/Rogue.glb"}
+const PROTAGONIST_MODEL := "res://assets/packs_muse/aaa-hunt/01-fantasy-heroes/paladin.glb" # herói AAA Hunt (Vinish, CC BY 4.0)
+const PROTAGONIST_FALLBACK := "res://assets/models/kaykit/Knight.glb" # só se o pack não estiver no disco
+const NPC_HUMAN_MODELS := {"homem": "res://assets/packs_muse/aaa-hunt/01-fantasy-heroes/barbarian.glb", "mulher": "res://assets/packs_muse/aaa-hunt/01-fantasy-heroes/sorceress.glb", "ladino": "res://assets/packs_muse/aaa-hunt/01-fantasy-heroes/rogue.glb"}
 var fluffy_clouds: Array = [] # cumulus 3D do mundo (ocultas com DaySky HDRI ativo)
 var odyron_clouds: Array = [] # cumulus rosadas do Campo Odyron (idem)
 var desert_green_tree_count := 0 # árvores verdes no Deserto (deve ser 0)
@@ -1952,6 +1955,8 @@ func _model_instance(path: String) -> Node3D:
 	if scene == null:
 		return Node3D.new()
 	var inst := scene.instantiate() as Node3D
+	if char_rt.is_new_character(path):
+		char_rt.apply(inst, path, false) # Idle/Walk/Run + ações dos NPCs
 	if path.contains("/kenney/"):
 		_fix_kenney_materials(inst)
 	if path.contains("kaykit_medieval"):
@@ -2031,6 +2036,35 @@ func _find_anim(node: Node) -> AnimationPlayer:
 func _play_anim(anim: AnimationPlayer, name: String) -> void:
 	if anim != null and anim.has_animation(name) and anim.current_animation != name:
 		anim.play(name)
+
+## Caminho do personagem novo (AAA Hunt) que substitui um boneco KayKit
+## ("Knight", "Mage", "Rogue", "Barbarian"); o nome exibido escolhe o perfil.
+func _char_model(kaykit_name: String, label := "") -> String:
+	return char_rt.pick(kaykit_name, label)
+
+## Modelo AAA Hunt fixo (pasta/arquivo) com volta ao KayKit se faltar no disco.
+func _aaa_or(rel: String, kaykit_name: String) -> String:
+	var p: String = char_rt.model_path(rel)
+	return p if ResourceLoader.exists(p) else "res://assets/models/kaykit/" + kaykit_name + ".glb"
+
+## Herói jogável da classe atual (guerreiro/mago/assassino/necromante/curandeiro/arqueiro).
+func protagonist_model_path() -> String:
+	var p: String = char_rt.class_model(player_class)
+	if p != "":
+		return p
+	return PROTAGONIST_MODEL if ResourceLoader.exists(PROTAGONIST_MODEL) else PROTAGONIST_FALLBACK
+
+var _class_model_applied := "?"
+## Troca o herói do jogador quando a classe muda (uma vez por classe).
+func _apply_class_model() -> void:
+	if player_visual == null:
+		return
+	var p := protagonist_model_path()
+	if _class_model_applied == p:
+		return
+	if swap_protagonist_visual(p):
+		_class_model_applied = p
+		_class_tint_applied = "" # a cor da classe vale para o modelo novo
 
 func _hide_meshes_recursive(node: Node) -> void:
 	for c in node.get_children():
@@ -4867,7 +4901,7 @@ func _build_imperial_capital() -> void:
 		var qd: Dictionary = capital_quest_defs()[idx]
 		var giver_pos := door_pos + Vector3(-dir_r.y * 5.0, 0, dir_r.x * 5.0)
 		# 492 NPC conversavel visivel dando a missao (nao so marcador)
-		_prop_local(cap, "res://assets/models/kaykit/" + ["Mage", "Rogue", "Barbarian", "Knight"][idx % 4] + ".glb", giver_pos, 1.8, atan2(-dir_r.x, -dir_r.y))
+		_prop_local(cap, _char_model(["Mage", "Rogue", "Barbarian", "Knight"][idx % 4]), giver_pos, 1.8, atan2(-dir_r.x, -dir_r.y))
 		capital_quest_npc_count += 1
 		add_sphere(cap, giver_pos + Vector3(0, 2.6, 0), 0.45, Color(1.0, 0.82, 0.25), Vector3.ONE, 1.2)
 		add_label(cap, giver_pos + Vector3(0, 3.6, 0), "!", Color(1.0, 0.85, 0.3), 72)
@@ -7102,6 +7136,7 @@ func swap_protagonist_visual(model_path: String, height_m := HUMAN_HEIGHT_M) -> 
 	var inst := _model_instance(model_path)
 	if inst == null or inst.get_child_count() == 0:
 		return false
+	char_rt.apply(inst, model_path, true) # todas as ações: ataque, esquiva, bloqueio, montar...
 	inst.name = "ProtagonistModel"
 	inst.rotation.y = PI
 	player_visual.add_child(inst)
@@ -7239,7 +7274,7 @@ func _guild_adventurer(pos: Vector3, name_text: String, model: String, rot_y: fl
 	holder.position = _wpos(pos)
 	holder.rotation.y = rot_y
 	add_child(holder)
-	var inst := _model_instance("res://assets/models/kaykit/" + model + ".glb")
+	var inst := _model_instance(_char_model(model, name_text))
 	inst.rotation.y = PI
 	holder.add_child(inst)
 	var ap := _find_anim(inst)
@@ -8831,7 +8866,7 @@ func _npc_world(pos: Vector3, name_text: String, tunic: Color, rot_y: float, id:
 	add_child(npc)
 	var body := _humanoid(npc, tunic)
 	_hide_meshes_recursive(body)
-	var npc_model := _model_instance("res://assets/models/kaykit/" + model_name + ".glb")
+	var npc_model := _model_instance(_char_model(model_name, name_text))
 	npc_model.rotation.y = PI
 	npc.add_child(npc_model)
 	_play_anim(_find_anim(npc_model), "Idle")
@@ -8891,7 +8926,7 @@ func _build_road_life() -> void:
 		var node := _caravan_visual(String(spec["kind"]), spec["canopy"])
 		node.name = "Caravan_" + String(spec["id"])
 		add_child(node)
-		var driver := _model_instance("res://assets/models/kaykit/" + ("Barbarian" if String(spec["kind"]) == "merchant" else "Rogue") + ".glb")
+		var driver := _model_instance(_char_model("Barbarian" if String(spec["kind"]) == "merchant" else "Rogue"))
 		driver.rotation.y = PI
 		driver.position = Vector3(0, 0.9, -2.6)
 		node.add_child(driver)
@@ -19457,12 +19492,9 @@ func _build_player() -> void:
 		if c is MeshInstance3D:
 			(c as MeshInstance3D).visible = false
 	_hide_meshes_recursive(player_visual.get_node("ArmR"))
-	var knight := _model_instance("res://assets/models/kaykit/Knight.glb")
-	knight.name = "KayKitKnight"
-	knight.rotation.y = PI
-	player_visual.add_child(knight)
-	player_anim = _find_anim(knight)
-	_play_anim(player_anim, "Idle")
+	# herói AAA Hunt da classe (paladino antes de escolher), com as ações
+	# KayKit redirecionadas; sem o pack volta ao KayKit Knight
+	_apply_class_model()
 	# amuleto do Eco (aparece quando fabricado na bancada)
 	amulet_node = Node3D.new()
 	amulet_node.visible = false
@@ -19859,7 +19891,7 @@ func _npc(pos: Vector3, name_text: String, tunic: Color, rot_y: float, id: Strin
 	var body := _humanoid(npc, tunic)
 	_hide_meshes_recursive(body)
 	var npc_models := {"guild_master": "Mage", "shop": "Rogue", "forge": "Barbarian", "craft": "Barbarian", "inn_rest": "Mage", "npc_tom": "Barbarian", "npc_bram": "Barbarian", "npc_yuna": "Mage", "npc_nara": "Mage", "npc_sora": "Rogue", "npc_lia": "Rogue", "npc_pip": "Rogue", "guild_attendant": "Mage"}
-	var npc_model := _model_instance("res://assets/models/kaykit/" + String(npc_models.get(id, "Knight")) + ".glb")
+	var npc_model := _model_instance(_char_model(String(npc_models.get(id, "Knight")), name_text))
 	npc_model.rotation.y = PI
 	if id == "npc_pip":
 		npc_model.scale = Vector3.ONE * 0.62
@@ -20634,9 +20666,9 @@ func spawn_wild_enemy(archetype: String, pos: Vector3, elite := false, world_pos
 		"mushroom": {"kind": "mushroom_bomber", "name": "Cogumelo Explosivo Nv.11", "model": "res://assets/models/quaternius/cutemonsters__Mushroom.glb", "h": 1.4, "hp": 90.0, "dmg": 35.0, "speed": 3.1, "behavior": "bomber", "coins": 34, "xp": 80, "anims": ["Walk", "Idle"]},
 		"imp": {"kind": "bestiary_imp", "name": "Imp da Masmorra Nv.13", "model": "res://assets/models/library/bestiary/Imp.glb", "h": 1.5, "hp": 170.0, "dmg": 19.0, "speed": 3.4, "behavior": "melee_fast", "coins": 70, "xp": 140, "anims": ["Walk", "Idle", "Run"]},
 		"puglin": {"kind": "bestiary_puglin", "name": "Puglin Nv.15", "model": "res://assets/models/library/bestiary/Puglin.glb", "h": 1.7, "hp": 240.0, "dmg": 23.0, "speed": 2.9, "behavior": "tank", "coins": 95, "xp": 190, "anims": ["Walk", "Idle", "Run"]},
-		"bandit": {"kind": "bandit", "name": "Bandido Nv.12", "model": "res://assets/models/kaykit/Rogue.glb", "h": 1.85, "hp": 190.0, "dmg": 20.0, "speed": 3.6, "behavior": "melee_fast", "coins": 80, "xp": 150, "anims": ["Walking_A", "Idle"]},
-		"bandit_brute": {"kind": "bandit_brute", "name": "Brutamontes Bandido Nv.16", "model": "res://assets/models/kaykit/Barbarian.glb", "h": 2.1, "hp": 420.0, "dmg": 28.0, "speed": 2.5, "behavior": "tank", "coins": 130, "xp": 240, "anims": ["Walking_A", "Idle"]},
-		"bandit_archer": {"kind": "bandit_archer", "name": "Arqueiro Bandido Nv.13", "model": "res://assets/models/kaykit/Skeleton_Rogue.glb", "h": 1.85, "hp": 150.0, "dmg": 18.0, "speed": 3.1, "behavior": "ranged", "coins": 85, "xp": 160, "anims": ["Walking_A", "Idle"]},
+		"bandit": {"kind": "bandit", "name": "Bandido Nv.12", "model": _aaa_or("01-fantasy-heroes/rogue", "Rogue"), "h": 1.85, "hp": 190.0, "dmg": 20.0, "speed": 3.6, "behavior": "melee_fast", "coins": 80, "xp": 150, "anims": ["Walking_A", "Idle"]},
+		"bandit_brute": {"kind": "bandit_brute", "name": "Brutamontes Bandido Nv.16", "model": _aaa_or("10-elves-dwarves-orcs/orc-warrior", "Barbarian"), "h": 2.1, "hp": 420.0, "dmg": 28.0, "speed": 2.5, "behavior": "tank", "coins": 130, "xp": 240, "anims": ["Walking_A", "Idle"]},
+		"bandit_archer": {"kind": "bandit_archer", "name": "Arqueiro Bandido Nv.13", "model": _aaa_or("01-fantasy-heroes/ranger", "Skeleton_Rogue"), "h": 1.85, "hp": 150.0, "dmg": 18.0, "speed": 3.1, "behavior": "ranged", "coins": 85, "xp": 160, "anims": ["Walking_A", "Idle"]},
 		"kenney_ghost": {"kind": "kenney_ghost", "name": "Fantasma das Ruínas Nv.15", "model": "res://assets/models/quaternius/cutemonsters__Ghost.glb", "h": 2.0, "hp": 240.0, "dmg": 24.0, "speed": 3.2, "behavior": "summoner", "coins": 100, "xp": 210, "anims": ["Idle", "Walk"]},
 		"kenney_vampire": {"kind": "kenney_vampire", "name": "Demônio das Ruínas Nv.17", "model": "res://assets/models/quaternius/cutemonsters__Demon.glb", "h": 2.4, "hp": 380.0, "dmg": 29.0, "speed": 3.4, "behavior": "melee_fast", "coins": 130, "xp": 260, "anims": ["idle", "walk"]},
 		"kenney_skeleton": {"kind": "kenney_skeleton", "name": "Esqueleto das Ruínas Nv.14", "model": "res://assets/models/quaternius/animatedmonster__Skeleton.glb", "h": 1.9, "hp": 260.0, "dmg": 24.0, "speed": 3.0, "behavior": "melee_fast", "coins": 90, "xp": 190, "anims": ["idle", "walk"]},
@@ -23829,6 +23861,7 @@ func choose_class(cls: String) -> void:
 	_recalc_level_bonuses()
 	skill_applied["dmg"] = 0.0
 	_apply_skill_bonuses()
+	_apply_class_model()
 	_apply_class_tint()
 	class_panel.visible = false
 	_play_tone(523, 0.16)
@@ -29429,6 +29462,7 @@ func load_game(path := SAVE_PATH) -> bool:
 		player.position = _wpos(Vector3(0, 0.1, 20))
 	weapon_node.visible = has_weapon
 	_apply_equipment_stats()
+	_apply_class_model()
 	_apply_class_tint()
 	class_panel.visible = false
 	# recria slimes da missão se o save estava no meio dela
@@ -31562,7 +31596,9 @@ func _build_character_menu() -> void:
 	sv.add_child(sun)
 	char_preview_root = Node3D.new()
 	sv.add_child(char_preview_root)
-	var knight := _model_instance("res://assets/models/kaykit/Knight.glb")
+	var preview_path := protagonist_model_path()
+	var knight := _model_instance(preview_path)
+	char_rt.apply(knight, preview_path, true)
 	knight.rotation.y = 0.0 # de frente para a câmera da prévia
 	char_preview_root.add_child(knight)
 	_play_anim(_find_anim(knight), "Idle")
@@ -36473,7 +36509,7 @@ func _run_captures() -> void:
 		if int(String(shot[0]).substr(0, 3)) >= 251:
 			# equipamentos fabricados ocultos para o modelo do protagonista aparecer
 			for c in player_visual.get_children():
-				if c is Node3D and c.name != "KayKitKnight" and c.name != "ArmR":
+				if c is Node3D and c.name != "KayKitKnight" and c.name != "ProtagonistModel" and c.name != "ArmR":
 					(c as Node3D).visible = false
 			level = 100
 			xp = 0

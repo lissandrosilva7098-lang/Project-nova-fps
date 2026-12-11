@@ -832,11 +832,16 @@ Fora por ora (decisão do Lissandro): cavalo, adaga medieval e bosque de pinheir
 
 ## Pack de modelos do Muse (AAA Hunt + Atahan3D), recebido em 2026-12-11
 
-Ficam em `assets/packs_muse/` e vão nos pacotes baixáveis, mas **ainda não são usados
-no jogo** (a troca dos bonequinhos KayKit espera ordem do Lissandro). Licenças como
-informadas no `README_PACK.md` e no `aaa-hunt/CREDITS.md` do pack (conferidas pelo Muse
-na página de cada download em 2026-12-11); reconferir na fonte antes de pôr cada item
-no jogo. SHA-256 do zip: `d832c7b00b008c53b071bafed1f906196c4a55a8369138a332010cced0dc4b9d`.
+Ficam em `assets/packs_muse/` e vão nos pacotes baixáveis. Licenças como informadas no
+`README_PACK.md` e no `aaa-hunt/CREDITS.md` do pack (conferidas pelo Muse na página de
+cada download em 2026-12-11); reconferir na fonte antes de pôr cada item no jogo.
+
+**Em uso no jogo desde 2026-12-11** (troca dos bonequinhos KayKit, pedida pelo Lissandro):
+os humanoides rigados de Fantasy Heroes, Wizards and Witches e Elves, Dwarves and Orcs
+(vinish.dev, CC BY 4.0, licença reconferida na página de cada pack em 2026-12-11) fazem o
+herói de cada classe, os NPCs e os bandidos. Crédito pedido pela fonte, por modelo:
+"<Nome do modelo>" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 —
+modificado: animações do KayKit (CC0) adaptadas ao esqueleto e escala ajustada no jogo. SHA-256 do zip: `d832c7b00b008c53b071bafed1f906196c4a55a8369138a332010cced0dc4b9d`.
 
 | Asset | Autor | Fonte | Licença | Pasta |
 |---|---|---|---|---|

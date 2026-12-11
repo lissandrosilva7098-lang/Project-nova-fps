@@ -7079,5 +7079,51 @@ func _init() -> void:
 	game.handle_gamepad_button(JOY_BUTTON_DPAD_RIGHT, true)
 	game.pad_blocking = false
 	check(game.speed_potions == 1 and game.speed_boost_t > 0.0, "509 LB + direcional direita usa a pocao de velocidade no controle")
+
+	# --- 510: personagens KayKit trocados pelos modelos AAA Hunt do pack do Muse ---
+	var rt510 = load("res://scripts/char_retarget.gd")
+	check(rt510.profile_for("Lyra, maga") == "f" and rt510.profile_for("Rurik, guerreiro") == "m" and rt510.profile_for("Guarda da Ronda") == "n", "510 nome do NPC escolhe o perfil do modelo (feminino/masculino/neutro)")
+	var cls510: String = game.player_class
+	game.player_class = ""
+	game._apply_class_model()
+	var hero510: Node = game.player_visual.get_node_or_null("ProtagonistModel")
+	check(hero510 != null and String(hero510.scene_file_path).begins_with("res://assets/packs_muse/aaa-hunt/"), "510 heroi jogavel e um modelo AAA Hunt")
+	var need510 := ["Idle", "Walking_A", "Running_A", "1H_Melee_Attack_Chop", "Dodge_Forward", "Blocking", "PickUp", "Sit_Chair_Idle", "Death_A", "Spellcast_Shoot"]
+	var miss510: Array = []
+	for nm in need510:
+		if game.player_anim == null or not game.player_anim.has_animation(nm):
+			miss510.append(nm)
+	check(miss510.is_empty(), "510 heroi novo tem as animacoes do jogo (faltam: %s)" % str(miss510))
+	var sk510: Skeleton3D = hero510.find_child("Skeleton3D", true, false) if hero510 != null else null
+	var hand510 := -1 if sk510 == null else sk510.find_bone("Hand_R")
+	var poses510 := {}
+	for nm in ["T-Pose", "1H_Melee_Attack_Chop"]:
+		if game.player_anim != null and game.player_anim.has_animation(nm) and hand510 >= 0:
+			game.player_anim.play(nm)
+			game.player_anim.seek(0.3, true)
+			await process_frame
+			poses510[nm] = sk510.get_bone_global_pose(hand510).origin
+	check(poses510.size() == 2 and (poses510["T-Pose"] as Vector3).distance_to(poses510["1H_Melee_Attack_Chop"]) > 0.15, "510 animacao do KayKit move o esqueleto do modelo novo (retarget)")
+	game._play_anim(game.player_anim, "Idle")
+	game.player_class = "mago"
+	game._apply_class_model()
+	hero510 = game.player_visual.get_node_or_null("ProtagonistModel")
+	check(hero510 != null and String(hero510.scene_file_path).ends_with("/battlemage.glb"), "510 classe mago troca o heroi pelo mago de batalha")
+	game.player_class = cls510
+	game._apply_class_model()
+	var old510 := 0
+	var new510 := 0
+	var stack510: Array = [game]
+	while not stack510.is_empty():
+		var n510: Node = stack510.pop_back()
+		var sf510 := String(n510.scene_file_path)
+		if sf510.begins_with("res://assets/models/kaykit/") and (sf510.ends_with("/Knight.glb") or sf510.ends_with("/Mage.glb") or sf510.ends_with("/Rogue.glb") or sf510.ends_with("/Barbarian.glb")):
+			old510 += 1
+		elif sf510.begins_with("res://assets/packs_muse/aaa-hunt/"):
+			new510 += 1
+		for c in n510.get_children():
+			stack510.append(c)
+	check(old510 == 0, "510 nenhum boneco KayKit humano sobrou no mundo (%d)" % old510)
+	check(new510 >= 20, "510 personagens AAA Hunt espalhados pelo mundo (%d)" % new510)
 	print("RESULTADO: %d verificacoes, %d falhas" % [checks, failures])
 	quit(1 if failures > 0 else 0)
