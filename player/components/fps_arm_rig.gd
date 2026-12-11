@@ -21,6 +21,7 @@ const R217_FINGERTIPS := [
 	[&"pinky.03.R", &"pinky.02.R", Vector3(0.00333, 0.02232, -0.00318), Vector3(-0.02549, 0.01844, -0.00249)],
 ]
 const R217_ARMS_MATERIALS := preload("res://characters/r217_showcase_materials.gd")
+const R218_ARMOR := preload("res://characters/fps/r218_armor.gd")
 const R217_ARMS := "res://assets/models/characters/nova_r217_fps.glb"
 const VORTEX_ID := &"nemesis_vortex"
 # O visual pertence ao personagem, não à definição da arma. Os nomes Pilot*
@@ -302,6 +303,7 @@ func _show_r217_viewmodel(enabled: bool) -> void:
 		R217_ARMS_MATERIALS.apply_to(visual)
 		_r217_visual = visual
 		_r217_skeleton = sk[0] as Skeleton3D
+		R218_ARMOR.attach(visual, _r217_skeleton)
 		for child in visual.find_children("*", "AnimationPlayer", true, false):
 			(child as AnimationPlayer).active = false
 		for child in visual.find_children("*", "MeshInstance3D", true, false):
