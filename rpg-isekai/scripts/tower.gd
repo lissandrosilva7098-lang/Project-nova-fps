@@ -111,6 +111,79 @@ const BOSS_MODELS := [
 	{"id": "aurakhen", "name": "AURAKHEN // The Suncrest Champion", "uid": "9662c39e91164b4b9bf6d52468b792e6", "size_mb": 115.8, "triangles": 1623878, "category": "WARRIORS & GUARDIANS", "glb": "res://assets/library/tower-bosses/aurakhen.glb"},
 	{"id": "isolvera", "name": "ISOLVÉRA // The Amethyst Heiress", "uid": "84ffa86f6a7346a8b7273a704017294e", "size_mb": 127.2, "triangles": 1996464, "category": "ARCANE & OCCULT", "glb": "res://assets/library/tower-bosses/isolvera.glb"}]
 
+## --- ligacao dos GLBs baixados (rodada 509, 2026-12-11) ---
+## Nome do arquivo GLB original dentro do ZIP do Sketchfab, por id.
+## O GLB extraido vai para res://assets/library/tower-bosses/<id>.glb
+## (pack separado, fora do commit de texto; ver tower-bosses-MANIFEST.md
+## com SHA-256 de cada GLB). Sem o GLB, o boss usa o placeholder.
+const BOSS_SOURCE_FILES := {
+	"razekrith": "source/RAZEKRITH  The Crimson Dreadguard.glb",
+	"vexarith": "source/VEXARITH  The Obsidian Scorpion.glb",
+	"eclipse_nemesis": "source/SOLVARION  The Eclipse Nemesis.glb",
+	"thalvaris": "source/THALVARIS  The Eternal Soulblade.glb",
+	"vantheryn": "source/VANTHERYN  The Crimson Veil.glb",
+	"bone_butcher": "source/THE_BONE_BUTCHERX.glb",
+	"mycelune": "source/MYCELUNE  The Starlight Sporeling.glb",
+	"dread_oracle": "source/NECROMANCER_WRAITH.glb",
+	"undead_wizard": "source/UNDEAD_WIZARD.glb",
+	"aelthira": "source/AELTHIRA — The Silver Oracle.glb",
+	"auric_nemesis": "source/AURIC_NEMESIS.glb",
+	"zarakhul": "source/ZARAKHUL  The Bloodthorn Centaur.glb",
+	"haldreon": "source/HALDREON  The Halo of the Forsworn.glb",
+	"vormak": "source/VORMAK  The Ashen Headsman.glb",
+	"vesperaxis": "source/VESPERAXIS  The Obsidian Inquisitor.glb",
+	"morgraz": "source/MORGRAZ  The Skullrender Butcher.glb",
+	"zarvethis": "source/ZARVETHIS  The Gilded Soulreaper.glb",
+	"sylveraeth": "source/SYLVERAETH  The Autumn Soulkeeper.glb",
+	"seraphielle": "source/SERAPHIELLE  The Celestial Oathmaiden.glb",
+	"vixella": "source/VIXELLA  The Wicked Temptress.glb",
+	"ravenyth": "source/RAVENYTH  The Gilded Night Empress.glb",
+	"void_nemesis": "source/VOID_NEMESIS.glb",
+	"vorthagan": "source/VORTHAGAN  The Blackthorn Inquisitor.glb",
+	"khaivor": "source/KHAIVOR — The Riftbound.glb",
+	"lilith_velora": "source/LILITH VELORA  The Forbidden Temptress.glb",
+	"nyxarion_nemesis": "source/NYXARION NEMESIS  The Violet Eclipse.glb",
+	"maldraven": "source/MALDRAVEN  The Forsaken Oathkeeper.glb",
+	"noxariel": "source/NOXARIEL  The Sanctified Deathbringer.glb",
+	"varkessa": "source/VARKESSA  The Infernal Emberblade.glb",
+	"aelorinne": "source/AELORINNE  The Ivory Starfleet Admiral.glb",
+	"albreyna": "source/ALBREYNA  The Ivory Sentinel.glb",
+	"bramzik": "source/BRAMZIK  The Infernal Goat Rider.glb",
+	"the_holy_rider": "source/CRUSADER_ON_HORSE.glb",
+	"thalvoris": "source/THALVORIS  The Hollowcore Revenant.glb",
+	"ordeval": "source/ORDEVAL  The Gilded Lionheart.glb",
+	"seraphyne": "source/SERAPHYNE  The Scarlet Valkyrie.glb",
+	"thragmor": "source/THRAGMOR  The Ironfang Berserker.glb",
+	"hell_nemesis": "source/HELL_NEMESIS.glb",
+	"shirovana": "source/SHIROVANA  The Pale Ronin.glb",
+	"osskaroth": "source/OSSKAROTH  The Boneheap Revenant.glb",
+	"xelqoris": "source/XELQORIS  The Prismatic Abyss Sovereign.glb",
+	"maldraven_thornbound": "source/MALDRAVEN  The Thornbound Warlord.glb",
+	"vorgulth": "source/VORGULTH  The Plaguebelly Devourer.glb",
+	"isolvane": "source/ISOLVANE  The Porcelain Duelist.glb",
+	"drakforge": "source/DRAKFORGE  The Cinderhammer Warlord.glb",
+	"drakvald": "source/DRAKVALD  The Ivory Dreadmarshal.glb",
+	"morzhak": "source/MORZHAK  The Graveborn Hexcaller.glb",
+	"murkzel": "source/MURKZEL  The Abyssal Tidecaller.glb",
+	"aurakhen": "source/AURAKHEN  The Suncrest Champion.glb",
+	"isolvera": "source/ISOLVÉRA  The Amethyst Heiress.glb",
+}
+
+static func boss_glb_path(boss_id: String) -> String:
+	return "res://assets/library/tower-bosses/%s.glb" % boss_id
+
+static func boss_glb_available(boss_id: String) -> bool:
+	return ResourceLoader.exists(boss_glb_path(boss_id))
+
+static func boss_model_status() -> Dictionary:
+	# quantos dos 50 GLBs ja estao no projeto (pack extraido); sem o
+	# GLB o boss usa o modelo placeholder e o jogo nao trava.
+	var have := 0
+	for b in BOSS_MODELS:
+		if boss_glb_available(String(b["id"])):
+			have += 1
+	return {"total": BOSS_MODELS.size(), "available": have, "missing": BOSS_MODELS.size() - have}
+
 ## --- estado da corrida (salvo) ---
 var inside := false
 var floor := 0

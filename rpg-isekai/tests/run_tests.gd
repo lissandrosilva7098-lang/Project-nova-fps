@@ -7073,6 +7073,16 @@ func _init() -> void:
 	check(game.tower_floor_panel.visible and game.tower_floor_list.get_child_count() == 3, "509 painel de pisos: piso 1, checkpoint 6 e farm do chefe 5")
 	game._player_defeated()
 	check(not game.tower_inside and game.player.position.y > -50.0 and game._tower_alive() == 0 and game.tower.bosses_defeated.has(5), "509 cair na Torre volta para a entrada e mantem o checkpoint")
+	# 509b ligacao dos GLBs: arquivo-fonte no ZIP -> id -> caminho do pack
+	check(TowerSystem.BOSS_SOURCE_FILES.size() == 50, "509b 50 arquivos-fonte de GLB mapeados (zip Sketchfab -> id)")
+	var ids509b := {}
+	for b509b in TowerSystem.BOSS_MODELS:
+		ids509b[String(b509b["id"])] = true
+		check(TowerSystem.boss_glb_path(String(b509b["id"])) == "res://assets/library/tower-bosses/%s.glb" % String(b509b["id"]), "509b GLB do boss %s no caminho do pack" % String(b509b["id"]))
+		check(TowerSystem.BOSS_SOURCE_FILES.has(String(b509b["id"])), "509b arquivo-fonte do %s registrado" % String(b509b["id"]))
+	check(ids509b.size() == 50, "509b 50 ids de boss unicos (2 MALDRAVEN distintos)")
+	var st509b: Dictionary = TowerSystem.boss_model_status()
+	check(int(st509b["total"]) == 50 and int(st509b["available"]) + int(st509b["missing"]) == 50, "509b status dos GLBs soma 50 (pack fora do repo: %d presentes)" % int(st509b["available"]))
 	game.speed_potions = 2
 	game.speed_boost_t = 0.0
 	game.pad_blocking = true
