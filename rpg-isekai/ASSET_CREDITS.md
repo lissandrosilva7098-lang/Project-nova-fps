@@ -28,7 +28,7 @@
 - **Uso:** espadas, adagas, maças, glaive, lança alada e escudos do guerreiro, assassino, curandeiro e necromante (`assets/library/weapons-converted/`).
 - **Modificação:** convertidos pelo Muse com `gltf-transform dequantize` (sem perda de geometria), porque o Godot 4.7 não lê `KHR_mesh_quantization`. Os originais quantizados não vão no jogo.
 
-## Torre dos 100 Pisos — 50 modelos Atahan3D (2026-12-11)
+## Torre dos 100 Pisos — 49 modelos Atahan3D (2026-12-11; VORMAK removido em 2026-12-12)
 
 Modelos originais do Sketchfab, licença CC Attribution conferida modelo a modelo, sem franquia. GLBs em `assets/library/tower-bosses/` (pack separado). Lista completa em `assets/library/tower-bosses-README.md`.
 
@@ -47,7 +47,7 @@ Modelos originais do Sketchfab, licença CC Attribution conferida modelo a model
 | AURIC NEMESIS // The Gilded Abyss | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4159d069f80e4d12964f3e08dfd655d5 | CC Attribution (CC BY) | Chefe da Torre, piso 55 |
 | ZARAKHUL // The Bloodthorn Centaur | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/82f742c6fdd04e2f8f6ac6bdf10f9dbb | CC Attribution (CC BY) | Chefe da Torre, piso 60 |
 | HALDREON // The Halo Of The Forsworn | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/9b5c78e5153541c1b6e2d4b6166daf87 | CC Attribution (CC BY) | Chefe da Torre, piso 65 |
-| VORMAK // The Ashen Headsman | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/5c131cae29c143cd9fddd3f9a7142753 | CC Attribution (CC BY) | Chefe da Torre, piso 70 |
+| DRAKFORGE // The Cinderhammer Warlord | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4caca83c64fa4407bdab872d00e626a9 | CC Attribution (CC BY) | Chefe da Torre, piso 70 |
 | VESPERAXIS // The Obsidian Inquisitor | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/48afa6410eaf43f585447aace376ec9e | CC Attribution (CC BY) | Chefe da Torre, piso 75 |
 | MORGRAZ // The Skullrender Butcher | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/08c64110dc9c417c8ee79066191b8814 | CC Attribution (CC BY) | Chefe da Torre, piso 80 |
 | ZARVETHIS // The Gilded Soulreaper | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6657017dbf5b4e18995a1cd8d3c4af00 | CC Attribution (CC BY) | Chefe da Torre, piso 85 |
@@ -78,7 +78,6 @@ Modelos originais do Sketchfab, licença CC Attribution conferida modelo a model
 | MALDRAVEN // The Thornbound Warlord | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/b3e4daae48ef4d818c8444c7dbccab54 | CC Attribution (CC BY) | Elite de horda da Torre |
 | VORGULTH // The Plaguebelly Devourer | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4d807577ae614fcdab8402a0607d9509 | CC Attribution (CC BY) | Elite de horda da Torre |
 | ISOLVANE // The Porcelain Duelist | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/416609d761ce4e0f807e0c7d3b502268 | CC Attribution (CC BY) | Elite de horda da Torre |
-| DRAKFORGE // The Cinderhammer Warlord | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/4caca83c64fa4407bdab872d00e626a9 | CC Attribution (CC BY) | Elite de horda da Torre |
 | DRAKVALD // The Ivory Dreadmarshal | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/6b40c280c5a4412eb7d472de0fc9b670 | CC Attribution (CC BY) | Elite de horda da Torre |
 | MORZHAK // The Graveborn Hexcaller | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/45551c557b85409db07a8ce5fe3521f8 | CC Attribution (CC BY) | Elite de horda da Torre |
 | MURKZEL // The Abyssal Tidecaller | Atahan3D (@Atahan3D) | Sketchfab — https://sketchfab.com/3d-models/47da8196778f4ee3a140c02bb4a31df0 | CC Attribution (CC BY) | Elite de horda da Torre |

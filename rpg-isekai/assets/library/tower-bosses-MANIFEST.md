@@ -1,12 +1,13 @@
-# Torre dos 100 Pisos — Manifesto dos 50 GLBs Boss (Atahan3D, Sketchfab)
+# Torre dos 100 Pisos — Manifesto dos 49 GLBs Boss (Atahan3D, Sketchfab)
 
 Todos do autor **6 (@Atahan3D)**, licença **CC Attribution (CC BY)**, gratuitos, sem vínculo com franquia.
 Crédito obrigatório ao autor. Extraídos dos ZIPs do Sketchfab (50/50, ~4,66 GB) em 2026-12-11,
 validados (cabeçalho GLB + malha presentes, 0 animações — estátuas, golpe telegrafado).
 Cada ZIP traz `source/<arquivo>.glb` + texturas separadas; o GLB original já embute as texturas.
 Destino no projeto: `assets/library/tower-bosses/<id>.glb` (pack separado, fora do commit de texto).
-Ressalva: VORMAK traz nas tags "pyramid-head" — carrasco original com elmo em pirâmide que
-evoca o Pyramid Head de Silent Hill; Lissandro ainda não disse se quer tirá-lo.
+O VORMAK (antiga linha 14, piso 70) saiu de vez em 2026-12-12: copia um personagem protegido e não
+entra no jogo nem nos pacotes. O extrator apaga o zip dele se voltar num pack. O DRAKFORGE subiu de
+elite para chefe do piso 70.
 
 | # | ID | Modelo | Arquivo original no ZIP | Tamanho | SHA-256 |
 |---:|---|---|---|---:|---|
@@ -23,7 +24,6 @@ evoca o Pyramid Head de Silent Hill; Lissandro ainda não disse se quer tirá-lo
 | 11 | auric_nemesis | AURIC NEMESIS // The Gilded Abyss | source/AURIC_NEMESIS.glb | 96559716 | bad7f58b4fc3f5550a9c41dbf6f5ed3b44bf15c2bbfa50b146b1a0c78297b250 |
 | 12 | zarakhul | ZARAKHUL // The Bloodthorn Centaur | source/ZARAKHUL  The Bloodthorn Centaur.glb | 76073796 | 3863d0ad25d42ebff67afa6afde1df86462cfcd53ab1d0316fbd3c7d4406350c |
 | 13 | haldreon | HALDREON // The Halo Of The Forsworn | source/HALDREON  The Halo of the Forsworn.glb | 98935136 | ba0fa446487f81398a8b8530f615c64a9217f7a2fa2b63f01bc5e84136e82b38 |
-| 14 | vormak | VORMAK // The Ashen Headsman | source/VORMAK  The Ashen Headsman.glb | 74194936 | 1f512d31b0a4ba9a7e32fbde92e97f31bdedaa7afaefccff18f192d8d50aa3eb |
 | 15 | vesperaxis | VESPERAXIS // The Obsidian Inquisitor | source/VESPERAXIS  The Obsidian Inquisitor.glb | 71522596 | c996b2929228b59a41a7b6466f2af7ceda66e66720707eed73fc90cdef434de4 |
 | 16 | morgraz | MORGRAZ // The Skullrender Butcher | source/MORGRAZ  The Skullrender Butcher.glb | 71240396 | acc5b5032f6233d690c7381bb1e9de5f918cf5e4321409acfc054399c97c0c82 |
 | 17 | zarvethis | ZARVETHIS // The Gilded Soulreaper | source/ZARVETHIS  The Gilded Soulreaper.glb | 86299916 | 46f4b46f30cc7ef52ee059b7e057e524dfed72aebc26fdc3a55642ec918392ce |
@@ -61,7 +61,7 @@ evoca o Pyramid Head de Silent Hill; Lissandro ainda não disse se quer tirá-lo
 | 49 | aurakhen | AURAKHEN // The Suncrest Champion | source/AURAKHEN  The Suncrest Champion.glb | 76495664 | 4af6290035813c9451b949b7bb13d146220e2ad116b20704ee1731dab6d08cac |
 | 50 | isolvera | ISOLVÉRA // The Amethyst Heiress | source/ISOLVÉRA  The Amethyst Heiress.glb | 97394624 | 4cdee97b34d8d42cea3181a490c4df1b012609cb7bb43764b8e433ef8411f645 |
 
-Total dos 50 GLBs: 3903806188 bytes (~3.90 GB).
+Total dos 49 GLBs: 3829611252 bytes (~3.83 GB).
 
 ## Chefes de piso (20) — um a cada 5 pisos, na ordem da lista
 
@@ -78,7 +78,7 @@ Total dos 50 GLBs: 3903806188 bytes (~3.90 GB).
 - Piso 55: AURIC NEMESIS // The Gilded Abyss (`auric_nemesis.glb`)
 - Piso 60: ZARAKHUL // The Bloodthorn Centaur (`zarakhul.glb`)
 - Piso 65: HALDREON // The Halo Of The Forsworn (`haldreon.glb`)
-- Piso 70: VORMAK // The Ashen Headsman (`vormak.glb`)
+- Piso 70: DRAKFORGE // The Cinderhammer Warlord (`drakforge.glb`)
 - Piso 75: VESPERAXIS // The Obsidian Inquisitor (`vesperaxis.glb`)
 - Piso 80: MORGRAZ // The Skullrender Butcher (`morgraz.glb`)
 - Piso 85: ZARVETHIS // The Gilded Soulreaper (`zarvethis.glb`)
@@ -86,7 +86,7 @@ Total dos 50 GLBs: 3903806188 bytes (~3.90 GB).
 - Piso 95: SERAPHIELLE // The Celestial Oathmaiden (`seraphielle.glb`)
 - Piso 100: VIXELLA // The Wicked Temptress (`vixella.glb`)
 
-## Elites de horda (30)
+## Elites de horda (29)
 
 - RAVENYTH // The Gilded Night Empress (`ravenyth.glb`)
 - VOID NEMESIS // The Abyssal Angel (`void_nemesis.glb`)
@@ -112,7 +112,6 @@ Total dos 50 GLBs: 3903806188 bytes (~3.90 GB).
 - MALDRAVEN // The Thornbound Warlord (`maldraven_thornbound.glb`)
 - VORGULTH // The Plaguebelly Devourer (`vorgulth.glb`)
 - ISOLVANE // The Porcelain Duelist (`isolvane.glb`)
-- DRAKFORGE // The Cinderhammer Warlord (`drakforge.glb`)
 - DRAKVALD // The Ivory Dreadmarshal (`drakvald.glb`)
 - MORZHAK // The Graveborn Hexcaller (`morzhak.glb`)
 - MURKZEL // The Abyssal Tidecaller (`murkzel.glb`)

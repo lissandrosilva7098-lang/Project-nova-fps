@@ -1,8 +1,10 @@
-# Torre dos 100 Pisos — 50 modelos Boss (Atahan3D, Sketchfab)
+# Torre dos 100 Pisos — 49 modelos Boss (Atahan3D, Sketchfab)
 
 Todos os modelos abaixo são do autor **6 (@Atahan3D)** no Sketchfab, licença **CC Attribution (CC BY)**, gratuitos, sem vínculo com franquia. Crédito obrigatório ao autor. GLBs em `assets/library/tower-bosses/<id>.glb` (pack separado, fora do commit de texto — ver SwissTransfer).
 
 ## Chefes de piso (20) — um a cada 5 pisos
+
+O VORMAK saiu de vez em 2026-12-12 (copia um personagem protegido) e não entra no jogo nem nos pacotes; o DRAKFORGE subiu de elite para o piso 70.
 
 | Piso | Modelo | Tamanho | Triângulos |
 |---:|---|---:|---:|
@@ -19,7 +21,7 @@ Todos os modelos abaixo são do autor **6 (@Atahan3D)** no Sketchfab, licença *
 | 55 | AURIC NEMESIS // The Gilded Abyss | 158.3 MB | 2386630 |
 | 60 | ZARAKHUL // The Bloodthorn Centaur | 128.0 MB | 2280306 |
 | 65 | HALDREON // The Halo Of The Forsworn | 144.6 MB | 2265246 |
-| 70 | VORMAK // The Ashen Headsman | 125.6 MB | 2211342 |
+| 70 | DRAKFORGE // The Cinderhammer Warlord | 97.7 MB | 1702329 |
 | 75 | VESPERAXIS // The Obsidian Inquisitor | 121.9 MB | 2159642 |
 | 80 | MORGRAZ // The Skullrender Butcher | 121.5 MB | 2129566 |
 | 85 | ZARVETHIS // The Gilded Soulreaper | 129.3 MB | 2024538 |
@@ -27,7 +29,7 @@ Todos os modelos abaixo são do autor **6 (@Atahan3D)** no Sketchfab, licença *
 | 95 | SERAPHIELLE // The Celestial Oathmaiden | 119.6 MB | 1997030 |
 | 100 | VIXELLA // The Wicked Temptress | 85.9 MB | 1245256 |
 
-## Elites de horda (30) — entram nas hordas antes dos bosses
+## Elites de horda (29) — entram nas hordas antes dos bosses
 
 | Modelo | Tamanho | Triângulos |
 |---|---:|---:|
@@ -55,11 +57,10 @@ Todos os modelos abaixo são do autor **6 (@Atahan3D)** no Sketchfab, licença *
 | MALDRAVEN // The Thornbound Warlord | 101.4 MB | 1760324 |
 | VORGULTH // The Plaguebelly Devourer | 98.9 MB | 1712968 |
 | ISOLVANE // The Porcelain Duelist | 101.8 MB | 1706850 |
-| DRAKFORGE // The Cinderhammer Warlord | 97.7 MB | 1702329 |
 | DRAKVALD // The Ivory Dreadmarshal | 104.8 MB | 1685786 |
 | MORZHAK // The Graveborn Hexcaller | 95.7 MB | 1627385 |
 | MURKZEL // The Abyssal Tidecaller | 106.8 MB | 1625734 |
 | AURAKHEN // The Suncrest Champion | 115.8 MB | 1623878 |
 | ISOLVÉRA // The Amethyst Heiress | 127.2 MB | 1996464 |
 
-Total estimado dos 50 GLBs originais: ~5.7 GB. Nenhum modelo Atahan tem animação — os chefes usam o sistema de golpe telegrafado existente; para classes jogáveis com movimento, usar os heróis rigados do pack AAA (Vinish).
+Total estimado dos 49 GLBs originais: ~5.7 GB. Nenhum modelo Atahan tem animação — os chefes usam o sistema de golpe telegrafado existente; para classes jogáveis com movimento, usar os heróis rigados do pack AAA (Vinish).
