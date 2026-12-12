@@ -90,28 +90,40 @@ func test_vesper_support_skin_has_no_stretched_triangles_during_repeated_shots()
 		var skeletons := arms.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
 			skeleton = skeletons[0] as Skeleton3D
-	var suit := arms.find_child("Suit", true, false) as MeshInstance3D
+	var suit := arms.find_child("NOVA_R216_Mangas_e_Luvas", true, false) as MeshInstance3D
 	check(skeleton != null and suit != null and suit.skin != null, "manga visível usa a pele importada")
 	if skeleton == null or suit == null or suit.skin == null:
 		return
 	check(suit.lod_bias >= 64.0, "vista próxima não simplifica a topologia da manga")
+	var cloth := _material_surface(suit, &"Tecido preto")
+	check(cloth >= 0, "manga de tecido presente")
+	if cloth < 0:
+		return
 	var peak := 0.0
 	for shot in 5:
 		player.get_camera_rig().add_pitch(3.0 if shot % 2 == 0 else -4.0)
 		Input.action_press(InputActions.FIRE)
 		await wait_physics_frames(4)
 		Input.action_release(InputActions.FIRE)
-		peak = maxf(peak, _max_skin_edge(suit, skeleton))
+		peak = maxf(peak, _max_skin_edge(suit, skeleton, cloth))
 		await wait_physics_frames(10)
 	weapon.magazine -= 1
 	weapon.request_reload()
 	await wait_physics_frames(28)
-	peak = maxf(peak, _max_skin_edge(suit, skeleton))
+	peak = maxf(peak, _max_skin_edge(suit, skeleton, cloth))
 	check(peak > 0.0 and peak < 0.22, "triângulo mais longo da manga %.3f m; não estica em tiro e recarga" % peak)
 
 
-func _max_skin_edge(suit: MeshInstance3D, skeleton: Skeleton3D) -> float:
-	var surface := suit.mesh.surface_get_arrays(0)
+func _material_surface(model: MeshInstance3D, material_name: StringName) -> int:
+	for index in model.mesh.get_surface_count():
+		var source := model.mesh.surface_get_material(index)
+		if source != null and source.resource_name == material_name:
+			return index
+	return -1
+
+
+func _max_skin_edge(suit: MeshInstance3D, skeleton: Skeleton3D, cloth: int) -> float:
+	var surface := suit.mesh.surface_get_arrays(cloth)
 	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
 	var joints: PackedInt32Array = surface[Mesh.ARRAY_BONES]
@@ -199,19 +211,21 @@ func test_sprint_keeps_upper_manga_outside_wide_frame_and_hands_on_weapon() -> v
 			check(grip_world.distance_to(grip.global_position) < 0.045, "mão direita segura a arma durante a corrida")
 
 
-func test_separate_woven_gloves_keep_visible_articulated_fingers() -> void:
+func test_leather_gloves_keep_visible_articulated_fingers() -> void:
 	var player := await _spawn()
 	var arm := player.get_camera_rig().find_child("FpsArmRig", true, false) as FpsArmRig
-	var gloves := arm.find_child("Gloves", true, false) as MeshInstance3D if arm != null else null
+	var gloves := arm.find_child("NOVA_R216_Mangas_e_Luvas", true, false) as MeshInstance3D if arm != null else null
 	check(gloves != null and gloves.skin != null and gloves.is_visible_in_tree(), "luvas registradas no rig de gameplay")
 	if gloves == null or gloves.skin == null:
 		return
-	var material := gloves.get_active_material(0) as StandardMaterial3D
-	check(material != null and material.resource_path.ends_with("protagonist_fp_gloves.tres"), "material de tecido só nas mãos")
-	if material != null:
-		check(material.normal_enabled and material.normal_texture != null and material.roughness_texture != null, "normal e relevo de tecido reais")
+	var leather := _material_surface(gloves, &"Couro preto")
+	check(leather >= 0, "superfície de couro da luva presente")
+	if leather < 0:
+		return
+	var material := gloves.get_active_material(leather) as ShaderMaterial
+	check(material != null and material.get_shader_parameter("kind") == 1, "acabamento de couro aplicado às mãos")
 	var skin_bones := {}
-	var arrays := gloves.mesh.surface_get_arrays(0)
+	var arrays := gloves.mesh.surface_get_arrays(leather)
 	var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 	for i in joints.size():
