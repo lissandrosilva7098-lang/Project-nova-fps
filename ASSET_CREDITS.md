@@ -118,3 +118,9 @@ Gerados por script no Blender 5.2 (pacote oficial `bpy`, modo headless): `tools/
 
 - [Kenney Particle Pack](assets/vfx/kenney_particle_pack/ATTRIBUTION.md): quatro texturas de efeitos de disparo e impacto, CC0.
 - [Quaternius Universal Animation Library](assets/animations/quaternius_reload/ATTRIBUTION.md): amostras de movimento de recarga portadas do clipe `Pistol_Reload`, CC0.
+
+### Movimentos das mãos em primeira pessoa
+
+- [hands animation](https://sketchfab.com/3d-models/hands-animation-9f63e924253b4179adb79b117a26d385), hugo colauto. SKETCHFAB Standard (https://sketchfab.com/licenses). Curvas de rotação adaptadas para o esqueleto do NOVA.
+- [M4 - FPS Weapon Animations Pack (v.1)](https://sketchfab.com/3d-models/m4-fps-weapon-animations-pack-v1-662fc74dda2646cfb48fc610705768ef), BarcodeGames. CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Curvas de rotação adaptadas para o esqueleto do NOVA.
+- [AKM reload animation](https://sketchfab.com/3d-models/akm-reload-animation-5e5b027e946c45658eea4342876645f8), Vlasov Daniil. CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Curvas de rotação adaptadas para o esqueleto do NOVA.

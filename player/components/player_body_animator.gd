@@ -15,6 +15,8 @@ extends Node
 ## Também cria o `BoneAttachment3D` no osso `weapon.R` onde o `WeaponController`
 ## põe o modelo da arma em 3ª pessoa.
 
+const VORTICE_CONTACT := preload("res://characters/vortice_contact.gd")
+
 ## Velocidade em que os clipes tocam no ritmo original.
 const WALK_REFERENCE_SPEED := 3.6
 const RUN_REFERENCE_SPEED := 6.5
@@ -94,6 +96,8 @@ func setup(visual: CharacterVisual, weapon: WeaponController, camera: Camera3D) 
 			tree.mixer_applied.connect(_aim_correction.apply)
 		else:
 			_aim_correction = null
+	if skeleton != null and tree != null:
+		tree.mixer_applied.connect(_align_support_hand)
 	weapon.fired.connect(_on_fired)
 	weapon.reload_started.connect(_on_reload_started)
 	weapon.reload_finished.connect(_on_reload_ended)
@@ -295,3 +299,54 @@ func _on_reload_ended() -> void:
 
 func is_reloading() -> bool:
 	return _reloading
+
+
+## Applies only to the R216 presentation of the Vórtice. Keep the right-hand
+## attachment unchanged; the left hand follows the visual prop in the shared clock.
+func _align_support_hand() -> void:
+	if _visual == null or _gait_skeleton == null or _socket == null or _weapon == null:
+		return
+	if not _weapon.is_third_person() or not _visual.is_visible_in_tree() or _gait_skeleton.find_bone("index.01.L") < 0:
+		return
+	if _weapon.definition == null or _weapon.definition.is_melee():
+		return
+	var gun := _weapon.get_body_model()
+	if not is_instance_valid(gun) or not gun.is_visible_in_tree():
+		return
+	if _weapon.definition.id != &"nemesis_vortex":
+		var support := gun.get_node_or_null("GripLeft") as Node3D
+		if support == null or _weapon.is_swapping():
+			return
+		var influence := 1.0
+		if _weapon.is_reloading():
+			var phase := _weapon.get_reload_progress()
+			influence = 1.0 - smoothstep(0.0, 0.14, phase) + smoothstep(0.77, 1.0, phase)
+		var mount_bone := _gait_skeleton.find_bone(WEAPON_SOCKET_BONE)
+		if mount_bone >= 0 and influence > 0.001:
+			VORTICE_CONTACT.fit_pair(_gait_skeleton, mount_bone, gun.transform * support.position, influence)
+		return
+	var front := gun.get_node_or_null("R216_LeftSupport") as Node3D
+	var cell_hold := gun.get_node_or_null("Magazine/R216_CellHold") as Node3D
+	var index := gun.get_node_or_null("R216_RightIndex") as Node3D
+	var socket_bone := _gait_skeleton.find_bone(WEAPON_SOCKET_BONE)
+	if front == null or cell_hold == null or index == null or socket_bone < 0:
+		return
+	var rel := -1.0
+	if _weapon.is_reloading():
+		rel = _weapon.get_reload_progress()
+		var total := maxf(_weapon.definition.reload_seconds, 0.01)
+		rel = clampf(rel + Engine.get_physics_interpolation_fraction() / (float(Engine.physics_ticks_per_second) * total), 0.0, 1.0)
+	# The right hand and its attachment move as a unit before the support IK.
+	VORTICE_CONTACT.clear_body_stock(_gait_skeleton)
+	var seat := _weapon.definition.reload_insert_fraction
+	var cell_rest := Transform3D(Basis.IDENTITY, Vector3(0.0, -0.078, -0.078))
+	var gun_world := _gait_skeleton.global_transform * _gait_skeleton.get_bone_global_pose(socket_bone) * gun.transform
+	var grip := VORTICE_CONTACT.contact_frame(gun_world,front.transform,cell_hold.transform,cell_rest,rel,seat)
+	for pass_ in 2:
+		VORTICE_CONTACT.keep_body_grip_in_reach(_gait_skeleton,grip)
+		gun_world = _gait_skeleton.global_transform * _gait_skeleton.get_bone_global_pose(socket_bone) * gun.transform
+		grip = VORTICE_CONTACT.contact_frame(gun_world,front.transform,cell_hold.transform,cell_rest,rel,seat)
+	VORTICE_CONTACT.solve_left(_gait_skeleton,false,grip,1.,rel,seat)
+	VORTICE_CONTACT.apply_cell_contact(_gait_skeleton,false,gun_world,cell_hold,cell_rest,rel,seat)
+	var recoil := _weapon.get_body_model_animator().get_core_pulse()
+	VORTICE_CONTACT.guide_index(_gait_skeleton,gun_world * (index.position+Vector3(0.,-.003*recoil,.001*recoil)),recoil)

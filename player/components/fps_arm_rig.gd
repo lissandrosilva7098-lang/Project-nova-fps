@@ -1,11 +1,15 @@
 class_name FpsArmRig
 extends Node3D
 ## Apresentação local, sem hitbox e sem autoridade sobre munição ou dano.
-## Usa os braços MakeHuman já adaptados ao NOVA (malha, materiais e seis
-## clipes próprios). Os eventos e tempos são do mesmo WeaponController que
+## A prévia R216 usa as mangas e luvas da personagem no mesmo rig
+## e nos mesmos clipes do viewmodel. Os eventos e tempos são do mesmo WeaponController que
 ## controla a arma: a recarga visual não consegue inventar outro relógio.
 
 const ARMS := preload("res://assets/models/characters/nova_fp_arms.glb")
+const R216_ARMS := preload("res://assets/models/characters/nova_r217_fps.glb")
+const R216_FINISH := preload("res://characters/r217_showcase_materials.gd")
+const VORTICE_CONTACT := preload("res://characters/vortice_contact.gd")
+const DRIVE_MOTION := preload("res://characters/drive_fp_motion.res")
 const IDLE := &"fp_idle"
 const FIRE := &"fp_fire"
 const RELOAD := &"fp_reload"
@@ -20,6 +24,7 @@ const MIN_VIEW_DISTANCE := 0.14
 const RUN_ANCHOR_RESPONSE := 18.0
 
 var _body: Node
+var _uses_r216_mesh: bool = false
 var _run_anchor := 0.0
 var _weapon: WeaponController
 var _katana: PlayerKatana
@@ -49,16 +54,31 @@ var _mantle_weapon: Node3D
 var _mantle_blade: Node3D
 
 
-func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> void:
+func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig, r216_palette := false) -> void:
+	_uses_r216_mesh = r216_palette
 	_weapon = weapon
 	_katana = katana
 	_rig = rig
 	_body = rig.get_parent()
 	# Câmera, arma/recuo e carregador atualizam antes da correção das mãos.
 	process_priority = 30
-	var arms := ARMS.instantiate() as Node3D
+	var arms := (R216_ARMS if r216_palette else ARMS).instantiate() as Node3D
 	arms.name = &"Arms"
 	add_child(arms)
+	if r216_palette:
+		R216_FINISH.apply_to(arms)
+		# Cover the exposed wrist in the first-person presentation so that the
+		# cuff reads as a continuous glove during aiming and reload.
+		for mesh in arms.find_children("*", "MeshInstance3D", true, false):
+			if mesh.mesh == null:
+				continue
+			for surface in mesh.mesh.get_surface_count():
+				var material: Material = mesh.mesh.surface_get_material(surface)
+				if material != null and material.resource_name == "Pele":
+					var glove := StandardMaterial3D.new()
+					glove.albedo_color = Color(0.075, 0.08, 0.09)
+					glove.roughness = 0.85
+					mesh.set_surface_override_material(surface, glove)
 	var skeletons := arms.find_children("*", "Skeleton3D", true, false)
 	var animations := arms.find_children("*", "AnimationPlayer", true, false)
 	if skeletons.is_empty() or animations.is_empty():
@@ -69,6 +89,15 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 	_skeleton = skeletons[0] as Skeleton3D
 	_animation = animations[0] as AnimationPlayer
 	_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if r216_palette:
+		var clips := _animation.get_animation_library(&"").duplicate() as AnimationLibrary
+		_animation.remove_animation_library(&"")
+		_animation.add_animation_library(&"", clips)
+		for key in [&"fire", &"equip", &"reload"]:
+			var name_in_rig := StringName("fp_" + str(key))
+			clips.remove_animation(name_in_rig)
+			clips.add_animation(name_in_rig, DRIVE_MOTION.get_animation(key))
+		clips.add_animation(&"fp_reload_empty", DRIVE_MOTION.get_animation(&"empty"))
 	_weapon_bone = _skeleton.find_bone(&"fp_weapon")
 	_upper_l = _skeleton.find_bone(&"upperarm.L")
 	_lower_l = _skeleton.find_bone(&"forearm.L")
@@ -107,6 +136,8 @@ func bind(weapon: WeaponController, katana: PlayerKatana, rig: CameraRig) -> voi
 
 
 func get_clip() -> StringName:
+	if _animation != null and _animation.current_animation == "fp_reload_empty":
+		return RELOAD
 	return _animation.current_animation if _animation != null else &""
 
 
@@ -271,6 +302,8 @@ func _sample(clip: StringName, phase: float) -> void:
 		_skeleton.set_bone_pose_rotation(_support_bones[i], _uncorrected_support[i])
 	_uncorrected_support.clear()
 	var name_to_play := clip if _animation.has_animation(clip) else IDLE
+	if clip == RELOAD and _uses_r216_mesh and _weapon.magazine == 0:
+		name_to_play = &"fp_reload_empty"
 	if _animation.current_animation != name_to_play:
 		_animation.play(name_to_play)
 		_animation.advance(0.0)
@@ -322,6 +355,21 @@ func _place_support_hand(clip: StringName, phase: float) -> void:
 	# original faz a mão nova voltar no final. Isso evita pinçar no ar.
 	var influence := smoothstep(0.48, 0.97, phase) if clip == EQUIP else 1.0
 	var target := _left_grip.global_position
+	# The Vórtice carries its own support, cell and index markers.
+	if _uses_r216_mesh and _weapon.definition != null and _weapon.definition.id == &"nemesis_vortex":
+		var support := _model.get_node_or_null("R216_LeftSupport") as Node3D
+		var cell_hold := _model.get_node_or_null("Magazine/R216_CellHold") as Node3D
+		var index := _model.get_node_or_null("R216_RightIndex") as Node3D
+		if support != null and cell_hold != null and index != null and influence > 0.0:
+			var rel := phase if clip == RELOAD else -1.0
+			var cell_rest := Transform3D(Basis.IDENTITY, Vector3(0.0, -0.078, -0.078))
+			var seat := _weapon.definition.reload_insert_fraction
+			var grip := VORTICE_CONTACT.contact_frame(_model.global_transform,support.transform,cell_hold.transform,cell_rest,rel,seat)
+			VORTICE_CONTACT.solve_left(_skeleton,true,grip,influence,rel,seat)
+			VORTICE_CONTACT.apply_cell_contact(_skeleton,true,_model.global_transform,cell_hold,cell_rest,rel,seat)
+			var recoil := clampf(1.0-_fire_age/.15,0.0,1.0)
+			VORTICE_CONTACT.guide_index(_skeleton,index.to_global(Vector3(0.,-.003*recoil,.001*recoil)),recoil)
+		return
 	var compact_weight := 1.0 if _is_sidearm else 0.0
 	if clip == RELOAD:
 		var take := smoothstep(0.02, 0.12, phase) * (1.0 - smoothstep(0.74, 0.97, phase))

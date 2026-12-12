@@ -118,3 +118,15 @@ cast_shadow = 0
 mesh = ExtResource("field_tabs")
 material_override = ExtResource("field_ember")
 cast_shadow = 0
+
+[node name="R216_LeftSupport" type="Marker3D" parent="."]
+position = Vector3(-0.042, -0.042, -0.211)
+
+[node name="R216_RightIndex" type="Marker3D" parent="."]
+position = Vector3(0.008, -0.098, -0.010)
+
+[node name="R216_CellHold" type="Marker3D" parent="Magazine"]
+position = Vector3(-0.0245, -0.052, -0.007)
+
+[node name="R216_CellSocket" type="Marker3D" parent="."]
+position = Vector3(0, -0.070, -0.078)

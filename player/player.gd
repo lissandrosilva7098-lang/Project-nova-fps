@@ -51,6 +51,7 @@ const GAMEPAD_SPRINT_FORWARD_DOT := 0.90
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 ## Arma equipada ao surgir (id de uma `WeaponDefinition`).
+@export var use_r216_viewmodel_palette: bool = false
 @export var starting_weapon_id: StringName = WeaponController.DEFAULT_WEAPON_ID
 ## Armas dos espaços do loadout (Fase 3), na ordem dos espaços (1, 2...). A troca
 ## (`weapon_swap`, teclas 1/2) alterna entre elas preservando a munição de cada uma.
@@ -257,7 +258,7 @@ func _ready() -> void:
 	var hands := FpsArmRig.new()
 	hands.name = "FpsArmRig"
 	_rig.get_view_socket().get_parent().add_child(hands)
-	hands.bind(_weapon, _katana, _rig)
+	hands.bind(_weapon, _katana, _rig, use_r216_viewmodel_palette)
 
 
 func _process(_delta: float) -> void:

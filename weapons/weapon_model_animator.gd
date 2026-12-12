@@ -20,6 +20,7 @@ extends Node
 ## A fração vem do relógio da arma (`get_reload_progress`), então a peça,
 ## o som e o sinal não se desencontram nem com quadros lentos.
 
+const VORTICE_CONTACT := preload("res://characters/vortice_contact.gd")
 const UNLATCH_END := 0.1
 const EJECT_END := 0.3
 const INSERT_SPAN := 0.2
@@ -176,7 +177,11 @@ func _core_dim(p: float) -> float:
 func _apply_magazine(p: float) -> void:
 	if _magazine == null:
 		return
-	var pose := magazine_pose(p, _insert_fraction)
+	var use_vortice := _weapon != null and _weapon.definition != null and _weapon.definition.id == &"nemesis_vortex"
+	# Keep the rig-authored transform when it was applied earlier this frame.
+	if use_vortice and int(_magazine.get_meta(&"nova_contact_frame", -1)) == Engine.get_process_frames():
+		return
+	var pose := VORTICE_CONTACT.magazine_pose(p, _insert_fraction) if use_vortice else magazine_pose(p, _insert_fraction)
 	_magazine.transform = _magazine_rest * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(pose.y)), Vector3(0.0, -pose.x, 0.0))
 	_magazine.visible = pose.z > 0.5
 
