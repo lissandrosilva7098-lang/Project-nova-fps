@@ -7135,5 +7135,97 @@ func _init() -> void:
 			stack510.append(c)
 	check(old510 == 0, "510 nenhum boneco KayKit humano sobrou no mundo (%d)" % old510)
 	check(new510 >= 20, "510 personagens AAA Hunt espalhados pelo mundo (%d)" % new510)
+
+	# --- 511: packs da Torre do Muse (50 modelos Atahan3D + armas convertidas) ---
+	var have511 := 0
+	var miss511: Array = []
+	for m511 in TowerSystem.BOSS_MODELS:
+		if ResourceLoader.exists(String(m511["glb"])):
+			have511 += 1
+		else:
+			miss511.append(String(m511["id"]))
+	check(have511 == TowerSystem.BOSS_MODELS.size(), "511 os 50 modelos da Torre estao no projeto (%d/50; faltam %s)" % [have511, str(miss511.slice(0, 5))])
+	game.tower = TowerSystem.new()
+	game.tower_inside = false
+	game.tower_enter(1)
+	var elite511: Dictionary = {}
+	for e in game.enemies:
+		if String(e.get("tower_elite", "")) != "":
+			elite511 = e
+	check(not elite511.is_empty() and String(elite511["name"]).begins_with("⭐") and float(elite511["max_hp"]) > game.tower.horde_hp(1), "511 cada horda da Torre tem um elite mais forte")
+	check(String(elite511.get("tower_elite_model", "")).begins_with("res://assets/library/tower-bosses/"), "511 elite usa o modelo Atahan3D do pack")
+	game._tower_begin_floor(5)
+	var boss511: Dictionary = {}
+	for e in game.enemies:
+		if String(e["kind"]) == "tower_boss":
+			boss511 = e
+	var swap511: Node = (boss511["node"] as Node).get_node_or_null("SwapVisual") if not boss511.is_empty() else null
+	check(swap511 != null and String(swap511.scene_file_path).ends_with("/razekrith.glb"), "511 chefe do piso 5 e o RAZEKRITH do pack")
+	game.tower_exit()
+	var glb511ok := true
+	for m511b in TowerSystem.BOSS_MODELS:
+		if String(m511b["glb"]) != TowerSystem.boss_glb_path(String(m511b["id"])):
+			glb511ok = false
+	check(glb511ok, "511 caminho glb de cada chefe bate com boss_glb_path do Muse")
+	# --- 512: armas 3DAssets convertidas (sem quantização) no lugar das KayKit ---
+	var conv512: String = game.weapon_model_path({"cls": "guerreiro", "stars": 3})
+	check(conv512.ends_with("longsword-39b030d0.glb"), "512 guerreiro usa a espada longa convertida do pack (%s)" % conv512)
+	check(load(conv512) is PackedScene, "512 arma convertida carrega no Godot 4.7")
+	check(game.weapon_model_path({"cls": "assassino", "stars": 5}).ends_with("katana-dc914408.glb"), "512 assassino 5 estrelas usa a katana convertida")
+	check(game.weapon_model_path({"cls": "mago", "stars": 1}).ends_with("staff_A.gltf"), "512 mago segue com cajado (o pack so tem armas brancas)")
+	check(game.shield_model_path(5).ends_with("tower-shield-6b5d5cec.glb"), "512 escudo 5 estrelas e o escudo-torre convertido")
+	var holder512 := Node3D.new()
+	game._build_weapon_visual(holder512, {"cls": "guerreiro", "stars": 3})
+	var bb512: AABB = game._aabb_in_parent(holder512.get_child(0) as Node3D) if holder512.get_child_count() > 0 else AABB()
+	check(bb512.size.y > bb512.size.x and bb512.size.y > bb512.size.z and bb512.size.y > 0.6, "512 espada convertida fica em pe e no tamanho da mao (%s)" % str(bb512.size))
+	holder512.free()
+	# --- 513: abertura no estilo dos jogos de mundo aberto no celular ---
+	# (download do pacote inicial + resto em segundo plano + regiões montadas ao chegar perto)
+	check(game.regioes_adiadas.is_empty(), "513 nos testes (headless) o mundo inteiro é montado na abertura")
+	var reg513: Array = game._regioes_streaming()
+	check(reg513.size() == 2, "513 duas regiões grandes e afastadas entram por streaming (Odyron e Capital)")
+	var ok513 := true
+	for r in reg513:
+		ok513 = ok513 and (r["passo"] as Callable).is_valid() and float(r["raio"]) > 50.0
+	check(ok513, "513 cada região adiada aponta para a etapa da abertura e tem raio")
+	check(game.conteudo_completo(), "513 sem baixador em segundo plano o conteúdo conta como completo")
+	var antes513 := int(game._model_cache.size())
+	var vazio513: Node3D = game._model_instance("res://assets/nao_baixado_ainda_513.glb")
+	check(vazio513 != null and not game._model_cache.has("res://assets/nao_baixado_ainda_513.glb") and int(game._model_cache.size()) == antes513, "513 modelo ainda não baixado não fica preso no cache")
+	vazio513.free()
+	# região de teste: montada só quando o jogador chega perto
+	var guard513 = game.regioes_adiadas
+	var passo513 := func() -> void:
+		var mi := MeshInstance3D.new()
+		mi.name = "RegiaoTeste513"
+		mi.mesh = BoxMesh.new()
+		mi.position = Vector3(5000, 0, 5000)
+		var om := OmniLight3D.new()
+		mi.add_child(om)
+		game.add_child(mi)
+	var fake513 := {"nome": "Teste 513", "passo": passo513, "centro": Vector3(5000, 0, 5000), "raio": 30.0, "montada": false}
+	game.regioes_adiadas = [fake513]
+	check(game.regiao_pendente_perto(Vector3(0, 0, 0)).is_empty(), "513 região longe do jogador não é montada")
+	check(not game.regiao_pendente_perto(Vector3(5100, 0, 5000)).is_empty(), "513 região perto do jogador fica pendente")
+	var luzes513 := int(game.night_lights.size())
+	var cull513 := int(game.cull_entries.size())
+	game.montar_regiao(fake513, false)
+	var no513: Node = game.get_node_or_null("RegiaoTeste513")
+	check(no513 != null and bool(fake513["montada"]) and game.regioes_montadas_depois >= 1, "513 região montada ao chegar perto")
+	check(int(game.cull_entries.size()) == cull513 + 1 and int(game.night_lights.size()) == luzes513 + 1, "513 região montada depois entra no culling e nas luzes da noite")
+	check(game.regiao_pendente_perto(Vector3(5100, 0, 5000)).is_empty(), "513 região já montada não monta de novo")
+	if no513 != null:
+		game.cull_entries.pop_back()
+		game.night_lights.pop_back()
+		no513.free()
+	game.regioes_adiadas = guard513
+	# baixador: pacote inexistente não conta como pronto; fila vazia = completo
+	var Baix513 = load("res://delivery/baixador.gd")
+	check(not Baix513.pronto({"arquivo": "nao_existe_513.zip", "tamanho": 1, "sha256": "x"}), "513 pacote que não está no aparelho não conta como pronto")
+	var b513: Node = Baix513.new()
+	root.add_child(b513)
+	b513.iniciar([], "http://exemplo.invalid/")
+	check(bool(b513.completo) and b513.texto_status() == "", "513 baixador sem fila fica completo e sem aviso na tela")
+	b513.free()
 	print("RESULTADO: %d verificacoes, %d falhas" % [checks, failures])
 	quit(1 if failures > 0 else 0)

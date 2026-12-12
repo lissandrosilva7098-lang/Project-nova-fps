@@ -59,3 +59,7 @@ rm -f "$zip"
 case "$destino" in
   assets/packs_*) python3 -I ci/abrir_zips_internos.py "$destino" "$LOGS/02-zips-internos-$nome.txt" ;;
 esac
+# Packs da Torre: um zip do Sketchfab por chefe; fica só o GLB, conferido pelo manifesto do Muse.
+case "$nome" in
+  torre-bosses-*) python3 -I ci/extrair_bosses_torre.py assets/library/bosses assets/library/tower-bosses-MANIFEST.md assets/library/tower-bosses "$LOGS/02-bosses-torre.txt" ;;
+esac
