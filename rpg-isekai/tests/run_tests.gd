@@ -6975,11 +6975,13 @@ func _init() -> void:
 	# --- 508 Torre dos 100 Pisos ---
 	var tower := TowerSystem.new()
 	check(TowerSystem.TOTAL_FLOORS == 100 and TowerSystem.BOSS_COUNT == 20, "508 torre tem 100 pisos e 20 bosses")
-	check(TowerSystem.BOSS_MODELS.size() == 50, "508 torre tem 50 modelos de boss Atahan3D")
+	check(TowerSystem.BOSS_MODELS.size() == 49, "508 torre tem 49 modelos de boss Atahan3D (VORMAK fora)")
 	var boss_ids508 := {}
 	for b508 in TowerSystem.BOSS_MODELS:
 		boss_ids508[String(b508["id"])] = true
-	check(boss_ids508.size() == 50, "508 50 modelos sem id duplicado")
+	check(boss_ids508.size() == 49, "508 49 modelos sem id duplicado")
+	check(not boss_ids508.has("vormak") and not TowerSystem.BOSS_SOURCE_FILES.has("vormak"), "508 VORMAK removido da Torre (copia de personagem protegido)")
+	check(tower.boss_for_floor(70)["id"] == "drakforge", "508 piso 70 = DRAKFORGE (elite promovida no lugar do VORMAK)")
 	check(String(TowerSystem.BOSS_MODELS[0]["name"]).contains("RAZEKRITH") and String(TowerSystem.BOSS_MODELS[1]["name"]).contains("VEXARITH") and String(TowerSystem.BOSS_MODELS[2]["name"]).contains("Solvarion") and String(TowerSystem.BOSS_MODELS[3]["name"]).contains("THALVARIS"), "508 5 modelos das fotos estao na lista")
 	check(TowerSystem.is_boss_floor(5) and TowerSystem.is_boss_floor(100) and not TowerSystem.is_boss_floor(4) and not TowerSystem.is_boss_floor(99), "508 boss a cada 5 pisos (5..100)")
 	check(tower.boss_for_floor(5)["id"] == "razekrith" and tower.boss_for_floor(100)["id"] == "vixella", "508 piso 5 = RAZEKRITH, piso 100 = VIXELLA")
@@ -7074,15 +7076,15 @@ func _init() -> void:
 	game._player_defeated()
 	check(not game.tower_inside and game.player.position.y > -50.0 and game._tower_alive() == 0 and game.tower.bosses_defeated.has(5), "509 cair na Torre volta para a entrada e mantem o checkpoint")
 	# 509b ligacao dos GLBs: arquivo-fonte no ZIP -> id -> caminho do pack
-	check(TowerSystem.BOSS_SOURCE_FILES.size() == 50, "509b 50 arquivos-fonte de GLB mapeados (zip Sketchfab -> id)")
+	check(TowerSystem.BOSS_SOURCE_FILES.size() == 49, "509b 49 arquivos-fonte de GLB mapeados (zip Sketchfab -> id)")
 	var ids509b := {}
 	for b509b in TowerSystem.BOSS_MODELS:
 		ids509b[String(b509b["id"])] = true
 		check(TowerSystem.boss_glb_path(String(b509b["id"])) == "res://assets/library/tower-bosses/%s.glb" % String(b509b["id"]), "509b GLB do boss %s no caminho do pack" % String(b509b["id"]))
 		check(TowerSystem.BOSS_SOURCE_FILES.has(String(b509b["id"])), "509b arquivo-fonte do %s registrado" % String(b509b["id"]))
-	check(ids509b.size() == 50, "509b 50 ids de boss unicos (2 MALDRAVEN distintos)")
+	check(ids509b.size() == 49, "509b 49 ids de boss unicos (2 MALDRAVEN distintos)")
 	var st509b: Dictionary = TowerSystem.boss_model_status()
-	check(int(st509b["total"]) == 50 and int(st509b["available"]) + int(st509b["missing"]) == 50, "509b status dos GLBs soma 50 (pack fora do repo: %d presentes)" % int(st509b["available"]))
+	check(int(st509b["total"]) == 49 and int(st509b["available"]) + int(st509b["missing"]) == 49, "509b status dos GLBs soma 49 (pack fora do repo: %d presentes)" % int(st509b["available"]))
 	game.speed_potions = 2
 	game.speed_boost_t = 0.0
 	game.pad_blocking = true
@@ -7136,7 +7138,7 @@ func _init() -> void:
 	check(old510 == 0, "510 nenhum boneco KayKit humano sobrou no mundo (%d)" % old510)
 	check(new510 >= 20, "510 personagens AAA Hunt espalhados pelo mundo (%d)" % new510)
 
-	# --- 511: packs da Torre do Muse (50 modelos Atahan3D + armas convertidas) ---
+	# --- 511: packs da Torre do Muse (49 modelos Atahan3D + armas convertidas) ---
 	var have511 := 0
 	var miss511: Array = []
 	for m511 in TowerSystem.BOSS_MODELS:
@@ -7144,7 +7146,7 @@ func _init() -> void:
 			have511 += 1
 		else:
 			miss511.append(String(m511["id"]))
-	check(have511 == TowerSystem.BOSS_MODELS.size(), "511 os 50 modelos da Torre estao no projeto (%d/50; faltam %s)" % [have511, str(miss511.slice(0, 5))])
+	check(have511 == TowerSystem.BOSS_MODELS.size(), "511 os %d modelos da Torre estao no projeto (%d/%d; faltam %s)" % [TowerSystem.BOSS_MODELS.size(), have511, TowerSystem.BOSS_MODELS.size(), str(miss511.slice(0, 5))])
 	game.tower = TowerSystem.new()
 	game.tower_inside = false
 	game.tower_enter(1)

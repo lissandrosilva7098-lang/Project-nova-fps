@@ -10,9 +10,10 @@ extends RefCounted
 ## por pocao/elixir ou aliado curandeiro); equipe solo com bots ou online
 ## (em sala de boss com equipe, hordas entram junto com o boss); visual
 ## muda a cada 5 pisos, combinando com o boss do piso.
-## Modelos: 50 Atahan3D (Sketchfab, CC Attribution, sem franquia) —
-## os 20 primeiros sao os chefes de piso; os outros 30 sao elites de
-## horda. GLBs ficam em res://assets/library/tower-bosses/ (pack
+## Modelos: 49 Atahan3D (Sketchfab, CC Attribution, sem franquia) —
+## os 20 primeiros sao os chefes de piso; os outros 29 sao elites de
+## horda. O VORMAK saiu de vez (copia de personagem protegido); o
+## DRAKFORGE subiu de elite para chefe do piso 70. GLBs ficam em res://assets/library/tower-bosses/ (pack
 ## separado, fora do commit de texto). Sem o GLB, o jogo usa o modelo
 ## de chefe placeholder existente — nunca trava por arquivo ausente.
 
@@ -50,7 +51,7 @@ const THEMES := [
 	{"name": "Abismo Dourado", "wall": Color(0.45, 0.32, 0.05), "floor": Color(0.28, 0.2, 0.04), "fog": Color(0.36, 0.26, 0.05), "light": Color(1.0, 0.8, 0.35)},
 	{"name": "Centauro de Espinhos", "wall": Color(0.3, 0.4, 0.15), "floor": Color(0.19, 0.26, 0.09), "fog": Color(0.24, 0.32, 0.12), "light": Color(0.6, 0.9, 0.4)},
 	{"name": "Renegado do Halo", "wall": Color(0.5, 0.45, 0.3), "floor": Color(0.32, 0.29, 0.19), "fog": Color(0.4, 0.36, 0.24), "light": Color(1.0, 0.9, 0.6)},
-	{"name": "Carrasco Cinzento", "wall": Color(0.4, 0.38, 0.36), "floor": Color(0.26, 0.24, 0.23), "fog": Color(0.32, 0.3, 0.29), "light": Color(0.85, 0.82, 0.78)},
+	{"name": "Martelo de Cinzas", "wall": Color(0.4, 0.38, 0.36), "floor": Color(0.26, 0.24, 0.23), "fog": Color(0.32, 0.3, 0.29), "light": Color(0.85, 0.82, 0.78)},
 	{"name": "Inquisidor de Obsidiana", "wall": Color(0.12, 0.1, 0.16), "floor": Color(0.08, 0.07, 0.1), "fog": Color(0.1, 0.09, 0.13), "light": Color(0.6, 0.55, 0.75)},
 	{"name": "Acougueiro de Cranios", "wall": Color(0.5, 0.12, 0.08), "floor": Color(0.32, 0.08, 0.05), "fog": Color(0.4, 0.1, 0.07), "light": Color(1.0, 0.4, 0.3)},
 	{"name": "Ceifador Dourado", "wall": Color(0.55, 0.42, 0.1), "floor": Color(0.35, 0.27, 0.07), "fog": Color(0.44, 0.34, 0.09), "light": Color(1.0, 0.85, 0.45)},
@@ -73,7 +74,7 @@ const BOSS_MODELS := [
 	{"id": "auric_nemesis", "name": "AURIC NEMESIS // The Gilded Abyss", "uid": "4159d069f80e4d12964f3e08dfd655d5", "size_mb": 158.3, "triangles": 2386630, "category": "NEMESIS & ANGELS", "glb": "res://assets/library/tower-bosses/auric_nemesis.glb"},
 	{"id": "zarakhul", "name": "ZARAKHUL // The Bloodthorn Centaur", "uid": "82f742c6fdd04e2f8f6ac6bdf10f9dbb", "size_mb": 128.0, "triangles": 2280306, "category": "CREATURES & ABOMINATIONS", "glb": "res://assets/library/tower-bosses/zarakhul.glb"},
 	{"id": "haldreon", "name": "HALDREON // The Halo Of The Forsworn", "uid": "9b5c78e5153541c1b6e2d4b6166daf87", "size_mb": 144.6, "triangles": 2265246, "category": "WARRIORS & GUARDIANS", "glb": "res://assets/library/tower-bosses/haldreon.glb"},
-	{"id": "vormak", "name": "VORMAK // The Ashen Headsman", "uid": "5c131cae29c143cd9fddd3f9a7142753", "size_mb": 125.6, "triangles": 2211342, "category": "CREATURES & ABOMINATIONS", "glb": "res://assets/library/tower-bosses/vormak.glb"},
+	{"id": "drakforge", "name": "DRAKFORGE // The Cinderhammer Warlord", "uid": "4caca83c64fa4407bdab872d00e626a9", "size_mb": 97.7, "triangles": 1702329, "category": "DARK KNIGHTS & WARLORDS", "glb": "res://assets/library/tower-bosses/drakforge.glb"},
 	{"id": "vesperaxis", "name": "VESPERAXIS // The Obsidian Inquisitor", "uid": "48afa6410eaf43f585447aace376ec9e", "size_mb": 121.9, "triangles": 2159642, "category": "DARK KNIGHTS & WARLORDS", "glb": "res://assets/library/tower-bosses/vesperaxis.glb"},
 	{"id": "morgraz", "name": "MORGRAZ // The Skullrender Butcher", "uid": "08c64110dc9c417c8ee79066191b8814", "size_mb": 121.5, "triangles": 2129566, "category": "WARRIORS & GUARDIANS", "glb": "res://assets/library/tower-bosses/morgraz.glb"},
 	{"id": "zarvethis", "name": "ZARVETHIS // The Gilded Soulreaper", "uid": "6657017dbf5b4e18995a1cd8d3c4af00", "size_mb": 129.3, "triangles": 2024538, "category": "DARK KNIGHTS & WARLORDS", "glb": "res://assets/library/tower-bosses/zarvethis.glb"},
@@ -104,7 +105,6 @@ const BOSS_MODELS := [
 	{"id": "maldraven_thornbound", "name": "MALDRAVEN // The Thornbound Warlord", "uid": "b3e4daae48ef4d818c8444c7dbccab54", "size_mb": 101.4, "triangles": 1760324, "category": "DARK KNIGHTS & WARLORDS", "glb": "res://assets/library/tower-bosses/maldraven_thornbound.glb"},
 	{"id": "vorgulth", "name": "VORGULTH // The Plaguebelly Devourer", "uid": "4d807577ae614fcdab8402a0607d9509", "size_mb": 98.9, "triangles": 1712968, "category": "CREATURES & ABOMINATIONS", "glb": "res://assets/library/tower-bosses/vorgulth.glb"},
 	{"id": "isolvane", "name": "ISOLVANE // The Porcelain Duelist", "uid": "416609d761ce4e0f807e0c7d3b502268", "size_mb": 101.8, "triangles": 1706850, "category": "WARRIORS & GUARDIANS", "glb": "res://assets/library/tower-bosses/isolvane.glb"},
-	{"id": "drakforge", "name": "DRAKFORGE // The Cinderhammer Warlord", "uid": "4caca83c64fa4407bdab872d00e626a9", "size_mb": 97.7, "triangles": 1702329, "category": "DARK KNIGHTS & WARLORDS", "glb": "res://assets/library/tower-bosses/drakforge.glb"},
 	{"id": "drakvald", "name": "DRAKVALD // The Ivory Dreadmarshal", "uid": "6b40c280c5a4412eb7d472de0fc9b670", "size_mb": 104.8, "triangles": 1685786, "category": "DARK KNIGHTS & WARLORDS", "glb": "res://assets/library/tower-bosses/drakvald.glb"},
 	{"id": "morzhak", "name": "MORZHAK // The Graveborn Hexcaller", "uid": "45551c557b85409db07a8ce5fe3521f8", "size_mb": 95.7, "triangles": 1627385, "category": "ARCANE & OCCULT", "glb": "res://assets/library/tower-bosses/morzhak.glb"},
 	{"id": "murkzel", "name": "MURKZEL // The Abyssal Tidecaller", "uid": "47da8196778f4ee3a140c02bb4a31df0", "size_mb": 106.8, "triangles": 1625734, "category": "ARCANE & OCCULT", "glb": "res://assets/library/tower-bosses/murkzel.glb"},
@@ -130,7 +130,6 @@ const BOSS_SOURCE_FILES := {
 	"auric_nemesis": "source/AURIC_NEMESIS.glb",
 	"zarakhul": "source/ZARAKHUL  The Bloodthorn Centaur.glb",
 	"haldreon": "source/HALDREON  The Halo of the Forsworn.glb",
-	"vormak": "source/VORMAK  The Ashen Headsman.glb",
 	"vesperaxis": "source/VESPERAXIS  The Obsidian Inquisitor.glb",
 	"morgraz": "source/MORGRAZ  The Skullrender Butcher.glb",
 	"zarvethis": "source/ZARVETHIS  The Gilded Soulreaper.glb",
@@ -176,7 +175,7 @@ static func boss_glb_available(boss_id: String) -> bool:
 	return ResourceLoader.exists(boss_glb_path(boss_id))
 
 static func boss_model_status() -> Dictionary:
-	# quantos dos 50 GLBs ja estao no projeto (pack extraido); sem o
+	# quantos dos 49 GLBs ja estao no projeto (pack extraido); sem o
 	# GLB o boss usa o modelo placeholder e o jogo nao trava.
 	var have := 0
 	for b in BOSS_MODELS:
@@ -217,7 +216,7 @@ func boss_for_floor(f: int) -> Dictionary:
 	return BOSS_MODELS[boss_index_of(f)]
 
 func elite_for_floor(f: int) -> Dictionary:
-	# elites de horda: os 30 modelos restantes, em rotacao por faixa
+	# elites de horda: os 29 modelos restantes, em rotacao por faixa
 	var idx := BOSS_COUNT + (band_of(f) * 3 + (f % 3)) % (BOSS_MODELS.size() - BOSS_COUNT)
 	return BOSS_MODELS[idx]
 
